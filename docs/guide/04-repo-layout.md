@@ -29,7 +29,7 @@ MGRR-rs/
                           interactive music (music.rs: switches, playlists, segments, beat/bar-synced
                           transitions, state layers), the game's BGM director (bgm.rs),
                           bus.rs (Init.bnk buses: volumes + auto-ducking; playing ids)
-    mgrr-fx/              effect packs (EffectLibrary), the EST simulation (sim.rs: effect
+    mgrr-fx/              effect packs (EffectLibrary), the EST simulation (sim.rs + sim/{types,base,step,children,draw,model,helpers,tests}.rs: effect
                           instances, record emitters, object classes — billboards, trails,
                           multi bursts, ambient, lights, spawners, flares, global flags),
                           room effect areas (stage.rs), two-point strips (sword trail),
@@ -69,7 +69,7 @@ MGRR-rs/
                           physics.rs Rapier piece world, cut queue, screen tone, cut line,
                           sword cuts), enemy/ (EnemyPlugin: EnemySet spawning, --spawn, waves,
                           em0010.rs the soldier (blade / rifle / RPG), em0030.rs the Gekko,
-                          ray.rs Metal Gear RAY (Em0200 + the roof's Em020a), caution.rs the
+                          ray.rs (+ ray/*.rs: base, tick, attacks, parts, util, tests, ...) Metal Gear RAY (Em0200 + the roof's Em020a), caution.rs the
                           caution manager, brain.rs the
                           Brain component, gun.rs bullets / rockets, assets.rs (+ RayClass,
                           capsule hit bodies), cut.rs CPU-skinned slicing + spine), boss/

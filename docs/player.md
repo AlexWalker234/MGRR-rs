@@ -338,9 +338,24 @@ rate 1 with max π snaps. Walk / run: 0.3, 30°, no threshold. Ninja run
   Blade Mode first); Blade Mode (gate: flag 23, flag 1 or hit stop) outside flag 11; the chooser
   in flag 1; jump in flag 28; run button pressed + stick in flag 17 -> free run; at flag 0 the
   chooser / free run / walk / run; the motion's end -> idle chooser (back to the run when held).
-  Radar zoom: `ui` leads on `FreeStrong` too. Not ported: the Zangeki jump of flag 11 + Blade
-  Mode (`0x00B7DF20(0x2AA)`, `0x00B89C20(0x79, ..)`), game mode 5 (`0x00B80980`), vtable
-  `+0x314` / `+0xEE8` / `+0x11A4` / `+0xB78` side writes, sound bits `0x00B94790`.
+  Radar zoom: `ui` leads on `FreeStrong` too. **Zangeki jump** *(exe, traced, not
+  ported)*: Blade Mode wanted (`0x00B89F30`) inside flag 11, with not `0x00BC32B0` (more than
+  one cell holding energy, or cell 0 empty / full), not `0x00BDA140`, not `0x00416D50(0)`:
+  `0x00B7DF20(0x2AA, motion name)` puts `Et000d` at Raiden (position, yaw) and gives it
+  action 4 for the motion `7500` (`0x005CBB20`), then `0x00B89C20(0x79, 0, 8, .., 30, 30)`
+  → action 0x46 → `ZangekiEventQte` with **event 8**: the enter (`0x00BCDBC0`) starts the
+  Blade Mode slow (ease 0.3) and plays unit `0x2AB` (from frame 6, flag 0x10); the set-up
+  `0x00BCF000` takes `Et000d` as the target (Blade Mode camera time 2), proxy layers 0x20 / 0x1F,
+  `bgm_Zangeki_Enter`, keeps Raiden's position; the
+  execute `0x00BF9C40` holds Raiden on the proxy, drifts him 1 % toward an on-screen target,
+  a cut places him at bone 5's height (radius 1.9); `Et000d` action 4 (`0x005CCB80`) runs its
+  `7500` motion while Raiden holds Blade Mode with at least 10 energy, then 15 frames, then
+  `+0x87C` ends the event: Raiden 0.1 m above the kept position, `Fall` (`0xB`, 100). Not
+  ported because `Et000d`'s action-4 motion (its length decides the end), its camera and
+  the event-8 placement are not; the event Blade Mode has no end without them. Also not
+  ported: game mode 5 (`0x00B80980`, the entry gate, not part of the jump), vtable `+0x314`
+  (called first every frame of the execute) / `+0xEE8` / `+0x11A4` / `+0xB78` side writes,
+  sound bits `0x00B94790`.
 * **Sheathe** — the exe's whole rule (Alex's report, settled from the exe): the
   blade is sheathed **only** by the ninja run (and by phase starts / scripted
   actions: the phase-start setter `0x00B94810` from `0x00D5E1A0`, the message

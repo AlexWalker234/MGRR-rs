@@ -103,8 +103,11 @@ impl Controller {
     ///
     /// One frame of action `0x38` (`0x00BA48C0`; `dt` in frames) and its input
     /// `0x00B7FCB0`. Step 0 plays `0x4AE` and goes on to step 2 the same
-    /// frame; step 2 starts the three-unit lean blend (`0x4AF` / `0x4AE` /
-    /// `0x4B0` at -1 / 0 / +1) and loops in step 3; sub-state 4 plays the stop
+    /// frame; step 2 starts the three-unit lean blend (node "WAIT",
+    /// `0x00A9F4C0`; children `0x4AF` / `0x4AE` / `0x4B0` added in that order
+    /// by `0x00A9F600` at the integer positions (0, 0, -1 / 0 / +1), which
+    /// `0x00E33A10` stores as floats; the lean is the node's z, `0x00A947E0`
+    /// → `0x00E36510`) and loops in step 3; sub-state 4 plays the stop
     /// `0x4B1` (step 5) and returns to step 2 when it ends. Every frame the
     /// up vector follows the face (`0x00B8F840(0.05)`), Raiden moves forward
     /// 0.15 × 1.05 a frame (step 3: the stick pulled back past 200 slows it by
@@ -136,7 +139,12 @@ impl Controller {
                 if let (Some(l), Some(r)) = (left.as_mut(), right.as_mut()) {
                     l.looping = true;
                     r.looping = true;
-                    self.player.lean = Some(super::super::motion::Lean::new(l.clone(), r.clone(), 0.0));
+                    // Children added 0x4AF, 0x4AE, 0x4B0: the first (0x4AF)
+                    // gives the node its length.
+                    self.player.lean = Some(
+                        super::super::motion::Lean::new(l.clone(), r.clone(), 0.0)
+                            .with_first(super::super::motion::LeanFirst::Left),
+                    );
                 }
                 self.tower.step = 3;
                 self.tower.side = 0.0;
