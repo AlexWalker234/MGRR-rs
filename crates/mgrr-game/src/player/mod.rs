@@ -31,6 +31,7 @@ pub mod freerun;
 pub mod fx;
 pub mod glow;
 pub mod hand_ik;
+pub mod helpers_b7c;
 pub mod motion;
 pub mod physics;
 pub mod spine_aim;

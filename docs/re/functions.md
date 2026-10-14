@@ -5752,3 +5752,5 @@ Partial (gap = callee or maths not modelled):
 - 62 slot-9 wrappers (`0x00B80BD0..0x00B83BE0`): return the base leave routine `0x00D823A0` unchanged; ported as `player::state_slots::node_leave` / `state_slot9` (child at +0x10 first, then +0x0C, returns true).
 
 - 2026-10-13: the Raiden base-only state slots (init/enter/execute/post-execute/exit, 55 rows) are ported as `node_init/enter/execute/post_execute/exit` in `crates/mgrr-game/src/player/state_slots.rs`; the 26 empty slot callbacks and 13 `Slot` destructors are `replaced` (no-op / Rust Drop).
+
+- 0x00B7D840 (partial): only the mode switch is modelled (helpers_b7c::mode_switch_d840); the +0x1d9 call 0x008E6D00 and the vfunc 0x388 dispatch are not wired.
