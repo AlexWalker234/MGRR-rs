@@ -2741,14 +2741,14 @@
 0x00A10300	translated	Enemy cutting: CutInfo / box states
 0x00A10470	translated	Enemy cutting: CutInfo / box states
 0x00A105C0	translated	Enemy cutting: CutInfo / box states
-0x00A10850	documented	Blade engine: Model drawing helpers
+0x00A10850	translated	Blade engine: Model drawing helpers
 0x00A10920	documented	Blade engine: Model drawing helpers
-0x00A10A00	documented	Blade engine: Model drawing helpers
-0x00A10AE0	documented	Blade engine: Model drawing helpers
+0x00A10A00	translated	Blade engine: Model drawing helpers
+0x00A10AE0	translated	Blade engine: Model drawing helpers
 0x00A10CF0	documented	Blade engine: Model drawing helpers
-0x00A10ED0	documented	Blade engine: Model drawing helpers
+0x00A10ED0	translated	Blade engine: Model drawing helpers
 0x00A10F90	documented	Blade engine: Model drawing helpers
-0x00A11250	documented	Blade engine: Model drawing helpers
+0x00A11250	partial	Blade engine: Model drawing helpers
 0x00A11350	documented	Blade engine: Model drawing helpers
 0x00A113F0	documented	Blade engine: Model drawing helpers
 0x00A11460	documented	Blade engine: Model drawing helpers
@@ -2757,7 +2757,7 @@
 0x00A118E0	documented	Blade engine: Model drawing helpers
 0x00A11970	documented	Blade engine: Model drawing helpers
 0x00A11B90	documented	Blade engine: Model drawing helpers
-0x00A11BE0	documented	Blade engine: Model drawing helpers
+0x00A11BE0	translated	Blade engine: Model drawing helpers
 0x00A11C60	documented	Blade engine: Model drawing helpers
 0x00A11D20	documented	Blade engine: Model drawing helpers
 0x00A11E20	documented	Blade engine: Model drawing helpers
@@ -2765,21 +2765,21 @@
 0x00A12010	documented	Blade engine: Model drawing helpers
 0x00A12110	documented	Blade engine: Model drawing helpers
 0x00A12210	documented	Blade engine: Model drawing helpers
-0x00A12290	documented	Blade engine: Model drawing helpers
+0x00A12290	translated	Blade engine: Model drawing helpers
 0x00A12310	documented	Blade engine: Model drawing helpers
-0x00A12750	documented	Blade engine: Model drawing helpers
+0x00A12750	partial	Blade engine: Model drawing helpers
 0x00A12890	documented	Blade engine: Model drawing helpers
 0x00A12B20	documented	Blade engine: Model drawing helpers
 0x00A13040	documented	Blade engine: Model drawing helpers
-0x00A13340	documented	Blade engine: Model drawing helpers
+0x00A13340	translated	Blade engine: Model drawing helpers
 0x00A13390	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00A134E0	documented	Blade engine: Model drawing helpers
 0x00A135C0	documented	Blade engine: Model drawing helpers
-0x00A13F90	documented	Blade engine: Model drawing helpers
+0x00A13F90	translated	Blade engine: Model drawing helpers
 0x00A14100	documented	Blade engine: Model drawing helpers
 0x00A14200	documented	Blade engine: Model drawing helpers
 0x00A14400	documented	Blade engine: Model drawing helpers
-0x00A14650	documented	Blade engine: Model drawing helpers
+0x00A14650	translated	Blade engine: Model drawing helpers
 0x00A147A0	documented	Blade engine: Model drawing helpers
 0x00A14870	documented	Blade engine: Model drawing helpers
 0x00A14990	documented	Blade engine: Model drawing helpers
@@ -2791,14 +2791,14 @@
 0x00A158B0	documented	Blade engine: Model drawing helpers
 0x00A159C0	documented	Blade engine: Model drawing helpers
 0x00A15AC0	documented	Blade engine: Model drawing helpers
-0x00A15BC0	documented	Blade engine: Model drawing helpers
+0x00A15BC0	partial	Blade engine: Model drawing helpers
 0x00A15CF0	documented	Blade engine: Model drawing helpers
 0x00A15E10	documented	Blade engine: Model drawing helpers
 0x00A15E90	documented	Blade engine: Model drawing helpers
 0x00A15F50	documented	Blade engine: Model drawing helpers
 0x00A16210	documented	Blade engine: Model drawing helpers
 0x00A163B0	documented	Blade engine: Model drawing helpers
-0x00A165B0	documented	Blade engine: Model drawing helpers
+0x00A165B0	translated	Blade engine: Model drawing helpers
 0x00A16680	documented	Blade engine: Model drawing helpers
 0x00A16800	documented	Blade engine: Model drawing helpers
 0x00A168F0	documented	Blade engine: Model drawing helpers
@@ -3951,11 +3951,11 @@
 0x00AC8EB0	documented	Blade engine: Object base
 0x00AC8F80	translated	Blade engine: Model drawing helpers
 0x00AC8FD0	translated	Blade engine: Model drawing helpers
-0x00AC9210	documented	Blade engine: Model drawing helpers
-0x00AC9300	documented	Blade engine: Model drawing helpers
-0x00AC9420	documented	Blade engine: Model drawing helpers
-0x00AC94E0	documented	Blade engine: Model drawing helpers
-0x00AC95A0	documented	Blade engine: Model drawing helpers
+0x00AC9210	translated	Blade engine: Model drawing helpers
+0x00AC9300	translated	Blade engine: Model drawing helpers
+0x00AC9420	translated	Blade engine: Model drawing helpers
+0x00AC94E0	translated	Blade engine: Model drawing helpers
+0x00AC95A0	translated	Blade engine: Model drawing helpers
 0x00AC95D0	documented	Blade engine: Object base
 0x00AC96C0	translated	items (enemy drops)
 0x00AC9720	documented	Blade engine: Object base
