@@ -87,12 +87,16 @@ pub mod eff;
 pub mod b3e_death;
 pub mod b41_gates;
 pub mod b47_misc;
+<<<<<<< HEAD
 pub mod b46_attack;
 pub mod b3f_request;
 pub mod b42_patrol;
 pub mod b43_grabs;
 pub mod b44_steps;
 pub mod b45_misc;
+=======
+pub mod b4c_startup;
+>>>>>>> r00-fix2
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in
 /// `0x00B53390`).
