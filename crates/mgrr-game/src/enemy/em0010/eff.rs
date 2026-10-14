@@ -79,6 +79,8 @@ pub enum Eff {
     CallStrFII(u32, &'static str, f32, i32, i32),
     /// call with two ints, a float and an int
     CallIIFI(u32, i32, i32, f32, i32),
+    /// four words copied from `*(this+ptr)+from..` to `this+to..`
+    PtrCopy4 { ptr: u32, from: u32, to: u32 },
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {

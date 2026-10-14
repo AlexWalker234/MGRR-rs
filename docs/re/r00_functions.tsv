@@ -4790,19 +4790,19 @@
 0x00B5C800	translated	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
 0x00B5C900	translated	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
 0x00B5CA00	translated	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
-0x00B5CA10	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5CA10	translated	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
 0x00B5CCC0	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
 0x00B5D0A0	partial	blade think by action (0xE, 0x10..0x14)
 0x00B5D5A0	translated	turn around 0x16: root x1.5, <=4 deg, then attack / run / run-to
 0x00B5D750	partial	step 0x19: root x1.5, flag 0 attack, flag 15 end, run after; step chain +0x1084 speed 1.4, grenade line not
 0x00B5D990	partial	rifle think dispatch by action
 0x00B5DD90	partial	RPG think dispatch by action
-0x00B5E120	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
-0x00B5E570	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
-0x00B5E9C0	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
-0x00B5EDF0	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5E120	translated	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5E570	translated	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5E9C0	translated	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5EDF0	translated	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
 0x00B5F130	partial	think dispatch by weapon (blade only)
-0x00B5F290	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5F290	translated	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
 0x00B60310	partial	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
 0x00B60AB0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B60B10	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
