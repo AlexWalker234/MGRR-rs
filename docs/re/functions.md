@@ -5804,3 +5804,5 @@ Engine: effect resource manager, port notes (fx/pack_manager.rs). Left documente
 - 0x00B309C0 (Em0010 pair-slot request): translated; the 0x00B30A60 branch was read and mirrors the 0x28 path with slot 0x29 (JP taken when angle² > (π/2)²).
 - Sam 0x00417250: only the run gate is ported (helpers41::reticle_gate); the position/effect call (y +1.2) is not.
 - Sam 0x00418280: init ported (helpers41::init_fields) except +0x127C/+0x128C/+0x129C/+0x12AC, which the exe copies from an uninitialised stack local.
+
+Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare are engine side; 0x41DC50 and 0x420530 port only the flag/counter decisions (virtual calls and the 0x41DC50 sub-phase writes not verified); 0x41EC40 sub-phase branch values (3000) and table read order not re-verified; 0x41F500 only the low-HP test (effects are engine); 0x422050 only the tail after the motion switch (case 1 falls into case 2 in the decompile, unclear). 0x4229C0/0x422DB9 left: decompile uses unaff_retaddr/in_ST0 for its parameters.

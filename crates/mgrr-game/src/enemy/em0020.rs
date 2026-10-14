@@ -57,6 +57,9 @@ mod finish_grab;
 mod helpers41;
 mod finish_outcome;
 mod walkway;
+mod thinks;
+mod setup;
+mod setup2;
 
 use super::em0010::{Caution, Rng, TickIn, TickOut};
 use crate::player::controller::turn_toward;
