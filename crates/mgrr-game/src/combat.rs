@@ -76,6 +76,10 @@ pub struct Combat {
     attack_tracks: Vec<(String, f32, u32)>,
     /// Counters for logs.
     pub stats: CombatStats,
+    /// Raiden's attack collisions this tick (`0x00A9F960`, group 1 / 5),
+    /// for the defence collisions outside `resolve` (RAY's pods,
+    /// `enemy::gun`).
+    pub player_attacks: Vec<PlayerAttack>,
     /// A spine in Zandatsu reach while in Blade Mode (the prompt).
     pub zandatsu_ready: Option<Vec3>,
     /// The locked enemy's point and object id (lock-on camera and marker).
@@ -98,6 +102,17 @@ impl Combat {
         }));
         self.attack_tracks = tracks.to_vec();
     }
+}
+
+/// One of Raiden's attack collisions of the tick: its volume, the
+/// record's kind (`+0`; `No` 1 makes type `0x147`, `0x00A9F960`) and flag
+/// word `+0x8C`, and its group ([`crate::collision_pairs::attack_group`]).
+#[derive(Debug, Clone, Copy)]
+pub struct PlayerAttack {
+    pub vol: Volume,
+    pub kind: u32,
+    pub f8c: u32,
+    pub group: u32,
 }
 
 /// The locked enemy as the lock-on camera reads it.
@@ -589,12 +604,20 @@ pub fn resolve(
     combat.retain_attack_hits(&tracks);
     let params: Option<Arc<mgrr_formats::battle_param::BattleParams>> = pparams.map(|p| p.0.clone());
     let mut hits_given = Vec::new();
+    combat.player_attacks.clear();
     for (a, motion, mirror) in &active {
         // `0x00BBE290`: a mirrored motion's entry follows the partner bone
         // (`0x00A96170`) with `Offset.x` / `Rot.y` negated.
         let a = &mirrored_entry(a, *mirror, ctl.player.mirror_pairs);
         let Some(frame) = attack_frame(a.parts, proot, panim) else { continue };
         let vol = volume(a, frame);
+        {
+            let hit = params.as_ref().map(|p| crate::raiden_hits::raiden_hit(p, a.no, u32::from(ctl.difficulty), ctl.energy.prologue));
+            let f8c = hit.map_or(crate::raiden_hits::f8c::NORMAL, |h| h.f8c);
+            let kind = if a.no == 1 { 0x147 } else { hit.map_or(crate::raiden_hits::kind_of(a.no), |h| h.kind) };
+            let group = crate::collision_pairs::attack_group(crate::collision_pairs::RAIDEN, f8c);
+            combat.player_attacks.push(PlayerAttack { vol, kind, f8c, group });
+        }
         // The record's attack direction `+0x30` (`0x00BBE290`, by `Dir`).
         let hit_yaw = {
             use crate::player::attack_collision as ac;

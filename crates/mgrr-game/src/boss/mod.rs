@@ -46,6 +46,7 @@ pub mod battery;
 pub mod hand_break;
 pub mod newtower;
 pub mod tower;
+pub mod laser;
 
 use crate::audio::{GameAudio, SoundQueue};
 use crate::collision::CollisionWorld;
@@ -403,9 +404,9 @@ struct BeamState {
     on: bool,
     hit_cd: f32,
     fx_cd: f32,
-    /// The beam's damaging bullet: (position, velocity in m a frame,
-    /// frames left).
-    shot: Option<(Vec3, Vec3, f32)>,
+    /// The roof laser's capsule tip (its −Y end) last frame, for the
+    /// sweep (`laser::sweep`).
+    last_tip: Option<Vec3>,
     /// The head laser's line at its start in RAY's frame (yaw only): the
     /// beam turns with RAY from there.
     head_line: Option<Vec3>,
@@ -421,10 +422,6 @@ pub const LASER_CTL: u32 = 0x1540;
 
 /// em0200's laser EST (BulletId 20's `ShotEstId`).
 const LASER_EST: u32 = 5;
-/// The laser bullet's hit capsule radius (`0x00AD3C90`: `DAT_0163B728`,
-/// 0.75 only for BulletId `0x73`).
-/// Original: 0x00AD3C90
-pub const LASER_SHOT_RADIUS: f32 = 0.1;
 /// `em0200` EST 4: the laser's charge, started by the tower's actions (`0x005511C0`, `0x005515F0`).
 const CHARGE_EST: u32 = 4;
 /// BulletId 20's `AttrCallId`.
@@ -770,7 +767,7 @@ pub fn boss_tick(
         for pod in std::mem::take(&mut r.pods) {
             let damage = crate::enemy::assets::param_damage(&r.params, 0x18, r.difficulty).unwrap_or(ray::DEFAULT_DAMAGE).max(1);
             b.stats.missiles += 1;
-            crate::enemy::gun::spawn_pod(&mut commands, pod.from, pod.dir, pod.speed, damage, b.stats.missiles);
+            crate::enemy::gun::spawn_pod(&mut commands, pod.from, pod.dir, pod.speed, damage, b.stats.missiles, Some(e));
             debug!("RAY pod bullet from {:?} along {:?} at tick {}", pod.from, pod.dir, clock.tick);
         }
         if let Some((frames, rate)) = r.slow.take() {
@@ -782,7 +779,7 @@ pub fn boss_tick(
         let idx = match b.beams.iter().position(|s| s.owner == e) {
             Some(i) => i,
             None => {
-                b.beams.push(BeamState { owner: e, on: false, hit_cd: 0.0, fx_cd: 0.0, shot: None, head_line: None });
+                b.beams.push(BeamState { owner: e, on: false, hit_cd: 0.0, fx_cd: 0.0, last_tip: None, head_line: None });
                 b.beams.len() - 1
             }
         };
@@ -826,14 +823,11 @@ pub fn boss_tick(
                     // that hit does nothing).
                     bs.hit_cd = 0.0;
                     bs.fx_cd = 0.0;
-                    // The damage is one bullet (`0x00AD09E0`, hit record
-                    // `0xBA`, BulletId 20, kind 0 = `0x00AD3E80`) fired from
-                    // the head (bone 10) when the beam starts: the default
-                    // 1 m a frame for range 100, its "Bullet" sweep between
-                    // its last and new position each frame. The drawn beam
-                    // sweeps on but does not hurt, so moving off the line
-                    // it was fired along (the ninja run) dodges it.
-                    bs.shot = Some((origin, dir, 100.0));
+                    // The beam is one bullet carried on bone 6
+                    // (`0x00AD09E0` → `0x00ACAF30`, kind `0x37`) whose
+                    // attack collision (`0x00ACB780`) is the damage
+                    // (`boss::laser`).
+                    bs.last_tip = None;
                     // The bullet's look: `EffectBullet.bxm` BulletId 20's
                     // `ShotEstId` = em0200 EST 5 (zoom blur, local blur, two
                     // glows and the two `esp28` beams on bone `0x114`, 2.56 m
@@ -849,26 +843,36 @@ pub fn boss_tick(
                     info!("RAY laser shot {param:#x} from {origin:.1?} along {dir:.2?} (Raiden at {:.1?}) at tick {}", ctl.body.pos, clock.tick);
                     queue.post("em0200_se_atk_laser_fire_start", object, now);
                 }
-                // Raiden in the bullet's sweep: the kind-0 bullet's hit
-                // capsule (`0x00AD3C90` → `0x00ACB020`, radius 0.1 for a
-                // BulletId other than `0x73`, group `0xB`) is an attack
-                // collision; group `0xB` meets Raiden's body `DefenseCol`
-                // (group 1, set 0; pair table `0x00D791E0`). Its length (1.5 ×
-                // the description's `+0x160`) was not traced: the swept
-                // segment stands for it.
+                // The carried laser's attack collision (`boss::laser`,
+                // `0x00ACB780` / `0x00ACC6E0`: group `0xE`, radius 1)
+                // against Raiden's body `DefenseCol` (group 1, set 0; pair
+                // table `0x00D791E0`; RAY's own hit bodies share the
+                // bullet's key). The head laser's and laser 2's capsule
+                // runs along the drawn beam (start, the "esp103" ray's hit
+                // or the end) and 1.2 m past it; the roof laser's 20 m
+                // along bone 6's +Z, swept from last frame's tip.
                 let hurt = crate::player::attack_collision::body_hurtbox(panim.bone_world(0).map(|m| ptf.to_matrix() * m), ctl.body.pos);
-                let mut struck = false;
-                if let Some((pos, vel, life)) = bs.shot.as_mut() {
-                    let prev = *pos;
-                    *pos += *vel * dt;
-                    *life -= dt;
-                    // It stops at the ground the beam ends on.
-                    let spent = *life <= 0.0 || (prev - origin).length_squared() > (end - origin).length_squared();
-                    let r = hurt.2 + LASER_SHOT_RADIUS;
-                    struck = crate::combat::segment_distance2(prev, *pos, hurt.0, hurt.1) <= r * r;
-                    if spent || struck {
-                        bs.shot = None;
+                let kind = laser::kind_of_param(param);
+                let carrier = r.bone_world(laser::CARRY_BONE).unwrap_or_else(|| Mat4::from_rotation_translation(Quat::from_rotation_arc(Vec3::Z, dir), origin));
+                // DEVIATION: without the effect system (headless) the port's
+                // own ray from the head stands in for the drawn beam.
+                let beam = fx
+                    .as_ref()
+                    .and_then(|f| f.beam_of(crate::fx::controller::controller_of(e, LASER_CTL), LASER_EST))
+                    .map(|(a0, b0)| {
+                        let d = b0 - a0;
+                        let len = d.length();
+                        let hit = (len > 1e-4).then(|| world.raycast_except(a0, d / len, len + 0.01, CollisionWorld::invisible_wall)).flatten();
+                        (a0, hit.map_or(b0, |h| h.point))
+                    })
+                    .or(Some((origin, end)));
+                let (c0, c1) = laser::capsule(kind, carrier, beam);
+                let mut struck = laser::touches(c0, c1, hurt.0, hurt.1, hurt.2);
+                if kind == laser::ROOF_KIND {
+                    if let Some((s0, s1)) = laser::sweep(bs.last_tip, c0) {
+                        struck |= laser::touches(s0, s1, hurt.0, hurt.1, hurt.2);
                     }
+                    bs.last_tip = Some(c1);
                 }
                 if struck && bs.hit_cd <= 0.0 && !ctl.act.scripted() {
                     let damage = crate::enemy::assets::param_damage(&r.params, param, r.difficulty).unwrap_or(100).max(1);
@@ -932,7 +936,7 @@ pub fn boss_tick(
         }
         bs.on = shown;
         if !shown {
-            bs.shot = None;
+            bs.last_tip = None;
             bs.head_line = None;
         }
     }

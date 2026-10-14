@@ -284,6 +284,22 @@ pub fn touched_by_attack(records: &[TouchRecord], armed: bool, player_busy: bool
     Some(Touched { index, warp: warp.then_some(records[index].point), word: 1 })
 }
 
+/// `0x00ADD8D0` (vtable `+0x30C` of the same `BehaviorBulletBase`
+/// family; RAY's pods ask it every flight frame, `0x00ADAA00`): the same
+/// scan as [`touched_by_attack`] without the strict test, the warp only
+/// with its argument (the pods pass 0), and no callback, no cleared record
+/// and no `vtable +0x318`; it only answers. A pod so touched goes to its
+/// state 3 instead of flying (`0x00EAA6E0(1.0, 0)`, `0x00ACC2F0(180, 0)`:
+/// its effects and model stop; then state 100 with `+0xF10` / `+0x4E4`
+/// set, so it neither flies nor hits again). No blast and no damage.
+/// Original: 0x00ADD8D0
+pub fn touched_quietly(records: &[TouchRecord], armed: bool, player_busy: bool) -> Option<usize> {
+    if !armed || player_busy {
+        return None;
+    }
+    records.iter().position(|r| deflect_kind(r.kind))
+}
+
 impl DefenseCol {
     /// The capsule in world space from bone 0's world matrix.
     pub fn capsule(&self, bone0: Mat4) -> (Vec3, Vec3, f32) {

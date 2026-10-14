@@ -105,6 +105,20 @@ pub const POD_RANGE: f32 = 200.0;
 /// Original: 0x00ACB5C0, 0x00ACBE80
 pub const ROCKET_HIT: (f32, f32) = (0.2, 0.05);
 pub const POD_HIT: (f32, f32) = (2.0, 0.3);
+/// The pods' set-0 `DefenseCol` (`0x00ACBE80`: `0x00D7DEA0(2, key, 0)`,
+/// `+0x380` = 0, length 2.0 `+0x594`, radius 0.5 `+0x590`, turned −90°
+/// about X, offset (0, 0, 1) by `0x00D77C90`, on the pod's own matrix):
+/// from the pod's place to 2 m ahead along its flight.
+/// Original: 0x00ACBE80
+pub const POD_DEFENSE: (f32, f32, f32) = (2.0, 0.5, 1.0);
+
+/// The pod's defence capsule's ends (+Y end, −Y end) at `p` flying along
+/// `fwd`.
+/// Original: 0x00ACBE80, 0x00A6B450
+pub fn pod_defense_ends(p: Vec3, fwd: Vec3) -> (Vec3, Vec3) {
+    let (len, _, off) = POD_DEFENSE;
+    (p + fwd * (off - len * 0.5), p + fwd * (off + len * 0.5))
+}
 
 /// The hit capsule's ends at a shot's place `p` flying along `fwd`: the
 /// first end (`+0x540`, local +Y turned to −Z) at `-(0.5 + 0.75) × size`
@@ -134,6 +148,10 @@ pub struct Projectile {
     /// Where it was fired from (hit direction).
     pub from: Vec3,
     pub object: mgrr_audio::GameObject,
+    /// The shooter (the bullet's key `+0xB9C`, its description's `+0x170`:
+    /// the shooter's own key, `0x00B38210` / `0x00B38500`): its blast
+    /// skips the shooter's hit bodies (`collision_pairs::pairs`).
+    pub owner: Option<Entity>,
 }
 
 impl Projectile {
@@ -516,6 +534,7 @@ pub fn fire(
     audio: Option<&crate::audio::GameAudio>,
     now: f32,
     stats: &mut GunStats,
+    owner: Option<Entity>,
 ) {
     let (speed, range, half) = match kind {
         ShotKind::Rifle => (RIFLE_SPEED, RIFLE_RANGE, RIFLE_SPREAD),
@@ -537,7 +556,7 @@ pub fn fire(
     queue.post(pass_se.to_string(), object, now + 0.05);
     stats.fired += 1;
     commands.spawn((
-        Projectile { kind, pos: muzzle, vel: dir * speed, fwd: dir, speed, age: 0.0, life: range / speed, damage, from: muzzle, object },
+        Projectile { kind, pos: muzzle, vel: dir * speed, fwd: dir, speed, age: 0.0, life: range / speed, damage, from: muzzle, object, owner },
         crate::stage::StageEntity,
         DespawnOnExit(AppState::InGame),
         Name::new("projectile"),
@@ -549,11 +568,11 @@ pub fn fire(
 /// `damage` from RAY's param `0x18`.
 /// Its sounds / effects (`SeBullet` / `EffectBullet` BulletId 0x41) are
 /// not wired.
-pub fn spawn_pod(commands: &mut Commands, from: Vec3, dir: Vec3, speed: f32, damage: i32, seq: u32) {
+pub fn spawn_pod(commands: &mut Commands, from: Vec3, dir: Vec3, speed: f32, damage: i32, seq: u32, owner: Option<Entity>) {
     let dir = dir.normalize_or(Vec3::Z);
     let object = PROJECTILE_OBJECT_BASE + (seq % 16) as mgrr_audio::GameObject;
     commands.spawn((
-        Projectile { kind: ShotKind::Pod, pos: from, vel: dir * speed, fwd: dir, speed, age: 0.0, life: POD_RANGE / speed, damage, from, object },
+        Projectile { kind: ShotKind::Pod, pos: from, vel: dir * speed, fwd: dir, speed, age: 0.0, life: POD_RANGE / speed, damage, from, object, owner },
         crate::stage::StageEntity,
         DespawnOnExit(AppState::InGame),
         Name::new("ray pod bullet"),
@@ -565,7 +584,7 @@ mod tests {
     use super::*;
 
     fn shot(kind: ShotKind, dir: Vec3, speed: f32, range: f32) -> Projectile {
-        Projectile { kind, pos: Vec3::ZERO, vel: dir * speed, fwd: dir, speed, age: 0.0, life: range / speed, damage: 1, from: Vec3::ZERO, object: 0 }
+        Projectile { kind, pos: Vec3::ZERO, vel: dir * speed, fwd: dir, speed, age: 0.0, life: range / speed, damage: 1, from: Vec3::ZERO, object: 0, owner: None }
     }
 
     #[test]

@@ -1467,7 +1467,7 @@ pub fn enemy_tick(
             let aim_at = if barrel == Vec3::ZERO { status.position + Vec3::Y * 1.2 } else { muzzle + barrel * 50.0 };
             let to_raiden = (status.position + Vec3::Y * 1.2 - muzzle).normalize_or_zero();
             debug!("shot {kind:?}: barrel {:.1}° off Raiden's chest (yaw {:.1}°, pitch {:.1}°)", barrel.angle_between(to_raiden).to_degrees(), (barrel.x.atan2(barrel.z) - to_raiden.x.atan2(to_raiden.z)).to_degrees(), (barrel.y.asin() - to_raiden.y.asin()).to_degrees());
-            gun::fire(&mut commands, kind, muzzle, aim_at, damage, rand, on_screen, seq, &mut queue, audio.as_deref(), now, &mut gun_stats);
+            gun::fire(&mut commands, kind, muzzle, aim_at, damage, rand, on_screen, seq, &mut queue, audio.as_deref(), now, &mut gun_stats, Some(e));
             if let (Some(fx), Some(packs)) = (fx.as_mut(), packs.as_ref()) {
                 let pk = if kind == em0010::ShotKind::Rifle { packs.rifle } else { packs.rpg };
                 if let Some(pk) = pk {

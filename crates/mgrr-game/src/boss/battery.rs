@@ -168,7 +168,7 @@ pub fn tick(
         let damage = crate::enemy::assets::param_damage(&r.params, 0x11, r.difficulty).unwrap_or(15);
         let object = gun::PROJECTILE_OBJECT_BASE + (stats.fired % 16) as mgrr_audio::GameObject;
         commands.spawn((gun::Projectile { kind: ShotKind::Rifle, pos: from, vel: direction * speed,
-            fwd: direction, speed, age: 0.0, life: 200.0 / speed, damage, from, object },
+            fwd: direction, speed, age: 0.0, life: 200.0 / speed, damage, from, object, owner: None },
             StageEntity, DespawnOnExit(AppState::InGame), Name::new("RAY battery round")));
         stats.fired += 1;
         queue.post("em0200_se_atk_armgun_fire", object, clock.seconds());
