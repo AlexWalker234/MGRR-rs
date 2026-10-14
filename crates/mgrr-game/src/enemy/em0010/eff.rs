@@ -1,0 +1,85 @@
+//! Shared effect list for the Em0010 soldier state functions in the
+//! `0x00B3EBE0..0x00B48F90` range. Engine calls and field writes come back as
+//! values, in call order; offsets are byte offsets into the object.
+
+/// `0x00AA4080` motion play (the default `func`).
+pub const PLAY: u32 = 0x00AA_4080;
+/// Motion flag used by most of the soldier steps.
+pub const MOT: u32 = 0x0800_0000;
+
+pub const B_1_30: f32 = 0.033333335;
+pub const B_2_15: f32 = 0.13333334;
+pub const B_1_6: f32 = 0.16666667;
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Eff {
+    /// motion play call (`0x00AA4080`, or `0x00AA4120` for `func`)
+    Play { func: u32, id: i32, blend: f32, flags: u32, end: f32 },
+    /// `0x00AC80A0(1,1)` per-frame update
+    Update,
+    /// `0x00B39F00(id,0,0,0)` state request
+    Request(u32),
+    /// `0x00B39F00(id,arg,0,0)`
+    RequestArg(u32, i32),
+    /// vt+0x34C
+    EndState,
+    /// vt+0x308 turn toward target, fourth argument 0
+    Turn { a: f32, b: f32, c: f32 },
+    Call(u32),
+    CallI(u32, i32),
+    CallF(u32, f32),
+    /// virtual call by vtable offset
+    Vt(u32),
+    VtI(u32, i32),
+    VtF(u32, f32),
+    Set(u32, u32),
+    SetF(u32, f32),
+    Or(u32, u32),
+    And(u32, u32),
+    /// four consecutive words copied
+    Copy4 { from: u32, to: u32 },
+    /// float write through an object pointer held at `ptr`
+    ObjSetF { ptr: u32, off: u32, val: f32 },
+}
+
+pub fn play(id: i32, blend: f32, flags: u32) -> Eff {
+    Eff::Play { func: PLAY, id, blend, flags, end: -1.0 }
+}
+
+/// Result of a step function: the new `+0x61C` and the effects in order.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Out {
+    pub step: i32,
+    pub effs: Vec<Eff>,
+}
+
+impl Out {
+    pub fn new(step: i32) -> Out {
+        Out { step, effs: Vec::new() }
+    }
+    pub fn push(&mut self, e: Eff) {
+        self.effs.push(e);
+    }
+}
+
+/// The shared "group cast hit" tail: `0x00A81330`, `0x00A7C7F0`, `0x00A7C960`,
+/// then state request 6 (also the whole body of `0x00B3FB60`).
+pub fn cast_react() -> Vec<Eff> {
+    vec![Eff::Call(0x00A8_1330), Eff::Call(0x00A7_C7F0), Eff::Call(0x00A7_C960), Eff::Request(6)]
+}
+
+/// Squared distance between two points.
+pub fn dist2(a: [f32; 3], b: [f32; 3]) -> f32 {
+    let (x, y, z) = (a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    x * x + y * y + z * z
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn dist() {
+        assert_eq!(dist2([0.0, 0.0, 0.0], [1.0, 2.0, 2.0]), 9.0);
+        assert_eq!(cast_react().last(), Some(&Eff::Request(6)));
+    }
+}

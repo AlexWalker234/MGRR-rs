@@ -83,6 +83,10 @@ pub mod b34_misc;
 pub mod b3b_chains;
 pub mod b30_helpers;
 pub mod vault_over;
+pub mod eff;
+pub mod b3e_death;
+pub mod b41_gates;
+pub mod b47_misc;
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in
 /// `0x00B53390`).
