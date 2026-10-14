@@ -62,6 +62,17 @@ pub enum Eff {
     ObjVtI { ptr: u32, vt: u32, arg: i32 },
     /// call whose single argument is the address `this + off`
     CallAt(u32, u32),
+    /// vt+0x308 turn with all four arguments
+    Turn4 { a: f32, b: f32, c: f32, d: f32 },
+    /// call whose single argument is the pointer stored at `ptr` plus `add`
+    CallPtrPlus { func: u32, ptr: u32, add: u32 },
+    /// `0x00AA4080` motion play with an explicit end frame and playback speed
+    PlaySpeed { id: i32, blend: f32, flags: u32, end: f32, speed: f32 },
+    /// virtual call (no arguments) on the held object of the `slot`-th
+    /// `0x00A81330` / `0x00A7C8A0` pair in the function
+    HeldVt { slot: u8, vt: u32 },
+    /// as `HeldVt`, one int argument
+    HeldVtI { slot: u8, vt: u32, arg: i32 },
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {
