@@ -1978,36 +1978,36 @@
 0x0093D690	documented	Blade engine: DatsuSetTable
 0x0093D6E0	documented	Blade engine: DatsuSetTable
 0x0093D760	documented	Blade engine: DatsuSetTable
-0x0093DB80	documented	Blade engine: Debris manager
-0x0093DB90	documented	Blade engine: Debris manager
-0x0093DBD0	documented	Blade engine: Debris manager
-0x0093DC20	documented	Blade engine: Debris manager
-0x0093DC50	documented	Blade engine: Debris manager
-0x0093DCD0	documented	Blade engine: Debris manager
-0x0093E110	documented	Blade engine: Debris manager
-0x0093E2B0	documented	Blade engine: Debris manager
-0x0093E330	documented	Blade engine: Debris manager
-0x0093E370	documented	Blade engine: Debris manager
-0x0093E3A0	documented	Blade engine: Debris manager
-0x0093E3F0	documented	Blade engine: Debris manager
+0x0093DB80	partial	Blade engine: Debris manager
+0x0093DB90	translated	Blade engine: Debris manager
+0x0093DBD0	translated	Blade engine: Debris manager
+0x0093DC20	partial	Blade engine: Debris manager
+0x0093DC50	partial	Blade engine: Debris manager
+0x0093DCD0	translated	Blade engine: Debris manager
+0x0093E110	partial	Blade engine: Debris manager
+0x0093E2B0	translated	Blade engine: Debris manager
+0x0093E330	translated	Blade engine: Debris manager
+0x0093E370	translated	Blade engine: Debris manager
+0x0093E3A0	translated	Blade engine: Debris manager
+0x0093E3F0	translated	Blade engine: Debris manager
 0x0093E4F0	ported	Blade Mode cutter / debris: debris manager (debris::DebrisManager)
-0x0093E740	documented	Blade engine: Debris manager
-0x0093F1B0	documented	Blade engine: Debris manager
-0x0093F7A0	documented	Blade engine: Debris manager
-0x009403A0	documented	Blade engine: Debris manager
-0x00940450	documented	Blade engine: Debris manager
-0x00940590	documented	Blade engine: Debris manager
-0x009406A0	documented	Blade engine: Debris manager
+0x0093E740	translated	Blade engine: Debris manager
+0x0093F1B0	replaced	Blade engine: Debris manager
+0x0093F7A0	replaced	Blade engine: Debris manager
+0x009403A0	replaced	Blade engine: Debris manager
+0x00940450	translated	Blade engine: Debris manager
+0x00940590	replaced	Blade engine: Debris manager
+0x009406A0	replaced	Blade engine: Debris manager
 0x009408B0	translated	Blade Mode cutter / debris: debris manager Blade Mode end (debris::DebrisManager::blade_end)
-0x00940A60	documented	Blade engine: Debris manager
-0x00940B10	documented	Blade engine: Debris manager
-0x00940C10	documented	Blade engine: Debris manager
-0x00941450	documented	Blade engine: Debris manager
-0x00941570	documented	Blade engine: Debris manager
-0x00941600	documented	Blade engine: Debris manager
+0x00940A60	translated	Blade engine: Debris manager
+0x00940B10	translated	Blade engine: Debris manager
+0x00940C10	replaced	Blade engine: Debris manager
+0x00941450	replaced	Blade engine: Debris manager
+0x00941570	partial	Blade engine: Debris manager
+0x00941600	partial	Blade engine: Debris manager
 0x00941A90	partial	Blade Mode cutter / debris: debris manager (debris::DebrisManager)
 0x00942E00	partial	Blade Mode cutter / debris: debris manager (debris::DebrisManager)
-0x009432A0	documented	Blade engine: Debris manager
+0x009432A0	partial	Blade engine: Debris manager
 0x00944D60	documented	Blade engine: Items
 0x00944DA0	documented	Blade engine: Items
 0x00944DE0	documented	Blade engine: Items
@@ -4018,7 +4018,7 @@
 0x00ACE6C0	documented	Blade engine: Object base
 0x00ACE700	documented	Blade engine: Object base
 0x00ACE740	documented	Blade engine: Object base
-0x00ACEB90	documented	Blade engine: Debris manager
+0x00ACEB90	partial	Blade engine: Debris manager
 0x00ACEC90	documented	Blade engine: Object base
 0x00ACED80	documented	Blade engine: Object base
 0x00ACEE90	documented	Blade engine: Object base
