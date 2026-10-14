@@ -769,7 +769,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x005EDB20` | `Pl001c` action 0 | documented | while substate `+0x61C` = 0: matrix `+0x880` identity, `+0x8C0..+0x8CC` 0, substate 1 (idle) |
 | `0x005EEA90` / `0x005EECC0` / `0x005EEFB0` / `0x005EF290` | `Pl001c` actions 2..5 | not in R-00 | substate 0 counts `+0x8DC` down by `DAT_0163b5e0`; substate 1 takes Euler angles of `+0x880`, places via vtable `+0x7C`, plays motion 5 / 4 / 7 / 8 (`0x00AA4080`, blend `DAT_0163b73c`); substate 2 ends on motion end or `+0x8D0` and returns to action 0 |
 | `0x005EE7B0` / `0x005EDF80` / `0x005EF570` / `0x005EE0F0` | `Pl001c` actions 6..9 | not in R-00 | 6 same pattern as 2..5; 7 copies the owner's camera matrix (`0x00C13920`) into `+0x10` and offsets it by `DAT_0163d824`; 8 / 9 not read |
-| `0x00A1CD90` | `ModelCutCtrl` job stages | partial | the staged pipeline; `mgrr-cut` slices at once |
+| `0x00A1CD90` | `ModelCutCtrl` job stages | replaced | 22-stage switch on `+0x18` (one stage per call: plane setup, vertex split `0x00A1A840`/`0x00A1A890`/`0x00A1A770`/`0x00A1A730` passes, cap `0x00A1BCD0`, piece data `0x00A1B750`, then `0x00A1C910`); aborts through `0x00A1A050` when the object vanished. DEVIATION: `mgrr-cut` slices in one call (deviations §9) |
 | `0x00A1A540` | `ModelCutCtrl_execute` | replaced | `mgrr_cut::slice` |
 | `0x00978340` | `MeshCut_cutModel` | replaced | `mgrr_cut::slice` |
 | `0x00977DD0` | `MeshCut_createCutMeshData` | replaced | `mgrr_cut` |
