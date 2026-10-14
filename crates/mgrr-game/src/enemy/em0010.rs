@@ -79,6 +79,8 @@ pub mod b2_helpers;
 pub mod b3_helpers;
 pub mod b34_request;
 pub mod b38_steps;
+pub mod b34_misc;
+pub mod b3b_chains;
 pub mod b30_helpers;
 pub mod vault_over;
 
