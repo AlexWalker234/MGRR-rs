@@ -5773,3 +5773,5 @@ Ported in `crates/mgrr-game/src/blade/datsu_table.rs` and `datsu_gut.rs`.
 - Whether core.dat stores unit values as BXM children or attributes is not recorded in the exe; the parser accepts both (inferred).
 - Raiden-side helpers 0x0088FAA0 / 0x008C23E0 partial: per-candidate guts filter ported (`raiden_helpers_85c::gut_candidate_ok`); entity iteration and result-list append are engine state.
 - Raiden-side helpers 0x008A5FC0 partial: attach offset/rotation per sub-weapon kind ported (0x008A20E0); the slot-6 / bone-0x700 attach itself is engine-bound.
+
+- Model drawing helpers, partial ports (crates/mgrr-game/src/model_draw.rs): 0x00A11250 only the alpha fade-step tail is ported (rest touches engine state); 0x00A12750 only the shadow-record sizing is ported (allocation is engine); 0x00A15BC0 only the palette flip is ported (remainder uses engine/D3D calls).
