@@ -294,6 +294,7 @@ impl Soldier {
             action::GUARD_BROKEN | action::DOWN_UP => self.down_up(out),
             action::THROWN | action::HIT_LOW | action::LIFTED | action::HIT_A0017 | action::HIT_A0018 => self.one_reaction(),
             action::LAUNCHED | action::LANDING | action::BLOWN => self.launched(),
+            action::STUN_HOLD => self.exec_stun_hold(input, out),
             action::VAULTED_OVER => self.exec_vaulted_over(out),
             action::GET_UP | action::GET_UP_HOLD => self.get_up(input),
             action::DEATH => self.death(out),

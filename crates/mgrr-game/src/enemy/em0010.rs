@@ -74,6 +74,7 @@ mod director;
 mod post;
 mod entry;
 mod ledge;
+pub mod stun_hold;
 pub mod vault_over;
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in
@@ -143,6 +144,8 @@ pub mod action {
     pub const DOWN_UP: u32 = 0xA0015;
     /// Thrown (`0x00B3E070`): `0x1AD`, then the get-up from a hold.
     pub const THROWN: u32 = 0xA000C;
+    /// The held stun (`0x00B3E180`, `stun_hold.rs`): `0x1BE`, `0x1BF`, `0x1C0`.
+    pub const STUN_HOLD: u32 = 0xA000D;
     /// Vaulted over by Raiden's AvoidMiddleOverJump (message 0x24,
     /// `0x00B36870`, `vault_over.rs`): `0x1D7`, then `SetWait`.
     pub const VAULTED_OVER: u32 = 0xA000E;
