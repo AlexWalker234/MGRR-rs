@@ -206,7 +206,7 @@ pub fn apply_cuts(
     clock: Res<GameClock>,
     mut stats: ResMut<BladeStats>,
     mut explosions: ResMut<Explosions>,
-    (mut recent, mut entered): (ResMut<RecentCuts>, ResMut<CutEntered>),
+    (mut recent, mut entered, mut phase): (ResMut<RecentCuts>, ResMut<CutEntered>, Option<ResMut<crate::radio::trigger::PhaseFlags>>),
     mut swords: ResMut<SwordCuts>,
     mut fx: Option<ResMut<crate::fx::Effects>>,
 ) {
@@ -282,6 +282,15 @@ pub fn apply_cuts(
                 let id = inst.model.id.to_ascii_lowercase();
                 let add = (clock.tick.wrapping_mul(2_654_435_761) % 31) as f32;
                 explosions.0.push(PendingExplosion { dat: format!("{}/{id}.dat", &id[..2.min(id.len())]), est, sound, at: (lo + hi) * 0.5, timer: DEBRIS_WAIT + add.min(DEBRIS_ADD) });
+            }
+            // Original: 0x00A1C910 sets phase flag 0x38 (0x00C81E40) when the cut object's
+            // id is 0xD024F (`sd024f`).
+            // DEVIATION: its achievement unlock 0x009C6540(0xD) is skipped (achievements are
+            // replaced, see functions.md).
+            if inst.model.id.eq_ignore_ascii_case("sd024f") {
+                if let Some(f) = phase.as_mut() {
+                    f.set(0x38);
+                }
             }
             info!("cut {} (instance {}) at tick {}", inst.model.id, inst.index, clock.tick);
         }

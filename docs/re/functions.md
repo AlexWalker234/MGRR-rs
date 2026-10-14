@@ -773,7 +773,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00A1A540` | `ModelCutCtrl_execute` | replaced | `mgrr_cut::slice` |
 | `0x00978340` | `MeshCut_cutModel` | replaced | `mgrr_cut::slice` |
 | `0x00977DD0` | `MeshCut_createCutMeshData` | replaced | `mgrr_cut` |
-| `0x00A1C910` | `ModelCutCtrl_createCutObjects` | partial | `blade::apply_cuts` spawns the halves; signals, the `0xD024F` phase event not |
+| `0x00A1C910` | `ModelCutCtrl_createCutObjects` | ported | `blade::apply_cuts` spawns the halves; game-work part/hit counts in `combat.rs`; object `0xD024F` (`sd024f`) sets phase flag `0x38`; achievement `0xD` replaced |
 | `0x00A1BAF0` | `CutModel` / `CutParts` creation | partial | object `0x42000` per piece (`pieces::spawn_piece`) |
 | `0x00A1C790` | cut faces → effects / parents | partial | per piece `0x00A1C5B0` (`blade::cut_face_effects`); parent links not |
 | `0x00A1C5B0` | `ModelCutCtrl_callCutFaceEffect` | partial | call 0 per cut face and piece at its point along its normal; the face's attribute `+0x64` / value `+0x60` not traced |

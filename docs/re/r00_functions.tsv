@@ -2862,7 +2862,7 @@
 0x00A1C430	translated	Blade Mode cutter / debris: cutter / cut request (CutCommand::cutter, in_cutter_boxes)
 0x00A1C5B0	translated	Blade Mode cutter / debris: cut-face effects (call 0x100, EffectAttr)
 0x00A1C790	translated	Blade Mode cutter / debris: cut-face effects (call 0x100, EffectAttr)
-0x00A1C910	partial	Blade Mode cutter / debris: ModelCutCtrl_createCutObjects
+0x00A1C910	ported	Blade Mode cutter / debris: ModelCutCtrl_createCutObjects
 0x00A1CD90	partial	Blade Mode cutter / debris: ModelCutCtrl job stages
 0x00A1D230	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1D280	documented	Blade engine: Other functions in these ranges
