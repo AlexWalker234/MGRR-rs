@@ -5814,3 +5814,4 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 
 - Sam `Em0020` 0x00431610 (partial): the second `+0x12B8` store path reuses a value left over from the first path; the port follows the condition as read, not verified against the exact register reuse.
 - Sam `Em0020` 0x00431700 (partial): `+0x107C` and `+0x11EC` are stored from an uninitialised local (value unknown); the parent-read fields `+0x12CC`, `+0x10D8..+0x10E0` stay with the caller.
+- Em0010 0x00B4CF00 (partial): the motion speed argument comes from an x87 RNG call (0x00DDE300 with 0.8, 1.2) whose result is not modelled; step logic not ported.
