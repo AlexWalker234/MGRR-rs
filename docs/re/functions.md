@@ -5790,3 +5790,6 @@ Engine: effect resource manager, port notes (fx/pack_manager.rs). Left documente
 
 - 0x00B34920, 0x00B34B10 (partial): gate predicate ported in em0010/b3_helpers.rs; the effect spawn (0x00C59410 / 0x00C593A0) is not.
 - 0x00B32C90, 0x00B32D90, 0x00B33170, 0x00B33010 (partial): only motion choice (and the attack timer of 0x00B33010) ported; the step machine's motion starts, blend and vtable calls are engine-bound.
+
+- 0x00B2E2D0 partial (b2_helpers.rs): slot swap, kind-2/3 stores and the 0x19D0 timer are ported; the handle releases and the 0x00EAA6E0(10.0) call are engine calls.
+- 0x00B2FD20 partial (b2_helpers.rs): the 0xDD8 flag, the 0x1ADC..0x1AF8 clear and the notify gate are ported; the surrounding engine calls are not.

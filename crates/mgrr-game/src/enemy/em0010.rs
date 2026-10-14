@@ -75,6 +75,7 @@ mod post;
 mod entry;
 mod ledge;
 pub mod stun_hold;
+pub mod b2_helpers;
 pub mod b3_helpers;
 pub mod vault_over;
 
