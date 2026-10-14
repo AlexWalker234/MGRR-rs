@@ -8000,9 +8000,9 @@
 0x00E04180	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E041C0	replaced	mgrr-formats BXM reader
 0x00E041D0	replaced	mgrr-formats BXM reader
-0x00E049A0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E049B0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E04A00	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E049A0	translated	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E049B0	translated	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E04A00	translated	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E05360	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E05380	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E053E0	replaced	mgrr-formats BXM reader
@@ -8012,8 +8012,8 @@
 0x00E054C0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E05520	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E05590	replaced	mgrr-formats BXM reader
-0x00E060F0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E06230	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E060F0	translated	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E06230	translated	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E062B0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E06390	replaced	mgrr-formats BXM reader
 0x00E064C0	replaced	mgrr-formats BXM reader
@@ -8085,11 +8085,11 @@
 0x00E07410	replaced	mgrr-formats BXM reader
 0x00E07440	replaced	mgrr-formats BXM reader
 0x00E07460	replaced	mgrr-formats BXM reader
-0x00E085E0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E08600	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E08640	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E086A0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E08740	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E085E0	translated	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E08600	translated	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E08640	translated	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E086A0	translated	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E08740	translated	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E087F0	documented	Raiden
 0x00E13A40	translated	Engine: Math and containers
 0x00E14350	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
@@ -8112,22 +8112,22 @@
 0x00E14FB0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E17B80	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E198A0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
-0x00E22DE0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E22E40	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E22E70	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E22DE0	translated	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E22E40	translated	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E22E70	translated	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E22F10	translated	Engine: motion camera tracks (motion_cam.rs)
 0x00E22F60	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
 0x00E22FD0	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
-0x00E23040	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E23040	translated	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E230E0	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
-0x00E23310	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E233C0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E23490	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E234B0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E234D0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E234F0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E23740	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E23860	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E23310	translated	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E233C0	translated	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E23490	replaced	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E234B0	replaced	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E234D0	replaced	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E234F0	replaced	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E23740	translated	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E23860	translated	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E23900	translated	Engine: motion track channel tests (Motion::channel_bits)
 0x00E23960	translated	Engine: motion track channel tests (Motion::channel_bits)
 0x00E239D0	translated	Engine: motion camera tracks (motion_cam.rs)
