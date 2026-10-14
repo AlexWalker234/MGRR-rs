@@ -5799,3 +5799,6 @@ Engine: effect resource manager, port notes (fx/pack_manager.rs). Left documente
 - 0x00DE05B0 (partial): look-at variant (thunk of 0x00DE01A0); the existing camera_core::look_at is 0x00DB6410, not this one, and the degenerate fallbacks are unchecked.
 - 0x00DE13C0 (partial): nearest equivalent Euler; only order 5 is in animation motion::quat_to_euler_near, the other orders are unchecked (equivalent triple itself is engine_math::equivalent_euler).
 - 0x00DE19D0, 0x00DE1CE0 (partial): point to segment distance; camera_steer::dist_segment matches the normal case, the degenerate-segment branch (x87 operands dropped by the decompile) is unverified.
+
+- 0x00B30650 (Em0010 timed pose): partial; the target-follow easing of +0x50 (a8c760(10) block) and the init offset rebuild are engine-side, only gates/timers ported.
+- 0x00B309C0 (Em0010 pair-slot request): partial; the 0x29 branch target (0x00B30A60) was not read, inferred from the JP polarity and the 0x28 fall-through.
