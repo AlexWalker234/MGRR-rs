@@ -5624,24 +5624,24 @@
 0x00B8EAE0	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8EC80	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8EEA0	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
-0x00B8EF50	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B8F060	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B8F1B0	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B8F340	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B8EF50	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B8F060	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B8F1B0	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B8F340	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B8F840	translated	Raiden: tower run (player/controller.rs)
-0x00B8FB40	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B8FC60	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B8FDA0	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B8FE40	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B8FF70	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B90050	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B901D0	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B8FB40	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B8FC60	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B8FDA0	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B8FE40	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B8FF70	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B90050	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B901D0	partial	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B90310	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B90770	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B90920	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B90990	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B90A20	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B90AB0	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B90770	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B90920	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B90990	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B90A20	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B90AB0	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B90BC0	replaced	Raiden: state destructor
 0x00B90BE0	replaced	Raiden: state destructor
 0x00B90C00	replaced	Raiden: state destructor
@@ -5700,7 +5700,7 @@
 0x00B91500	replaced	Raiden: slot destructor
 0x00B91520	replaced	Raiden: slot destructor
 0x00B91540	replaced	Raiden: slot destructor
-0x00B91560	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B91560	replaced	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B91590	translated	Raiden: state type id
 0x00B915B0	replaced	Raiden: state destructor
 0x00B915D0	replaced	Raiden: state destructor
@@ -5714,7 +5714,7 @@
 0x00B91720	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00B91740	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00B91760	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
-0x00B91780	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B91780	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B91810	replaced	Raiden: state destructor
 0x00B91830	replaced	Raiden: state destructor
 0x00B91850	replaced	Raiden: state destructor
@@ -5739,7 +5739,7 @@
 0x00B91C20	replaced	Raiden: slot destructor
 0x00B91C40	replaced	Raiden: slot destructor
 0x00B91C60	replaced	Raiden: state destructor
-0x00B91CC0	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B91CC0	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B92A30	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92AF0	translated	Blade Mode
 0x00B92BE0	partial	raiden: forced Blade Mode exit request

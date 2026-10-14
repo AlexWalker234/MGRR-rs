@@ -5785,3 +5785,5 @@ Ported in `crates/mgrr-game/src/fx/request.rs`: owner entries, pack ids, start p
 - 0x00E02240 / 0x00E023A0 / 0x00E028C0 / 0x00E029D0 / 0x00E02CD0 / 0x00E02CF0 / 0x00E02D50 / 0x00E02D70: start-on-model compositions of ported pieces; need engine-built stack requests.
 
 Engine: effect resource manager, port notes (fx/pack_manager.rs). Left documented: 0xF4AA90, 0xF4AB60, 0xF4AC40 (pool and device resource creation), 0xF498F0, 0xF4B160, 0xF4B330 (archive vtable / file iteration and register functions), 0xF4B9A0 (archive open and loaders). F49A20 / F49D20 (clear event files) are bookkeeping folded into EventFiles::default(). Negative ids in find() are treated as not found (the exe indexes out of range).
+- 0x00B901D0 (Raiden pair setup, partial): only the +0xA71 byte and +0xAEC bit 17 selection by +0xA40 is ported (raiden_inputs::pair_flag_setup); the garbled iStack_20 written to +0x58C/+0x57C and the engine spawn calls are not ported.
+- 0x00B90310 stays documented: depends on unported matrix builders 0xDE2BC0/0xDE28E0 and PTR_0163B564.
