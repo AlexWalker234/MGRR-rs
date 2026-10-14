@@ -5814,3 +5814,5 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 
 - Sam `Em0020` 0x00431610 (partial): the second `+0x12B8` store path reuses a value left over from the first path; the port follows the condition as read, not verified against the exact register reuse.
 - Sam `Em0020` 0x00431700 (partial): `+0x107C` and `+0x11EC` are stored from an uninitialised local (value unknown); the parent-read fields `+0x12CC`, `+0x10D8..+0x10E0` stay with the caller.
+- 0xB3FC40 (partial): hit-point copy, state-0 request and flag effects ported (em0010/b3f_request.rs); the 0x10000 kill-flag tail (vt 0x358, bone-array loop, three 0xAC85C0 calls) is not ported. Call targets in the +0x4AC==1 block should be re-verified.
+- 0xB45FD0 (partial): foot-dust gate, ground-ray endpoints and hit position ported (em0010/b45_misc.rs); the engine calls (0x4039A0, 0xE03080, 0xE00B40, 0xA8C930) are not ported.
