@@ -75,6 +75,7 @@ mod post;
 mod entry;
 mod ledge;
 pub mod stun_hold;
+pub mod b3_helpers;
 pub mod vault_over;
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in
