@@ -61,6 +61,10 @@ mod thinks;
 mod setup;
 mod setup2;
 mod events;
+mod counters;
+mod reactions;
+mod qte;
+mod battle;
 
 use super::em0010::{Caution, Rng, TickIn, TickOut};
 use crate::player::controller::turn_toward;
