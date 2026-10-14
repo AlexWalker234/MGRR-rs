@@ -485,6 +485,10 @@ struct Side {
 }
 
 impl Side {
+    /// Original: 0x00975080 (per part: one output record for state 0/1/3, an
+    /// above and a below record for state 2), 0x00974640 / 0x00974790 /
+    /// 0x00974E50 / 0x00976B00 / 0x00976BE0 (work and output buffer
+    /// allocation; the port grows `Vec`s instead).
     fn new(n: usize, surfaces: &[Surface]) -> Side {
         Side {
             mesh: CutMesh { vertices: Vec::new(), surfaces: surfaces.iter().map(|s| Surface { material: s.material, ..Surface::default() }).collect() },
@@ -493,6 +497,9 @@ impl Side {
         }
     }
 
+    /// Original: 0x00975960 (vertex remap: a source vertex is copied into the
+    /// side once, the remap slot starts at -1), 0x009710A0 / 0x00971BB0
+    /// (copy of the indexed vertex attributes).
     fn source(&mut self, src: &[Vertex], i: u32) -> u32 {
         let r = &mut self.remap[i as usize];
         if *r == u32::MAX {
@@ -502,6 +509,9 @@ impl Side {
         *r
     }
 
+    /// Original: 0x009707E0 / 0x00971440 (split vertices interpolated from
+    /// their two corners and appended to the side; the bounds it grows are
+    /// [`CutMesh::bounds`]).
     fn split_vertex(&mut self, splits: &[Vertex], k: u32) -> u32 {
         if self.split.len() < splits.len() {
             self.split.resize(splits.len(), u32::MAX);
@@ -650,6 +660,8 @@ pub fn slice(mesh: &CutMesh, plane: &Plane, opts: &SliceOptions) -> SliceResult 
                         V::Split(x) => piece.split_vertex(&splits, x),
                     })
                     .collect();
+                // 0x00971120: the side's triangles, indices offset by the
+                // side's vertex base.
                 let out = &mut piece.mesh.surfaces[si];
                 match idx.len() {
                     3 => out.push([idx[0], idx[1], idx[2]], cluster),
@@ -832,6 +844,9 @@ struct CapOut<'a> {
 /// colour 0xFFFFFFFF, the split point's skin (element 0x30), the normal
 /// `facing`. Without a view (the *inferred* atlas / boundary styles): the
 /// plane's basis as tangent, the cut edge's second UV, white.
+///
+/// Original: 0x009768F0 (cap cluster record: vertex and index ranges taken
+/// from the side's free space, fails when the cluster list is full).
 fn add_cap(mesh: &mut CutMesh, cap: &CapOut, splits: &[Vertex], plane: &Plane, facing: Vec3, front: FrontFace) {
     if cap.tris.is_empty() {
         return;
