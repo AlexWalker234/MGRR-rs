@@ -250,44 +250,44 @@
 0x0041CDB0	documented	Engine helpers (0x0041Cxxx)
 0x0041CF30	translated	
 0x0041D070	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041D210	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D210	partial	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041D320	partial	
 0x0041D5B0	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041D5E0	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041D610	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041D6B0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D6B0	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041D700	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041D750	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041D7C0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D750	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D7C0	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041D7E0	partial	
-0x0041D8B0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041D920	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D8B0	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D920	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041D980	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041DA40	partial	
 0x0041DBB0	translated	
-0x0041DC50	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041DC50	partial	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041DD40	translated	
 0x0041DE60	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041E8D0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041EC40	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041EC40	partial	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041EE70	translated	
 0x0041F350	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041F470	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041F4B0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041F500	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041F620	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041F670	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041F470	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041F4B0	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041F500	partial	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041F620	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041F670	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041F710	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x0041F750	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041F750	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041FB00	replaced	Rust std collections / allocators
 0x0041FB30	replaced	Rust std collections / allocators
 0x0041FEE0	documented	Engine helpers (0x0041Cxxx)
 0x0041FF10	translated	
 0x00420150	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x004202B0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00420370	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00420370	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x00420490	translated	
-0x00420530	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00420530	partial	Sam (`Em0020`): set-up, thinks and the QTE
 0x004206E0	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x004209B0	replaced	Rust std collections / allocators
 0x00420A20	replaced	Rust std collections / allocators
@@ -297,17 +297,17 @@
 0x00420B20	middleware	Engine helpers (0x0041Cxxx)
 0x00420B80	partial	
 0x004213B0	translated	
-0x00421570	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00421570	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x004215F0	translated	
 0x00421750	translated	
 0x00421950	translated	
-0x00421A00	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00421A00	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x00421A40	translated	
 0x00421B90	partial	
 0x00421C60	translated	
-0x00422050	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00422050	partial	Sam (`Em0020`): set-up, thinks and the QTE
 0x004222A0	partial	Sam (`Em0020`): set-up, thinks and the QTE
-0x00422410	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00422410	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x00422440	translated	Sam (`Em0020`)
 0x00422950	translated	
 0x004229C0	documented	Sam (`Em0020`): set-up, thinks and the QTE
@@ -315,44 +315,44 @@
 0x00422E80	documented	Sam +0x1A4 attack result (R-00: 0x00422E80, 0x2000 no reaction)
 0x00422F50	partial	
 0x00423110	translated	
-0x004231F0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00423220	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00423380	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00423500	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00423630	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00423700	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00423750	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00423830	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00423880	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00423960	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x004239B0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00423A90	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00423AD0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00423B00	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00423C70	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00423DA0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00423E50	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00423F80	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00424030	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00424140	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x004241F0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x004242F0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x004243A0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00424450	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00424500	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x004245B0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00424660	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00424750	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00424850	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00424900	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x004249C0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00424AC0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00424B70	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00424F50	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00425200	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x004231F0	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423220	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423380	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423500	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423630	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423700	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423750	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423830	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423880	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423960	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x004239B0	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423A90	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423AD0	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423B00	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423C70	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423DA0	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423E50	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423F80	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424030	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424140	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x004241F0	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x004242F0	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x004243A0	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424450	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424500	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x004245B0	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424660	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424750	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424850	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424900	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x004249C0	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424AC0	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424B70	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424F50	translated	Sam (`Em0020`): set-up, thinks and the QTE
+0x00425200	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x00425270	translated	
 0x004253F0	translated	
-0x004254E0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x004254E0	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x00425630	translated	Sam (`Em0020`)
 0x00425760	partial	Sam (`Em0020`)
 0x004259F0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
