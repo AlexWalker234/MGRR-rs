@@ -781,67 +781,67 @@
 0x005CCB80	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
 0x005D75A0	documented	Blade engine: Blade effect helpers
 0x005D7710	documented	Blade engine: Blade effect helpers
-0x005D8170	documented	Blade engine: Debris objects
-0x005D8180	documented	Blade engine: Debris objects
-0x005D81C0	documented	Blade engine: Debris objects
-0x005D81D0	documented	Blade engine: Debris objects
+0x005D8170	replaced	Blade engine: Debris objects
+0x005D8180	replaced	Blade engine: Debris objects
+0x005D81C0	replaced	Blade engine: Debris objects
+0x005D81D0	replaced	Blade engine: Debris objects
 0x005D8210	documented	Blade engine: Object base
-0x005D8280	documented	Blade engine: Debris objects
-0x005D82F0	documented	Blade engine: Debris objects
-0x005D83B0	documented	Blade engine: Debris objects
-0x005D8490	documented	Blade engine: Debris objects
-0x005D84B0	documented	Blade engine: Debris objects
-0x005D84D0	documented	Blade engine: Debris objects
+0x005D8280	replaced	Blade engine: Debris objects
+0x005D82F0	replaced	Blade engine: Debris objects
+0x005D83B0	partial	Blade engine: Debris objects
+0x005D8490	replaced	Blade engine: Debris objects
+0x005D84B0	replaced	Blade engine: Debris objects
+0x005D84D0	replaced	Blade engine: Debris objects
 0x005D84F0	translated	Blade Mode cutter / debris: debris set life (Piece::set_life)
-0x005D8530	documented	Blade engine: Debris objects
-0x005D85A0	documented	Blade engine: Debris objects
-0x005D85C0	documented	Blade engine: Debris objects
-0x005D8650	documented	Blade engine: Debris objects
-0x005D8680	documented	Blade engine: Debris objects
-0x005D8EC0	documented	Blade engine: Debris objects
-0x005D8ED0	documented	Blade engine: Debris objects
-0x005D8EE0	documented	Blade engine: Debris objects
+0x005D8530	translated	Blade engine: Debris objects
+0x005D85A0	translated	Blade engine: Debris objects
+0x005D85C0	replaced	Blade engine: Debris objects
+0x005D8650	translated	Blade engine: Debris objects
+0x005D8680	translated	Blade engine: Debris objects
+0x005D8EC0	replaced	Blade engine: Debris objects
+0x005D8ED0	partial	Blade engine: Debris objects
+0x005D8EE0	translated	Blade engine: Debris objects
 0x005D9020	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x005D9170	documented	Blade engine: Debris objects
-0x005D9270	documented	Blade engine: Debris objects
-0x005D9290	documented	Blade engine: Debris objects
-0x005D92F0	documented	Blade engine: Debris objects
+0x005D9170	replaced	Blade engine: Debris objects
+0x005D9270	replaced	Blade engine: Debris objects
+0x005D9290	replaced	Blade engine: Debris objects
+0x005D92F0	replaced	Blade engine: Debris objects
 0x005D9340	replaced	Blade engine: Debris objects
 0x005D93C0	replaced	Blade engine: Debris objects
 0x005D93F0	ported	Blade engine: Debris objects
 0x005D9490	ported	Blade Mode cutter / debris: explosion request (call 0x400)
 0x005D95E0	ported	Blade Mode cutter / debris: mean cut-face normal
-0x005D97E0	documented	Blade engine: Debris objects
-0x005D9950	documented	Blade engine: Debris objects
-0x005D9A30	documented	Blade engine: Debris objects
-0x005D9B40	documented	Blade engine: Debris objects
-0x005D9D00	documented	Blade engine: Debris objects
+0x005D97E0	partial	Blade engine: Debris objects
+0x005D9950	translated	Blade engine: Debris objects
+0x005D9A30	translated	Blade engine: Debris objects
+0x005D9B40	translated	Blade engine: Debris objects
+0x005D9D00	translated	Blade engine: Debris objects
 0x005D9DB0	translated	Blade Mode cutter / debris: debris life
-0x005DBB10	documented	Blade engine: Debris objects
-0x005DBB40	documented	Blade engine: Debris objects
-0x005DBB60	documented	Blade engine: Debris objects
-0x005DBE60	documented	Blade engine: Debris objects
-0x005DBEC0	documented	Blade engine: Debris objects
-0x005DBEE0	documented	Blade engine: Debris objects
+0x005DBB10	partial	Blade engine: Debris objects
+0x005DBB40	translated	Blade engine: Debris objects
+0x005DBB60	translated	Blade engine: Debris objects
+0x005DBE60	translated	Blade engine: Debris objects
+0x005DBEC0	replaced	Blade engine: Debris objects
+0x005DBEE0	replaced	Blade engine: Debris objects
 0x005DC0F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005DC150	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x005DC230	documented	Blade engine: Debris objects
+0x005DC230	replaced	Blade engine: Debris objects
 0x005DC290	replaced	Blade engine: Debris objects
-0x005DC340	documented	Blade engine: Debris objects
+0x005DC340	partial	Blade engine: Debris objects
 0x005DD9B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005DDA00	partial	Blade Mode cutter / debris: BehaviorDebrisBase update
 0x005DDE10	partial	Blade Mode cutter / debris: BehaviorDebrisObject update
-0x005DE320	documented	Blade engine: Debris objects
+0x005DE320	partial	Blade engine: Debris objects
 0x005DF3A0	partial	Blade Mode cutter / debris: BehaviorDebrisBase startup
 0x005E04A0	partial	Blade Mode cutter / debris: BehaviorDebrisObject startup
-0x005E1730	documented	Blade engine: Debris objects
+0x005E1730	partial	Blade engine: Debris objects
 0x005E1820	replaced	Blade engine: Debris objects
 0x005E1870	ported	Blade Mode cutter / debris: debris activation push
-0x005E2C20	documented	Blade engine: Debris objects
+0x005E2C20	partial	Blade engine: Debris objects
 0x005E2C70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x005E2DD0	documented	Blade engine: Debris objects
-0x005E3F70	documented	Blade engine: Debris objects
-0x005E3F80	documented	Blade engine: Debris objects
+0x005E2DD0	replaced	Blade engine: Debris objects
+0x005E3F70	replaced	Blade engine: Debris objects
+0x005E3F80	replaced	Blade engine: Debris objects
 0x005E3FC0	documented	Blade engine: Enemy debris
 0x005E4070	documented	Blade engine: Enemy debris
 0x005E4090	documented	Blade engine: Enemy debris
