@@ -63,6 +63,10 @@ impl Default for Vertex {
 impl Vertex {
     /// Attributes interpolated at `t` from `self` (0) to `o` (1); directions
     /// are renormalised, the bitangent sign is `self`'s.
+    ///
+    /// Original: 0x0097DD90 (MeshCut per-element split-point interpolation:
+    /// position, normal 0x0097D690, tangent 0x0097DA70, skin 0x0097AED0,
+    /// UV 0x0097B3B0, RGBA8 colour 0x0097B450)
     pub fn lerp(&self, o: &Vertex, t: f32) -> Vertex {
         let n = self.normal.lerp(o.normal, t).normalize_or(self.normal);
         let tx = self.tangent.truncate().lerp(o.tangent.truncate(), t).normalize_or(self.tangent.truncate());
@@ -541,7 +545,11 @@ pub const PLANE_EPS: f32 = 1e-5;
 ///
 /// Original: 0x00970120 (MeshCut vertex sides), 0x009702E0 / 0x0097A8D0
 /// (edge crossings), 0x0096F200 / 0x0096F360 (triangle split), 0x0097DF20
-/// (split points), 0x009814C0 (cap groups).
+/// (split points), 0x009814C0 (cap groups), 0x00975200 (edge side
+/// classification), 0x0097E0F0 / 0x0097E150 (side/cap builder dispatch),
+/// 0x00976C70 / 0x00975AE0 (per-part index lists), 0x00979C70 /
+/// 0x0097BD80 / 0x009796D0 / 0x00976640 / 0x0097A2B0 (side and cap
+/// cluster records; Vec-backed here, so no capacity warnings).
 ///
 /// * A vertex is on the normal side ("above", side 0) when its distance is
 ///   > 0; on the plane or below it is side 1. The plane cuts only when some
