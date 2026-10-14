@@ -1075,6 +1075,15 @@ slash motions, the cut-face records' attribute / value, the `DRInfo` hit sources
 entry flags, the `Pl001c` sweep's touch test, `.sop`, energy pickups / refill
 (Zandatsu), the heap limits of the exe.
 
+Debris objects *(exe, 2026-10-13, `blade/debris_objects.rs`)*: the decisions are
+ported as pure helpers (life limit and fade, removal score, launch impulses, centre
+of the parts, add-to-world, set-life). Still missing as callees: `0x005DF3A0` (the
+start test of `0x005E1730`), `0x005D9DB0` (the default life limit of `0x005DE320`),
+`0x009FD240`, the `0x0093DB90` / `0x0093DBD0` type tests (`0x005DC340`), the motion
+frame queries of `0x005D83B0` / `0x005D8ED0`, the model-matrix copies of
+`0x005D97E0` / `0x005DBB10`, and the Bullet nudge of `0x005E1870` (thunk
+`0x005E2C20`).
+
 Piece-model setup *(exe, read 2026-10-13, not ported)*: `0x00980430` picks the
 piece builder: it returns mode 0 or 1 through `0x0097E810` (by field `+0x38`) when
 `+0x94` is set, mode 2 through `0x0097BAF0` (ported) when `+0x90` is set, otherwise

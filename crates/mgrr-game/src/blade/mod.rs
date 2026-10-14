@@ -16,6 +16,7 @@
 
 pub mod cut_gate;
 pub mod debris;
+pub mod debris_objects;
 pub mod debris_slots;
 pub mod objects;
 pub mod physics;
