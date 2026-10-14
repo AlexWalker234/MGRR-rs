@@ -206,6 +206,9 @@ impl Controller {
         }
     }
 
+    /// Original: 0x00BA9E10 (slide / dash foot pick, via `by_foot_phase`) and
+    /// 0x00BA9ED0 (dash gear change, the blend node).
+    ///
     /// The ninja run's loop for the gear, on the foot phase, as the exe's
     /// blend node (`0x00BA9E10` picks the unit, `0x00BA9ED0` plays it: the
     /// loop at 0 with the lean motions at ±60 — `GearMin` `6001` with

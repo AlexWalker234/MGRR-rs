@@ -5841,8 +5841,8 @@
 0x00BA9990	translated	raiden: sheathe veto (phases 0x740/0x750, never in R-00)
 0x00BA9A40	translated	raiden: ninja-run hip layer 5 by gear
 0x00BA9BF0	partial	raiden: ninja-run sheathe (0x487 on layer 4 not played)
-0x00BA9E10	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BA9ED0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA9E10	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA9ED0	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAA0F0	partial	raiden: DashStatePl0010 update (start / gear-up -> loop)
 0x00BAA250	translated	raiden: DashStatePl0010 exit
 0x00BAA3F0	translated	Raiden: dive roll / slide (player/controller.rs)
@@ -5857,7 +5857,7 @@
 0x00BAAF90	partial	raiden: GlobalStatePl0010 exit (EST 8 stop, layers, gravity x0.75)
 0x00BAB090	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BAB230	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BAB310	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BAB310	partial	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAB440	partial	raiden: IdleStatePl0010 enter (unit 5 / 4 by +0xB74; the 0x44 case not)
 0x00BAB570	translated	raiden: Idle update: sheathe end, unit 5 after a ninja stop
 0x00BAB720	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
