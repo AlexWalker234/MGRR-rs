@@ -28,6 +28,7 @@ pub mod et0006;
 pub mod et000d;
 pub mod event_aim;
 pub mod freerun;
+pub mod gates_b86;
 pub mod fx;
 pub mod glow;
 pub mod hand_ik;

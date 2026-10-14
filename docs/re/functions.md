@@ -5754,3 +5754,5 @@ Partial (gap = callee or maths not modelled):
 - 2026-10-13: the Raiden base-only state slots (init/enter/execute/post-execute/exit, 55 rows) are ported as `node_init/enter/execute/post_execute/exit` in `crates/mgrr-game/src/player/state_slots.rs`; the 26 empty slot callbacks and 13 `Slot` destructors are `replaced` (no-op / Rust Drop).
 
 - 0x00B7D840 (partial): only the mode switch is modelled (helpers_b7c::mode_switch_d840); the +0x1d9 call 0x008E6D00 and the vfunc 0x388 dispatch are not wired.
+
+- Partial (raiden pass): 0x00B87970 ports only the pitch choice (`gates_b86::voice_pitch`), the handle/sound calls (0x00E36720 etc.) are not modelled; 0x00B88710 ports only the bone-0x710 offset constants, the effect call (0x00A9F3C0) is not modelled.
