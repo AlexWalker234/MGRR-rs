@@ -170,49 +170,49 @@
 0x00416D50	translated	raiden: flag-bit test DAT_01BEA090
 0x00416DB0	translated	raiden: Blade Mode energy state / total
 0x00416E30	translated	
-0x00416F50	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00416F50	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x004170E0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x00417120	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x00417160	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x004171A0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x004171E0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00417210	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00417250	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00417370	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004171E0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00417210	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00417250	partial	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00417370	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x004174A0	translated	
-0x004175D0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00417690	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004175D0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00417690	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x00417710	translated	
-0x004178E0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00417B70	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004178E0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00417B70	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x00417DF0	documented	Small functions: free functions
-0x00418090	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x004180D0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00418130	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00418220	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00418280	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418090	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004180D0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418130	replaced	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418220	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418280	partial	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x004183F0	partial	
 0x00418510	translated	
-0x004185B0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00418630	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x004186B0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00418730	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x004187B0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00418830	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x004188B0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00418930	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x004189B0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00418A50	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00418B00	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00418BB0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00418C60	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00418D40	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00418E10	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00418EF0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00419560	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004185B0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418630	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004186B0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418730	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004187B0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418830	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004188B0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418930	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004189B0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418A50	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418B00	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418BB0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418C60	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418D40	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418E10	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418EF0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00419560	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x004198E0	documented	Small functions: free functions
 0x00419DB0	documented	Small functions: free functions
-0x00419E00	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00419E00	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x00419EC0	documented	Small functions: free functions
 0x0041A0C0	documented	Small functions: free functions
 0x0041A2B0	documented	Small functions: free functions
@@ -220,27 +220,27 @@
 0x0041A4D0	partial	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041A530	partial	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041AB80	documented	Small functions: free functions
-0x0041B200	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x0041B240	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041B200	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041B240	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041B310	partial	
-0x0041B630	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x0041B760	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041B630	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041B760	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041B980	documented	Small functions: free functions
 0x0041BA60	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x0041BAB0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041BAB0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041BB20	partial	
 0x0041BB80	partial	
 0x0041BC30	documented	Small functions: free functions
 0x0041BE30	partial	
-0x0041C0D0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041C0D0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041C1A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0041C220	documented	Small functions: free functions
-0x0041C500	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041C500	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041C610	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041C670	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041C6D0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x0041C730	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x0041C810	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041C730	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041C810	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041C890	replaced	Rust std collections / allocators
 0x0041C8A0	replaced	Rust std collections / allocators
 0x0041C8E0	documented	Shared object base (BehaviorAppBase family): small accessors

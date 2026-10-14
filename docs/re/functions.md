@@ -5802,3 +5802,5 @@ Engine: effect resource manager, port notes (fx/pack_manager.rs). Left documente
 
 - 0x00B30650 (Em0010 timed pose): partial; the target-follow easing of +0x50 (a8c760(10) block) and the init offset rebuild are engine-side, only gates/timers ported.
 - 0x00B309C0 (Em0010 pair-slot request): translated; the 0x00B30A60 branch was read and mirrors the 0x28 path with slot 0x29 (JP taken when angle² > (π/2)²).
+- Sam 0x00417250: only the run gate is ported (helpers41::reticle_gate); the position/effect call (y +1.2) is not.
+- Sam 0x00418280: init ported (helpers41::init_fields) except +0x127C/+0x128C/+0x129C/+0x12AC, which the exe copies from an uninitialised stack local.
