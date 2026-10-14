@@ -28,7 +28,7 @@ use crate::stage::StageInfo;
 use bevy::prelude::*;
 use objects::{world_bounds, Cuttables};
 use physics::PiecePhysics;
-use pieces::{anchors, cut_mesh_faces, cut_push, piece_cap, spawn_piece, CutCommand, Piece, MAX_PIECES, MIN_PIECE_SIZE};
+use pieces::{anchors, cut_mesh_faces, face_push, piece_cap, spawn_piece, CutCommand, CutFaces, Piece, MAX_PIECES, MIN_PIECE_RADIUS};
 use std::collections::HashSet;
 
 /// Cuts requested this tick (player Blade Mode / sword swings).
@@ -199,14 +199,14 @@ pub fn apply_cuts(
     physics: Option<ResMut<PiecePhysics>>,
     mut collision: Option<ResMut<CollisionWorld>>,
     mut meshes: ResMut<Assets<Mesh>>,
-    pieces: Query<(Entity, &Piece, Option<&debris::DebrisHandle>)>,
+    pieces: Query<(Entity, &Piece, Option<&debris::DebrisHandle>, Option<&CutFaces>)>,
     mut vis: Query<&mut Visibility>,
     mut sounds: ResMut<crate::audio::SoundQueue>,
     audio: Option<Res<crate::audio::GameAudio>>,
     clock: Res<GameClock>,
     mut stats: ResMut<BladeStats>,
     mut explosions: ResMut<Explosions>,
-    (mut recent, mut entered): (ResMut<RecentCuts>, ResMut<CutEntered>),
+    (mut recent, mut entered, mut phase): (ResMut<RecentCuts>, ResMut<CutEntered>, Option<ResMut<crate::radio::trigger::PhaseFlags>>),
     mut swords: ResMut<SwordCuts>,
     mut fx: Option<ResMut<crate::fx::Effects>>,
 ) {
@@ -263,11 +263,13 @@ pub fn apply_cuts(
             let tall = size.y > 1.5 * size.x.max(size.z);
             let base = Vec3::new((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5);
             let m = Mat4::from_rotation_translation(rot, pos);
-            let push = cut_push(cmd);
-            for (half, v) in [(above, push[0]), (below, push[1])] {
+            let face = CutFaces::fresh(&cmd.plane.to_local(m));
+            for (half, face) in [(above, face[0]), (below, face[1])] {
+                let faces = CutFaces(vec![face]);
                 let fixed = anchors(&half, m, base, tall);
-                let v = if fixed { (Vec3::ZERO, Vec3::ZERO) } else { (v, Vec3::ZERO) };
-                if spawn_piece(&mut commands, &mut meshes, &mut physics, &inst.model, half, cap.clone(), pose, v, fixed, 1).is_some() {
+                let v = if fixed { (Vec3::ZERO, Vec3::ZERO) } else { (face_push(&faces, rot), Vec3::ZERO) };
+                if let Some(n) = spawn_piece(&mut commands, &mut meshes, &mut physics, &inst.model, half, cap.clone(), pose, v, fixed, 1) {
+                    commands.entity(n).insert(faces);
                     alive += 1;
                 }
             }
@@ -281,17 +283,26 @@ pub fn apply_cuts(
                 let add = (clock.tick.wrapping_mul(2_654_435_761) % 31) as f32;
                 explosions.0.push(PendingExplosion { dat: format!("{}/{id}.dat", &id[..2.min(id.len())]), est, sound, at: (lo + hi) * 0.5, timer: DEBRIS_WAIT + add.min(DEBRIS_ADD) });
             }
+            // Original: 0x00A1C910 sets phase flag 0x38 (0x00C81E40) when the cut object's
+            // id is 0xD024F (`sd024f`).
+            // DEVIATION: its achievement unlock 0x009C6540(0xD) is skipped (achievements are
+            // replaced, see functions.md).
+            if inst.model.id.eq_ignore_ascii_case("sd024f") {
+                if let Some(f) = phase.as_mut() {
+                    f.set(0x38);
+                }
+            }
             info!("cut {} (instance {}) at tick {}", inst.model.id, inst.index, clock.tick);
         }
         // Pieces cut again.
-        for (e, p, handle) in &pieces {
+        for (e, p, handle, old_faces) in &pieces {
             if gone.contains(&e) || alive + 1 > MAX_PIECES {
                 continue;
             }
             let Some(pose) = physics.pose(p.body) else { continue };
             let m = Mat4::from_rotation_translation(pose.1, pose.0);
             let wb = world_bounds(p.bounds, m);
-            if p.ghost || (wb.1 - wb.0).max_element() < MIN_PIECE_SIZE || !reaches(wb, &[mgrr_cut::cutter::Obb::from_aabb(p.bounds, m)]) {
+            if p.ghost || (wb.1 - wb.0).max_element() * 0.5 < MIN_PIECE_RADIUS || !reaches(wb, &[mgrr_cut::cutter::Obb::from_aabb(p.bounds, m)]) {
                 continue;
             }
             let Some((above, below, faces)) = cut_mesh_faces(&p.mesh, &p.cap, pose, &cmd.plane, Some(&cmd.frame())) else { continue };
@@ -304,16 +315,19 @@ pub fn apply_cuts(
             commands.entity(e).despawn();
             gone.insert(e);
             alive -= 1;
-            let push = cut_push(cmd);
-            let vel = [(parent.0 + push[0], parent.1), (parent.0 + push[1], parent.1)];
+            let new_face = CutFaces::fresh(&cmd.plane.to_local(m));
+            let old_faces = old_faces.cloned().unwrap_or_default();
             // A fixed stump stays fixed in the half that keeps its bottom.
             let lowest_above = above.bounds().map(|b| world_bounds(b, m).0.y).unwrap_or(f32::MAX);
             let lowest_below = below.bounds().map(|b| world_bounds(b, m).0.y).unwrap_or(f32::MAX);
-            for (k, (half, v)) in [(above, vel[0]), (below, vel[1])].into_iter().enumerate() {
+            for (k, half) in [above, below].into_iter().enumerate() {
+                let faces = old_faces.for_half(&half, new_face[k]);
+                let v = (parent.0 + face_push(&faces, pose.1), parent.1);
                 let keeps = if k == 0 { lowest_above <= lowest_below } else { lowest_below < lowest_above };
                 let fixed = p.fixed && keeps;
                 let v = if fixed { (Vec3::ZERO, Vec3::ZERO) } else { v };
                 if let Some(n) = spawn_piece(&mut commands, &mut meshes, &mut physics, &p.model, half, p.cap.clone(), pose, v, fixed, p.generation + 1) {
+                    commands.entity(n).insert(faces);
                     alive += 1;
                     // A debris cut again stays its owner's (*inferred*).
                     if let Some(h) = handle {
@@ -386,6 +400,9 @@ pub struct ObjectHit {
     pub at: Vec3,
     pub radius: f32,
     pub damage: f32,
+    /// The attack id and hit flags `0x0092B680` filters on (`0x00915860`).
+    pub id: u32,
+    pub flags: u32,
 }
 
 #[derive(Resource, Default)]
@@ -415,7 +432,7 @@ fn object_damage(
         for h in &hits {
             let c = mgrr_cut::cutter::Cutter::new(h.at, Vec3::Y, h.radius);
             if inst.boxes.iter().any(|b| c.touches(b)) {
-                inst.work.damage(h.damage, rand, &mut events);
+                inst.work.damage(h.damage, h.id, h.flags, rand, &mut events);
             }
         }
         inst.work.update(time.world, rand, &mut events);

@@ -14,8 +14,8 @@
 //! * `<id>_param.bxm` (`0x00A12B20`, `0x00AA94C0`): [`ObjParam`];
 //! * the WMB's cut data (`mgrr_cut::wmb::CutData`): an object is cuttable
 //!   when it has a cut control (`0x009FD240`, called first by every stage
-//!   object's init `0x00AA94C0`): cut data and a model radius of at least
-//!   0.1 — with or without a `DRInfo`. Its cut boxes decide whether a cut
+//!   object's init `0x00AA94C0`): cut data, with or without a `DRInfo` (the
+//!   0.1 radius test applies only to cut pieces). Its cut boxes decide whether a cut
 //!   request reaches it (`mgrr_cut::cutter`).
 //!
 //! Inferred (not traced): which piece stays anchored (tall objects keep the
@@ -242,7 +242,7 @@ pub fn world_bounds(local: (Vec3, Vec3), m: Mat4) -> (Vec3, Vec3) {
 }
 
 /// Builds the cut models of the stage's objects that get a cut control
-/// (`0x009FD240`: WMB cut data, model radius ≥ 0.1) and hides their later
+/// (`0x009FD240`: WMB cut data; stage models have cut depth 0, so no radius test) and hides their later
 /// damage levels' meshes on the stage.
 pub fn load_cuttables(vfs: &mgrr_vfs::Vfs, stage: &StageInfo, hide: &mut Vec<(Entity, usize)>) -> Cuttables {
     let mut models: HashMap<String, Option<(Arc<CutModel>, f32)>> = HashMap::new();
@@ -292,11 +292,7 @@ pub fn load_cuttables(vfs: &mgrr_vfs::Vfs, stage: &StageInfo, hide: &mut Vec<(En
                 Some((Arc::new(CutModel { id: inst.id.clone(), mesh, materials: om.model.materials.clone(), css, damage, param, css_views: cut.cap_views(), cap_groups: (!cut.clusters.is_empty()).then(|| Arc::new(cut.cap_groups())), boxes: cut.boxes, bone_positions }), radius))
             })
             .clone();
-        let Some((model, radius)) = model else { continue };
-        let (scale, _, _) = inst.transform.to_scale_rotation_translation();
-        if radius * scale.abs().max_element() < mgrr_cut::wmb::MIN_CUT_RADIUS {
-            continue;
-        }
+        let Some((model, _radius)) = model else { continue };
         // Hide the destroyed variants drawn on the stage.
         if let Some(om) = stage.object_models.get(&inst.id) {
             let later: Vec<&str> = model.damage.later_meshes().collect();
@@ -335,9 +331,8 @@ pub enum DamageEvent {
 /// The `DRInfo` work of one object (its single `DamageRigid` entry; R-00's
 /// objects have one): the level, each level's remaining hit points, the
 /// hit lock and the command timers (`0x0092AEB0`, `0x0092B680`,
-/// `0x0092BCD0`). Not ported: the entry flags 1 / 2 / 4 / 8 (which attack
-/// ids count, 99999 damage), the levels' collision bodies (`ColList`), the
-/// `CommandList` and the `RECONST` / `HITDYNA` body commands.
+/// `0x0092BCD0`). Not ported: the levels' collision bodies (`ColList`),
+/// the `CommandList` and the `RECONST` / `HITDYNA` body commands.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DamageWork {
     /// `None`: the entry ended (level 0xFF) or there is no `DRInfo`.
@@ -360,7 +355,24 @@ pub struct DamageWork {
     pub shadow_off: bool,
     pub hidden: bool,
     pub deleted: bool,
+    /// The entry's flags `+0x24` (1: only attack ids 0x56 / 0x57 damage,
+    /// 2: every hit is 99999, 4: hits count but do no damage unless the id
+    /// is 0x18E, 8: hits with flag 0x400000 are 99999). No `DRInfo` load
+    /// function (`0x00929840`, `0x009287C0`, `0x00929D00`, `0x00929E60`,
+    /// `0x00928FF0`) writes it: source not found in the exe, so 0.
+    pub entry_flags: u32,
+    /// `BULLET` (bit 25): attack id 0x146 damages the entry.
+    pub bullet: bool,
+    /// Set by a flag-8 entry hit with 0x400000 (the object's bit 0x4000000).
+    pub forced_break: bool,
 }
+
+/// `0x0092B680`'s attack ids and hit flags.
+pub const HIT_IGNORE: u32 = 0x4000_0000;
+pub const HIT_FORCE: u32 = 0x40_0000;
+const ID_IGNORED: u32 = 0x1B0;
+const ID_BULLET: u32 = 0x146;
+const MAX_DAMAGE: f32 = 99999.0;
 
 /// The hex number after a command word's prefix (none = 0).
 fn hex_arg(word: &str, prefix: &str) -> Option<u32> {
@@ -408,6 +420,8 @@ impl DamageWork {
                 }
             } else if w == "CUTOFF" {
                 self.shadow_off = true;
+            } else if w == "BULLET" {
+                self.bullet = true;
             }
         }
     }
@@ -425,13 +439,34 @@ impl DamageWork {
         self.level = next.map(|_| n + 1);
     }
 
-    /// `0x0092B680`: a hit of `damage` (carried over the levels). Returns
-    /// whether the entry took it.
-    pub fn damage(&mut self, mut damage: f32, rand: u32, events: &mut Vec<DamageEvent>) -> bool {
+    /// `0x0092B680`: a hit of `damage` by attack `id` with hit flags
+    /// `flags` (carried over the levels). Returns whether the entry took it.
+    pub fn damage(&mut self, mut damage: f32, id: u32, flags: u32, rand: u32, events: &mut Vec<DamageEvent>) -> bool {
         if self.level.is_none() || self.lock > 0.0 || self.del.is_some() || self.fade.is_some() || self.timer.is_some() {
             return false;
         }
+        if flags & HIT_IGNORE != 0 || id == ID_IGNORED || damage == 0.0 {
+            return false;
+        }
         self.lock = DAMAGE_LOCK;
+        let e = self.entry_flags;
+        let forced = e & 8 != 0 && flags & HIT_FORCE != 0;
+        if forced {
+            self.forced_break = true;
+            damage = MAX_DAMAGE;
+        }
+        if id == ID_BULLET && !self.bullet && e & 8 == 0 && flags & HIT_FORCE == 0 {
+            damage = 0.0;
+        }
+        if e & 2 != 0 {
+            damage = MAX_DAMAGE;
+        }
+        if e & 1 != 0 && id != 0x56 && id != 0x57 {
+            damage = 0.0;
+        }
+        if (e & 4 != 0 && id != 0x18E) || damage <= 0.0 {
+            return true;
+        }
         while let Some(n) = self.level {
             let take = damage.min(self.hp[n]);
             self.hp[n] -= take;
@@ -530,14 +565,14 @@ mod tests {
         lv[2].meshes.push("m".into());
         let mut w = DamageWork::new(&DamageInfo { levels: lv });
         let mut ev = Vec::new();
-        assert!(w.damage(3.0, 0, &mut ev));
+        assert!(w.damage(3.0, 0, 0, 0, &mut ev));
         assert!(ev.is_empty() && w.hp[0] == 2.0);
-        assert!(!w.damage(3.0, 0, &mut ev), "locked");
+        assert!(!w.damage(3.0, 0, 0, 0, &mut ev), "locked");
         for _ in 0..20 {
             w.update(1.0, 0, &mut ev);
         }
         // 2 + 15 at once: both levels break, level 2's DEL00 runs.
-        assert!(w.damage(17.0, 0, &mut ev));
+        assert!(w.damage(17.0, 0, 0, 0, &mut ev));
         assert_eq!(ev.iter().filter(|e| matches!(e, DamageEvent::Broke { .. })).count(), 2);
         assert_eq!(w.del, Some(0.0));
         w.update(1.0, 0, &mut ev);
@@ -554,10 +589,40 @@ mod tests {
     fn pipe_breaks_and_is_deleted() {
         let mut w = DamageWork::new(&DamageInfo { levels: vec![level(2.0, "", "core_se_brk_mthl_pipe_s"), level(500.0, "DEL", "")] });
         let mut ev = Vec::new();
-        assert!(w.damage(2.0, 0, &mut ev));
+        assert!(w.damage(2.0, 0, 0, 0, &mut ev));
         assert_eq!(w.level, None);
         assert_eq!(w.del, Some(0.0));
         w.update(1.0, 0, &mut ev);
         assert!(w.deleted);
+    }
+
+    #[test]
+    fn attack_id_and_entry_flag_filter() {
+        let info = DamageInfo { levels: vec![level(5.0, "", ""), level(500.0, "DEL", "")] };
+        let mut ev = Vec::new();
+        let mut w = DamageWork::new(&info);
+        assert!(!w.damage(3.0, ID_IGNORED, 0, 0, &mut ev));
+        assert!(!w.damage(3.0, 1, HIT_IGNORE, 0, &mut ev));
+        assert!(w.damage(3.0, ID_BULLET, 0, 0, &mut ev), "taken, no damage");
+        assert_eq!(w.hp[0], 5.0);
+        let mut w = DamageWork::new(&DamageInfo { levels: vec![level(5.0, "BULLET", ""), level(500.0, "DEL", "")] });
+        assert!(w.bullet);
+        w.damage(3.0, ID_BULLET, 0, 0, &mut ev);
+        assert_eq!(w.hp[0], 2.0);
+        let mut w = DamageWork::new(&info);
+        w.entry_flags = 2;
+        w.damage(1.0, 7, 0, 0, &mut ev);
+        assert_eq!(w.level, None, "99999 breaks every level");
+        let mut w = DamageWork::new(&info);
+        w.entry_flags = 1;
+        w.damage(3.0, 7, 0, 0, &mut ev);
+        assert_eq!(w.hp[0], 5.0);
+        w.lock = 0.0;
+        w.damage(3.0, 0x57, 0, 0, &mut ev);
+        assert_eq!(w.hp[0], 2.0);
+        let mut w = DamageWork::new(&info);
+        w.entry_flags = 8;
+        w.damage(1.0, 7, HIT_FORCE, 0, &mut ev);
+        assert!(w.forced_break && w.level.is_none());
     }
 }

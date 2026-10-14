@@ -315,8 +315,26 @@ pub(super) fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
         trail,
         subs,
     };
+    if class == KindClass::Ambient {
+        ambient_scatter(&mut p.esp, r, rng);
+    }
     p.sync();
     p
+}
+
+/// `esp07`'s init (`0x00F2F020`): each object starts at a random point of
+/// the box, `+0x180` = (U(−R, R), U(−H, H), U(−R, R)) (`0x00DDE300`), as an
+/// absolute position that the update (`0x00F0DD70`) then wraps into the box
+/// round the camera. Without it every object of the record (70 for R-00's
+/// dust `ra00` 021) sat on the emitter point and their 10–17 m sprites
+/// stacked into an opaque wall in front of the camera.
+/// Original: 0x00F2F020
+pub(super) fn ambient_scatter(o: &mut Esp, r: &RecordDef, rng: &mut Rng) {
+    let (rr, hh) = ambient_box(r);
+    let p = Vec3::new(rr * (rng.unit() * 2.0 - 1.0), hh * (rng.unit() * 2.0 - 1.0), rr * (rng.unit() * 2.0 - 1.0));
+    let d = p - o.pos.truncate();
+    o.pos += d.extend(0.0);
+    o.wpos += d.extend(0.0);
 }
 
 impl EffectInstance {

@@ -39,14 +39,18 @@
 //! `EffectAttr.bxm` call 1024 gives `EM0010` its own pack's EST 7, the Gekko
 //! and the other listed classes core 129, and an unlisted object (`EM0142`)
 //! the `_All` entry of kind 2: no effect. Then the class's notice
-//! (`0x00C206D0` vfunc +8). DEVIATION (*inferred*): the sound is
-//! `em0010_se_dmg_spark_explosion` for every class; the piece masses come
-//! from Rapier (density 400, *inferred*).
+//! (`0x00C206D0` vfunc +8). Neither posts a sound, so none is played here.
+//! A spot-clear piece (`0x005D93F0`: its call-`0x400` entry has no `Flag`
+//! bit 30, or there is none) also gets its own timer at birth
+//! (`0x005DF3A0`): it explodes at 3.0 + 0.1 × rand(0..10) seconds of age
+//! and is deleted 7 s later (`0x005DDA00`). `Em0010` and unlisted objects
+//! (the flagged `_All`) have none.
+//! DEVIATION (*inferred*): the piece masses come from Rapier (density 400).
 
 use super::pieces::Piece;
 use super::physics::PiecePhysics;
 use super::TimeScale;
-use crate::game::{GameClock, GameVfs};
+use crate::game::GameVfs;
 use crate::player::PlayerStatus;
 use bevy::prelude::*;
 use mgrr_formats::bxm::Bxm;
@@ -65,10 +69,8 @@ pub const SLOTS: usize = 12;
 pub const LIGHT_LIFE: f32 = 5.0;
 /// Frames before a slot without parameters deletes its pieces (`0x0093ED00`).
 pub const NO_PARAM_FRAMES: f32 = 60.0;
-/// The burst drawn for an explosion (DEVIATION, see the module docs).
 /// The call id of a piece's explosion request (`0x005D9490`: `+0x2C`).
 pub const EXPLOSION_CALL: u32 = 0x400;
-pub const EXPLOSION_SE: &str = "em0010_se_dmg_spark_explosion";
 
 /// One `DebrisExplodeParameter` unit.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -159,6 +161,38 @@ struct Slot {
     handles: Vec<Handle>,
 }
 
+/// A piece's own explosion timer (`0x005DF3A0` / `0x005DDA00`).
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct SelfExplode {
+    /// Age at which it explodes (`+0x900`).
+    pub at: f32,
+    /// Exploded (`+0x8FC`).
+    pub done: bool,
+}
+
+/// Fixed part of the self-explode delay (`0x005DF3A0`).
+pub const SELF_EXPLODE_BASE: f32 = 3.0;
+/// Seconds after the explosion before the piece is deleted (`0x005DDA00`).
+pub const SELF_EXPLODE_LINGER: f32 = 7.0;
+
+impl SelfExplode {
+    /// Original: 0x005DF3A0 — a spot-clear piece (no `Flag` bit 30 on its
+    /// call-`0x400` `EffectAttr` entry, `0x005D93F0`) explodes at
+    /// 3.0 + 0.1 × rand(0..10) seconds of age.
+    pub fn new(roll: u32) -> Self {
+        Self { at: SELF_EXPLODE_BASE + (roll % 10) as f32 * 0.1, done: false }
+    }
+
+    /// Original: 0x005DDA00 — (explode now, delete now) at `age`.
+    pub fn step(&mut self, age: f32) -> (bool, bool) {
+        let explode = !self.done && age >= self.at;
+        if explode {
+            self.done = true;
+        }
+        (explode, age > self.at + SELF_EXPLODE_LINGER)
+    }
+}
+
 /// What the manager does to a piece this frame.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DebrisAction {
@@ -176,19 +210,25 @@ pub struct DebrisManager {
 }
 
 impl DebrisManager {
+    fn roll(&mut self) -> u32 {
+        self.seed = self.seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        (self.seed >> 16) & 0x7FFF
+    }
+
     fn rand(&mut self) -> f32 {
         self.seed = self.seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
         ((self.seed >> 8) & 0xFFFF) as f32 / 65_535.0
     }
 
     /// `0x00942E00` / `0x00941A90`: a piece of `owner`; false when the 12
-    /// slots are taken.
-    pub fn add(&mut self, owner: u64, params: Option<DebrisUnit>, entity: Entity) -> bool {
+    /// slots are taken. A new slot's centre starts at `centre` (the exe takes the
+    /// owner's position: 0x005D9B40 for debris, else the object's +0x40).
+    pub fn add(&mut self, owner: u64, params: Option<DebrisUnit>, entity: Entity, centre: Vec3) -> bool {
         let slot = match self.slots.iter().position(|s| s.owner == owner) {
             Some(i) => i,
             None if self.slots.len() < SLOTS => {
                 let wait = params.map_or(0.0, |p| p.wait_frame);
-                self.slots.push(Slot { owner, params, wait, triggered: false, order: -1, idle: 0.0, centre: Vec3::ZERO, handles: Vec::new() });
+                self.slots.push(Slot { owner, params, wait, triggered: false, order: -1, idle: 0.0, centre, handles: Vec::new() });
                 self.slots.len() - 1
             }
             None => {
@@ -337,27 +377,81 @@ pub fn load_params(vfs: &GameVfs) -> DebrisParams {
     p.unwrap_or_default()
 }
 
+/// Original: 0x0093E4F0 (the parameter id remap). Enemy ids (0x009F93B0: `em`)
+/// swap their variant digit by phase group, then a few ids share another's unit.
+fn param_class(class: &str, phase: u32) -> String {
+    use crate::phase_order::{in_group_c, in_group_c_or_d, in_group_d};
+    let mut c = class.to_ascii_lowercase();
+    if c.starts_with("em") && c.len() == 6 {
+        let d = c.as_bytes()[2];
+        let nd = if in_group_c(phase) {
+            match d { b'c' => b'0', b'd' => b'1', x => x }
+        } else if in_group_d(phase) {
+            match d { b'8' => b'0', b'9' => b'1', x => x }
+        } else {
+            d
+        };
+        c.replace_range(2..3, &(nd as char).to_string());
+    }
+    if in_group_c_or_d(phase) && (c == "em0080" || c == "em0081") {
+        c = "em0030".into();
+    }
+    if matches!(c.as_str(), "wp0370" | "wp0371" | "wp0372") {
+        c = "em0220".into();
+    }
+    if in_group_d(phase) && c == "sd6036" {
+        c = "sd0226".into();
+    }
+    c
+}
+
 /// Fixed step: registers new pieces, Blade Mode's end, the slots' frame.
 #[allow(clippy::too_many_arguments)]
 pub fn debris_tick(
     mut commands: Commands,
     mut manager: ResMut<DebrisManager>,
     params: Option<Res<DebrisParams>>,
+    stage: Option<Res<crate::stage::StageInfo>>,
     added: Query<(Entity, &DebrisHandle), Added<DebrisHandle>>,
     mut pieces: Query<(&mut Piece, &Transform)>,
     handles: Query<&DebrisHandle>,
+    mut timers: Query<(Entity, &mut SelfExplode)>,
     status: Res<PlayerStatus>,
     time: Res<TimeScale>,
     mut physics: Option<ResMut<PiecePhysics>>,
     mut fx: Option<ResMut<crate::fx::Effects>>,
-    mut sounds: ResMut<crate::audio::SoundQueue>,
-    audio: Option<Res<crate::audio::GameAudio>>,
-    clock: Res<GameClock>,
     mut was_blade: Local<bool>,
 ) {
     for (e, h) in &added {
-        let unit = params.as_ref().and_then(|p| p.for_class(&h.class));
-        manager.add(h.owner, unit, e);
+        let phase = stage.as_ref().and_then(|s| s.desc.phase.as_deref()).and_then(mgrr_stage::costume::phase_number).unwrap_or(0);
+        let unit = params.as_ref().and_then(|p| p.for_class(&param_class(&h.class, phase)));
+        // DEVIATION: the piece's own position stands in for the owner's.
+        let centre = pieces.get(e).map_or(Vec3::ZERO, |(_, t)| t.translation);
+        manager.add(h.owner, unit, e, centre);
+        let spot_clear = fx.as_ref().and_then(|f| f.attrs.as_ref()).is_none_or(|a| !a.flag_bit30(EXPLOSION_CALL, None, &h.class));
+        if spot_clear {
+            let t = SelfExplode::new(manager.roll());
+            commands.entity(e).insert(t);
+        }
+    }
+    let explode_at = |fx: &mut Option<ResMut<crate::fx::Effects>>, class: &str, p: &Piece, t: &Transform| {
+        if let Some(fx) = fx.as_mut() {
+            let centre = t.to_matrix().transform_point3((p.bounds.0 + p.bounds.1) * 0.5);
+            fx.attr_effect(EXPLOSION_CALL, None, class, Mat4::from_translation(centre));
+        }
+    };
+    for (e, mut timer) in &mut timers {
+        let Ok((p, t)) = pieces.get(e) else { continue };
+        let (explode, delete) = timer.step(p.age);
+        if let (true, Ok(h)) = (explode, handles.get(e)) {
+            explode_at(&mut fx, &h.class, p, t);
+        }
+        if delete {
+            if let Some(ph) = physics.as_mut() {
+                ph.remove_piece(p.body);
+            }
+            commands.entity(e).despawn();
+        }
     }
     let in_blade = status.blade.is_some();
     let mass = |e: Entity| pieces.get(e).ok().and_then(|(p, _)| physics.as_ref().map(|ph| ph.mass(p.body))).unwrap_or(0.0);
@@ -378,15 +472,8 @@ pub fn debris_tick(
             }
             DebrisAction::Explode(e) | DebrisAction::Delete(e) => {
                 let Ok((p, t)) = pieces.get(e) else { continue };
-                if matches!(a, DebrisAction::Explode(_)) {
-                    let centre = t.to_matrix().transform_point3((p.bounds.0 + p.bounds.1) * 0.5);
-                    if let (Some(fx), Ok(h)) = (fx.as_mut(), handles.get(e)) {
-                        fx.attr_effect(EXPLOSION_CALL, None, &h.class, Mat4::from_translation(centre));
-                    }
-                    if let Some(a) = audio.as_ref() {
-                        a.lock().set_position(super::BREAK_OBJECT, centre);
-                    }
-                    sounds.post(EXPLOSION_SE, super::BREAK_OBJECT, clock.seconds());
+                if let (DebrisAction::Explode(_), Ok(h)) = (a, handles.get(e)) {
+                    explode_at(&mut fx, &h.class, p, t);
                 }
                 if let Some(ph) = physics.as_mut() {
                     ph.remove_piece(p.body);
@@ -401,6 +488,27 @@ pub fn debris_tick(
 mod tests {
     use super::*;
 
+    #[test]
+    fn param_class_remaps_by_phase_group() {
+        assert_eq!(param_class("Emc030", 0xC10), "em0030");
+        assert_eq!(param_class("em9130", 0xD10), "em1130");
+        assert_eq!(param_class("em9130", 0x100), "em9130");
+        assert_eq!(param_class("wp0371", 0x100), "em0220");
+        assert_eq!(param_class("sd6036", 0xD10), "sd0226");
+        assert_eq!(param_class("em0080", 0xC10), "em0030");
+        assert_eq!(param_class("em0080", 0x100), "em0080");
+    }
+
+    #[test]
+    fn self_explode_timer() {
+        let mut t = SelfExplode::new(13);
+        assert!((t.at - 3.3).abs() < 1e-6);
+        assert_eq!(t.step(3.2), (false, false));
+        assert_eq!(t.step(3.3), (true, false));
+        assert_eq!(t.step(5.0), (false, false));
+        assert_eq!(t.step(10.31), (false, true));
+    }
+
     fn unit() -> DebrisUnit {
         DebrisUnit { wait_frame: 80.0, add_frame: 30.0, slow_zangeki: true, wait_zangeki: true, search_range: 10.0, self_explode: true, weight_threshold: 1.0, interval: 30.0, add_interval: 30.0 }
     }
@@ -412,8 +520,8 @@ mod tests {
         assert!(p.for_class("em0030").is_some());
         let mut m = DebrisManager::default();
         let (a, b) = (Entity::from_bits(1 << 32 | 1), Entity::from_bits(1 << 32 | 2));
-        m.add(7, None, a);
-        m.add(7, None, b);
+        m.add(7, None, a, Vec3::ZERO);
+        m.add(7, None, b, Vec3::ZERO);
         // In Blade Mode nothing happens.
         let none = m.update(true, 0.4, &|_| true, &|_| Some(Vec3::ZERO), &|_| 5.0);
         assert!(none.is_empty());
@@ -426,7 +534,7 @@ mod tests {
         let mut m = DebrisManager::default();
         let (a, b, c) = (Entity::from_bits(1 << 32 | 1), Entity::from_bits(1 << 32 | 2), Entity::from_bits(1 << 32 | 3));
         for e in [a, b, c] {
-            m.add(3, Some(unit()), e);
+            m.add(3, Some(unit()), e, Vec3::ZERO);
         }
         let mass = |e: Entity| if e == b { 0.5 } else { 5.0 };
         let out = m.blade_end(&mass);

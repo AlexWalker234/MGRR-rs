@@ -226,6 +226,22 @@ impl PiecePhysics {
         None
     }
 
+    /// Whether a piece's convex hull at `pose` overlaps the fixed stage
+    /// before it is added: the placement phantom of the debris activation
+    /// (`0x005E1870`, its `hkpAllCdPointCollector` query); a touching piece
+    /// gets no cut push.
+    pub fn hull_touches_world(&self, points: &[Vec3], pose: (Vec3, Quat)) -> bool {
+        let Some(shape) = SharedShape::convex_hull(points) else { return false };
+        let pos = Pose::from_parts(pose.0, pose.1);
+        self.world.colliders.iter().any(|(_, c)| {
+            let fixed = c.parent().and_then(|p| self.world.bodies.get(p)).is_some_and(|b| b.is_fixed());
+            fixed
+                && c.is_enabled()
+                && rapier3d::parry::query::intersection_test(&pos, shape.as_ref(), c.position(), c.shape())
+                    .is_ok_and(|r| r.intersecting)
+        })
+    }
+
     /// Dynamic bodies other than cut pieces (spines) are in the world.
     pub fn has_extra(&self) -> bool {
         self.extra > 0

@@ -655,6 +655,12 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
 * **Movement.** RAY's world proxy is an 18 m capsule (37 m tall) in the exe. Against
   our full stage collision that capsule jams. Instead, RAY follows the ground under
   its root (eased 0.5 m a frame) and stops at walls 12 m up.
+* **RAY's wreck walls** (2026-10-13, r00-fix): `ra04` `musen_10` (`ra04_3_col.hkx`, with tail) and `musen_20`
+  (`ra04_4_col.hkx`, tail cut) are RAY01's lying-wreck footprint; `pa15.trg` #32 / #33 at `btl_ray_ev` pick one by
+  flag 0x56 and #203 / #204 turn them off at `city_2`. Flag 0x56 is set in RAY's think `0x00AFFFF0` when part 0x15
+  (tail) is cut and cleared by `0x00D66830` when `btl_ray01` is not running; the port sets it in `damage.rs`
+  `part_done` (the think's `0x009C6540(9)`, `+0x1D04` and `DAT_01B77CD4 |= 1` are not ported). The wall that kept
+  Raiden out of the city after phase 1 was `ra1a_2_col.hkx`, which the exe never loads (see `player.md`).
 * **Invisible walls.** Rooms' `<room>_musen_*` bodies block only Raiden. Beams,
   missiles and RAY's probes pass through them, and beams also pass through placed
   objects.

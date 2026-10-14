@@ -152,7 +152,9 @@ impl Controller {
                 // points to the side or behind (`0x00C059E0`).
                 if let Some(side) = self.directional_side() {
                     self.dir_side = side;
-                    let unit = super::super::combo::DIRECTIONAL[side][self.dir_alt & 1][0];
+                    self.dir_pair = self.dir_alt & 1;
+                    self.dir_follow = false;
+                    let unit = super::super::combo::DIRECTIONAL[side][self.dir_pair][0];
                     self.dir_alt += 1;
                     // Blend `DAT_0163CF70` (1/30 s).
                     return (Chain::Directional, unit, 2.0);
@@ -257,8 +259,10 @@ impl Controller {
                     StrongStep::Special => Some(Act::Attack { chain: Chain::Special, step: SPECIAL_Y as usize }),
                 }
             }
-            // The follow-ups of `0x61` (its state 2) and the skill attacks'
-            // inputs were not traced: they run to their end.
+            // `0x61`, the specials and `0x69` / `0x6E` run their own inputs
+            // (`controller/action_inputs.rs`); the other skill attacks'
+            // inputs (`0x53`, `0x74`, `0x75`) are not in this group: they run
+            // to their end.
             // `0x00C0AD40` (input `0x7B`): the chooser on every frame, so a
             // press starts the next `0x7B` at once.
             Chain::Duel => (x || y).then_some(Act::Attack { chain: Chain::Duel, step: 0 }),

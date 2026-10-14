@@ -863,3 +863,52 @@ fn ninja_run_vaults_a_soldier() {
         }
     }
 }
+
+/// The directional attack's input (`0x00C09930`): a light press in the first
+/// unit's combo window starts the pair's follow-up (`0x00B9A3D0` phase 2).
+#[test]
+#[ignore]
+fn directional_follow_up() {
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 60.0))]);
+    let mut c = Controller::new(jump_lib(), Vec3::new(0.0, 0.0, 0.0), 0.0);
+    c.combat.target = Some(Vec3::new(3.0, 0.0, 0.0));
+    let idle = PadState::default();
+    c.dir_side = 1;
+    c.dir_pair = 0;
+    c.enter(Act::Attack { chain: Chain::Directional, step: 0x25B }, &idle, 0.0);
+    assert!(!c.dir_follow);
+    let light = PadState { held: action::LIGHT_ATTACK, pressed: action::LIGHT_ATTACK, ..Default::default() };
+    let mut took = false;
+    for _ in 0..120 {
+        if c.player.flags().0 & 2 != 0 {
+            c.tick(&light, 0.0, &w);
+            took = true;
+            break;
+        }
+        c.tick(&idle, 0.0, &w);
+    }
+    assert!(took);
+    assert_eq!(c.act, Act::Attack { chain: Chain::Directional, step: 0x25C });
+    assert!(c.dir_follow);
+}
+
+/// The heavy reaction `0xC6`'s input (`0x00C0FBA0`) has no walk / run: a
+/// pushed stick does nothing until the reaction ends.
+#[test]
+#[ignore]
+fn heavy_reaction_takes_no_walk() {
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 60.0))]);
+    let mut c = Controller::new(jump_lib(), Vec3::new(0.0, 0.0, 0.0), 0.0);
+    c.start_reaction(0xC6, 0.0);
+    let push = PadState { left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    let mut prev = c.act;
+    for _ in 0..400 {
+        c.tick(&push, 0.0, &w);
+        if c.act != Act::Damage {
+            break;
+        }
+        prev = c.act;
+    }
+    assert_eq!(prev, Act::Damage);
+    assert_eq!(c.act, Act::Idle);
+}

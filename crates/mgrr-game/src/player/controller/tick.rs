@@ -1267,7 +1267,7 @@ impl Controller {
                 self.steer_air(dir, pad, ninja, &k, target_yaw);
             }
             Act::FreeStrong { second } => self.free_strong_tick(second, pad, cam_yaw, target_yaw),
-            Act::Attack { chain, .. } => {
+            Act::Attack { chain, step } => 'attack: {
                 let (f0, _) = self.player.flags();
                 let (w1, w25) = (f0 & flag0::COMBO != 0, f0 & FLAG_SPECIAL != 0);
                 let (x, y) = (self.light_buffer > 0, self.strong_buffer > 0);
@@ -1285,9 +1285,11 @@ impl Controller {
                     }
                 } else if f0 & FLAG_HOMING != 0 && chain == Chain::Directional {
                     // `0x00B9A3D0`: `vtable +0x308(0.3, 0.01°, 10°, offset)`
-                    // toward the target with the side's offset.
+                    // toward the target with the side's offset; in the
+                    // follow-up (phase 3) `0x00B7B270(0.3, 0.01°, 10°, 0)`.
                     if let Some(t) = self.target_yaw(f32::MAX) {
-                        let goal = wrap_angle(t + super::super::combo::DIRECTIONAL_OFFSET[self.dir_side]);
+                        let offset = if self.dir_follow { 0.0 } else { super::super::combo::DIRECTIONAL_OFFSET[self.dir_side] };
+                        let goal = wrap_angle(t + offset);
                         self.yaw = turn_toward(self.yaw, goal, 0.3, 0.174_533, 0.000_174_533);
                     }
                 } else if f0 & FLAG_HOMING != 0 {
@@ -1296,6 +1298,12 @@ impl Controller {
                     } else if let Some(t) = target_yaw {
                         self.yaw = turn_toward(self.yaw, t, 0.3, 0.279_253, 0.001_745_33);
                     }
+                }
+                // `0x61`, `0x69`..`0x6C`, `0x6E`: their own inputs
+                // (`controller/action_inputs.rs`).
+                if Self::has_action_input(chain, step as u32) {
+                    self.action_input_tick(chain, step as u32, pad, cam_yaw);
+                    break 'attack;
                 }
                 let parry = self.light_buffer > 0 && f0 & (flag0::COMBO | flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 && self.parry_wanted(pad);
                 let next = if parry || (self.blade_wanted && self.body.grounded && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0) {
@@ -1360,9 +1368,19 @@ impl Controller {
                 if matches!(self.damage_action, 0xC9 | 0xCA) && self.damage_phase == 1 && f0 & flag0::MOVE_CANCEL != 0 && pad.pressed(action::NINJA_RUN | action::JUMP) {
                     self.start_reaction(0xCC, self.yaw + std::f32::consts::PI);
                 }
-                if self.reaction_tick() {
+                // `0xC6`'s input `0x00C0FBA0` (after its phase 0: not on the
+                // tick it starts) takes no walk / run or Blade Mode.
+                if self.damage_action == 0xC6 {
+                    let started = self.damage_phase != 0;
+                    self.damage_phase = 1;
+                    if started && self.heavy_reaction_input(pad, cam_yaw) {
+                        // (taken)
+                    } else if self.reaction_tick() {
+                        self.enter(Act::Idle, pad, cam_yaw);
+                    }
+                } else if self.reaction_tick() {
                     self.enter(Act::Idle, pad, cam_yaw);
-                } else if matches!(self.damage_action, 0xC5 | 0xC6 | 0xCD | 0xCE)
+                } else if matches!(self.damage_action, 0xC5 | 0xCD | 0xCE)
                     && (f0 & (flag0::MOVE_CANCEL | flag0::ACTION_CANCEL) != 0 || self.cancel_frame_reached())
                 {
                     // The units' own cancel windows (motion data).
@@ -1387,6 +1405,12 @@ impl Controller {
                 }
             }
             Act::Zandatsu => {
+                // The motion's camera track (`0x00E22F10(0)`, `crate::motion_cam`):
+                // the short state every frame (`0x00BF0530`), the jump in its
+                // phases 1 / 3 (`8580` / `8582`; the port's 0 / 2, `0x00BEF4C0`).
+                if self.zandatsu_short || matches!(self.datsu_jump.phase, 0 | 2) {
+                    self.motion_cam.enable();
+                }
                 // The crush: hit points and energy back to full. Both
                 // states crush in their unit's `Flag0` bit-11 window
                 // (`0x00A8C760(0xB)`): the short one's (`0x00BF0530`), the
@@ -1691,6 +1715,9 @@ impl Controller {
         out.fx = std::mem::take(&mut self.fx);
         out.fx_stops = std::mem::take(&mut self.fx_stops);
         out.camera_reset |= std::mem::take(&mut self.camera_reset_due);
+        if std::mem::take(&mut self.qte_out_cue) {
+            out.sounds.push((0.0, "core_se_btl_qte_out".into()));
+        }
         out
     }
 }

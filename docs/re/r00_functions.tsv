@@ -517,7 +517,7 @@
 0x00434D20	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00434F00	partial	
 0x00435470	partial	
-0x004357E0	partial	
+0x004357E0	partial	Em0020 Sam startup (lock part latch ported: em0020.rs Sam::lock_part)
 0x00435C70	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00435CB0	partial	
 0x00435DC0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
@@ -773,7 +773,7 @@
 0x005CA220	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
 0x005CA2A0	translated	Et0006 zangekiEffect (player::et0006)
 0x005CA330	translated	Et0006 zangekiEffect (player::et0006)
-0x005CA350	partial	Et0006 zangekiEffect (player::et0006; stroke branch ported; costume 0xF9 / time scale not)
+0x005CA350	ported	Et0006 zangekiEffect (player::et0006; stroke branch and 0xF9 path ported; R-00 inputs are constant: phase 0xA00, default costume, so alt is false; 0x005CA330 is the size scale)
 0x005CBB20	translated	Et000d: action by Raiden's motion name (7500 -> 4, 6062 -> 9; et000d.rs)
 0x005CBEF0	translated	Et000d: step-2 wait by action (15 / 30 / 60)
 0x005CBF20	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
@@ -808,9 +808,9 @@
 0x005D92F0	documented	Blade engine: Debris objects
 0x005D9340	replaced	Blade engine: Debris objects
 0x005D93C0	replaced	Blade engine: Debris objects
-0x005D93F0	documented	Blade engine: Debris objects
-0x005D9490	partial	Blade Mode cutter / debris: explosion request (call 0x400)
-0x005D95E0	partial	Blade Mode cutter / debris: mean cut-face normal
+0x005D93F0	ported	Blade engine: Debris objects
+0x005D9490	ported	Blade Mode cutter / debris: explosion request (call 0x400)
+0x005D95E0	ported	Blade Mode cutter / debris: mean cut-face normal
 0x005D97E0	documented	Blade engine: Debris objects
 0x005D9950	documented	Blade engine: Debris objects
 0x005D9A30	documented	Blade engine: Debris objects
@@ -836,7 +836,7 @@
 0x005E04A0	partial	Blade Mode cutter / debris: BehaviorDebrisObject startup
 0x005E1730	documented	Blade engine: Debris objects
 0x005E1820	replaced	Blade engine: Debris objects
-0x005E1870	partial	Blade Mode cutter / debris: debris activation push
+0x005E1870	ported	Blade Mode cutter / debris: debris activation push
 0x005E2C20	documented	Blade engine: Debris objects
 0x005E2C70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005E2DD0	documented	Blade engine: Debris objects
@@ -895,7 +895,7 @@
 0x005ED850	translated	items (enemy drops)
 0x005ED9F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005EDC60	documented	Blade engine: Cutter Pl001c and the blade object
-0x005EDD30	partial	Blade Mode cutter / debris: Pl001c startup
+0x005EDD30	ported	Blade Mode cutter / debris: Pl001c startup
 0x005EE210	documented	Blade engine: Cutter Pl001c and the blade object
 0x005EE240	documented	Blade engine: Cutter Pl001c and the blade object
 0x005EE270	documented	Blade engine: Cutter Pl001c and the blade object
@@ -904,10 +904,10 @@
 0x005EE300	documented	Blade engine: Cutter Pl001c and the blade object
 0x005EE330	translated	Blade Mode cutter / debris: blade: arm the cutter
 0x005EE3D0	documented	Blade engine: Cutter Pl001c and the blade object
-0x005EE4D0	partial	Blade Mode cutter / debris: Pl001c action 1
+0x005EE4D0	ported	Blade Mode cutter / debris: Pl001c action 1
 0x005EFA10	documented	Blade engine: Cutter Pl001c and the blade object
-0x005EFB40	partial	Blade Mode cutter / debris: Pl001c update
-0x005EFBF0	partial	Blade Mode cutter / debris: Pl001c attack volumes
+0x005EFB40	ported	Blade Mode cutter / debris: Pl001c update
+0x005EFBF0	ported	Blade Mode cutter / debris: Pl001c attack volumes
 0x005F1330	documented	Blade engine: Object base
 0x005F4370	documented	Blade engine: Object base
 0x005F4730	documented	Blade engine: Object base
@@ -1255,7 +1255,7 @@
 0x008ED3B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED460	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED474	documented	Engine: Physics wrappers
-0x008ED540	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ED540	translated	Stage collision: room col load toggles
 0x008ED640	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED654	documented	Engine: Physics wrappers
 0x008ED750	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1616,7 +1616,7 @@
 0x00912930	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x009129A0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x00912B40	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
-0x00912B70	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00912B70	translated	Stage collision: room col load toggles
 0x00912BF0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x00912C40	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x00912D80	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
@@ -1670,7 +1670,7 @@
 0x00916360	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x00916370	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x009163A0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
-0x00916410	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00916410	translated	Stage collision: room col load toggles
 0x00916440	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x00916460	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x00916480	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
@@ -1909,8 +1909,11 @@
 0x00932EC0	documented	Blade engine: Other functions in these ranges
 0x00932EE0	documented	Blade engine: Other functions in these ranges
 0x00932F40	documented	Blade engine: Other functions in these ranges
-0x009330F0	documented	Blade engine: Other functions in these ranges
+0x009330F0	translated	Engine: motion camera tracks (motion_cam.rs)
 0x009335E0	documented	Blade engine: Other functions in these ranges
+0x00935480	translated	Stage collision: room col load toggles
+0x009357C0	documented	Stage collision: room col load toggles
+0x00935B70	translated	Collision: room colLink loader
 0x009360C0	documented	Blade engine: Game control flags
 0x00936750	documented	Blade engine: Game control flags
 0x009367E0	documented	Blade engine: Game control flags
@@ -1987,7 +1990,7 @@
 0x0093E370	documented	Blade engine: Debris manager
 0x0093E3A0	documented	Blade engine: Debris manager
 0x0093E3F0	documented	Blade engine: Debris manager
-0x0093E4F0	partial	Blade Mode cutter / debris: debris manager (debris::DebrisManager)
+0x0093E4F0	ported	Blade Mode cutter / debris: debris manager (debris::DebrisManager)
 0x0093E740	documented	Blade engine: Debris manager
 0x0093F1B0	documented	Blade engine: Debris manager
 0x0093F7A0	documented	Blade engine: Debris manager
@@ -2311,7 +2314,7 @@
 0x00976C70	documented	Blade Mode mesh cutting (mgrr-cut)
 0x009772A0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009773C0	translated	Blade Mode mesh cutting (mgrr-cut)
-0x00977DD0	partial	Blade Mode cutter / debris
+0x00977DD0	replaced	Blade Mode cutter / debris
 0x00978340	partial	Blade Mode cutter / debris
 0x009793A0	documented	Blade engine: MeshCut_* mesh cutting
 0x00979550	documented	Blade engine: MeshCut_* mesh cutting
@@ -2859,8 +2862,8 @@
 0x00A1C430	translated	Blade Mode cutter / debris: cutter / cut request (CutCommand::cutter, in_cutter_boxes)
 0x00A1C5B0	translated	Blade Mode cutter / debris: cut-face effects (call 0x100, EffectAttr)
 0x00A1C790	translated	Blade Mode cutter / debris: cut-face effects (call 0x100, EffectAttr)
-0x00A1C910	partial	Blade Mode cutter / debris: ModelCutCtrl_createCutObjects
-0x00A1CD90	partial	Blade Mode cutter / debris: ModelCutCtrl job stages
+0x00A1C910	ported	Blade Mode cutter / debris: ModelCutCtrl_createCutObjects
+0x00A1CD90	replaced	Blade Mode cutter / debris: ModelCutCtrl job stages
 0x00A1D230	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1D280	documented	Blade engine: Other functions in these ranges
 0x00A1D2D0	documented	Blade engine: Other functions in these ranges
@@ -5555,7 +5558,7 @@
 0x00B89C20	translated	event QTE request
 0x00B89E20	partial	raiden: Blade Mode request (LT) from the actions
 0x00B89F30	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
-0x00B89F80	partial	raiden: leave Blade Mode check
+0x00B89F80	translated	Blade Mode
 0x00B8A040	partial	raiden: Blade Mode exit → resume action (+0x3EC: the fall 0xB in the air)
 0x00B8A140	partial	raiden: leave Blade Mode
 0x00B8A1D0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
@@ -5788,7 +5791,7 @@
 0x00B95B30	partial	free-run analyzer query (every frame)
 0x00B95E30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B95E80	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00B96B30	partial	Raiden: QTE end camera blend (camera_blend.rs / reactions.rs)
+0x00B96B30	translated	Raiden: QTE end (reactions.rs)
 0x00B97230	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B99330	partial	raiden: aerial light 0x5B (string 2400..2404, lift, damping; lock-on homing 0x00B8CED0 not)
 0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing not)
@@ -6253,7 +6256,7 @@
 0x00BE3E30	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE3E60	translated	Blade Mode
 0x00BE3F10	partial	Blade Mode
-0x00BE4030	partial	Blade Mode: ZangekiMove execute (blade-plane matrix not ported)
+0x00BE4030	translated	Blade Mode
 0x00BE4C10	partial	Blade Mode
 0x00BE4D00	partial	Blade Mode
 0x00BE5120	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
@@ -6371,14 +6374,14 @@
 0x00C09270	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C09520	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump ported)
 0x00C096E0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C09930	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C09BC0	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C09F10	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C09930	translated	Raiden: action inputs (controller/action_inputs.rs)
+0x00C09BC0	not in port	Raiden: action inputs (action 0x62: entered by the light opener 0x00BF4E00, not ported)
+0x00C09F10	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
 0x00C09F70	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0A140	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0A340	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0A740	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0A9A0	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0A140	not in port	Raiden: action inputs (action 0x68: entered by the QTE mapper 0x00BF75D0 / other classes, not traced)
+0x00C0A340	partial	Raiden: action inputs (controller/action_inputs.rs; vtable +0x1D4 / forced event not modelled)
+0x00C0A740	not in port	Raiden: action inputs (action 0x6D: entered only from 0x006AD880, outside Raiden)
+0x00C0A9A0	partial	Raiden: action inputs (controller/action_inputs.rs; vtable +0x1D4 / forced event not modelled)
 0x00C0AB70	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0AD40	partial	Raiden: duel attack 0x7B (player/controller.rs Chain::Duel)
 0x00C0AF10	documented	Raiden: repeated small functions (functions.md raiden pass)
@@ -6389,41 +6392,41 @@
 0x00C0B820	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
 0x00C0B9F0	translated	Raiden: free-run strong 0x7A input incl. the Zangeki jump (controller/freestrong.rs, zangeki_jump.rs)
 0x00C0BC80	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0BE20	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0C050	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0BE20	not in port	Raiden: action inputs (sub-weapon stances 0x7D / 0x7E)
+0x00C0C050	not in port	Raiden: action inputs (sub-weapon stances 0x7D / 0x7E)
 0x00C0C270	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0C410	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0C5B0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0C750	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0C8F0	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0CA50	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0CC20	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0CF10	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0D120	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0D2F0	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0D4A0	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0D6F0	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0D8A0	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0DB60	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0DD10	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0DF40	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0E140	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0E350	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0E4D0	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0E650	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0E7D0	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0E940	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0C8F0	not in port	Raiden: action inputs (held-stance actions 0x87 / 0x8E)
+0x00C0CA50	not in port	Raiden: action inputs (held-stance actions 0x87 / 0x8E)
+0x00C0CC20	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
+0x00C0CF10	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
+0x00C0D120	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
+0x00C0D2F0	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
+0x00C0D4A0	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
+0x00C0D6F0	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
+0x00C0D8A0	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
+0x00C0DB60	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
+0x00C0DD10	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
+0x00C0DF40	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
+0x00C0E140	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
+0x00C0E350	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
+0x00C0E4D0	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
+0x00C0E650	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
+0x00C0E7D0	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
+0x00C0E940	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
 0x00C0EB60	partial	
 0x00C0ED60	partial	raiden: walk input (QTE/wire/lock-on/phase flags not)
 0x00C0EEF0	partial	raiden: run input
-0x00C0F0D0	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0F0D0	not in port	Raiden: action inputs (actions 0xF..0x17: who enters them not found)
 0x00C0F180	partial	raiden: landing input 0xC / 0xE
-0x00C0F330	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0F520	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0F6D0	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0F880	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0FAA0	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0FBA0	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0F330	not in port	Raiden: action inputs (actions 0xF..0x17: who enters them not found)
+0x00C0F520	not in port	Raiden: action inputs (actions 0xF..0x17: who enters them not found)
+0x00C0F6D0	not in port	Raiden: action inputs (actions 0xF..0x17: who enters them not found)
+0x00C0F880	not in port	Raiden: action inputs (actions 0xF..0x17: who enters them not found)
+0x00C0FAA0	not in port	Raiden: action inputs (actions 0xF..0x17: who enters them not found)
+0x00C0FBA0	translated	Raiden: action inputs (controller/action_inputs.rs)
 0x00C0FC40	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C0FCF0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C0FD90	documented	Raiden: repeated small functions (functions.md raiden pass)
@@ -6580,7 +6583,7 @@
 0x00C2DFF0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2E2D0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2E6A0	partial	HUD radar map
-0x00C2EAF0	documented	HUD radar / ALERT (cRadarMap)
+0x00C2EAF0	partial	HUD radar / ALERT (cRadarMap)
 0x00C2ECA0	documented	HUD radar map
 0x00C2EFA0	documented	HUD radar map
 0x00C2FD40	partial	HUD radar map
@@ -6590,9 +6593,9 @@
 0x00C3C970	partial	HUD radar / ALERT (cRadarMap)
 0x00C3CA80	partial	HUD radar / ALERT (cRadarMap)
 0x00C3CC30	partial	HUD radar / ALERT (cRadarMap)
-0x00C3CCB0	ported	Enemy alert director
-0x00C3CDA0	ported	Enemy alert director
-0x00C3CDF0	ported	Enemy alert director
+0x00C3CCB0	translated	Enemy alert director
+0x00C3CDA0	translated	Enemy alert director
+0x00C3CDF0	translated	Enemy alert director
 0x00C3CF00	partial	HUD radar / ALERT (cRadarMap)
 0x00C3CFE0	partial	HUD radar / ALERT (cRadarMap)
 0x00C3D150	partial	HUD radar / ALERT (cRadarMap)
@@ -6620,7 +6623,7 @@
 0x00C46690	partial	HUD radar / ALERT (cRadarMap)
 0x00C46EF0	translated	enemy search
 0x00C46FF0	translated	Attack-coming areas (player::warning)
-0x00C49270	ported	Enemy alert director
+0x00C49270	translated	Enemy alert director
 0x00C49590	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49730	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49880	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -6700,14 +6703,14 @@
 0x00C5B080	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5BBB0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5BC40	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C5BE80	ported	Enemy noise list
+0x00C5BE80	translated	Enemy noise list
 0x00C5DEF0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5E220	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5E350	partial	enemies
 0x00C5E700	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5FB10	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5FD80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C601E0	ported	Enemy noise list
+0x00C601E0	translated	Enemy noise list
 0x00C60300	translated	Attack-coming areas (player::warning)
 0x00C61BC0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C62510	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
@@ -6956,6 +6959,7 @@
 0x00CD3050	translated	Enemy target reticle (ui/enemy_target.rs)
 0x00CD4530	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CD4630	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CD53E0	not R-00	cLockOnMarkerDisp request (callers are no R-00 class; docs/combat.md)
 0x00CD5A40	documented	HUD attention (cAttentionDisp / hud0045)
 0x00CD5EF0	documented	HUD radar / ALERT (cRadarMap)
 0x00CD6000	documented	HUD radar / ALERT (cRadarMap)
@@ -6988,6 +6992,7 @@
 0x00CEAD40	partial	Combat log: cChainCombo / hud0039
 0x00CECDA0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CECDD0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CEF720	not R-00	cLockOnMarkerDisp part update (enemy-locks-on-Raiden warning; only caller 0x00CD53E0 has no R-00 class)
 0x00CF0FC0	documented	HUD radar / ALERT (cRadarMap)
 0x00CF0FF0	documented	HUD radar / ALERT (cRadarMap)
 0x00CF1020	documented	HUD radar / ALERT (cRadarMap)
@@ -6998,8 +7003,10 @@
 0x00CF6AF0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CF6B20	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CF72D0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CF9000	partial	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CF9770	documented	Enemy target reticle (ui/enemy_target.rs)
 0x00CF9A40	documented	Small functions: cCustomObjWorkBase
+0x00CFB4D0	translated	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CFD090	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CFD440	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CFD4B0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
@@ -7389,23 +7396,28 @@
 0x00DB85A0	translated	Engine: Camera states
 0x00DB8650	documented	Engine: Camera states
 0x00DB8AD0	translated	Engine: Camera states
+0x00DB8CB0	partial	Engine: Camera direct view (camera_blend.rs)
 0x00DB8F60	translated	Engine: Camera states
 0x00DB9090	translated	
+0x00DBDFF0	partial	Engine: Camera direct view (camera_blend.rs)
 0x00DBE570	translated	camera: slots apply angles
 0x00DBFE60	translated	Raiden camera (camera_steer.rs)
 0x00DC0F20	replaced	Engine: Camera states
 0x00DC0F70	documented	Engine: Camera states
-0x00DC0FF0	partial	Engine: Camera states
-0x00DC1270	translated	Engine: Camera states
+0x00DC0FF0	translated	camera
+0x00DC1270	translated	Engine: Camera states (timed override, camera_state.rs)
 0x00DC1300	partial	Engine: Camera states
+0x00DC1410	translated	Engine: Camera states (timed override, camera_state.rs)
 0x00DC1AB0	translated	Engine: Camera states
 0x00DC3B10	partial	Raiden camera (camera_steer.rs: +0x120 pull-back only)
 0x00DC4FC0	translated	Engine: Camera states
 0x00DC52A0	documented	camera (unreferenced: dead code)
 0x00DCA7C0	translated	Raiden camera (camera_steer.rs)
 0x00DCC900	translated	Raiden camera (camera_steer.rs)
+0x00DCD850	partial	Engine: Camera direct view (camera_blend.rs)
 0x00DD03E0	partial	Raiden camera (docs/re/camera_raiden.md)
 0x00DD0E40	partial	Raiden camera (docs/re/camera_raiden.md)
+0x00DD1A30	partial	Engine: Camera direct view (camera_blend.rs)
 0x00DD1C90	translated	Engine: Camera states
 0x00DD2250	translated	Engine: Camera states
 0x00DD2930	replaced	Engine: Other functions in these ranges
@@ -7568,8 +7580,8 @@
 0x00DE0190	documented	Engine: Math and containers
 0x00DE01A0	translated	
 0x00DE05B0	documented	Engine: Math and containers
-0x00DE1080	documented	Engine: Math and containers
-0x00DE13B0	documented	Engine: Math and containers
+0x00DE1080	translated	Engine: Math (rotation arc; player::hand_ik::arc)
+0x00DE13B0	translated	Engine: Math (rotation arc; player::hand_ik::arc)
 0x00DE13C0	documented	Engine: Math and containers
 0x00DE19D0	documented	Engine: Math and containers
 0x00DE1CE0	documented	Engine: Math and containers
@@ -8103,11 +8115,11 @@
 0x00E22DE0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E22E40	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E22E70	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E22F10	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E22F60	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E22FD0	translated	Engine: motion runtime (slash_root / angle pose fade)
+0x00E22F10	translated	Engine: motion camera tracks (motion_cam.rs)
+0x00E22F60	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
+0x00E22FD0	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
 0x00E23040	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E230E0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E230E0	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
 0x00E23310	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E233C0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E23490	documented	Engine: speed channels / motion tracks (functions.md motion pass)
@@ -8118,7 +8130,7 @@
 0x00E23860	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E23900	translated	Engine: motion track channel tests (Motion::channel_bits)
 0x00E23960	translated	Engine: motion track channel tests (Motion::channel_bits)
-0x00E239D0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E239D0	translated	Engine: motion camera tracks (motion_cam.rs)
 0x00E23AC0	translated	animation: root translation sample (Motion::sample_root)
 0x00E23BB0	documented	Engine: motion nodes (functions.md motion pass)
 0x00E23F00	documented	Engine: motion nodes (functions.md motion pass)
@@ -8136,9 +8148,12 @@
 0x00E24E20	documented	Engine: motion nodes (functions.md motion pass)
 0x00E24FF0	documented	Engine: motion nodes (functions.md motion pass)
 0x00E250E0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E25400	documented	Engine: motion nodes (functions.md motion pass)
-0x00E25450	documented	Engine: motion nodes (functions.md motion pass)
-0x00E25500	documented	Engine: motion nodes (functions.md motion pass)
+0x00E25400	documented	Engine: Animation::HandIk (player::hand_ik)
+0x00E25450	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
+0x00E25500	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
+0x00E25520	translated	Engine: Animation::HandIk (player::hand_ik)
+0x00E25720	documented	Engine: Animation::HandIk (player::hand_ik)
+0x00E257C0	documented	Engine: Animation::HandIk (player::hand_ik)
 0x00E257F0	documented	Engine: motion nodes (functions.md motion pass)
 0x00E258F0	documented	Engine: motion nodes (functions.md motion pass)
 0x00E259B0	documented	Engine: motion nodes (functions.md motion pass)
@@ -8193,7 +8208,7 @@
 0x00E29600	documented	Engine: motion runtime (functions.md motion pass)
 0x00E297E0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E298D0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E29AB0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E29AB0	translated	Engine: motion camera tracks (motion_cam.rs)
 0x00E29E30	documented	Engine: motion runtime (functions.md motion pass)
 0x00E29E50	documented	Engine: motion runtime (functions.md motion pass)
 0x00E29F00	documented	Engine: motion runtime (functions.md motion pass)
@@ -8212,8 +8227,9 @@
 0x00E2C500	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2C540	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2C5D0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E2CD70	documented	Engine: Animation::HandIk ctor
+0x00E2CD70	translated	Engine: Animation::HandIk (player::hand_ik)
 0x00E2CDB0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2CDC0	translated	Engine: Animation::HandIk (player::hand_ik)
 0x00E2CE30	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2CF80	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2CFE0	documented	Engine: motion runtime (functions.md motion pass)
@@ -8280,13 +8296,15 @@
 0x00E30480	documented	Engine: motion runtime (functions.md motion pass)
 0x00E30490	documented	Engine: motion runtime (functions.md motion pass)
 0x00E304B0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30580	documented	Engine: Animation::HandIk (player::hand_ik)
 0x00E307A0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E308C0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E30950	documented	Engine: motion runtime (functions.md motion pass)
-0x00E30A10	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30A10	translated	Engine: motion camera tracks (motion_cam.rs)
 0x00E30C80	documented	Engine: motion runtime (functions.md motion pass)
 0x00E30D90	documented	Engine: motion runtime (functions.md motion pass)
 0x00E30DE0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E32520	translated	Engine: Animation::HandIk (player::hand_ik)
 0x00E33270	documented	Engine: motion runtime (functions.md motion pass)
 0x00E332B0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E33350	documented	Engine: motion runtime (functions.md motion pass)
@@ -8311,9 +8329,9 @@
 0x00E340C0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E34180	documented	Engine: motion runtime (functions.md motion pass)
 0x00E34230	documented	Engine: motion runtime (functions.md motion pass)
-0x00E342F0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E34620	documented	Engine: motion runtime (functions.md motion pass)
-0x00E34A80	documented	Engine: motion runtime (functions.md motion pass)
+0x00E342F0	translated	Engine: motion camera tracks (motion_cam.rs)
+0x00E34620	documented	Engine: motion camera tracks (motion_cam.rs)
+0x00E34A80	documented	Engine: motion camera tracks (motion_cam.rs)
 0x00E34CC0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E34D10	documented	Engine: motion runtime (functions.md motion pass)
 0x00E34DF0	documented	Engine: motion runtime (functions.md motion pass)
@@ -8348,7 +8366,7 @@
 0x00E36B80	documented	Engine: motion runtime (functions.md motion pass)
 0x00E36C20	documented	Engine: motion runtime (functions.md motion pass)
 0x00E36D20	documented	Engine: motion runtime (functions.md motion pass)
-0x00E36F60	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36F60	documented	Engine: motion camera tracks (motion_cam.rs)
 0x00E37190	documented	Engine: motion runtime (functions.md motion pass)
 0x00E37790	documented	Engine: motion runtime (functions.md motion pass)
 0x00E37D80	documented	Engine: motion runtime (functions.md motion pass)
@@ -8364,13 +8382,13 @@
 0x00E38840	documented	Engine: motion runtime (functions.md motion pass)
 0x00E38850	documented	Engine: motion runtime (functions.md motion pass)
 0x00E38860	documented	Engine: motion runtime (functions.md motion pass)
-0x00E38930	documented	Engine: motion runtime (functions.md motion pass)
+0x00E38930	partial	Engine: motion camera tracks (motion_cam.rs)
 0x00E38970	documented	Engine: motion runtime (functions.md motion pass)
 0x00E38CD0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E39380	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3A1A0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3A1E0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3A2C0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3A2C0	translated	Engine: motion camera tracks (motion_cam.rs)
 0x00E3A360	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3A400	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3A4C0	documented	Engine: motion runtime (functions.md motion pass)
@@ -8405,7 +8423,7 @@
 0x00E3EE30	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3EEE0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3EF70	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3F050	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3F050	documented	Engine: motion camera tracks (motion_cam.rs)
 0x00E3F1E0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3F3B0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3F490	documented	Engine: motion runtime (functions.md motion pass)
@@ -8595,6 +8613,7 @@
 0x00E77510	documented	Sound manager over Wwise, listener presets, event slots (0x00E50140..0x00E7A6E0)
 0x00E7A5F0	documented	Sound manager over Wwise, listener presets, event slots (0x00E50140..0x00E7A6E0)
 0x00E7A6E0	documented	Sound manager over Wwise, listener presets, event slots (0x00E50140..0x00E7A6E0)
+0x00E7EBE0	documented	Engine: motion camera tracks (motion_cam.rs)
 0x00E86520	documented	Engine: file / object read system (functions.md engine pass)
 0x00E91320	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
 0x00E91360	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
@@ -8865,6 +8884,7 @@
 0x00F195B0	partial	Effects: esp28 beam
 0x00F23880	translated	Effects: esp28 beam
 0x00F2A550	partial	Effects: esp28 beam
+0x00F2F020	translated	Effects: esp07 ambient
 0x00F352F0	translated	Effects: esp28 beam
 0x00F3B960	documented	Engine: effect system (functions.md engine pass)
 0x00F400D0	replaced	port renderer / engine (wgpu, Bevy)
@@ -8881,7 +8901,7 @@
 0x00F42F70	documented	Engine: effect system (functions.md engine pass)
 0x00F430B0	translated	Engine: effect system (functions.md engine pass)
 0x00F44C80	documented	Engine: effect system (functions.md engine pass)
-0x00F45840	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F45840	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F498F0	documented	Engine: effect resource manager (functions.md engine pass)
 0x00F49A20	documented	Engine: effect resource manager (functions.md engine pass)
 0x00F49AB0	documented	Engine: effect resource manager (functions.md engine pass)

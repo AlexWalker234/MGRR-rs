@@ -418,6 +418,13 @@ with `0x2000` (deflected). Port: `player::controller::cut_deflect`; the rifle ro
   flag `DAT_01DC08BC` (set by `0x0085C270` with the prompt) unless the next state is
   Datsu 0x32 / 0x33; its one reader is the UI (`0x00D2DD30`, not traced). The port's 奪
   display follows the Zandatsu act (`ui::combat`).
+* `0x00BE4030` (`ZangekiMove`'s tail): writes the guide plane `DAT_01D618E0` (Raiden's
+  rotation × aim pitch × roll angle + 90°, raised by the plane height) with life
+  `DAT_01D61920` = 10 (`blade::move_plane`). The cut-object handler `0x008C3C70` cuts
+  from it while the life is above 0, else from the camera.
+* `0x00B89F80` (leave check, input 0x45): forced leaves and holds that R-00's free play
+  never reaches, then `!0x00B7A500` (Blade Mode no longer wanted); the port leaves on
+  `blade_wanted` going false.
 * `0x00BBC960` (the Datsu states' exits `0x00BCD390` / `0x00BCD870`): Raiden's rotation
   set to (0, yaw, 0) (`Controller::level_rotation` at the Zandatsu's end).
 * `Zangeki_playSlashMotion` `0x00BD3AF0` (ported, `blade::slash_motion`): the line's
@@ -442,7 +449,8 @@ with `0x2000` (deflected). Port: `player::controller::cut_deflect`; the rifle ro
   enters set the kind to 0xF (`0x00BB75F0`) / 1 (`0x00BB7550`); not ported.
   `0x00E25500(1/30)` fades out Raiden's `Animation::HandIk` post-control (`+0x3BF0`,
   ctor `0x00E2CD70`; faded in at once by `ZangekiMove`'s enter `0x00BB6E70`, out at once by
-  the Zangeki exit `0x00BD2F70`); the port has no hand IK, so nothing to fade. The ground
+  the Zangeki exit `0x00BD2F70`); ported 2026-10-13 (`player::hand_ik`, section "Hand
+  IK" below). The ground
   flag now takes OnParts' kind 0xF (`0x00BBC850`): a boss part's slashes use the air set
   (`Blade::on_parts`, 2026-10-13); `0x00BBC850`'s other users (the idle / ready units) do
   not yet.
@@ -741,6 +749,63 @@ gate, the per-box cap, and (ignored, needs the install) the R-00 car `bm0080` (7
   (*inferred*), Raiden as a kinematic capsule (1.8 / 0.35 m) that pushes pieces; stepped
   at `world rate / 60`.
 
+### Hand IK *(exe, traced and ported 2026-10-13, `player::hand_ik`)*
+
+Raiden carries two `Animation::HandIk` post-controls (vtable `0x016CD2D0`, 0xE4 bytes,
+constructor `0x00E2CD70`). His init `0x00C02660` registers `+0x3BF0` on the model
+(`0x00E35AB0` → `0x00E33EB0`, which calls the init slot `0x00E25520` with the part list)
+for parts `0xB` / `0xC` / `0xD` (`+0x3CE0..+0x3CE8`: left upper arm, forearm, hand),
+target bone `0x730` (`0x00E25400(0x00A12210(0x730))`; in `pl0100` a child of the right
+hand, bone 9, beside the sword's `0x700`), then fades it out at once. `+0x3CF0` gets
+parts 7 / 8 / 9 (right arm) and no target bone, and the solve needs one (`+0x80`), so it
+never acts. Init `0x00E25520`: the three bone pointers, `+0x54` / `+0x58` the upper-arm /
+forearm lengths at that moment, `+0x60` / `+0x70` the forearm's and hand's offsets
+(`0x00A06E70`), `+0xC` = 1.
+
+* **Fader** `+0xD0..+0xDC` (state, weight, elapsed, length). Fade in `0x00E25450(len)`:
+  `len` ≤ 0 → state 3, weight 1; else state 2 over `len`, unless a fade-in running ends
+  sooner. Fade out `0x00E25500` → `0x00E230E0(len)`: 0 → state 6, weight 0; else state 5,
+  likewise; nothing when already out. The update slot `0x00E2CDC0(dt)` steps 2
+  (`0x00E22F60`: w += dt·(1 − w)/(time left)) and 5 (`0x00E22FD0`: w −= dt·w/(time
+  left)). The lengths the callers pass are frames × 1/60, so `dt` is taken as seconds
+  (*inferred*: player rate / 60; the walker that passes it was not found).
+* **Solve** `0x00E32520` (slot 5, from the post-motion walk `0x00E304B0` over the model's
+  `+0x32C` list; returns at weight 0; first saves the bones' local angles `+0x90`, which
+  slot 3 `0x00E25720` restores the next frame). With U / M / H the arm's joints and T the
+  target bone's matrix: the hand's turn `H⁻¹·T`; the elbow guide `Q = M + 0.5·(T − H)`
+  (`_DAT_01646BC0`); `t = |T − U|`, `q = |Q − U|`, axis `n = |t × q|`; the shoulder angle
+  `acos((D² + L1² − L2²)/(2·L1·D))` clamped to ±1 (`D = |T − U|`); the upper arm's turn =
+  the arc (`0x00DE1080`) from its direction to `q`, then about `n` by that angle −
+  `acos(t·q)`; the elbow where that full turn puts it; the forearm's turn = the arc from
+  its old direction (old rotation × hand offset) onto `T − elbow`. Each turn is
+  `D3DXQuaternionSlerp(1, turn, weight)`; the upper arm and forearm turn in world space
+  about their joints, the hand gets `H·slerp`; positions follow the chain; the local
+  angles are rebuilt from the matrices (`0x00E30580`, then `0x00DDB590`). At weight 1 the
+  left hand sits on `0x730` with its rotation.
+* **R-00 users.** In: `ZangekiMove` enter `0x00BB6E70` (0, at once); `ZangekiHold`
+  (`0x00BE2410` sets `+0x84` = 5 when the previous state is `ZangekiCut` / `Tate` / `Yoko`
+  (0x31 / 0x45 / 0x46), else 0, `+0x88` = 0, `+0x8C` = 20; its execute `0x00BE2560`
+  subtracts the motion's frame step from `+0x84` and, once below 0 with `+0x88` clear,
+  fades in over `+0x8C`/60 = 1/3 s and sets `+0x88`). Out: the slash enters'
+  `0x00BD3AF0` (1/30), the Zangeki exit `0x00BD2F70` (0), the Datsu inits `0x00BCD390` /
+  `0x00BCD870` (0), `ZangekiOnParts`' end `0x00BFFF20` (1.0; not wired: that end is not
+  ported), the event-QTE executes `0x00BFC0C0` / `0x00BFD0E0` / `0x00BFD4B0` (types
+  0x11 / 0x17 / 0x18, 0; not wired: R-00's use of those types is not established), and
+  the init. Other characters' callers (`0x0043D…`, `0x0087…`–`0x008D…`) are not R-00's.
+* Port: `hand_ik::solve` in model space after the spine lean (*inferred* order: the
+  model's post-control list order was not traced), each frame from
+  `Controller::hand_ik_pose`. Not reproduced: the flag `+0xA2 |= 0x10` on the upper arm.
+* Not resolved (task 4): `0x00A95FB0(v)` writes `v` to the Animation object's
+  `+0xE4` / `+0xE8` / `+0xEC` (slash enter `0x00BD3AF0`, `ZangekiMove` execute
+  `0x00BE4030`: 0; Zangeki exit: 1), but no reader of those fields was found in the
+  Animation code (`0x00E20000..0x00E48000`) or by `FMUL` in `0x00A00000..0x00B00000`;
+  not ported. The slash set-up's `DAT_01D61850` block (`0x00BB9F50` at `0x00BBA957..`):
+  `+0x00` = 1, `+0x10` the plane matrix (`DAT_01D61860`), `+0x50` / `+0x54` two floats
+  from the set-up's locals, `+0x58` = 3 when the kind is 8 with context `+0x330` = 1
+  (else 0), `+0x5C` = 1, `+0x60` = −1, `+0x64` / `+0x68` the offsets already ported;
+  `+0x50..+0x60` have no direct readers (the block is read through its base by
+  `0x005E24B0`, `0x0060C6B0` and others, not traced); not ported.
+
 ### The cutter and the debris *(exe)*
 
 * **The cutter is an object**, `Pl001c` (`pl/pl001c.dat`, vtable `0x0166713C`): the
@@ -943,7 +1008,9 @@ its unit the one with its index (`0x00943E80` → `0x00944300`). **R-00's soldie
   Without parameters (`0x0093ED00`): outside Blade Mode the pieces are deleted after 60
   frames (the exe also wants the enemy's own handle in the slot, *inferred* present).
 * The explosion (`0x005D9490`) is an attribute request, call 0x400 (above), then the class's notice
-  `0x00C206D0` vfunc +8, hidden; the sound `em0010_se_dmg_spark_explosion` for every class and the Rapier
+  `0x00C206D0` vfunc +8, hidden; neither posts a sound, and the call-0x400 effects (core EST 129,
+  em0100 EST 11, bm0301 EST 1) carry no esp25 sound part, so a piece explodes silently (the old
+  per-piece `em0010_se_dmg_spark_explosion` stacked one sound per piece in one frame). The Rapier
   masses (density 400) are *inferred*. A piece of a
   piece keeps its owner. The cut stage objects' own explosions (`CutModel::explosion`,
   `blade::Explosions`) stay *inferred* (unit 0's timing).

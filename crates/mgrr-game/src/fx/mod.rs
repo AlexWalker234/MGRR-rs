@@ -986,6 +986,44 @@ pub struct FxFrame {
     pub esp_draws: Vec<esp_render::EspDraw>,
     /// Frame uniform (`fx.wgsl` `FxFrame`).
     pub uniform: render::FxUniform,
+    /// The effect colour table (`0x018D7130`, two entries): see [`ColorTable`].
+    pub color_table: ColorTable,
+}
+
+/// The effect manager's colour table: every draw-type function multiplies
+/// the draw work's colour (`+0x80`) by entry `(flags >> 5) & 1`
+/// (`0x018D7130 + 0x10 * ((flags & 0x20) != 0)`, e.g. `0x00F73900`). Each
+/// frame `0x00F45840` (from `0x00A4B080`) copies the pending pair
+/// `0x018D7150` into it and writes the filter manager's `hdr_range`
+/// (`0x018D5DF0`) into the pending entry 0's rgb; nothing else writes it,
+/// so entry 0 = (hdr_range of the previous frame, ×3, 1) and entry 1 =
+/// (1, 1, 1, 1). The effects are lit in the same `hdr_range`-compressed
+/// range as the scene and `filter00` divides it out.
+#[derive(Clone, Copy, Debug)]
+pub struct ColorTable {
+    pub current: [Vec4; 2],
+    pending: f32,
+}
+
+impl Default for ColorTable {
+    fn default() -> Self {
+        ColorTable { current: [Vec4::ONE; 2], pending: 1.0 }
+    }
+}
+
+impl ColorTable {
+    /// `0x00F45840`: the pending entry becomes current, then the pending one
+    /// takes this frame's `hdr_range`.
+    /// Original: 0x00F45840
+    pub fn step(&mut self, hdr_range: f32) {
+        self.current[0] = Vec4::new(self.pending, self.pending, self.pending, 1.0);
+        self.pending = hdr_range;
+    }
+
+    /// The colour a draw-type function uploads for draw-work `flags`.
+    pub fn apply(&self, flags: u32, color: Vec4) -> Vec4 {
+        color * self.current[((flags >> 5) & 1) as usize]
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -1127,7 +1165,10 @@ fn build_frame(
     mut ribbons: Local<Vec<Ribbon>>,
     mut multis: Local<Vec<mgrr_fx::MultiOut>>,
     programs: Option<Res<esp_render::EspPrograms>>,
+    lights: Option<Res<crate::render::lights::StageLights>>,
 ) {
+    let hdr = lights.as_ref().map_or(1.0, |l| l.hdr_range());
+    frame.color_table.step(hdr);
     frame.sprites.clear();
     frame.esp_vertices.clear();
     frame.esp_draws.clear();
@@ -1176,6 +1217,11 @@ fn build_frame(
         }
     }
     let push_sprite = |frame: &mut FxFrame, fx: &mut Effects, images: &mut Assets<Image>, s: &Sprite| {
+        // The colour table (`0x00F45840`); stand-in draws (no draw work)
+        // take entry 0 as the game's draw types without flag 0x20 do.
+        let mut s = s.clone();
+        s.color = frame.color_table.apply(s.draw.as_ref().map_or(0, |d| d.flags), s.color);
+        let s = &s;
         let tex = fx.image(s.texture, images, bc).map(|h| h.id());
         // The game's own shader for the draw type when it is translated
         // (draws that sample only the frame, e.g. the screen blur, run
@@ -1237,6 +1283,11 @@ fn build_frame(
             let Some(tex) = fx.image(mo.texture, &mut images, bc) else { continue };
             let mask = mo.mask.and_then(|k| fx.image(k, &mut images, bc)).map(|h| h.id());
             let i = frame.esp_draws.len() as u32;
+            // The colour table as for the sprites (*inferred* for the
+            // multi-particle draw types: same draw work, `+0x08` / `+0x80`).
+            let mut mo = mo.clone();
+            mo.draw.color = frame.color_table.apply(mo.work.flags, mo.draw.color);
+            let mo = &mo;
             esp_render::push_multi(&mut frame.esp_draws, p, mo, view, view_proj, fwd, tex.id(), mask);
             if frame.esp_draws.len() as u32 > i {
                 match frame.batches.last_mut() {

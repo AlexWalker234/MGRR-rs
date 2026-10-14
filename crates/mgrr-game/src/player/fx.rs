@@ -70,6 +70,8 @@ pub struct AttrEffect {
     /// `Radius`: the request's value (`+0x40`) must reach it (`0x009F26B0`);
     /// 0 = no limit.
     pub radius: f32,
+    /// `Flag` (entry `+8`); bit 30 is read by `0x009EC6B0`.
+    pub flags: u32,
 }
 
 /// `EffectAttr.bxm`: call id → per-attribute effects.
@@ -108,6 +110,7 @@ impl AttrTable {
                                 kind: d.attr("BehaviorKind").and_then(|v| v.trim().parse().ok()).unwrap_or(2),
                                 object: d.attr("HitObjName").unwrap_or_default().to_ascii_lowercase(),
                                 radius: d.attr("Radius").and_then(|v| v.trim().parse().ok()).unwrap_or(0.0),
+                                flags: d.attr("Flag").and_then(|v| v.trim().parse().ok()).unwrap_or(0),
                             });
                         }
                     }
@@ -183,6 +186,21 @@ impl AttrTable {
         };
         let e = attr.and_then(|a| pick(a)).or_else(|| pick(ATTR_ALL)).or_else(|| pick(0))?;
         (e.kind != 2).then_some(e)
+    }
+
+    /// `Flag` bit 30 of call `call`'s entry for `object` (`0x009EC6B0`):
+    /// the same lookup as `entry` but kind-2 entries count; no entry = false.
+    pub fn flag_bit30(&self, call: u32, attr: Option<u32>, object: &str) -> bool {
+        let Some(list) = self.calls.get(&call) else { return false };
+        let object = object.to_ascii_lowercase();
+        let pick = |a: u32| {
+            let in_attr = || list.iter().filter(move |e| e.attr == a);
+            in_attr()
+                .find(|e| e.category == "EffectAttrHit_ObjId" && e.object == object)
+                .or_else(|| in_attr().find(|e| e.category == "EffectAttrHit_Em" && object.starts_with("em")))
+                .or_else(|| in_attr().find(|e| e.category == "EffectAttrHit_All"))
+        };
+        attr.and_then(|a| pick(a)).or_else(|| pick(ATTR_ALL)).or_else(|| pick(0)).is_some_and(|e| (e.flags >> 30) & 1 != 0)
     }
 }
 
@@ -413,5 +431,10 @@ mod tests {
         assert_eq!(t.ground(0x7109, 8), Some(("core", 122)));
         // Attribute 1 of 0x7100 is "nothing" (BehaviorKind 2).
         assert_eq!(t.ground(0x7100, 1), None);
+        // Debris self-explode (0x005D93F0): Em0010 and unlisted objects are
+        // flagged, Em0030 is not.
+        assert!(t.flag_bit30(0x400, None, "em0010"));
+        assert!(t.flag_bit30(0x400, None, "em0142"));
+        assert!(!t.flag_bit30(0x400, None, "em0030"));
     }
 }

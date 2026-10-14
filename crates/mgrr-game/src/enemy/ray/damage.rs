@@ -279,6 +279,12 @@ impl Ray {
                 }
             }
             self.cut_parts |= bit;
+            // `0x00AFFFF0` for the tail (`+0xDC0 == 0x15`): phase flag 0x56
+            // (`0x00C81B30`). Not ported: `0x009C6540(9)`, `+0x1D04 = 1`,
+            // `DAT_01B77CD4 |= 1`, the tail meshes / effects it switches.
+            if region == 0x15 {
+                self.set_flag(super::flag::TAIL_CUT);
+            }
             if let Some(p) = bone.and_then(|b| self.bone_pos(b)) {
                 self.effects_out.push((0x36, p));
             }

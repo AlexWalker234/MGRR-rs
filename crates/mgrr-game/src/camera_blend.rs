@@ -37,9 +37,10 @@
 //!   and by the motion runtime's camera tracks (`0x00E3F050` →
 //!   `0x00E3A2C0` → `0x009330F0`, no blend request of its own: the given
 //!   or the default entry). The port's cut-scene camera
-//!   (`crate::cutscene::CutsceneCamera`, weight 1) is the first; nothing in
-//!   the port plays a motion camera track, so the requests here are stored
-//!   ([`DirectBlend::request`]) and the entry / step wait for one.
+//!   (`crate::cutscene::CutsceneCamera`, weight 1) is the first; the
+//!   second is `crate::motion_cam` (Raiden's part QTE, jump and short
+//!   Zandatsu motions), which enters the direct view in
+//!   [`crate::follow_cam::FollowCam::apply_blends`].
 
 use crate::follow_cam::{state_blend_weight, Ease};
 use bevy::math::Vec3;
@@ -156,6 +157,10 @@ pub struct CamRequest {
     pub state_blend: Option<f32>,
     /// `0x00DB3E80(frames, snap)`.
     pub direct_blend: Option<(f32, bool)>,
+    /// `0x00DC1270(t, 0)`: the timed override.
+    pub timed: Option<f32>,
+    /// The override's end frames `+0x770` (`DAT_01BEA940`).
+    pub timed_end: Option<f32>,
 }
 
 impl CamRequest {
@@ -167,12 +172,23 @@ impl CamRequest {
 }
 
 impl crate::follow_cam::FollowCam {
-    /// Raiden's camera calls since the last frame (both copy the last final
-    /// view, `+0x460`), then the state blend's step over `view` (the camera's
+    /// Raiden's camera calls since the last frame (all from the last final
+    /// view, `+0x460`), then either the direct view (`direct`: the motion
+    /// camera track already in the world, fov < 0 = keep the camera's) or
+    /// the state's `view` with the timed override's step (when `normal`:
+    /// `Camera::StateNormal` ran) and the state blend's step (the camera's
     /// end step `0x00DD03E0`; the straight blend: the camera kind `+0x8C8`
     /// is never 2 in the exe, see the module notes).
-    /// Original: 0x00DD03E0 (state blend part)
-    pub fn apply_blends(&mut self, req: CamRequest, view: View) -> View {
+    ///
+    /// The direct view (`0x00DD1A30` → `0x00DCD850`, returning 1 skips the
+    /// state and the end step): on its first frame (`+0x570` = 0) the entry
+    /// blend starts from the last view (`0x00DB3F20`); the slot's view
+    /// replaces the state's (`0x00DB8CB0`, which also zeroes the state
+    /// blend) and the entry blend steps (`0x00DC4FC0`); a 16-frame override
+    /// is armed for the way back. The frame it is gone, `+0x570` = 0 and the
+    /// state is re-entered (its up vectors reset; the port has none).
+    /// Original: 0x00DD03E0 (state blend part), 0x00DCD850, 0x00DD1A30, 0x00DC0FF0 (call)
+    pub fn apply_blends(&mut self, req: CamRequest, view: View, direct: Option<View>, normal: bool, subject: (Vec3, f32)) -> View {
         let cur = self.last_view.unwrap_or(view);
         if let Some(f) = req.state_blend {
             self.state_blend.start(f, cur);
@@ -180,7 +196,55 @@ impl crate::follow_cam::FollowCam {
         if let Some((f, snap)) = req.direct_blend {
             self.direct_blend.request(f, snap.then_some(cur));
         }
-        let out = self.state_blend.apply(view, 1.0, false);
+        if let Some(t) = req.timed {
+            // t = 0 also snaps behind the subject (`0x00DC0FF0`) on the
+            // state camera; the eye goes through the follow camera's own
+            // offset (the exe's frame `+0x390` is the world here).
+            if self.timer.request(t, 0) == crate::camera_state::RequestOutcome::StoredAndSnap && normal {
+                let (pos, yaw) = subject;
+                let p = crate::camera_state::snap_behind(
+                    self.ax, self.yaw, [pos.x, pos.y, pos.z, 1.0], yaw,
+                    Some(self.enemies_near), false, &crate::camera_core::IDENTITY, |_, _| {},
+                );
+                self.ax = p.pitch;
+                self.pitch = -p.pitch;
+                self.yaw = p.yaw;
+                self.dist = p.dist;
+                self.target = Vec3::new(p.pivot[0], p.pivot[1], p.pivot[2]);
+                self.cam_eye = self.target + crate::follow_cam::eye_offset(self.ax, self.yaw, p.dist);
+                self.in_pitch = 0.0;
+                self.in_yaw = 0.0;
+                self.reset_pitch = 0.0;
+                self.reset_yaw = 0.0;
+                self.auto_pitch = 0.0;
+                self.auto_yaw = 0.0;
+                self.vel_pitch = 0.0;
+                self.vel_yaw = 0.0;
+                self.resetting = false;
+            }
+        }
+        if let Some(e) = req.timed_end {
+            self.timer_end = e;
+        }
+        let out = if let Some(d) = direct {
+            let d = if d.2 < 0.0 { (d.0, d.1, cur.2) } else { d };
+            if !self.direct_on {
+                self.direct_on = true;
+                self.direct_blend.enter(cur);
+            }
+            self.state_blend.start(0.0, cur);
+            let out = self.direct_blend.step(d);
+            self.timer.arm_after_direct();
+            out
+        } else {
+            self.direct_on = false;
+            if normal {
+                if let Some(f) = self.timer.step(1.0, self.moving, self.timer_end) {
+                    self.state_blend.start(f, cur);
+                }
+            }
+            self.state_blend.apply(view, 1.0, false)
+        };
         self.last_view = Some(out);
         out
     }

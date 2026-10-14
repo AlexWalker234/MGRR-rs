@@ -55,6 +55,7 @@ mod air;
 mod parkour;
 mod tower;
 mod freestrong;
+mod action_inputs;
 mod zangeki_jump;
 mod zangeki_vault;
 pub mod avoid_vault;
@@ -590,6 +591,8 @@ pub struct Controller {
     pub et000d_vault: Option<std::sync::Arc<super::et000d::EtMotion>>,
     /// Raiden's Blade Mode effect object (his `+0x4BC`, `player::et0006`).
     pub et0006: super::et0006::Et0006,
+    /// The left-hand IK post-control (`+0x3BF0`, `player::hand_ik`).
+    pub hand_ik: super::hand_ik::HandIk,
     /// Horizontal velocity in the air (m/s).
     air_vel: Vec3,
     /// Horizontal ground velocity of the last tick (m/s).
@@ -726,6 +729,11 @@ pub struct Controller {
     /// Camera calls for the camera (`0x00DA8810` / `0x00DB3E80`), taken
     /// into `PlayerStatus` each tick.
     pub cam_req: crate::camera_blend::CamRequest,
+    /// The model's camera-track control (`+0x338`, `crate::motion_cam`):
+    /// the states switch it on every frame they want the motion's camera.
+    pub motion_cam: crate::motion_cam::MotionCam,
+    /// The QTE end's cue `core_se_btl_qte_out` is due (`0x00B96B30`).
+    pub qte_out_cue: bool,
     parry_side: usize,
     /// The camera yaw of this tick (stick directions).
     cam_yaw: f32,
@@ -820,6 +828,12 @@ pub struct Controller {
     /// The directional attack's side (`+0xBF8`) and alternation (`+0xBF4`).
     dir_side: usize,
     dir_alt: usize,
+    /// `+0x940`: the pair the directional attack took (`+0xBF4 & 1` when it
+    /// started); its follow-up plays the pair's second unit.
+    dir_pair: usize,
+    /// The directional attack's phase is 2 or later: the follow-up
+    /// (`0x00B9A3D0` phase 2 / 3, asked for by the input `0x00C09930`).
+    dir_follow: bool,
     /// `+0xD30`: the stick's last world yaw.
     last_stick_yaw: Option<f32>,
     /// The ninja run's flick test (`0x00BDD4E0` `+0x70` last stick, `+0x80`
