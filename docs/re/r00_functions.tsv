@@ -1990,7 +1990,7 @@
 0x0093E370	documented	Blade engine: Debris manager
 0x0093E3A0	documented	Blade engine: Debris manager
 0x0093E3F0	documented	Blade engine: Debris manager
-0x0093E4F0	partial	Blade Mode cutter / debris: debris manager (debris::DebrisManager)
+0x0093E4F0	ported	Blade Mode cutter / debris: debris manager (debris::DebrisManager)
 0x0093E740	documented	Blade engine: Debris manager
 0x0093F1B0	documented	Blade engine: Debris manager
 0x0093F7A0	documented	Blade engine: Debris manager

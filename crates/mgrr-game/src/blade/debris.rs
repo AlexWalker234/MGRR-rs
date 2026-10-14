@@ -221,13 +221,14 @@ impl DebrisManager {
     }
 
     /// `0x00942E00` / `0x00941A90`: a piece of `owner`; false when the 12
-    /// slots are taken.
-    pub fn add(&mut self, owner: u64, params: Option<DebrisUnit>, entity: Entity) -> bool {
+    /// slots are taken. A new slot's centre starts at `centre` (the exe takes the
+    /// owner's position: 0x005D9B40 for debris, else the object's +0x40).
+    pub fn add(&mut self, owner: u64, params: Option<DebrisUnit>, entity: Entity, centre: Vec3) -> bool {
         let slot = match self.slots.iter().position(|s| s.owner == owner) {
             Some(i) => i,
             None if self.slots.len() < SLOTS => {
                 let wait = params.map_or(0.0, |p| p.wait_frame);
-                self.slots.push(Slot { owner, params, wait, triggered: false, order: -1, idle: 0.0, centre: Vec3::ZERO, handles: Vec::new() });
+                self.slots.push(Slot { owner, params, wait, triggered: false, order: -1, idle: 0.0, centre, handles: Vec::new() });
                 self.slots.len() - 1
             }
             None => {
@@ -376,12 +377,41 @@ pub fn load_params(vfs: &GameVfs) -> DebrisParams {
     p.unwrap_or_default()
 }
 
+/// Original: 0x0093E4F0 (the parameter id remap). Enemy ids (0x009F93B0: `em`)
+/// swap their variant digit by phase group, then a few ids share another's unit.
+fn param_class(class: &str, phase: u32) -> String {
+    use crate::phase_order::{in_group_c, in_group_c_or_d, in_group_d};
+    let mut c = class.to_ascii_lowercase();
+    if c.starts_with("em") && c.len() == 6 {
+        let d = c.as_bytes()[2];
+        let nd = if in_group_c(phase) {
+            match d { b'c' => b'0', b'd' => b'1', x => x }
+        } else if in_group_d(phase) {
+            match d { b'8' => b'0', b'9' => b'1', x => x }
+        } else {
+            d
+        };
+        c.replace_range(2..3, &(nd as char).to_string());
+    }
+    if in_group_c_or_d(phase) && (c == "em0080" || c == "em0081") {
+        c = "em0030".into();
+    }
+    if matches!(c.as_str(), "wp0370" | "wp0371" | "wp0372") {
+        c = "em0220".into();
+    }
+    if in_group_d(phase) && c == "sd6036" {
+        c = "sd0226".into();
+    }
+    c
+}
+
 /// Fixed step: registers new pieces, Blade Mode's end, the slots' frame.
 #[allow(clippy::too_many_arguments)]
 pub fn debris_tick(
     mut commands: Commands,
     mut manager: ResMut<DebrisManager>,
     params: Option<Res<DebrisParams>>,
+    stage: Option<Res<crate::stage::StageInfo>>,
     added: Query<(Entity, &DebrisHandle), Added<DebrisHandle>>,
     mut pieces: Query<(&mut Piece, &Transform)>,
     handles: Query<&DebrisHandle>,
@@ -393,8 +423,11 @@ pub fn debris_tick(
     mut was_blade: Local<bool>,
 ) {
     for (e, h) in &added {
-        let unit = params.as_ref().and_then(|p| p.for_class(&h.class));
-        manager.add(h.owner, unit, e);
+        let phase = stage.as_ref().and_then(|s| s.desc.phase.as_deref()).and_then(mgrr_stage::costume::phase_number).unwrap_or(0);
+        let unit = params.as_ref().and_then(|p| p.for_class(&param_class(&h.class, phase)));
+        // DEVIATION: the piece's own position stands in for the owner's.
+        let centre = pieces.get(e).map_or(Vec3::ZERO, |(_, t)| t.translation);
+        manager.add(h.owner, unit, e, centre);
         let spot_clear = fx.as_ref().and_then(|f| f.attrs.as_ref()).is_none_or(|a| !a.flag_bit30(EXPLOSION_CALL, None, &h.class));
         if spot_clear {
             let t = SelfExplode::new(manager.roll());
@@ -456,6 +489,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn param_class_remaps_by_phase_group() {
+        assert_eq!(param_class("Emc030", 0xC10), "em0030");
+        assert_eq!(param_class("em9130", 0xD10), "em1130");
+        assert_eq!(param_class("em9130", 0x100), "em9130");
+        assert_eq!(param_class("wp0371", 0x100), "em0220");
+        assert_eq!(param_class("sd6036", 0xD10), "sd0226");
+        assert_eq!(param_class("em0080", 0xC10), "em0030");
+        assert_eq!(param_class("em0080", 0x100), "em0080");
+    }
+
+    #[test]
     fn self_explode_timer() {
         let mut t = SelfExplode::new(13);
         assert!((t.at - 3.3).abs() < 1e-6);
@@ -476,8 +520,8 @@ mod tests {
         assert!(p.for_class("em0030").is_some());
         let mut m = DebrisManager::default();
         let (a, b) = (Entity::from_bits(1 << 32 | 1), Entity::from_bits(1 << 32 | 2));
-        m.add(7, None, a);
-        m.add(7, None, b);
+        m.add(7, None, a, Vec3::ZERO);
+        m.add(7, None, b, Vec3::ZERO);
         // In Blade Mode nothing happens.
         let none = m.update(true, 0.4, &|_| true, &|_| Some(Vec3::ZERO), &|_| 5.0);
         assert!(none.is_empty());
@@ -490,7 +534,7 @@ mod tests {
         let mut m = DebrisManager::default();
         let (a, b, c) = (Entity::from_bits(1 << 32 | 1), Entity::from_bits(1 << 32 | 2), Entity::from_bits(1 << 32 | 3));
         for e in [a, b, c] {
-            m.add(3, Some(unit()), e);
+            m.add(3, Some(unit()), e, Vec3::ZERO);
         }
         let mass = |e: Entity| if e == b { 0.5 } else { 5.0 };
         let out = m.blade_end(&mass);
