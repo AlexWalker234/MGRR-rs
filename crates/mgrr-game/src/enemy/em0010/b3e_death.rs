@@ -117,8 +117,7 @@ pub struct DissolveIn {
 
 /// Original: 0x00B3F9E0 (dissolve: 60-frame timer, then 1/90 fade steps)
 ///
-/// The expiry branch of step 2 calls `0x00B2EDC0` with an argument that the
-/// decompile leaves as an unresolved register; it is emitted without a value.
+/// On expiry step 2 passes 0.0 to `0x00B2EDC0` (`FSTP ST1` keeps the `FLDZ`).
 pub fn dissolve_b3f9e0(i: &DissolveIn) -> Out {
     let mut o = Out::new(i.step);
     o.push(Eff::Or(0xDD4, 0x0400_0000));
@@ -149,7 +148,7 @@ pub fn dissolve_b3f9e0(i: &DissolveIn) -> Out {
                 o.push(Eff::VtI(0x364, 0x20010));
                 o.push(Eff::Vt(0x20));
                 o.push(Eff::Call(0x009F_DDE0));
-                o.push(Eff::Call(0x00B2_EDC0));
+                o.push(Eff::CallF(0x00B2_EDC0, 0.0));
             }
             return o;
         }
