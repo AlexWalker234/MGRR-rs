@@ -5745,3 +5745,8 @@ Partial (gap = callee or maths not modelled):
   then atan2; the x87 operand order of the final subtraction is not fully pinned down.
 - 0xB84B90: stores the model pointers into DAT_01BE8E54/58 (engine globals).
 - 0xB84BF0: the "Nuke " ray cast (0x90B130) and proxy teleport are not modelled; only the decision is ported.
+
+### Raiden state destructors and slot 9 (2026-10-13)
+
+- 64 state-class scalar-deleting destructors (`0x00B90BC0..0x00B91C60`): restore the `StateMachineNode` vtable, then free the object when the delete flag is set (`0x00DD4920` calls the object's deleting virtual). Three also run a member destructor first: `0x00B90EF0` (cEspControler, `0x00EAA9B0`: guarded teardown of its owned buffer) and `0x00B91140`/`0x00B918B0` (`0x00A60400`: frees two vectors, then the cXml/cXmlBinary base). All are ownership only: status `replaced` (Rust `Drop`).
+- 62 slot-9 wrappers (`0x00B80BD0..0x00B83BE0`): return the base leave routine `0x00D823A0` unchanged; ported as `player::state_slots::node_leave` / `state_slot9` (child at +0x10 first, then +0x0C, returns true).
