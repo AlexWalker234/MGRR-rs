@@ -54,6 +54,7 @@
 //! | `0x3002A` | `0x00430500` | grab out of the counter `0x30029`: `0x146` `a648` → `0x147` `a649` → guard stance (Raiden `0xF7`) |
 
 mod finish_grab;
+mod helpers41;
 mod finish_outcome;
 mod walkway;
 
