@@ -5693,9 +5693,9 @@
 0x00B91370	replaced	Raiden: state destructor
 0x00B91390	replaced	Raiden: state destructor
 0x00B913B0	replaced	Raiden: state destructor
-0x00B913D0	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00B91420	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00B91470	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00B913D0	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00B91420	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00B91470	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00B914E0	replaced	Raiden: slot destructor
 0x00B91500	replaced	Raiden: slot destructor
 0x00B91520	replaced	Raiden: slot destructor
@@ -5723,17 +5723,17 @@
 0x00B918B0	replaced	Raiden: state destructor (member)
 0x00B918E0	replaced	Raiden: state destructor
 0x00B91900	replaced	Raiden: state destructor
-0x00B91920	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00B91970	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00B919C0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00B91920	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00B91970	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00B919C0	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00B91A30	replaced	Raiden: slot destructor
 0x00B91A50	replaced	Raiden: slot destructor
 0x00B91A70	replaced	Raiden: slot destructor
 0x00B91A90	replaced	Raiden: slot destructor
 0x00B91AB0	replaced	Raiden: state destructor
-0x00B91AD0	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00B91B20	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00B91B70	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00B91AD0	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00B91B20	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00B91B70	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00B91BE0	replaced	Raiden: slot destructor
 0x00B91C00	replaced	Raiden: slot destructor
 0x00B91C20	replaced	Raiden: slot destructor
@@ -6377,27 +6377,27 @@
 0x00C09930	translated	Raiden: action inputs (controller/action_inputs.rs)
 0x00C09BC0	not in port	Raiden: action inputs (action 0x62: entered by the light opener 0x00BF4E00, not ported)
 0x00C09F10	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
-0x00C09F70	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C09F70	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0A140	not in port	Raiden: action inputs (action 0x68: entered by the QTE mapper 0x00BF75D0 / other classes, not traced)
 0x00C0A340	partial	Raiden: action inputs (controller/action_inputs.rs; vtable +0x1D4 / forced event not modelled)
 0x00C0A740	not in port	Raiden: action inputs (action 0x6D: entered only from 0x006AD880, outside Raiden)
 0x00C0A9A0	partial	Raiden: action inputs (controller/action_inputs.rs; vtable +0x1D4 / forced event not modelled)
-0x00C0AB70	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0AB70	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0AD40	partial	Raiden: duel attack 0x7B (player/controller.rs Chain::Duel)
-0x00C0AF10	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0B0E0	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0B2B0	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0B480	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0B650	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0AF10	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0B0E0	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0B2B0	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0B480	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0B650	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B820	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
 0x00C0B9F0	translated	Raiden: free-run strong 0x7A input incl. the Zangeki jump (controller/freestrong.rs, zangeki_jump.rs)
-0x00C0BC80	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0BC80	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0BE20	not in port	Raiden: action inputs (sub-weapon stances 0x7D / 0x7E)
 0x00C0C050	not in port	Raiden: action inputs (sub-weapon stances 0x7D / 0x7E)
-0x00C0C270	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0C410	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0C5B0	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0C750	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0C270	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0C410	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0C5B0	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0C750	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0C8F0	not in port	Raiden: action inputs (held-stance actions 0x87 / 0x8E)
 0x00C0CA50	not in port	Raiden: action inputs (held-stance actions 0x87 / 0x8E)
 0x00C0CC20	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
@@ -6429,9 +6429,9 @@
 0x00C0FBA0	translated	Raiden: action inputs (controller/action_inputs.rs)
 0x00C0FC40	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C0FCF0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
-0x00C0FD90	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0FE40	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0FEF0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0FD90	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0FE40	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0FEF0	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0FFA0	partial	
 0x00C10120	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C10320	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
