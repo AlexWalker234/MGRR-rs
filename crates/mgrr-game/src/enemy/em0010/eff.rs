@@ -10,6 +10,7 @@ pub const MOT: u32 = 0x0800_0000;
 pub const B_1_30: f32 = 0.033333335;
 pub const B_2_15: f32 = 0.13333334;
 pub const B_1_6: f32 = 0.16666667;
+pub const B_1_12: f32 = 0.083333336;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Eff {
@@ -40,6 +41,20 @@ pub enum Eff {
     Copy4 { from: u32, to: u32 },
     /// float write through an object pointer held at `ptr`
     ObjSetF { ptr: u32, off: u32, val: f32 },
+    /// call with a list of plain integer arguments (data addresses count as integers)
+    CallN(u32, Vec<i32>),
+    /// call whose first argument is a float and second an int
+    CallFI(u32, f32, i32),
+    /// call whose first argument is a string literal
+    CallStr(u32, &'static str),
+    /// byte store
+    SetB(u32, u8),
+    /// byte OR
+    OrB(u32, u8),
+    /// 16-bit store
+    Set16(u32, u16),
+    /// `0x00A9F600(-1,0,0,ch,0,id,blend,flags)` layered motion
+    Layer { ch: i32, id: i32, blend: f32, flags: u32 },
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {
