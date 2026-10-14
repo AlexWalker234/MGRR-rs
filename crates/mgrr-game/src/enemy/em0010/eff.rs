@@ -54,7 +54,14 @@ pub enum Eff {
     /// 16-bit store
     Set16(u32, u16),
     /// `0x00A9F600(-1,0,0,ch,0,id,blend,flags)` layered motion
-    Layer { ch: i32, id: i32, blend: f32, flags: u32 },
+    Layer { ch: i32, id: i32, blend: f32, flags: u32 },    /// 32-bit store into the held weapon object (the result of `0x00A7C8A0`)
+    PSet(u32, u32),
+    /// virtual call (no arguments) on the object pointer stored at `ptr`
+    ObjVt { ptr: u32, vt: u32 },
+    /// virtual call with one int argument on the object pointer stored at `ptr`
+    ObjVtI { ptr: u32, vt: u32, arg: i32 },
+    /// call whose single argument is the address `this + off`
+    CallAt(u32, u32),
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {
