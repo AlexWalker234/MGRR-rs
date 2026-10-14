@@ -5730,3 +5730,18 @@ so they are `replaced`. Boxes are stored as centre ± extent and turned into min
 | `0x00E2ED00`, `0x00E2EB40` | blend node root motion (slots 17 / 18): each child's root result × its weight, summed, divided by the weights' sum when above `DAT_0164AFB0` | `motion::slash_root` |
 | `0x00E22F60` / `0x00E22FD0` / `0x00E23040` / `0x00E230E0` | blend fader: fade-in step, fade-out step (weight − dt·weight / remaining), start fade-in (state 2), start fade-out (state 5; ≤ 0 → state 6 at once) | `AnglePose::fade` |
 | `0x00DB6410`, `0x00DB5FE0`, `0x00DB61D0` | look-at matrix (z = to − from, x = up × z, y = z × x, at from); the normalised crosses with their parallel fallbacks | `et0006::look_at` |
+
+### Raiden weapons / state inits pass: port status (player/weapons_targeting.rs)
+
+Ported (translated): the 20 state-node initialisers, free-action test (0xB80840), handle predicates,
+action-parameter stores, tunnelling-guard decision (0xB84BF0 decision part), stagger decrement, Ripper
+start parameters (0xB85190), money / slash-start slot events. Constructors, array reserves, the
+StateMachineFactory dtor and the entry-list iterators are replaced by Rust std (Vec, Drop).
+
+Partial (gap = callee or maths not modelled):
+- 0xB804F0 / 0xB80560 / 0xB80580 / 0xB808D0: weapon slot 16 equip/teardown and the current-action reset call
+  engine services (0xA999C0, 0xAA4980, 0xA8C820, 0xAA1C50, 0xA81330) with no Rust counterpart.
+- 0xB81BE0 / 0xB81DF0 (identical code): yaw toward a point via D3DXVec3TransformNormal on (p0+p1) and p0
+  then atan2; the x87 operand order of the final subtraction is not fully pinned down.
+- 0xB84B90: stores the model pointers into DAT_01BE8E54/58 (engine globals).
+- 0xB84BF0: the "Nuke " ray cast (0x90B130) and proxy teleport are not modelled; only the decision is ported.

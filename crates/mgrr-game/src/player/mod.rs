@@ -37,6 +37,7 @@ pub mod spine_aim;
 pub mod targeting;
 pub mod vitals;
 pub mod warning;
+pub mod weapons_targeting;
 
 use crate::anim::{AnimClock, Animator};
 use crate::game::{AppState, GameClock, GameSet, GameVfs};
