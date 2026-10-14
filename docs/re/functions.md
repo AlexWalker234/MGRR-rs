@@ -5808,3 +5808,7 @@ Engine: effect resource manager, port notes (fx/pack_manager.rs). Left documente
 Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare are engine side; 0x41DC50 and 0x420530 port only the flag/counter decisions (virtual calls and the 0x41DC50 sub-phase writes not verified); 0x41EC40 sub-phase branch values (3000) and table read order not re-verified; 0x41F500 only the low-HP test (effects are engine); 0x422050 only the tail after the motion switch (case 1 falls into case 2 in the decompile, unclear). 0x4229C0/0x422DB9 left: decompile uses unaff_retaddr/in_ST0 for its parameters.
 - 0x00B356F0 partial (b38_steps.rs): step machine ported; the wall-check gate (vrWallCheck ray, notify 9, +0x19C4=0) is not, ray end points are garbled in the decompile.
 - 0x00B3D300 and 0x00B3D190/0x00B3DA70 (b38_steps.rs): engine matrix transform of the local move vector and the vt calls are returned as flags for the caller.
+
+- Sam 0x0042CBF0..0x0042D4F0 (13 execs): unit table ported; the `+0x940 = 0` write in step 0 only verified in 0x0042CBF0, assumed for the rest.
+- Sam 0x0042DFF0: step 3 position advance has an uninitialised fourth lane in the decompile; xyz lanes only.
+- Sam 0x0042E3D0: only step 0 ported.
