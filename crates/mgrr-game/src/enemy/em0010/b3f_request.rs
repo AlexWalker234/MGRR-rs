@@ -52,7 +52,8 @@ pub fn request_b3fc40(i: &ReqIn) -> Vec<Eff> {
         v.push(Eff::Request(0x0010_0005));
     }
     if i.w_4ac == 1 {
-        v.push(Eff::SetF(0x16B0, i.hurt_s4 as f32 * 45.0 + 300.0));
+        // The exe truncates the float result to an int before the store.
+        v.push(Eff::Set(0x16B0, (i.hurt_s4 as f32 * 45.0 + 300.0) as i32 as _));
         if i.c19e40 {
             v.push(Eff::Call(0x00A7_C8A0));
             if i.w_1d9 {
@@ -74,6 +75,6 @@ mod tests {
         assert!(v.contains(&Eff::Request(0)));
         assert!(v.contains(&Eff::Request(0x0010_0005)));
         let i = ReqIn { w_4ac: 1, hurt_s4: 2, w_b08: -1, w_b24: -1, ..Default::default() };
-        assert!(request_b3fc40(&i).contains(&Eff::SetF(0x16B0, 390.0)));
+        assert!(request_b3fc40(&i).contains(&Eff::Set(0x16B0, 390)));
     }
 }
