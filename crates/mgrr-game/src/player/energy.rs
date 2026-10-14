@@ -154,6 +154,19 @@ impl Energy {
         }
     }
 
+    /// Cell `n` not above its maximum (`cur <= max`; the prologue gauge:
+    /// always true).
+    /// Original: 0x00B87910 (Pl0000_cellWithinMax)
+    pub fn cell_within_max(&self, n: usize) -> bool {
+        if self.prologue {
+            return true;
+        }
+        match self.cells.get(n) {
+            Some(&(cur, max)) => cur <= max,
+            None => false,
+        }
+    }
+
     /// Cell 0 below its maximum (`0x00BC4C20` / `0x00BDA1B0`: also with no
     /// cells).
     pub fn cell0_short(&self) -> bool {
