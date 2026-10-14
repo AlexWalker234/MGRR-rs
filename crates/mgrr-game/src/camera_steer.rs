@@ -40,7 +40,7 @@ fn project_plane(p: Vec3, point: Vec3, n: Vec3) -> Vec3 {
     p - n * (p - point).dot(n)
 }
 
-/// Distance from `p` to the segment `a`..`b` (`0x00DE19D0`).
+/// Original: 0x00DE19D0 (distance from `p` to the segment `a`..`b`; degenerate branch unverified).
 fn dist_segment(p: Vec3, a: Vec3, b: Vec3) -> f32 {
     let ab = b - a;
     let l2 = ab.length_squared();

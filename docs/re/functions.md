@@ -5793,3 +5793,9 @@ Engine: effect resource manager, port notes (fx/pack_manager.rs). Left documente
 
 - 0x00B2E2D0 partial (b2_helpers.rs): slot swap, kind-2/3 stores and the 0x19D0 timer are ported; the handle releases and the 0x00EAA6E0(10.0) call are engine calls.
 - 0x00B2FD20 partial (b2_helpers.rs): the 0xDD8 flag, the 0x1ADC..0x1AF8 clear and the notify gate are ported; the surrounding engine calls are not.
+- 0x00DDEFE0 (partial): Euler lerp; needs the Euler to quaternion converter (0x00DDB6B0, other orders) and the slerp that are not decompiled in this group; the dot threshold is 0.999 (0x0163E0C0, double).
+- 0x00DDF530, 0x00DDF620 (partial): rotate about an axis around a pivot; the pivot scale is -1.0 (0x016C4358, double) but the matrix composition order is not verified.
+- 0x00DDFFF0, 0x00DE0190, 0x00DE28E0 (partial): Euler angles from a scaled matrix; the three row lengths are known, the atan2 operand pairs are not fully traced.
+- 0x00DE05B0 (partial): look-at variant (thunk of 0x00DE01A0); the existing camera_core::look_at is 0x00DB6410, not this one, and the degenerate fallbacks are unchecked.
+- 0x00DE13C0 (partial): nearest equivalent Euler; only order 5 is in animation motion::quat_to_euler_near, the other orders are unchecked (equivalent triple itself is engine_math::equivalent_euler).
+- 0x00DE19D0, 0x00DE1CE0 (partial): point to segment distance; camera_steer::dist_segment matches the normal case, the degenerate-segment branch (x87 operands dropped by the decompile) is unverified.

@@ -962,7 +962,7 @@
 0x0085C910	translated	Engine: Raiden-side helpers
 0x0085D910	translated	Engine: Raiden-side helpers
 0x0085DCF0	documented	Engine: Raiden-side helpers
-0x0085DEF0	documented	Engine: Math and containers
+0x0085DEF0	replaced	Engine: Math and containers
 0x0085F0D0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0085F0E0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0085F0F0	not R-00	class not created in R-00 (other chapters / DLC)
@@ -983,11 +983,11 @@
 0x008607D0	replaced	Rust std collections / allocators
 0x00860820	replaced	Rust std collections / allocators
 0x00860830	replaced	Rust std collections / allocators
-0x008609B0	documented	Engine: Math and containers
+0x008609B0	replaced	Engine: Math and containers
 0x00860A80	documented	Engine: Game system
 0x00860B50	documented	Engine: Game system
 0x00860B80	documented	Engine: Game system
-0x00860C00	documented	Engine: Math and containers
+0x00860C00	replaced	Engine: Math and containers
 0x00860DE0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00860E40	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00860F40	documented	Engine: Raiden-side helpers
@@ -1029,8 +1029,8 @@
 0x00878020	replaced	Rust std collections / allocators
 0x00878050	replaced	Rust std collections / allocators
 0x00878080	replaced	Rust std collections / allocators
-0x00878130	documented	Engine: Math and containers
-0x008781B0	documented	Engine: Math and containers
+0x00878130	replaced	Engine: Math and containers
+0x008781B0	replaced	Engine: Math and containers
 0x00888730	not R-00	class not created in R-00 (other chapters / DLC)
 0x00888C30	not R-00	class not created in R-00 (other chapters / DLC)
 0x00888D60	not R-00	class not created in R-00 (other chapters / DLC)
@@ -1105,9 +1105,9 @@
 0x008D3810	not R-00	class not created in R-00 (other chapters / DLC)
 0x008D4910	not R-00	class not created in R-00 (other chapters / DLC)
 0x008D7570	documented	Engine: Motion player / animation
-0x008D7B20	documented	Engine: Math and containers
-0x008D7B70	documented	Engine: Math and containers
-0x008D7BC0	documented	Engine: Math and containers
+0x008D7B20	replaced	Engine: Math and containers
+0x008D7B70	replaced	Engine: Math and containers
+0x008D7BC0	replaced	Engine: Math and containers
 0x008D7D10	documented	Engine: Motion player / animation
 0x008D7D70	documented	Engine: Motion player / animation
 0x008D7DB0	documented	Engine: Motion player / animation
@@ -1120,10 +1120,10 @@
 0x008D7FD0	documented	Engine: Motion player / animation
 0x008D8010	documented	Engine: Motion player / animation
 0x008D8050	documented	Engine: Motion player / animation (map mirror -> play flag 0x40)
-0x008D87E0	documented	Engine: Math and containers
-0x008D90B0	documented	Engine: Math and containers
+0x008D87E0	replaced	Engine: Math and containers
+0x008D90B0	replaced	Engine: Math and containers
 0x008D93A0	documented	Engine: Loaders and resources
-0x008D9490	documented	Engine: Math and containers
+0x008D9490	replaced	Engine: Math and containers
 0x008DCE10	documented	Engine: Effect controller / effect start-stop
 0x008E0A30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -2400,10 +2400,10 @@
 0x00984670	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009846C0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x00984A00	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x00984F50	documented	Engine: Math and containers
-0x00985150	documented	Engine: Math and containers
-0x009853F0	documented	Engine: Math and containers
-0x009855F0	documented	Engine: Math and containers
+0x00984F50	replaced	Engine: Math and containers
+0x00985150	replaced	Engine: Math and containers
+0x009853F0	replaced	Engine: Math and containers
+0x009855F0	replaced	Engine: Math and containers
 0x00987DD0	documented	Engine: Game system
 0x009880B0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x00989190	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
@@ -2478,7 +2478,7 @@
 0x009D1CA0	translated	Effects: EffectAttr requests (FrameCallBan, call entry)
 0x009D1E40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D1F40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009D2B00	documented	Engine: Math and containers
+0x009D2B00	replaced	Engine: Math and containers
 0x009D2F00	translated	Engine: Math and containers
 0x009D3240	translated	Engine: Math and containers
 0x009D4730	translated	Engine: Effect controller / effect start-stop
@@ -2493,13 +2493,13 @@
 0x009DBD40	documented	Engine: Hit / attack volumes and collision queries
 0x009DBF90	documented	Engine: Hit / attack volumes and collision queries
 0x009DC560	documented	Engine: Hit / attack volumes and collision queries
-0x009DF6D0	documented	Engine: Math and containers
-0x009DF740	documented	Engine: Math and containers
+0x009DF6D0	replaced	Engine: Math and containers
+0x009DF740	replaced	Engine: Math and containers
 0x009E02A0	documented	Engine: Effect controller / effect start-stop
 0x009E5D90	partial	attr effect matrix: hit frame + position, scale 1 (enemy/gun.rs hit_matrix; record frame inferred)
 0x009E5E80	documented	Engine: Hit / attack volumes and collision queries
 0x009E5FD0	partial	Effects: EffectAttr requests (FrameCallBan, call entry)
-0x009E7B70	documented	Engine: Math and containers
+0x009E7B70	replaced	Engine: Math and containers
 0x009E85D0	translated	Engine: Effect controller / effect start-stop
 0x009EC4B0	partial	Effects: EffectAttr requests (FrameCallBan, call entry)
 0x009EC6B0	documented	Engine: Hit / attack volumes and collision queries
@@ -7542,57 +7542,57 @@
 0x00DDB430	documented	Engine: Other functions in these ranges
 0x00DDB500	replaced	Engine: Other functions in these ranges
 0x00DDB510	translated	round to centimetres
-0x00DDB590	documented	Engine: Math and containers
+0x00DDB590	translated	Engine: Math and containers
 0x00DDB6B0	partial	Anim: rotation sampling (mgrr-anim motion.rs)
 0x00DDBA30	translated	
-0x00DDBAA0	documented	Engine: Math and containers
-0x00DDBB50	documented	Engine: Math and containers
-0x00DDBBD0	documented	Engine: Math and containers
-0x00DDBDB0	documented	Engine: Math and containers
-0x00DDC1D0	documented	Engine: Math and containers
-0x00DDC540	documented	Engine: Math and containers
+0x00DDBAA0	translated	Engine: Math and containers
+0x00DDBB50	translated	Engine: Math and containers
+0x00DDBBD0	replaced	Engine: Math and containers
+0x00DDBDB0	translated	Engine: Math and containers
+0x00DDC1D0	translated	Engine: Math and containers
+0x00DDC540	translated	Engine: Math and containers
 0x00DDCBB0	translated	
-0x00DDCCC0	documented	Engine: Math and containers
-0x00DDCFE0	documented	Engine: Math and containers
-0x00DDD140	documented	Engine: Math and containers
-0x00DDD1E0	documented	Engine: Math and containers
-0x00DDD760	documented	Engine: Math and containers
-0x00DDE210	documented	Engine: Math and containers
-0x00DDE290	documented	Engine: Math and containers
+0x00DDCCC0	replaced	Engine: Math and containers
+0x00DDCFE0	replaced	Engine: Math and containers
+0x00DDD140	translated	Engine: Math and containers
+0x00DDD1E0	translated	Engine: Math and containers
+0x00DDD760	translated	Engine: Math and containers
+0x00DDE210	replaced	Engine: Math and containers
+0x00DDE290	replaced	Engine: Math and containers
 0x00DDE2A0	translated	items (enemy drops)
 0x00DDE2D0	translated	
 0x00DDE300	translated	items (enemy drops)
-0x00DDE430	documented	Engine: Math and containers
-0x00DDE500	documented	Engine: Math and containers
-0x00DDE510	documented	Engine: Math and containers
-0x00DDE5D0	documented	Engine: Math and containers
-0x00DDEEC0	documented	Engine: Math and containers
-0x00DDEF20	documented	Engine: Math and containers
-0x00DDEF80	documented	Engine: Math and containers
-0x00DDEFE0	documented	Engine: Math and containers
-0x00DDF0F0	documented	Engine: Math and containers
-0x00DDF270	documented	Engine: Math and containers
-0x00DDF460	documented	Engine: Math and containers
+0x00DDE430	translated	Engine: Math and containers
+0x00DDE500	translated	Engine: Math and containers
+0x00DDE510	replaced	Engine: Math and containers
+0x00DDE5D0	replaced	Engine: Math and containers
+0x00DDEEC0	translated	Engine: Math and containers
+0x00DDEF20	translated	Engine: Math and containers
+0x00DDEF80	translated	Engine: Math and containers
+0x00DDEFE0	partial	Engine: Math and containers
+0x00DDF0F0	replaced	Engine: Math and containers
+0x00DDF270	replaced	Engine: Math and containers
+0x00DDF460	translated	Engine: Math and containers
 0x00DDF520	documented	Engine: Other functions in these ranges
-0x00DDF530	documented	Engine: Math and containers
-0x00DDF620	documented	Engine: Math and containers
-0x00DDFFF0	documented	Engine: Math and containers
-0x00DE0190	documented	Engine: Math and containers
+0x00DDF530	partial	Engine: Math and containers
+0x00DDF620	partial	Engine: Math and containers
+0x00DDFFF0	partial	Engine: Math and containers
+0x00DE0190	partial	Engine: Math and containers
 0x00DE01A0	translated	
-0x00DE05B0	documented	Engine: Math and containers
+0x00DE05B0	partial	Engine: Math and containers
 0x00DE1080	translated	Engine: Math (rotation arc; player::hand_ik::arc)
 0x00DE13B0	translated	Engine: Math (rotation arc; player::hand_ik::arc)
-0x00DE13C0	documented	Engine: Math and containers
-0x00DE19D0	documented	Engine: Math and containers
-0x00DE1CE0	documented	Engine: Math and containers
-0x00DE2070	documented	Engine: Math and containers
-0x00DE2190	documented	Engine: Math and containers
+0x00DE13C0	partial	Engine: Math and containers
+0x00DE19D0	partial	Engine: Math and containers
+0x00DE1CE0	partial	Engine: Math and containers
+0x00DE2070	replaced	Engine: Math and containers
+0x00DE2190	replaced	Engine: Math and containers
 0x00DE21A0	partial	Anim: rotation sampling (mgrr-anim motion.rs)
 0x00DE2760	documented	Engine: Motion player / animation
 0x00DE2850	documented	Engine: Motion player / animation
-0x00DE28E0	documented	Engine: Math and containers
+0x00DE28E0	partial	Engine: Math and containers
 0x00DE2BC0	translated	
-0x00DE34C0	documented	Engine: Math and containers
+0x00DE34C0	translated	Engine: Math and containers
 0x00DE3530	replaced	Engine: Other functions in these ranges
 0x00DE3540	replaced	Engine: Other functions in these ranges
 0x00DE3550	documented	Engine: Loaders and resources
