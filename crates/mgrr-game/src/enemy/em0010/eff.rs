@@ -75,6 +75,8 @@ pub enum Eff {
     HeldVtI { slot: u8, vt: u32, arg: i32 },
     /// call whose first argument is a string literal and second an int
     CallStrI(u32, &'static str, i32),
+    /// four words copied from `*(this+ptr)+from..` to `this+to..`
+    PtrCopy4 { ptr: u32, from: u32, to: u32 },
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {
