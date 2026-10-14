@@ -61,7 +61,7 @@ pub fn sliding_execute(t: &mut TurnState, kconst_deg: f32, kconst_rate: f32) {
     t.extra = 0.0;
 }
 
-fn restore_turn(t: &mut TurnState) {
+pub(super) fn restore_turn(t: &mut TurnState) {
     t.rate = t.saved_rate;
     t.angle = t.saved_angle;
     t.extra = t.saved_extra;

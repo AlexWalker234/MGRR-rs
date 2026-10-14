@@ -43,6 +43,7 @@ pub mod spine_aim;
 pub mod state_ids;
 pub mod state_slots;
 pub mod raiden_helpers_85c;
+pub mod parkour_enters;
 pub mod state_slots_b;
 pub mod zangeki_helpers;
 pub mod event_qte_exec;
