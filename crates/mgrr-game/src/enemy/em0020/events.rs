@@ -72,7 +72,7 @@ pub const CBF0_UNITS: [u32; 13] =
 /// 0x0042D2B0, 0x0042D370, 0x0042D430, 0x0042D4F0). `index` selects the exec
 /// in [`CBF0_UNITS`].
 pub fn cbf0_exec(index: usize, step: u32, finished: bool) -> (ExecOut, bool) {
-    // The bool is `+0x940 = 0` (seen in 0x0042CBF0 step 0).
+    // The bool is `+0x940 = 0` (step 0 of all 13 execs).
     (unit_then_wait(step, CBF0_UNITS[index], false, finished), step == 0)
 }
 

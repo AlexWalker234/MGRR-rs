@@ -5809,6 +5809,5 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 - 0x00B356F0 partial (b38_steps.rs): step machine ported; the wall-check gate (vrWallCheck ray, notify 9, +0x19C4=0) is not, ray end points are garbled in the decompile.
 - 0x00B3D300 and 0x00B3D190/0x00B3DA70 (b38_steps.rs): engine matrix transform of the local move vector and the vt calls are returned as flags for the caller.
 
-- Sam 0x0042CBF0..0x0042D4F0 (13 execs): unit table ported; the `+0x940 = 0` write in step 0 only verified in 0x0042CBF0, assumed for the rest.
 - Sam 0x0042DFF0: step 3 position advance has an uninitialised fourth lane in the decompile; xyz lanes only.
 - Sam 0x0042E3D0: only step 0 ported.
