@@ -14,6 +14,7 @@ pub mod call_ban;
 pub mod controller;
 pub mod esp_render;
 pub mod render;
+pub mod request;
 
 use crate::cli::{parse_fx_spec, Cli};
 use crate::game::{AppState, GameClock, GameSet, GameVfs};

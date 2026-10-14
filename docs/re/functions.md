@@ -5776,3 +5776,10 @@ Ported in `crates/mgrr-game/src/blade/datsu_table.rs` and `datsu_gut.rs`.
 
 - Gekko/Raiden helpers 0x00B6CDB0..0x00B7B440, left `documented` (engine-bound or not yet decoded into inputs/outputs): Em0030 exec bodies 0x00B6D2B0, 0x00B6DFE0, 0x00B6E2F0, 0x00B6EC10, 0x00B6EF70, 0x00B6F2B0, 0x00B6F5F0, 0x00B6FDE0, 0x00B70070, 0x00B70150, 0x00B70DD0, 0x00B70EA0, 0x00B712A0, 0x00B71740, 0x00B741F0 (hit/death/grab/startup bodies full of engine calls); 0x00B6F890 (ray cast), 0x00B7A260 (matrix build, decompile garbled), 0x00B7A760 and 0x00B7B270 (vtable call sequences), 0x00B7B440 (damage meshes). Ported helpers: enemy/em0030/gekko_helpers.rs, player/helpers_b7a.rs.
 - Model drawing helpers, partial ports (crates/mgrr-game/src/model_draw.rs): 0x00A11250 only the alpha fade-step tail is ported (rest touches engine state); 0x00A12750 only the shadow-record sizing is ported (allocation is engine); 0x00A15BC0 only the palette flip is ported (remainder uses engine/D3D calls).
+
+### Engine effect requests: partial rows (fx/request.rs)
+Ported in `crates/mgrr-game/src/fx/request.rs`: owner entries, pack ids, start planner, matrix builders, constructors, frame ratio. Gaps:
+- 0x00E002F0 (and thunks): engine start (0x00F41B10), registration (0x009CE390) and sound/motion bindings; engine-bound.
+- 0x00E00C50 / 0x00E01AB0, 0x00E00F00 / 0x00E01BB0 / 0x00E01C40: pack file lookups (EST/SST existence, resource register); need the engine file system.
+- 0x00E01540 / 0x00E015D0 / 0x00E01F10: room-pack start wrappers; matrix argument layout garbled in the decompile (room id and scale matrix pieces are ported).
+- 0x00E02240 / 0x00E023A0 / 0x00E028C0 / 0x00E029D0 / 0x00E02CD0 / 0x00E02CF0 / 0x00E02D50 / 0x00E02D70: start-on-model compositions of ported pieces; need engine-built stack requests.
