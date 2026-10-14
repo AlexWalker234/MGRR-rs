@@ -99,6 +99,7 @@ pub mod b44_steps;
 pub mod b45_misc;
 pub mod b4b_steps;
 pub mod b4c_startup;
+pub mod b2c_mode2;
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in
 /// `0x00B53390`).

@@ -75,6 +75,10 @@ pub enum Eff {
     HeldVtI { slot: u8, vt: u32, arg: i32 },
     /// call whose first argument is a string literal and second an int
     CallStrI(u32, &'static str, i32),
+    /// call with a string literal, a float and two ints
+    CallStrFII(u32, &'static str, f32, i32, i32),
+    /// call with two ints, a float and an int
+    CallIIFI(u32, i32, i32, f32, i32),
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {
