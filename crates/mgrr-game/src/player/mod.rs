@@ -41,6 +41,7 @@ pub mod raiden_gates;
 pub mod spine_aim;
 pub mod state_ids;
 pub mod state_slots;
+pub mod state_slots_b;
 pub mod state_slot6;
 pub mod targeting;
 pub mod vitals;

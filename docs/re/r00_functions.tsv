@@ -5149,7 +5149,7 @@
 0x00B80BC0	translated	Raiden: state slot 6 (base only)
 0x00B80BD0	translated	Raiden: state slot 9 (base only)
 0x00B80C10	translated	Raiden: state type id
-0x00B80C30	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00B80C30	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00B80C70	translated	Raiden: state slot 6 (base only)
 0x00B80C80	translated	Raiden: state slot 9 (base only)
 0x00B80CC0	translated	Raiden: state type id
@@ -5157,7 +5157,7 @@
 0x00B80D00	translated	Raiden: state slot 6 (base only)
 0x00B80D10	translated	Raiden: state slot 9 (base only)
 0x00B80D50	translated	Raiden: state type id
-0x00B80D70	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00B80D70	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00B80DB0	translated	Raiden: state slot 6 (base only)
 0x00B80DC0	translated	Raiden: state slot 9 (base only)
 0x00B80E00	translated	Raiden: state type id
@@ -5210,7 +5210,7 @@
 0x00B81590	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B815A0	translated	raiden: GlobalStatePl0010 [24] (list freed)
 0x00B81600	translated	Raiden: state type id
-0x00B81620	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00B81620	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00B81660	translated	Raiden: state slot 6 (base only)
 0x00B81670	translated	Raiden: state slot 9 (base only)
 0x00B816B0	translated	Raiden: state type id
@@ -5355,7 +5355,7 @@
 0x00B82D00	replaced	Raiden: empty slot callback
 0x00B82D20	replaced	Raiden: empty slot callback
 0x00B82D30	replaced	Raiden: empty slot callback
-0x00B82D40	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00B82D40	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00B82D90	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B82DC0	translated	Raiden: state slot 6 (base only)
 0x00B82DD0	translated	Raiden: state slot 9 (base only)
@@ -5463,7 +5463,7 @@
 0x00B83980	replaced	Raiden: empty slot callback
 0x00B839A0	replaced	Raiden: empty slot callback
 0x00B839B0	replaced	Raiden: empty slot callback
-0x00B839C0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00B839C0	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00B83A10	translated	Raiden: state enter (base only)
 0x00B83A20	translated	Raiden: state slot 6 (base only)
 0x00B83A30	translated	Raiden: state slot 9 (base only)
@@ -5477,7 +5477,7 @@
 0x00B83B30	replaced	Raiden: empty slot callback
 0x00B83B50	replaced	Raiden: empty slot callback
 0x00B83B60	replaced	Raiden: empty slot callback
-0x00B83B70	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00B83B70	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00B83BC0	translated	Raiden: state enter (base only)
 0x00B83BD0	translated	Raiden: state slot 6 (base only)
 0x00B83BE0	translated	Raiden: state slot 9 (base only)
@@ -5821,8 +5821,8 @@
 0x00BA88B0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA8A30	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA8B00	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BA8BB0	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00BA8C40	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BA8BB0	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00BA8C40	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00BA8CD0	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BA8E20	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA8EF0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
@@ -5832,8 +5832,8 @@
 0x00BA9290	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BA9340	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BA9400	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BA94B0	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00BA9540	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BA94B0	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00BA9540	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00BA95E0	partial	raiden: BodyStatePl0010 enter (dash / idle by stick + RT)
 0x00BA9690	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00BA97C0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
@@ -5848,7 +5848,7 @@
 0x00BAA3F0	translated	Raiden: dive roll / slide (player/controller.rs)
 0x00BAA4C0	translated	Raiden: dive roll / slide (player/controller.rs)
 0x00BAA570	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BAA620	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BAA620	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00BAA6C0	translated	raiden: FreeFallStatePl0010 enter
 0x00BAA8A0	translated	raiden: FreeFallStatePl0010 update
 0x00BAA9A0	translated	raiden: FreeFallStatePl0010 ground check
@@ -5866,7 +5866,7 @@
 0x00BAB960	documented	JumpStatePl0010: no R-00 input starts it from the free run (C07A90 requests action 5); port code removed
 0x00BABA60	documented	JumpStatePl0010: no R-00 input starts it from the free run (C07A90 requests action 5); port code removed
 0x00BABBC0	documented	JumpStatePl0010: no R-00 input starts it from the free run (C07A90 requests action 5); port code removed
-0x00BABCA0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BABCA0	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00BABD30	partial	Landing enter: parkour units, wall-ahead 0x6F
 0x00BAC1F0	translated	raiden: LandingStatePl0010 ground check (FreeFall request)
 0x00BAC290	translated	raiden: LandingStatePl0010 exit (turn params)
@@ -5890,10 +5890,10 @@
 0x00BAE2B0	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAE330	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAE3E0	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
-0x00BAEBE0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BAEBE0	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00BAEC70	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAED20	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
-0x00BAF6A0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BAF6A0	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00BAF730	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAF9C0	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAFC00	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
@@ -5911,7 +5911,7 @@
 0x00BB0940	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
 0x00BB0A00	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
 0x00BB0AD0	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
-0x00BB0B80	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BB0B80	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00BB0C10	translated	
 0x00BB0CE0	translated	
 0x00BB0D60	partial	raiden: free-run Run state enter (from the ninja run)
@@ -5930,7 +5930,7 @@
 0x00BB1BE0	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
 0x00BB1C90	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
 0x00BB1D40	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
-0x00BB1E20	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BB1E20	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00BB1EB0	translated	raiden: TurnStatePl0010 enter
 0x00BB1F30	translated	raiden: TurnStatePl0010 execute
 0x00BB1FB0	translated	raiden: TurnStatePl0010 exit
@@ -6443,7 +6443,7 @@
 0x00C12690	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C12740	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C13030	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
-0x00C13920	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C13920	replaced	Raiden: repeated small functions (functions.md raiden pass)
 0x00C13980	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C139A0	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C139F0	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
@@ -6453,7 +6453,7 @@
 0x00C13AB0	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C13AF0	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C13B10	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
-0x00C14BB0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C14BB0	replaced	Raiden: repeated small functions (functions.md raiden pass)
 0x00C14F90	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C15010	translated	part world point = bone matrix x offset
 0x00C15090	partial	Raiden target handles (player/targeting.rs)
@@ -6480,11 +6480,11 @@
 0x00C17720	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C193E0	translated	trigger: EnemyClearByNumber
 0x00C19640	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
-0x00C196A0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C196A0	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C19C00	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C19CC0	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
-0x00C19E40	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C1A020	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C19E40	translated	Raiden: repeated small functions (functions.md raiden pass)
+0x00C1A020	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1A1C0	replaced	Raiden: empty slot callback
 0x00C1A300	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1A4B0	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
@@ -6498,19 +6498,19 @@
 0x00C1B7F0	translated	Game work: chain counters
 0x00C1B8C0	translated	Game work: chain counters
 0x00C1B9A0	partial	
-0x00C1BD10	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C1BD10	replaced	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1BD80	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1BFF0	translated	HUD radar / ALERT (cRadarMap)
 0x00C1C060	documented	HUD radar / ALERT (cRadarMap)
 0x00C1C0D0	translated	HUD radar / ALERT (cRadarMap)
 0x00C1C170	translated	HUD radar / ALERT (cRadarMap)
-0x00C1C650	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C1C650	replaced	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1C780	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1C880	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1C890	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1CB90	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1CEE0	documented	Raiden / shared helpers (functions.md raiden pass)
-0x00C1CF50	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C1CF50	replaced	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1CFD0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1CFF0	partial	HUD radar map
 0x00C1D090	documented	HUD radar map
