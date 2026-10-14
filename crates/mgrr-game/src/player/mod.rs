@@ -34,6 +34,7 @@ pub mod hand_ik;
 pub mod motion;
 pub mod physics;
 pub mod spine_aim;
+pub mod state_ids;
 pub mod targeting;
 pub mod vitals;
 pub mod warning;
