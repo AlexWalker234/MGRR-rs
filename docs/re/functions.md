@@ -5811,3 +5811,6 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 
 - Sam 0x0042DFF0: step 3 position advance has an uninitialised fourth lane in the decompile; xyz lanes only.
 - Sam 0x0042E3D0: only step 0 ported.
+
+- Sam `Em0020` 0x00431610 (partial): the second `+0x12B8` store path reuses a value left over from the first path; the port follows the condition as read, not verified against the exact register reuse.
+- Sam `Em0020` 0x00431700 (partial): `+0x107C` and `+0x11EC` are stored from an uninitialised local (value unknown); the parent-read fields `+0x12CC`, `+0x10D8..+0x10E0` stay with the caller.
