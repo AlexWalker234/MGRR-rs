@@ -773,7 +773,7 @@
 0x005CA220	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
 0x005CA2A0	translated	Et0006 zangekiEffect (player::et0006)
 0x005CA330	translated	Et0006 zangekiEffect (player::et0006)
-0x005CA350	partial	Et0006 zangekiEffect (player::et0006; stroke branch ported; costume 0xF9 / time scale not)
+0x005CA350	ported	Et0006 zangekiEffect (player::et0006; stroke branch and 0xF9 path ported; R-00 inputs are constant: phase 0xA00, default costume, so alt is false; 0x005CA330 is the size scale)
 0x005CBB20	translated	Et000d: action by Raiden's motion name (7500 -> 4, 6062 -> 9; et000d.rs)
 0x005CBEF0	translated	Et000d: step-2 wait by action (15 / 30 / 60)
 0x005CBF20	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
