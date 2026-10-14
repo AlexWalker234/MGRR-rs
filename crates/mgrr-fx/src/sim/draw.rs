@@ -282,7 +282,7 @@ impl EffectInstance {
                     }
                     let (texture, _) = look.keys(r, p);
                     let vertices = v.iter().map(|t| RibbonVertex { position: t.position, uv: t.uv, color: t.color }).collect();
-                    out.push(crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: look.shimmer.then_some(look.rate) });
+                    out.push(crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: look.shimmer.then_some(look.rate), draw: None });
                 }
                 continue;
             }
@@ -310,8 +310,9 @@ impl EffectInstance {
                             vertices.push(RibbonVertex { position: pos[k], uv: uv[k], color });
                         }
                     }
-                    let (texture, _) = look.keys(r, p);
-                    out.push(crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: look.shimmer.then_some(look.rate) });
+                    let (texture, mask) = look.keys(r, p);
+                    let draw = Some(ribbon_draw(&p.esp, &blocks.tex, color, &look, texture, mask));
+                    out.push(crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: look.shimmer.then_some(look.rate), draw });
                 }
                 continue;
             }
@@ -337,8 +338,9 @@ impl EffectInstance {
                             vertices.push(RibbonVertex { position: v[k].0, uv: v[k].1, color });
                         }
                     }
-                    let (texture, _) = look.keys(r, p);
-                    out.push(crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: look.shimmer.then_some(look.rate) });
+                    let (texture, mask) = look.keys(r, p);
+                    let draw = Some(ribbon_draw(&p.esp, &blocks.tex, color, &look, texture, mask));
+                    out.push(crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: look.shimmer.then_some(look.rate), draw });
                 }
                 continue;
             }
@@ -386,8 +388,9 @@ impl EffectInstance {
                             vertices.push(RibbonVertex { position: v[k].0, uv: v[k].1, color });
                         }
                     }
-                    let (texture, _) = look.keys(r, p);
-                    out.push(crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: look.shimmer.then_some(look.rate) });
+                    let (texture, mask) = look.keys(r, p);
+                    let draw = Some(ribbon_draw(&p.esp, &blocks.tex, color, &look, texture, mask));
+                    out.push(crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: look.shimmer.then_some(look.rate), draw });
                     continue;
                 }
                 let Some(t) = &p.trail else { continue };
@@ -406,4 +409,13 @@ impl EffectInstance {
             c.ribbons(lib, eye, out);
         }
     }
+}
+
+/// The draw of a strip / trail / beam object through the effect draw table
+/// (`0x00F27B30`, `0x00F27760`, `0x00F2A550`): the same draw work as a
+/// quad's (`0x00F45D50` flags, `0x00F26B40` textures, `0x00F49500`
+/// colour, `0x00F49230` constants), only the vertex streams differ.
+fn ribbon_draw(o: &Esp, tex: &esp::Blk, color: Vec4, look: &Look, texture: TexKey, mask: Option<TexKey>) -> crate::trail::RibbonDraw {
+    let blend_texture = (o.f38 & 0x80 != 0).then_some(TexKey { frame: o.frame_next.min(look.frames.saturating_sub(1) as u16), ..texture });
+    crate::trail::RibbonDraw { work: o.draw_work(tex), color, mask, blend_texture }
 }
