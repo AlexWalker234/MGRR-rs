@@ -267,6 +267,8 @@ impl Soldier {
             ) || (self.action == action::LEGLESS_KNOCK && self.step <= 3))
     }
 
+    /// Original: 0x00B3DBC0 (Em0010 action 0xA0008, reeling on)
+    ///
     /// Reeling (`0xA0005` `0x00B3D760`, `0xA0006` `0x00B3D940`, `0xA0008`
     /// `0x00B3DBC0`): open to the Zandatsu until the timer runs out
     /// (`stunned`, frames), then back to the wait (`0xA0009`).
