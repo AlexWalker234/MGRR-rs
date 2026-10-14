@@ -31,6 +31,7 @@ pub mod camera_hw;
 pub mod camera_state;
 pub mod camera_steer;
 pub mod tower_cam;
+pub mod engine_math;
 pub mod follow_cam;
 pub mod motion_cam;
 pub mod fx;
