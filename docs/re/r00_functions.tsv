@@ -2337,13 +2337,13 @@
 0x0097C8E0	translated	Blade Mode cutter / debris
 0x0097CAD0	translated	Blade Mode cutter / debris
 0x0097CB90	translated	Blade Mode mesh cutting (mgrr-cut)
-0x0097CDD0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x0097CDD0	partial	Blade Mode mesh cutting (mgrr-cut)
 0x0097CFE0	documented	Blade engine: MeshCut_* mesh cutting
 0x0097DD90	translated	Blade Mode mesh cutting (mgrr-cut)
 0x0097DF20	translated	Blade Mode mesh cutting (mgrr-cut)
 0x0097E0F0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x0097E150	translated	Blade Mode mesh cutting (mgrr-cut)
-0x0097E810	documented	Blade Mode mesh cutting (mgrr-cut)
+0x0097E810	partial	Blade Mode mesh cutting (mgrr-cut)
 0x0097E930	translated	Blade Mode cutter / debris
 0x0097EAA0	translated	Blade Mode cutter / debris
 0x0097EC70	translated	Blade Mode cutter / debris
@@ -2355,7 +2355,7 @@
 0x0097F600	translated	Blade Mode cutter / debris
 0x0097F830	translated	Blade Mode cutter / debris
 0x00980110	documented	Engine: Mesh cut work
-0x00980430	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00980430	partial	Blade Mode mesh cutting (mgrr-cut)
 0x009804B0	documented	Engine: Mesh cut work
 0x009809A0	documented	Engine: Mesh cut work
 0x00980A70	partial	Blade Mode mesh cutting (mgrr-cut)
@@ -2365,7 +2365,7 @@
 0x00981360	partial	Blade Mode mesh cutting (mgrr-cut)
 0x009814C0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009817E0	documented	Engine: Mesh cut work
-0x00981860	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00981860	replaced	Blade Mode mesh cutting (mgrr-cut)
 0x009818F0	documented	Engine: Mesh cut work
 0x00981CB0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x00981D10	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
@@ -2633,8 +2633,8 @@
 0x00A04500	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A04670	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A047A0	replaced	port renderer / Rust std (functions.md a0 pass)
-0x00A04840	documented	Blade Mode mesh cutting (mgrr-cut)
-0x00A048E0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00A04840	replaced	Blade Mode mesh cutting (mgrr-cut)
+0x00A048E0	replaced	Blade Mode mesh cutting (mgrr-cut)
 0x00A04A40	replaced	port renderer / Rust std (functions.md a0 pass)
 0x00A04E50	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A04E70	documented	Engine: chain physics / cParts (functions.md a0 pass)
@@ -2647,7 +2647,7 @@
 0x00A06E70	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A06EC0	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A06F30	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A06F70	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00A06F70	replaced	Blade Mode mesh cutting (mgrr-cut)
 0x00A071E0	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A07310	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A07410	documented	Engine: chain physics / cParts (functions.md a0 pass)
@@ -2834,25 +2834,25 @@
 0x00A19A90	documented	Blade engine: Model drawing helpers
 0x00A19BE0	documented	Blade engine: MeshCut_* mesh cutting
 0x00A19C00	documented	Blade engine: MeshCut_* mesh cutting
-0x00A19D10	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00A19D10	replaced	Blade Mode mesh cutting (mgrr-cut)
 0x00A1A050	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1A1F0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
-0x00A1A330	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00A1A330	replaced	Blade Mode mesh cutting (mgrr-cut)
 0x00A1A400	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1A480	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1A540	replaced	Blade Mode cutter / debris: ModelCutCtrl_execute
 0x00A1AA20	documented	Blade Mode mesh cutting (mgrr-cut)
-0x00A1AB40	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00A1AB40	partial	Blade Mode mesh cutting (mgrr-cut)
 0x00A1ABE0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1AC70	documented	Blade engine: MeshCut_* mesh cutting
 0x00A1AD60	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1AF00	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00A1B020	partial	Enemy cutting: cut permission
 0x00A1B0B0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
-0x00A1B1F0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00A1B1F0	partial	Blade Mode mesh cutting (mgrr-cut)
 0x00A1B2B0	partial	Blade Mode mesh cutting (mgrr-cut)
 0x00A1BAF0	partial	Blade Mode cutter / debris: CutModel / CutParts creation
-0x00A1BD20	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00A1BD20	replaced	Blade Mode mesh cutting (mgrr-cut)
 0x00A1BD80	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1BDD0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1BEF0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts

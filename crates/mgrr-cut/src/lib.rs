@@ -549,7 +549,9 @@ pub const PLANE_EPS: f32 = 1e-5;
 /// classification), 0x0097E0F0 / 0x0097E150 (side/cap builder dispatch),
 /// 0x00976C70 / 0x00975AE0 (per-part index lists), 0x00979C70 /
 /// 0x0097BD80 / 0x009796D0 / 0x00976640 / 0x0097A2B0 (side and cap
-/// cluster records; Vec-backed here, so no capacity warnings).
+/// cluster records; Vec-backed here, so no capacity warnings),
+/// 0x00A1B1F0 (runs the cap groups; its failure cleanup of the piece
+/// object is not ported).
 ///
 /// * A vertex is on the normal side ("above", side 0) when its distance is
 ///   > 0; on the plane or below it is side 1. The plane cuts only when some

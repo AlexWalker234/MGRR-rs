@@ -1062,3 +1062,12 @@ slow-motion for effects / sounds / the rest of the world, exact cut planes from 
 slash motions, the cut-face records' attribute / value, the `DRInfo` hit sources and
 entry flags, the `Pl001c` sweep's touch test, `.sop`, energy pickups / refill
 (Zandatsu), the heap limits of the exe.
+
+Piece-model setup *(exe, read 2026-10-13, not ported)*: `0x00980430` picks the
+piece builder: it returns mode 0 or 1 through `0x0097E810` (by field `+0x38`) when
+`+0x94` is set, mode 2 through `0x0097BAF0` (ported) when `+0x90` is set, otherwise
+-1. `0x00A1AB40` dispatches modes 0-4 to `0x00A1A8E0` / `0x00A1A980` /
+`0x00A1AA20` / `0x00A1AAA0` / `0x00973F30`. `0x0097E810` walks the parts (stride
+0xB0), marks their used bones, sums vertex / index counts and unions the part
+AABBs. `0x0097CDD0` does the counts per cluster (stride 0x110). Only mode 2 is
+ported; the part-based modes 0/1 and the AABB union are missing.
