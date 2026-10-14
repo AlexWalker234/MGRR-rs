@@ -5822,3 +5822,4 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 - 0x00B2A660 partial: only the two kick vectors are ported (`b29_vtable::kick_vectors_b2a660`); the held-object calls need engine state.
 - 0x00B2B880, 0x00B2B8C0, 0x00B2B900, 0x00B2BCA0 partial: `0x00A9E290` call keeps only the name (no 0, 0, 1.0, MOT, 0, 1.0 tail) in the `Eff`.
 - 0x00B2B350 stays documented: D3DX vector maths on a parent object, not ported.
+- 0x00B4B4B0 (em0010 b4b_steps.rs): end test is a parameter; teardown calls before request 0xA0005 not ported.

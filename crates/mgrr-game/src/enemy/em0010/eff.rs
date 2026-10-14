@@ -73,6 +73,8 @@ pub enum Eff {
     HeldVt { slot: u8, vt: u32 },
     /// as `HeldVt`, one int argument
     HeldVtI { slot: u8, vt: u32, arg: i32 },
+    /// call whose first argument is a string literal and second an int
+    CallStrI(u32, &'static str, i32),
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {
