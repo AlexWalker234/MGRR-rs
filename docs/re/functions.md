@@ -5763,3 +5763,11 @@ R-00 parkour / carried-objects pass (helper, partial): `0x00BAB310` ported only 
 R-00 Zangeki helpers / damage pass (helper, partial): `player/zangeki_helpers.rs` ports the pure decision parts. Gaps: `0x00B94640` (damage apply) ports only the scaling and post-hit life logic; the vtable calls, `0x00B87840` and item use stay with the caller. `0x00B94790` ports only the `+0x280` bit update, not the surrounding object setup. `0x00B949B0` ports only the field constants; the model attach needs engine state. `0x00B92EA0`, `0x00B930D0`, `0x00B932B0`, `0x00B93330`, `0x00B948D0` are left documented (they need engine state or are not yet ported).
 - Raiden stance/msgs port (raiden_stance.rs, raiden_msgs.rs): 0x00B8CC70 partial (decision only; no attach/grab state in the Rust model). 0x00B8D3B0, 0x00B8DAA0, 0x00B8DE70 left documented (engine-heavy, unresolved 0x00E26E90 conditions). Angle wrap 0x00DDBA30 assumed equal to controller::wrap_angle (not re-verified). Handlers are pure decisions, not yet wired into the dispatcher.
 - event-QTE executes 0x00BF8E60/0x00BF90C0 partial: only alive test and end test ported (player/event_qte_exec.rs); camera/HUD/time-scale/child-state/facing engine calls not expressible. Other 20 executes (BF9460..BFE5E0) left documented: engine-call dominated, BF9730 decompile garbled.
+
+## DatsuSetTable group: partial / left notes (2026-10-13)
+
+Ported in `crates/mgrr-game/src/blade/datsu_table.rs` and `datsu_gut.rs`.
+- 0x0093BDD0 partial: the reward by colour is returned as an ordered action list; applying it to the player work (+0x13E0..0x13F0) and the engine calls is the caller's.
+- 0x00AC6A70 partial: colour and timer are ported; the per-mesh tint iteration needs the model's mesh table.
+- 0x00ACDF10, 0x00ACE260, 0x00ACE4A0, 0x00AD2EA0, 0x00AE4000, 0x00AE4390, 0x00AE45B0 left: gut spawn/update/follow bodies that operate on live engine objects (positions, motions, parents) with no pure input/output form.
+- Whether core.dat stores unit values as BXM children or attributes is not recorded in the exe; the parser accepts both (inferred).

@@ -1932,52 +1932,52 @@
 0x00938DB0	partial	
 0x009398E0	documented	Blade engine: Game control flags
 0x0093B4A0	partial	
-0x0093BCB0	documented	Blade engine: DatsuSetTable
-0x0093BD60	documented	Blade engine: DatsuSetTable
-0x0093BDD0	documented	Blade engine: DatsuSetTable
-0x0093BED0	documented	Blade engine: DatsuSetTable
-0x0093C000	documented	Blade engine: DatsuSetTable
-0x0093C010	documented	Blade engine: DatsuSetTable
+0x0093BCB0	replaced	Blade engine: DatsuSetTable
+0x0093BD60	replaced	Blade engine: DatsuSetTable
+0x0093BDD0	partial	Blade engine: DatsuSetTable
+0x0093BED0	replaced	Blade engine: DatsuSetTable
+0x0093C000	replaced	Blade engine: DatsuSetTable
+0x0093C010	replaced	Blade engine: DatsuSetTable
 0x0093C060	replaced	Rust std collections / allocators
 0x0093C090	replaced	Rust std collections / allocators
 0x0093C0D0	replaced	Rust std collections / allocators
 0x0093C0E0	replaced	Rust std collections / allocators
-0x0093C1F0	documented	Blade engine: DatsuSetTable
-0x0093C3A0	documented	Blade engine: DatsuSetTable
-0x0093C410	documented	Blade engine: DatsuSetTable
+0x0093C1F0	translated	Blade engine: DatsuSetTable
+0x0093C3A0	translated	Blade engine: DatsuSetTable
+0x0093C410	translated	Blade engine: DatsuSetTable
 0x0093C480	replaced	Rust std collections / allocators
 0x0093C4C0	replaced	Rust std collections / allocators
 0x0093C5A0	replaced	Rust std collections / allocators
 0x0093C5D0	replaced	Rust std collections / allocators
-0x0093C7E0	documented	Blade engine: DatsuSetTable
-0x0093C8A0	documented	Blade engine: DatsuSetTable
+0x0093C7E0	translated	Blade engine: DatsuSetTable
+0x0093C8A0	replaced	Blade engine: DatsuSetTable
 0x0093C8D0	replaced	Rust std collections / allocators
 0x0093C920	replaced	Rust std collections / allocators
 0x0093C950	replaced	Rust std collections / allocators
 0x0093C980	replaced	Rust std collections / allocators
-0x0093C9F0	documented	Blade engine: DatsuSetTable
-0x0093CA60	documented	Blade engine: DatsuSetTable
-0x0093CAD0	documented	Blade engine: DatsuSetTable
-0x0093CD40	documented	Blade engine: DatsuSetTable
-0x0093CDA0	documented	Blade engine: DatsuSetTable
+0x0093C9F0	replaced	Blade engine: DatsuSetTable
+0x0093CA60	replaced	Blade engine: DatsuSetTable
+0x0093CAD0	replaced	Blade engine: DatsuSetTable
+0x0093CD40	replaced	Blade engine: DatsuSetTable
+0x0093CDA0	replaced	Blade engine: DatsuSetTable
 0x0093CE00	replaced	Rust std collections / allocators
 0x0093CE20	replaced	Rust std collections / allocators
-0x0093CE40	documented	Blade engine: DatsuSetTable
-0x0093D040	documented	Blade engine: DatsuSetTable
-0x0093D070	documented	Blade engine: DatsuSetTable
-0x0093D0D0	documented	Blade engine: DatsuSetTable
-0x0093D220	documented	Blade engine: DatsuSetTable
-0x0093D370	documented	Blade engine: DatsuSetTable
-0x0093D3E0	documented	Blade engine: DatsuSetTable
-0x0093D480	documented	Blade engine: DatsuSetTable
-0x0093D500	documented	Blade engine: DatsuSetTable
-0x0093D550	documented	Blade engine: DatsuSetTable
-0x0093D5A0	documented	Blade engine: DatsuSetTable
-0x0093D5F0	documented	Blade engine: DatsuSetTable
-0x0093D640	documented	Blade engine: DatsuSetTable
-0x0093D690	documented	Blade engine: DatsuSetTable
-0x0093D6E0	documented	Blade engine: DatsuSetTable
-0x0093D760	documented	Blade engine: DatsuSetTable
+0x0093CE40	translated	Blade engine: DatsuSetTable
+0x0093D040	translated	Blade engine: DatsuSetTable
+0x0093D070	translated	Blade engine: DatsuSetTable
+0x0093D0D0	replaced	Blade engine: DatsuSetTable
+0x0093D220	translated	Blade engine: DatsuSetTable
+0x0093D370	translated	Blade engine: DatsuSetTable
+0x0093D3E0	translated	Blade engine: DatsuSetTable
+0x0093D480	replaced	Blade engine: DatsuSetTable
+0x0093D500	translated	Blade engine: DatsuSetTable
+0x0093D550	translated	Blade engine: DatsuSetTable
+0x0093D5A0	translated	Blade engine: DatsuSetTable
+0x0093D5F0	translated	Blade engine: DatsuSetTable
+0x0093D640	translated	Blade engine: DatsuSetTable
+0x0093D690	translated	Blade engine: DatsuSetTable
+0x0093D6E0	translated	Blade engine: DatsuSetTable
+0x0093D760	translated	Blade engine: DatsuSetTable
 0x0093DB80	partial	Blade engine: Debris manager
 0x0093DB90	translated	Blade engine: Debris manager
 0x0093DBD0	translated	Blade engine: Debris manager
@@ -3896,11 +3896,11 @@
 0x00AC5E20	documented	Blade engine: Object base
 0x00AC5EA0	documented	Blade engine: Object base
 0x00AC66D0	documented	Blade engine: Object base
-0x00AC66E0	documented	Blade engine: DatsuSetTable
-0x00AC67C0	documented	Blade engine: DatsuSetTable
-0x00AC68A0	documented	Blade engine: DatsuSetTable
-0x00AC6980	documented	Blade engine: DatsuSetTable
-0x00AC6A70	documented	Blade engine: DatsuSetTable
+0x00AC66E0	translated	Blade engine: DatsuSetTable
+0x00AC67C0	translated	Blade engine: DatsuSetTable
+0x00AC68A0	translated	Blade engine: DatsuSetTable
+0x00AC6980	translated	Blade engine: DatsuSetTable
+0x00AC6A70	partial	Blade engine: DatsuSetTable
 0x00AC6F30	documented	Blade engine: Object base
 0x00AC6FC0	documented	Blade engine: Object base
 0x00AC7060	documented	Blade engine: Behaviour utilities
@@ -4006,15 +4006,15 @@
 0x00ACD520	documented	Blade engine: Object base
 0x00ACDC90	documented	Blade engine: Object base
 0x00ACDEA0	documented	Blade engine: Object base
-0x00ACDF10	documented	Blade engine: DatsuSetTable
-0x00ACE260	documented	Blade engine: DatsuSetTable
-0x00ACE2A0	documented	Blade engine: DatsuSetTable
+0x00ACDF10	left	Blade engine: DatsuSetTable
+0x00ACE260	left	Blade engine: DatsuSetTable
+0x00ACE2A0	translated	Blade engine: DatsuSetTable
 0x00ACE300	documented	Blade engine: Object base
 0x00ACE350	documented	Blade engine: Object base
 0x00ACE3A0	documented	Blade engine: Object base
 0x00ACE3F0	documented	Blade engine: Object base
-0x00ACE440	documented	Blade engine: DatsuSetTable
-0x00ACE4A0	documented	Blade engine: DatsuSetTable
+0x00ACE440	translated	Blade engine: DatsuSetTable
+0x00ACE4A0	left	Blade engine: DatsuSetTable
 0x00ACE6C0	documented	Blade engine: Object base
 0x00ACE700	documented	Blade engine: Object base
 0x00ACE740	documented	Blade engine: Object base
@@ -4051,8 +4051,8 @@
 0x00AD23B0	documented	Blade engine: Object base
 0x00AD23E0	documented	Blade engine: Object base
 0x00AD2980	documented	Blade engine: Object base
-0x00AD2EA0	documented	Blade engine: DatsuSetTable
-0x00AD3010	documented	Blade engine: DatsuSetTable
+0x00AD2EA0	left	Blade engine: DatsuSetTable
+0x00AD3010	translated	Blade engine: DatsuSetTable
 0x00AD3A20	documented	Blade engine: Object base
 0x00AD3A80	documented	Blade engine: Object base
 0x00AD3B00	documented	Blade engine: Object base
@@ -4128,15 +4128,15 @@
 0x00AE2C30	partial	bullet kind 0x17/0x18 setup with its own _col.hkx (not created by R-00's RAY)
 0x00AE2DF0	partial	
 0x00AE32E0	partial	
-0x00AE4000	documented	Blade engine: DatsuSetTable
+0x00AE4000	left	Blade engine: DatsuSetTable
 0x00AE4160	partial	BehaviorDatsu motions 0001 / 0002 (enemy/cut.rs)
-0x00AE4390	documented	Blade engine: DatsuSetTable
+0x00AE4390	left	Blade engine: DatsuSetTable
 0x00AE4460	partial	BehaviorDatsu glow colour by kind (enemy/cut.rs)
-0x00AE45B0	documented	Blade engine: DatsuSetTable
+0x00AE45B0	left	Blade engine: DatsuSetTable
 0x00AE4660	partial	Blade engine: DatsuSetTable (gut attach, datsu_chain.rs)
 0x00AE4860	replaced	RAY hands: Em0200RightHand body chains (Havok compound body -> one Rapier hull per group, DEVIATION in boss/hand_break.rs)
 0x00AE4B80	documented	Blade engine: Object base
-0x00AE4E30	documented	Blade engine: DatsuSetTable
+0x00AE4E30	translated	Blade engine: DatsuSetTable
 0x00AE4E70	partial	
 0x00AE5AD0	partial	
 0x00AE78B0	partial	bullet kinds 0x2F / 0x30 (sticky charge; creator not traced, not ported)
