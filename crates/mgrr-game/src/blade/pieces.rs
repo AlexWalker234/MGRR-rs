@@ -49,6 +49,28 @@ pub const DEBRIS_LIFE: f32 = 10.0;
 pub const DEBRIS_FADE: f32 = 2.0;
 pub const DEBRIS_SOLID_ALPHA: f32 = 0.8;
 
+/// Seconds a piece cut from object `name` lives.
+/// Original: 0x005DDA00 (life choice): weapons (`0x3xxxx`) 3 s; enemies 180 s
+/// for `0x20030` / `0x20180` / `0x20190`, 10 s for `0x2022F`, 3 s otherwise;
+/// anything else [`DEBRIS_LIFE`] (`0x005D9DB0`, 3 s for `0xD0428` / `0xD5035` /
+/// `0xD0438`). Not ported: the 6 s of a piece with `+0x920` set and the
+/// `+0x924` override (their writers were not traced).
+pub fn debris_life(name: &str) -> f32 {
+    let Some(id) = mgrr_formats::evn::object_id(name) else { return DEBRIS_LIFE };
+    match id & 0xF0000 {
+        0x30000 => 3.0,
+        0x20000 => match id {
+            0x20030 | 0x20180 | 0x20190 => 180.0,
+            0x2022F => 10.0,
+            _ => 3.0,
+        },
+        _ => match id {
+            0xD0428 | 0xD5035 | 0xD0438 => 3.0,
+            _ => DEBRIS_LIFE,
+        },
+    }
+}
+
 /// A piece of a cut object.
 #[derive(Component)]
 pub struct Piece {
@@ -176,7 +198,7 @@ pub fn spawn_piece(
         let Some(m) = surface_mesh(&mesh, si) else { continue };
         commands.spawn((Mesh3d(meshes.add(m)), MeshMaterial3d(material.clone()), Transform::IDENTITY, Visibility::Inherited, ChildOf(e)));
     }
-    commands.entity(e).insert(Piece { body, mesh: Arc::new(mesh), model: model.clone(), cap, bounds, generation, fixed, age: 0.0, ghost: false, life: DEBRIS_LIFE, fading: Default::default() });
+    commands.entity(e).insert(Piece { body, mesh: Arc::new(mesh), model: model.clone(), cap, bounds, generation, fixed, age: 0.0, ghost: false, life: debris_life(&model.id), fading: Default::default() });
     Some(e)
 }
 
@@ -387,6 +409,16 @@ pub fn face_push(faces: &CutFaces, rot: Quat) -> Vec3 {
 #[cfg(test)]
 mod face_tests {
     use super::*;
+
+    #[test]
+    fn debris_lives() {
+        assert_eq!(debris_life("em0030"), 180.0);
+        assert_eq!(debris_life("em022f"), 10.0);
+        assert_eq!(debris_life("em0100"), 3.0);
+        assert_eq!(debris_life("wp0010"), 3.0);
+        assert_eq!(debris_life("bm0010"), 10.0);
+        assert_eq!(debris_life("st0010"), 10.0);
+    }
 
     #[test]
     fn one_face_matches_the_plane_push() {
