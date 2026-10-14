@@ -19,9 +19,11 @@ use std::sync::Arc;
 /// also refuses a debris body when its heap has less than 0x100000 bytes
 /// (`0x005D9950`) or 786432 (`0x00923FF0`), not modelled.
 pub const MAX_PIECES: usize = 400;
-/// Pieces smaller than this (largest extent, metres) are not cut again
-/// (*inferred*: the exe's `MeshCut` limits were not traced).
-pub const MIN_PIECE_SIZE: f32 = 0.08;
+/// Pieces whose radius is under this are not cut again (`0x009FD240`, cut
+/// depth ≥ 1; see `mgrr_cut::wmb::MIN_CUT_RADIUS`). The radius here is the
+/// largest half extent of the piece's bounds (*inferred*: where the exe
+/// takes a piece's radius from was not traced).
+pub const MIN_PIECE_RADIUS: f32 = mgrr_cut::wmb::MIN_CUT_RADIUS;
 /// Speed the two halves of a cut are pushed apart along the plane normal
 /// (m/s, inferred; enemies' cut pieces, `crate::combat`).
 pub const SEPARATION_SPEED: f32 = 0.9;
@@ -32,8 +34,8 @@ pub const SWING_SPEED: f32 = 0.6;
 /// of −mass × (n.x, 0.2 n.y, n.z), `n` = the mean of its cut faces' normals
 /// (`0x005D95E0`, outward from the piece; (0, 1, 0) without faces) — the
 /// piece moves 1 m/s away from the cut sideways, 0.2 m/s along y. Skipped
-/// for objects `0x20141` and while its placement phantom touches something
-/// (DEVIATION: the phantom test is not ported).
+/// for objects `0x20141` and while its placement phantom touches the stage
+/// (`gate_push`).
 pub const CUT_PUSH_Y: f32 = 0.2;
 
 /// Seconds a debris lives (`0x005D9DB0`: 10, 15 or 30 by `DAT_01B6EFD4`;
@@ -46,6 +48,28 @@ pub const DEBRIS_LIFE: f32 = 10.0;
 /// at the end of its life.
 pub const DEBRIS_FADE: f32 = 2.0;
 pub const DEBRIS_SOLID_ALPHA: f32 = 0.8;
+
+/// Seconds a piece cut from object `name` lives.
+/// Original: 0x005DDA00 (life choice): weapons (`0x3xxxx`) 3 s; enemies 180 s
+/// for `0x20030` / `0x20180` / `0x20190`, 10 s for `0x2022F`, 3 s otherwise;
+/// anything else [`DEBRIS_LIFE`] (`0x005D9DB0`, 3 s for `0xD0428` / `0xD5035` /
+/// `0xD0438`). Not ported: the 6 s of a piece with `+0x920` set and the
+/// `+0x924` override (their writers were not traced).
+pub fn debris_life(name: &str) -> f32 {
+    let Some(id) = mgrr_formats::evn::object_id(name) else { return DEBRIS_LIFE };
+    match id & 0xF0000 {
+        0x30000 => 3.0,
+        0x20000 => match id {
+            0x20030 | 0x20180 | 0x20190 => 180.0,
+            0x2022F => 10.0,
+            _ => 3.0,
+        },
+        _ => match id {
+            0xD0428 | 0xD5035 | 0xD0438 => 3.0,
+            _ => DEBRIS_LIFE,
+        },
+    }
+}
 
 /// A piece of a cut object.
 #[derive(Component)]
@@ -174,7 +198,7 @@ pub fn spawn_piece(
         let Some(m) = surface_mesh(&mesh, si) else { continue };
         commands.spawn((Mesh3d(meshes.add(m)), MeshMaterial3d(material.clone()), Transform::IDENTITY, Visibility::Inherited, ChildOf(e)));
     }
-    commands.entity(e).insert(Piece { body, mesh: Arc::new(mesh), model: model.clone(), cap, bounds, generation, fixed, age: 0.0, ghost: false, life: DEBRIS_LIFE, fading: Default::default() });
+    commands.entity(e).insert(Piece { body, mesh: Arc::new(mesh), model: model.clone(), cap, bounds, generation, fixed, age: 0.0, ghost: false, life: debris_life(&model.id), fading: Default::default() });
     Some(e)
 }
 
@@ -254,6 +278,18 @@ pub fn separation(cmd: &CutCommand, parent: (Vec3, Vec3)) -> [(Vec3, Vec3); 2] {
     [(parent.0 + push + swing, parent.1 + axis), (parent.0 - push + swing * 0.5, parent.1 - axis * 0.5)]
 }
 
+/// `0x005E1870`'s contact gate: a piece whose hull at `pose` already
+/// touches the fixed stage gets no push (the exe's contact branch nudges
+/// only listed ids, `0x009F9460` / `0x009F94A0` / `0x009F9480`, none of
+/// them cut here).
+pub fn gate_push(physics: &PiecePhysics, mesh: &CutMesh, pose: (Vec3, Quat), push: Vec3) -> Vec3 {
+    if push != Vec3::ZERO && physics.hull_touches_world(&mesh.used_positions(), pose) {
+        Vec3::ZERO
+    } else {
+        push
+    }
+}
+
 /// `0x005E1870`'s push for the two halves (above / below `cmd.plane`) as
 /// velocity changes: the above half's cut face looks along −normal, so it
 /// moves along +normal (y scaled by 0.2), the below half the other way.
@@ -274,8 +310,11 @@ pub fn cut_push(cmd: &CutCommand) -> [Vec3; 2] {
 /// is the command's [`CutCommand::reach`]: 3 m from Blade Mode's Zangeki
 /// enter (`0x00BF1210`, `DAT_0164544C`), 5 m in the states that set it
 /// (`0x00BF90C0`, `0x00BF9C40`, `0x00BFDF60`, `0x00BFE2D0`, `0x00BFDBD0`;
-/// `player::blade` sets it). DEVIATION (*inferred*): the sweep's own
-/// touch test is not reproduced, every box in reach gets the request.
+/// `player::blade` sets it). DEVIATION: in the exe the request rides on
+/// Raiden's attack collisions (shape-3 volumes of `0x005EFBF0`, built by
+/// `0x00A9F960` into the `+0x7A4` list), and which bodies get it is the
+/// collision world's overlap test (`0x00D7xxxx`, not ported); here every
+/// box in reach gets the request.
 pub const CUTTER_REACH: f32 = 3.0;
 /// The reach of the states that set 5.0 (`0x005EDC60` callers above).
 pub const CUTTER_REACH_WIDE: f32 = 5.0;
@@ -326,4 +365,81 @@ pub fn anchors(mesh: &CutMesh, m: Mat4, base: Vec3, tall: bool) -> bool {
 /// The cap style of a model's pieces in the baked (scaled) space.
 pub fn piece_cap(model: &CutModel, baked: &CutMesh) -> CapStyle {
     cap_style(model, baked.bounds().unwrap_or((Vec3::ZERO, Vec3::ONE)))
+}
+
+/// The cut faces a Blade Mode piece carries, as planes in its mesh's local
+/// frame with the outward (away from the piece) normal.
+#[derive(Component, Clone, Default)]
+pub struct CutFaces(pub Vec<Plane>);
+
+/// How far (m) a vertex may lie off an old cut plane and still count as
+/// part of that face after a re-cut (*inferred*: the exe keeps its cut-face
+/// list per mesh part, the port finds the faces from the vertices).
+const FACE_EPS: f32 = 1e-3;
+
+impl CutFaces {
+    /// The faces of one half of a re-cut: the parent's faces the half still
+    /// has (three or more vertices on the plane) plus the new face, whose
+    /// outward normal is `outward` (the local cut plane, negated for the
+    /// above half).
+    pub fn for_half(&self, half: &CutMesh, new_face: Plane) -> CutFaces {
+        let pts = half.used_positions();
+        let mut faces: Vec<Plane> = self.0.iter().filter(|f| pts.iter().filter(|p| f.distance(**p).abs() < FACE_EPS).count() >= 3).copied().collect();
+        faces.push(new_face);
+        CutFaces(faces)
+    }
+
+    /// The above / below faces of a fresh cut by `local` (the cut plane in
+    /// the mesh's frame).
+    pub fn fresh(local: &Plane) -> [Plane; 2] {
+        [Plane { normal: -local.normal, d: -local.d }, *local]
+    }
+}
+
+/// Original: 0x005D95E0 (cut-face normal of a piece): the normalised mean of
+/// the piece's non-zero cut-face normals, (0, 1, 0) when it has none;
+/// `0x005E1870` pushes the piece the other way (y scaled by `CUT_PUSH_Y`).
+/// `rot` turns the local normals into world space.
+pub fn face_push(faces: &CutFaces, rot: Quat) -> Vec3 {
+    let sum: Vec3 = faces.0.iter().map(|f| rot * f.normal).filter(|n| *n != Vec3::ZERO).sum();
+    let n = sum.try_normalize().unwrap_or(Vec3::Y);
+    Vec3::new(-n.x, -CUT_PUSH_Y * n.y, -n.z)
+}
+
+#[cfg(test)]
+mod face_tests {
+    use super::*;
+
+    #[test]
+    fn debris_lives() {
+        assert_eq!(debris_life("em0030"), 180.0);
+        assert_eq!(debris_life("em022f"), 10.0);
+        assert_eq!(debris_life("em0100"), 3.0);
+        assert_eq!(debris_life("wp0010"), 3.0);
+        assert_eq!(debris_life("bm0010"), 10.0);
+        assert_eq!(debris_life("st0010"), 10.0);
+    }
+
+    #[test]
+    fn one_face_matches_the_plane_push() {
+        let local = Plane { normal: Vec3::new(0.6, 0.8, 0.0), d: 0.5 };
+        let [above, below] = CutFaces::fresh(&local);
+        let up = face_push(&CutFaces(vec![above]), Quat::IDENTITY);
+        let down = face_push(&CutFaces(vec![below]), Quat::IDENTITY);
+        assert!((up - Vec3::new(0.6, CUT_PUSH_Y * 0.8, 0.0)).length() < 1e-5);
+        assert!((up + down).length() < 1e-5);
+    }
+
+    #[test]
+    fn no_faces_pushes_down() {
+        assert_eq!(face_push(&CutFaces::default(), Quat::IDENTITY), Vec3::new(0.0, -CUT_PUSH_Y, 0.0));
+    }
+
+    #[test]
+    fn two_faces_average() {
+        let faces = CutFaces(vec![Plane { normal: Vec3::X, d: 0.0 }, Plane { normal: Vec3::Z, d: 0.0 }]);
+        let v = face_push(&faces, Quat::IDENTITY);
+        let h = std::f32::consts::FRAC_1_SQRT_2;
+        assert!((v - Vec3::new(-h, 0.0, -h)).length() < 1e-5);
+    }
 }

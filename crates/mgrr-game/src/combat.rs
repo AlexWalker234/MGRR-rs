@@ -517,7 +517,7 @@ fn spawn_soldier_debris(
     if piece.vertices.is_empty() {
         return;
     }
-    let push = crate::blade::pieces::cut_push(cmd)[far];
+    let push = crate::blade::pieces::gate_push(physics, &piece, (pos, rot), crate::blade::pieces::cut_push(cmd)[far]);
     if let Some(p) = crate::blade::pieces::spawn_piece(commands, meshes, physics, &model, piece, cap, (pos, rot), (push, Vec3::ZERO), false, 1) {
         commands.entity(p).insert(crate::blade::debris::DebrisHandle { owner: enemy.index as u64, class: model.id.clone() });
     }
@@ -1313,8 +1313,20 @@ pub fn resolve(
         info!("Zandatsu at tick {}", clock.tick);
     }
 
+    // AvoidMiddleOverJump's message 0x24 and its search's list
+    // (`player/controller/avoid_vault.rs`, `enemy/em0010/vault_over.rs`).
+    use crate::enemy::em0010::vault_over;
+    if let Some(i) = ctl.vault_message.take() {
+        for (_, enemy, mut brain, _, _) in &mut enemies {
+            if enemy.index == i {
+                vault_over::deliver(&mut brain, ppos);
+            }
+        }
+    }
+    let vault_targets = enemies.iter().map(|(_, e, b, _, _)| vault_over::vault_target(e, b)).collect();
+
     // Next tick's input for Raiden.
-    ctl.combat = crate::player::controller::CombatIn { target: target_pos, lock: lock_pos, locked: combat.locked, incoming, zandatsu: grab.map(|g| g.1), chain };
+    ctl.combat = crate::player::controller::CombatIn { target: target_pos, lock: lock_pos, locked: combat.locked, incoming, zandatsu: grab.map(|g| g.1), chain, vault_targets };
 }
 
 /// Original: 0x00A1C5B0 (ModelCutCtrl_callCutFaceEffect), 0x009F26B0 (hit-effect request)
@@ -1400,6 +1412,8 @@ fn spawn_cut_part(
         }
         None => (mesh, vel[if body_side { 1 } else { 0 }]),
     };
+    let push = crate::blade::pieces::gate_push(physics, &half.0, (pos, rot), half.1 .0);
+    let half = (half.0, (push, half.1 .1));
     if let Some(p) = crate::blade::pieces::spawn_piece(commands, meshes, physics, &model, half.0, cap, (pos, rot), half.1, false, 1) {
         commands.entity(p).insert(crate::blade::debris::DebrisHandle { owner: enemy.index as u64, class: model.id.clone() });
     }
@@ -1457,7 +1471,10 @@ fn cut_whole(
         [(push[0], Vec3::ZERO), (push[1], Vec3::ZERO)]
     };
     let mut halves = [None, None];
-    for (k, (half, v)) in [(above, vel[0]), (below, vel[1])].into_iter().enumerate() {
+    for (k, (half, mut v)) in [(above, vel[0]), (below, vel[1])].into_iter().enumerate() {
+        if enemy.class != Class::Ray {
+            v.0 = crate::blade::pieces::gate_push(physics, &half, (pos, rot), v.0);
+        }
         if let Some(p) = crate::blade::pieces::spawn_piece(commands, meshes, physics, &model, half, cap.clone(), (pos, rot), v, false, 1) {
             halves[k] = Some(p);
             // RAY's halves stay (they fall apart, `90AC`); the others burst.

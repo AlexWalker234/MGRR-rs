@@ -3205,3 +3205,20 @@ The phase triggers' `BattleAreaOn` / `BattleAreaOff` (`cActBattleAreaOn` / `Off`
 | `0x00402550` | battle region manager: create |  |  | 0xC0 bytes into `DAT_01B34B00` | documented |
 | `0x00C80C40` | cActBattleAreaOn: run |  |  | the region manager's vt +4 with the action's area | translated |
 | `0x00C80C80` | cActBattleAreaOff: run |  |  | the region manager's vt +8 with the action's area | translated |
+
+## Room collision load toggles (chase window wall)
+
+- `0x00936100` loads the stage col; after `0x00935B70` and `0x00935E60` it runs
+  `0x00935480` once per room col file.
+- `0x00935480` calls the col object's vfunc `+0xE0` = `0x008ED540(enable, pattern,
+  firstOnly, mode)` three times, all with enable 0: `("bar_", firstOnly 1, mode 0)`,
+  `("_BA", 0, 1)`, `("_ba", 0, 1)`. So the first `bar_` body of every room col and every
+  `_BA<digit>` / `_ba<digit>` body start switched off.
+- Matchers: mode 0 `0x00916410` (substring), mode 1 `0x00912B70` (substring whose next
+  character is a digit; only strstr's first hit is checked). Off `0x00916370` sets the
+  body's filter layer to 31; on `0x0091A8B0` restores the saved layer.
+- `0x009357C0` is the script wrapper (table `0x016A3D40..0x016A3DB0`) that toggles bodies
+  by name later (battle areas on/off).
+- R-00 effect: `ra1a_1_col` `ra1a_barrier_COL.bar_02` (the invisible wall at the high
+  broken window over the chase street) and `ra04_2_col` `ra04_bar_ATARI_COL._BA002` start
+  off. Port: `CollisionWorld::room_col_toggles` / `toggle_by_name` (collision.rs).

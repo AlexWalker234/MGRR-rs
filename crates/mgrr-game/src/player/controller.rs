@@ -16,7 +16,7 @@
 //! | `Jump` | Jump (0x12) `0x00BAB960` | 92 `0030` / 91 `6020` takeoff, 95 `0031` / 94 `6021` air |
 //! | `Fall` | FreeFall (0xE) `0x00BAA6C0` | 117 `0032` / 115 `6022` |
 //! | `Land` | Landing (0x13) `0x00BABD30` | 103 `0033`, 101 `0034`, 100 `6023` |
-//! | `Vault` | LowOverJump (0x15) `0x00BAC520`, MiddleOverJump (0x17) `0x00BAC920` | 166 `6090`; 168 `6060`, 170 `6061`, 171 / 172 `6062` / `6063`, 176 `6064` |
+//! | `Vault` | LowOverJump (0x15) `0x00BAC520`, MiddleOverJump (0x17) `0x00BAC920`, AvoidMiddleOverJump (6) `0x00BA9180` (`avoid_vault.rs`) | 166 `6090`; 168 `6060`, 170 `6061`, 171 / 172 `6062` / `6063`, 176 `6064` |
 //! | `Attack` | Pl0000 attack actions | `21xx` light, `22xx` strong chains |
 //!
 //! From the exe and data: the motions and their blend frames / loop /
@@ -55,8 +55,10 @@ mod air;
 mod parkour;
 mod tower;
 mod freestrong;
+mod action_inputs;
 mod zangeki_jump;
 mod zangeki_vault;
+pub mod avoid_vault;
 pub mod cut_deflect;
 pub mod ar_mode;
 pub use zangeki_jump::ZangekiJump;
@@ -290,6 +292,9 @@ pub struct CombatIn {
     /// A gut for the chain Zandatsu (`0x00BD5D10` with radius 5 m: waiting,
     /// within 5 m, not more than 3 m below Raiden unless above him).
     pub chain: Option<Vec3>,
+    /// The enemies as the ninja run's vault search reads them
+    /// (`avoid_vault::search`, `0x00C272E0`).
+    pub vault_targets: Vec<avoid_vault::VaultTarget>,
 }
 
 /// World direction of a stick (camera-relative, up = away from the camera),
@@ -579,10 +584,15 @@ pub struct Controller {
     pub et000d_jump: Option<std::sync::Arc<super::et000d::EtMotion>>,
     /// The vault's Zangeki (event QTE 9) asked for in `0xAB` this tick.
     zangeki_vault_due: bool,
+    /// AvoidMiddleOverJump's message 0x24 to this enemy (`Enemy::index`),
+    /// delivered by `combat.rs` (vt+0x150, `0x00BDD120`).
+    pub vault_message: Option<usize>,
     /// `et000d_6062.mot` (event 9), loaded from the install.
     pub et000d_vault: Option<std::sync::Arc<super::et000d::EtMotion>>,
     /// Raiden's Blade Mode effect object (his `+0x4BC`, `player::et0006`).
     pub et0006: super::et0006::Et0006,
+    /// The left-hand IK post-control (`+0x3BF0`, `player::hand_ik`).
+    pub hand_ik: super::hand_ik::HandIk,
     /// Horizontal velocity in the air (m/s).
     air_vel: Vec3,
     /// Horizontal ground velocity of the last tick (m/s).
@@ -719,6 +729,11 @@ pub struct Controller {
     /// Camera calls for the camera (`0x00DA8810` / `0x00DB3E80`), taken
     /// into `PlayerStatus` each tick.
     pub cam_req: crate::camera_blend::CamRequest,
+    /// The model's camera-track control (`+0x338`, `crate::motion_cam`):
+    /// the states switch it on every frame they want the motion's camera.
+    pub motion_cam: crate::motion_cam::MotionCam,
+    /// The QTE end's cue `core_se_btl_qte_out` is due (`0x00B96B30`).
+    pub qte_out_cue: bool,
     parry_side: usize,
     /// The camera yaw of this tick (stick directions).
     cam_yaw: f32,
@@ -813,6 +828,12 @@ pub struct Controller {
     /// The directional attack's side (`+0xBF8`) and alternation (`+0xBF4`).
     dir_side: usize,
     dir_alt: usize,
+    /// `+0x940`: the pair the directional attack took (`+0xBF4 & 1` when it
+    /// started); its follow-up plays the pair's second unit.
+    dir_pair: usize,
+    /// The directional attack's phase is 2 or later: the follow-up
+    /// (`0x00B9A3D0` phase 2 / 3, asked for by the input `0x00C09930`).
+    dir_follow: bool,
     /// `+0xD30`: the stick's last world yaw.
     last_stick_yaw: Option<f32>,
     /// The ninja run's flick test (`0x00BDD4E0` `+0x70` last stick, `+0x80`
@@ -1119,6 +1140,10 @@ pub struct VaultWork {
     pub collide: bool,
     /// `0xAC` instead of `0xAB`.
     pub onto: bool,
+    /// AvoidMiddleOverJump (state 6, `avoid_vault.rs`) and its enemy
+    /// (the state's handle from the context's `+0x90`).
+    pub avoid: bool,
+    pub target: Option<usize>,
 }
 
 impl VaultWork {

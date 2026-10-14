@@ -90,6 +90,8 @@ impl Controller {
         // velocity cleared, else idle.
         let resume_fall = self.blade.as_ref().is_some_and(|b| b.air) && !self.body.grounded;
         self.blade = None;
+        // `0x00BD2F70`: the left-hand IK out at once (`0x00E25500(0)`).
+        self.hand_ik.fader.fade_out(0.0);
         // Left from `ZangekiHold`: its exit's fade (`0x00BB5E40`).
         self.player.fade_angle_pose(blade::HOLD_EXIT_FADE);
         self.player.rings.clear();
@@ -112,6 +114,8 @@ impl Controller {
     /// Original: 0x00BE5C40, 0x00BE5280, 0x00BE1500 (slash enters)
     pub(super) fn start_slash_line(&mut self, kind: SlashKind, line: (Vec2, Vec2)) {
         let Some(b) = self.blade.as_mut() else { return };
+        // `0x00BD3AF0`: the left-hand IK fades out over 1/30.
+        self.hand_ik.fader.fade_out(crate::player::hand_ik::SLASH_FADE);
         b.phase = Phase::Slash { kind, line, cut_done: false };
         b.hit_wait = 0.0;
         b.hit_gate = true;
@@ -222,7 +226,13 @@ impl Controller {
         }
         // An event QTE (kind `+0x40C8` = 8, child 0x34, not `ZangekiChance`)
         // is ended by its event (`end_event_blade`), not by letting go of LT.
-        if !pad.held(action::BLADE_MODE) && !cutting && b.event.is_none() {
+        // The leave check `0x00B89F80` (input 0x45, `0x00B95270`) ends in
+        // `!0x00B7A500` (`blade_wanted`). Not ported, none reachable in R-00's
+        // free play: its forced leaves (global `0x01BEA090` bit 0x8000,
+        // `+0x3BCC`, the `+0x7D0` context's flag), its holds (kind `+0x40C8`
+        // = 4, global bit 0x20000000, `0x00606DE0` without `0x00B83E50`) and
+        // the `+0x3860` leave.
+        if !self.blade_wanted && !cutting && b.event.is_none() {
             self.exit_blade(pad, cam_yaw, out);
             return;
         }
@@ -363,6 +373,8 @@ impl Controller {
                 b.push_stick(pad.right);
                 let held = b.held_line();
                 if b.phase == Phase::Hold {
+                    // `0x00BE2560`: the countdown, then the IK fades in.
+                    b.hold_fade.tick(step, &mut self.hand_ik.fader);
                     match b.hold_tick(pad.right, self.blade_params.hold_snap) {
                         None => ask(25, Req::Idle),
                         Some(a) => hold_pose = Some((a, b.hold)),
@@ -441,6 +453,8 @@ impl Controller {
                 if light || strong {
                     ask(50, Req::CutHeld(b.held_line()));
                 }
+                // The state's tail: the guide plane for this frame.
+                b.guide_plane = Some((blade::move_plane(root, b.pitch, b.angle), blade::PLANE_LIFE));
             }
             Phase::Slash { kind, .. } => {
                 // `0x00BE6000` (Yoko) / `0x00BE5640` (Tate) / `0x00BE18E0` (Cut).
@@ -617,12 +631,17 @@ impl Controller {
             Some(Req::Move) => {
                 if let Some(b) = self.blade.as_mut() {
                     b.phase = Phase::Move;
+                    // `0x00BB6E70`: the left-hand IK in at once.
+                    self.hand_ik.fader.fade_in(0.0);
                     b.move_frame = 0.0;
                     b.move_latch = None;
                 }
             }
             Some(Req::Hold) => {
                 if let Some(b) = self.blade.as_mut() {
+                    // `0x00BE2410`: the hand-IK countdown, 5 frames after a
+                    // slash state (0x31 / 0x45 / 0x46).
+                    b.hold_fade = crate::player::hand_ik::HoldFade::enter(matches!(b.phase, Phase::Slash { .. }));
                     b.phase = Phase::Hold;
                     b.hold_enter(pad.right);
                 }
@@ -733,5 +752,15 @@ impl Controller {
         if let Some(b) = self.blade.as_ref() {
             b.spine.apply(skeleton, pose);
         }
+    }
+
+    /// The left-hand IK's fade step and solve on this frame's pose, after
+    /// the lean (*inferred* order: both are post-motion controls on the
+    /// model; the list order was not traced).
+    ///
+    /// Original: 0x00E2CDC0 (HandIk update), 0x00E32520 (HandIk solve)
+    pub fn hand_ik_pose(&mut self, skeleton: &mgrr_anim::Skeleton, pose: &mut mgrr_anim::Pose) {
+        let dt = self.slow.player_rate() / 60.0;
+        self.hand_ik.apply(skeleton, pose, dt);
     }
 }

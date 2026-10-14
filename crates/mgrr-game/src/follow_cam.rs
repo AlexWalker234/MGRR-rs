@@ -1042,6 +1042,14 @@ pub struct FollowCam {
     pub direct_blend: crate::camera_blend::DirectBlend,
     /// The last final view (`+0x460`), the blends' start.
     pub last_view: Option<crate::camera_blend::View>,
+    /// The timed override (`+0x8C0` / `+0x8C4` / `+0x8C8`, `0x00DC1270` /
+    /// `0x00DC1410`) and its end frames (`+0x770`).
+    pub timer: crate::camera_state::OverrideTimer,
+    pub timer_end: f32,
+    /// The direct view runs (`+0x570`).
+    pub direct_on: bool,
+    /// The player moved this tick (`0x00B95E30`; set by `tick`).
+    pub moving: bool,
 }
 
 /// The Zandatsu close-up (*inferred*: the exe's camera for
@@ -1329,6 +1337,10 @@ impl FollowCam {
             state_blend: Default::default(),
             direct_blend: Default::default(),
             last_view: None,
+            timer: Default::default(),
+            timer_end: crate::camera_state::OVERRIDE_END_DEFAULT,
+            direct_on: false,
+            moving: false,
         }
     }
 
@@ -1689,6 +1701,7 @@ impl FollowCam {
         self.entry = self.work.entry;
         self.cur = self.work.cur.params;
         let moving = pad.left.length_squared() > MOVE_LIMIT * MOVE_LIMIT;
+        self.moving = moving;
         self.vel_rate = if moving { VEL_RATE_MOVING } else { VEL_RATE_STILL };
         self.update_manual(pad);
         if pad.pressed(crate::input::action::CAMERA_RESET) {

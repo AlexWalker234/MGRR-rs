@@ -142,6 +142,13 @@ impl CollisionWorld {
             if lower.contains("deadfloor") || lower.contains("_dam") {
                 continue;
             }
+            // DEVIATION: owner report "also there is another invisible wall when the
+            // chase sequence starts". ra1a's `_hvk_conmesh_off` blocks the pa15 chase
+            // street at x≈149; the exe has no "conmesh" string, so how retail disables
+            // it was not found. Skipped until that is decompiled.
+            if lower.ends_with("conmesh_off") {
+                continue;
+            }
             let body = self.bodies.len() as u32;
             let (material, flags) = name_codes(&b.name);
             let (main_attr, attr_flags) = attrs.get(&b.name).copied().unwrap_or((0, 0));
@@ -516,6 +523,48 @@ impl CollisionWorld {
         }
     }
 
+    /// The load-time switches of one room collision file (its bodies from
+    /// `first` on): the first body whose name holds `bar_` and every body
+    /// holding `_BA` / `_ba` followed by a digit go to filter layer 31 (no
+    /// collision; `0x00916370`). The battle-area barriers come back with a
+    /// trigger's `BattleAreaOn` (0x92) through the script call `0x009357C0`.
+    /// Returns how many were switched off.
+    ///
+    /// Original: 0x00935480
+    pub fn room_col_toggles(&mut self, first: usize) -> usize {
+        self.disabled.resize(self.bodies.len(), false);
+        let mut n = self.toggle_by_name(first, false, "bar_", true, false);
+        n += self.toggle_by_name(first, false, "_BA", false, true);
+        n += self.toggle_by_name(first, false, "_ba", false, true);
+        n
+    }
+
+    /// Switches the bodies from `first` on whose name holds `pattern` (with a
+    /// digit right after it when `digit`) on or off, in body order, stopping
+    /// after the first match when `first_only`; how many matched.
+    ///
+    /// Original: 0x008ED540 (matchers `0x00916410` strstr, `0x00912B70`
+    /// strstr + following digit; off `0x00916370`, on `0x0091A8B0`)
+    pub fn toggle_by_name(&mut self, first: usize, enable: bool, pattern: &str, first_only: bool, digit: bool) -> usize {
+        let mut n = 0;
+        for i in first..self.bodies.len() {
+            let name = self.bodies[i].name.as_str();
+            // 0x00912B70 checks the character after strstr's first hit only.
+            let hit = match name.find(pattern) {
+                Some(at) => !digit || name.as_bytes().get(at + pattern.len()).is_some_and(u8::is_ascii_digit),
+                None => false,
+            };
+            if hit {
+                self.disabled[i] = !enable;
+                n += 1;
+                if first_only {
+                    break;
+                }
+            }
+        }
+        n
+    }
+
     /// Whether body `body` is switched off.
     pub fn body_disabled(&self, body: u32) -> bool {
         self.disabled.get(body as usize).copied().unwrap_or(false)
@@ -712,6 +761,48 @@ fn sphere_triangle_toi(c: Vec3, r: f32, delta: Vec3, t: &Tri) -> Option<(f32, Ve
     best.filter(|b| b.2.dot(delta) < -eps)
 }
 
+/// The collision files a room loads (`ScrRoomWork` `0x00935B70`, from the
+/// room load `0x00C149A0` → `0x00936100`): the first member whose name holds
+/// `_colLink.bxm` (`0x00DE4550`); for each of its root's first 16 children
+/// (`<Group>`), the first child's value (`<Unique>`, `0x00E06930` →
+/// `atoi`) is n, and the room loads the n-th member whose name holds
+/// `_col.hkx` (`0x00DE4130`). Files no group names are never loaded (R-00:
+/// `ra1a_2_col.hkx`, a 42 m block filling the way into the city after
+/// RAY's first half, and `ra1b_2_col.hkx`); a room without the link file
+/// loads none.
+///
+/// Original: 0x00935B70
+pub fn linked_collision<'d>(dat: &'d Dat) -> Vec<&'d mgrr_formats::dat::DatEntry> {
+    let Some(link) = dat.entries.iter().find(|e| e.name.contains("_colLink.bxm")).and_then(|e| dat.bytes(e)) else { return Vec::new() };
+    let Ok(bxm) = mgrr_formats::bxm::Bxm::parse(link) else { return Vec::new() };
+    let cols: Vec<&mgrr_formats::dat::DatEntry> = dat.entries.iter().filter(|e| e.name.contains("_col.hkx")).collect();
+    let mut out: Vec<&mgrr_formats::dat::DatEntry> = Vec::new();
+    for group in bxm.root.children.iter().take(16) {
+        let Some(u) = group.children.first() else { continue };
+        if let Some(e) = usize::try_from(atoi(u.text())).ok().and_then(|n| cols.get(n)) {
+            out.push(e);
+        }
+    }
+    out
+}
+
+/// C `atoi`: leading blanks, a sign, then digits (0 without digits).
+fn atoi(s: &str) -> i64 {
+    let t = s.trim_start();
+    let (neg, rest) = match t.as_bytes().first() {
+        Some(b'-') => (true, &t[1..]),
+        Some(b'+') => (false, &t[1..]),
+        _ => (false, t),
+    };
+    let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+    let v: i64 = digits.parse().unwrap_or(0);
+    if neg {
+        -v
+    } else {
+        v
+    }
+}
+
 /// Loads the collision of the stage's rooms and placed objects.
 pub fn load_stage_collision(vfs: &GameVfs, desc: &mgrr_stage::StageDesc, objects: &[(String, Mat4)]) -> CollisionWorld {
     let mut world = CollisionWorld::default();
@@ -720,10 +811,16 @@ pub fn load_stage_collision(vfs: &GameVfs, desc: &mgrr_stage::StageDesc, objects
         let path = format!("{}/{room}.dat", desc.stage_dir);
         let Ok(bytes) = vfs.read(&path) else { continue };
         let Ok(dat) = Dat::parse(&bytes) else { continue };
-        for e in dat.entries.iter().filter(|e| e.name.ends_with("_col.hkx")) {
+        for e in linked_collision(&dat) {
+            let first = world.bodies.len();
             match world.add_hkx(dat.bytes(e).unwrap_or(&[]), Mat4::IDENTITY, &format!("{path}/{}", e.name), None) {
                 Ok(n) => debug!("collision {path}/{}: {n} triangles", e.name),
                 Err(err) => warn!("collision {path}/{}: {err:#}", e.name),
+            }
+            let off = world.room_col_toggles(first);
+            if off > 0 {
+                let names: Vec<&str> = (first..world.bodies.len()).filter(|&i| world.disabled[i]).map(|i| world.bodies[i].name.as_str()).collect();
+                info!("collision {path}/{}: {off} bodies switched off at load: {names:?}", e.name);
             }
         }
     }
@@ -746,12 +843,6 @@ pub fn load_stage_collision(vfs: &GameVfs, desc: &mgrr_stage::StageDesc, objects
         }
     }
     world.build();
-    // The battle areas' barriers stand only while a trigger's
-    // `BattleAreaOn` (0x92) holds them (`BattleAreaOff` 0x93 drops them).
-    let bars = world.set_bodies(CollisionWorld::barrier, false);
-    if bars > 0 {
-        info!("collision: {bars} battle-area barrier bodies held off until BattleAreaOn");
-    }
     info!(
         "collision: {} triangles from {} bodies ({} placed objects) in {:.2} s",
         world.tris.len(),

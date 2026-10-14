@@ -829,3 +829,86 @@ fn vault_zangeki_event9() {
     assert!(c.blade.is_none() && !c.pinned && c.up == Vec3::Y && c.roll == 0.0 && c.slow.timer <= 0.0);
     assert!((c.yaw - (std::f32::consts::PI - yaw0)).abs() < 1e-4, "{}", c.yaw);
 }
+
+/// AvoidMiddleOverJump (`avoid_vault.rs`): a soldier 1.2 m ahead while the
+/// ninja run's start unit plays → state 6: `0xA8`, `0xAA` with message 0x24
+/// to it, `0xAB`, then the landing; a Gekko there is not vaulted.
+#[test]
+#[ignore]
+fn ninja_run_vaults_a_soldier() {
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 60.0))]);
+    let pad = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    for (object, want) in [(0x20010, true), (0x20030, false)] {
+        let mut c = Controller::new(jump_lib(), Vec3::ZERO, 0.0);
+        let target = avoid_vault::VaultTarget { index: 3, object, pos: Vec3::new(0.0, 0.0, 1.2), listed: true, accepts: true };
+        c.combat.vault_targets = vec![target];
+        let mut units = Vec::new();
+        let mut sent = None;
+        for _ in 0..200 {
+            c.tick(&pad, 0.0, &w);
+            if c.act == Act::Vault && c.vault.avoid && units.last() != Some(&c.vault.unit) {
+                units.push(c.vault.unit);
+            }
+            sent = sent.or(c.vault_message.take());
+            if !matches!(c.act, Act::Vault | Act::NinjaRun | Act::Run) {
+                break;
+            }
+        }
+        if want {
+            assert_eq!(units, [anim::MIDDLE_JUMP_OFF, anim::MIDDLE_JUMP_OVER, anim::MIDDLE_JUMP_DOWN]);
+            assert_eq!(sent, Some(3));
+            assert!(matches!(c.act, Act::Land | Act::Fall { .. }), "{:?}", c.act);
+        } else {
+            assert!(units.is_empty() && sent.is_none(), "{units:?}");
+        }
+    }
+}
+
+/// The directional attack's input (`0x00C09930`): a light press in the first
+/// unit's combo window starts the pair's follow-up (`0x00B9A3D0` phase 2).
+#[test]
+#[ignore]
+fn directional_follow_up() {
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 60.0))]);
+    let mut c = Controller::new(jump_lib(), Vec3::new(0.0, 0.0, 0.0), 0.0);
+    c.combat.target = Some(Vec3::new(3.0, 0.0, 0.0));
+    let idle = PadState::default();
+    c.dir_side = 1;
+    c.dir_pair = 0;
+    c.enter(Act::Attack { chain: Chain::Directional, step: 0x25B }, &idle, 0.0);
+    assert!(!c.dir_follow);
+    let light = PadState { held: action::LIGHT_ATTACK, pressed: action::LIGHT_ATTACK, ..Default::default() };
+    let mut took = false;
+    for _ in 0..120 {
+        if c.player.flags().0 & 2 != 0 {
+            c.tick(&light, 0.0, &w);
+            took = true;
+            break;
+        }
+        c.tick(&idle, 0.0, &w);
+    }
+    assert!(took);
+    assert_eq!(c.act, Act::Attack { chain: Chain::Directional, step: 0x25C });
+    assert!(c.dir_follow);
+}
+
+/// The heavy reaction `0xC6`'s input (`0x00C0FBA0`) has no walk / run: a
+/// pushed stick does nothing until the reaction ends.
+#[test]
+#[ignore]
+fn heavy_reaction_takes_no_walk() {
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 60.0))]);
+    let mut c = Controller::new(jump_lib(), Vec3::new(0.0, 0.0, 0.0), 0.0);
+    c.start_reaction(0xC6, 0.0);
+    let push = PadState { left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    let mut prev = c.act;
+    for _ in 0..400 {
+        c.tick(&push, 0.0, &w);
+        if c.act != Act::Damage {
+            break;
+        }
+        prev = c.act;
+    }
+    assert_eq!(prev, Act::Damage);
+    assert_eq!(c.act, Act::Idle);
+}

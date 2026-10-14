@@ -538,6 +538,47 @@ handlers) and the behaviour table (`0x00C05000` → `0x00C054D4`):
 * Move cancel: `Flag0` bit 0 with the stick past 300 (walk) / 900 (run,
   `0x00C0EB60`: stick² > 810000).
 
+### Action inputs *(exe, `controller/action_inputs.rs`)*
+
+Each action has an input handler (the dispatcher `0x00C104B0`) that runs before its
+execute. The attack chooser `0x00C070A0` takes a flag block from the caller; in these
+handlers its entries 4 / 6 are set, so it takes a press only in the `Flag0` bit-1 window
+(bit 24 with `+0x39E0` too: not modelled), except in the move-cancel tail. The common tail
+is `0x00B94500(flag 28, flag 17, flag 28)` (jump in the bit-28 window, the free run again
+on a run press with the stick pushed in the bit-17 window), then in the bit-0 window the
+chooser, the free run, walk / run. Blade Mode in these handlers is `0x00B89F30`: `Flag0`
+bit 23 or 1, or the chance slow, with the Blade Mode input.
+* **`0x61`** (`0x00C09930`): parry; Blade Mode; in phase 1 (the first unit) with bit 1 and
+  a light press (`+0xCFC & +0xE20` or the buffer `+0x2568`) phase 2: the execute
+  `0x00B9A3D0` plays the pair's second unit (`+0x940`: the pair the first one took;
+  `0x25A` / `0x25C` / `0x25E` / `0x262` / `0x264`, blend 1/15 s), snaps toward the target
+  at the side's offset (`0x00B7B270(1, 0.01°, π, offset)`), the attack reset, and from then
+  (phase 3) homes in the bit-5 window toward the target with offset 0 (`0x00B7B270(0.3,
+  0.01°, 10°, 0)`). With bit 25 and a light press: the special `0x6C`, or with more than
+  15 frames of light hold (`+0xE84`) the hold attack `0x53` (no skill test). Else the
+  chooser and the tail.
+* **`0x69`..`0x6C`** (`0x00C0A340`): no input past phase 5 (the hold follow-up `0x27A` /
+  `0x27B` of `0x00B9B1D0`: not ported); parry; with `Flag1` bit 11 (flag `0x2B`, in
+  `3500` = unit `0x294`): `vtable +0x1D4(1)` (not ported), Blade Mode, in bit 1 the aerial
+  attacks `0x00B86B00(1, 0, 1, 1)`; else Blade Mode, the chooser; the tail.
+* **`0x6E`** (`0x00C0A9A0`): parry; a forced event (`vtable +0x34C`) leaves (not modelled);
+  below phase 4 Blade Mode and the chooser; the tail.
+* **`0xC6`** (`0x00C0FBA0`, the heavy reaction): from phase 1 the chooser (bit 1), else in
+  the bit-0 window `0x00B94500(1, 1, 1)` (free run, jump), else the parry. No walk / run
+  and no Blade Mode: it ends with its motion.
+* Not in the port (their actions are not): `0x62` (`0x00C09BC0`, entered by the light
+  opener choice `0x00BF4E00`, not ported), `0x68` (`0x00C0A140`; entered by the QTE-area
+  mapper `0x00BF75D0` and other classes, not traced), `0x6D` (`0x00C0A740`; only
+  `0x006AD880` enters it, outside Raiden's code), the sub-weapon stances `0x7D` / `0x7E`
+  (`0x00C0BE20` / `0x00C0C050`: "GREKAMAE" / "GUNKAMAE"), `0x87` / `0x8E` (`0x00C0C8F0` /
+  `0x00C0CA50`: entered by the held-stance inputs `0x00B8E000`.. / `0x00B7F640`..), the
+  custom-weapon actions `0x97`..`0xB4` (`0x00C09F10`, `0x00C0CC20`, `0x00C0CF10`..
+  `0x00C0E940`: their executes play the weapon object's motions, `0x00B7D0C0() + 0x494`;
+  the port has weapon kind 0 only), and `0xF`..`0x17` (`0x00C0F0D0`..`0x00C0FAA0`: units
+  `2512` / `2513`, `2520`..`2522`, `2530`, `2540`, `6801`, `0a00`; only `0x14` is set by
+  Raiden's code with a constant (by `0xF` / `0x10`'s input `0x00C0F330`), so who enters
+  the others was not found).
+
 ## Parry *(exe)*
 
 `Pl0000_updatePadInput` (`0x00A9A4C0`) arms the parry buffer (10 frames) when
@@ -717,17 +758,37 @@ each); at rest he is on the bone in its frame, so he rides the flip upside down;
 aim pitch `+0x374` = 0, energy drain, `Et0006` placement (`0x00BBB050`), prompt 2. End on `+0x87C`: rotation (0, y, 0) with y what the
 Euler split (`asin(−x.z)`) left (the yaw, or π − yaw past ±90°), slow stop, proxy gravity on,
 layer 6, `0xB` at 100 (the fall), R3 reset `0x00DA0D70`. Not ported: `0x00E36AC0`, context `+0x378`, the prompt, proxy
-layers, `+0x10A8`; AvoidMiddleOverJump (enter `0x00BA9180`, execute
-`0x00BDD120`: `0xA8` → `0xAA` at scale (1, 2, 1) with the enemy told 0x24 (`Em0010` → `0xA000E`)
-→ `0xAB`; post `0x00BC97C0` / `0x00BB90C0`, slot 6 `0x00BA9290`, exit `0x00BA9340`) and the ninja
-run's search that requests it (`0x00BDD4E0` during units `0x36` / `0x37`: `0x00C272E0`, the
-nearest soldier-family enemy at distance² 0.2..3 within ±30° of Raiden's forward, accepting 0x24).
+layers, `+0x10A8`. AvoidMiddleOverJump (below) reaches `0xAB` too.
 Test `vault_zangeki_event9`. Type 0x16 is raised only by Raiden's action `0x43`
 (`0x00BC7740`, `d120` `0x14D` → `d125` `0x14E`, the held object told `0x80004` / `0x80005`; in
 `Flag1` bit 0 the chance slow, then LT → `0x00B89C20(0x44, 0, 0x16, ..)`), the end of the
 `0x40`..`0x43` object chain (`d1xx` units, kind `0x20120` = `em0120`); no R-00 code requests
 Raiden's action `0x40` (only `0x41` itself), so type 0x16 (set-up `0x00BB5300`: as type 9's plus
 `+0x64` = 20°; execute `0x00BFF080`) is **not R-00**.
+**AvoidMiddleOverJump** *(exe, `controller/avoid_vault.rs`, `enemy/em0010/vault_over.rs`, ported
+2026-10-13)*: Raiden's state 6, the ninja run's vault over a soldier. Request: the ninja-run execute
+`0x00BDD4E0`, while the start unit `0x36` / `0x37` plays and no quick turn (`0x23`) is requested, sets the
+turn parameters to 0.3 / π / 0 and searches (`0x00C272E0`, the list at `0x01BEBD80` `+0x3C`, *inferred*
+the enemy list) for the nearest enemy with `+0x4C0` bit 0x20 (set by every enemy's init `0x00AC7C10`),
+not dying (`+0x4E4`), at distance² 0.2..3 (height included) and within ±30° of Raiden's forward (acos of
+the dot); if it accepts message 0x24 (vt+0x14C) it is the context's avoided enemy (`+0x90`) and, with an
+object id in the soldier family (`0x20010`, `0x20140..45`, `0x20150..53`, `0x20160/61`, `0x20170/71`),
+state 6 is requested at 100 (a later parkour request at 100 replaces it; a Gekko found nearest blocks
+it). Enter `0x00BA9180`: turn parameters saved, `0xA8`, next unit `0xAB`, the enemy handle, gravity off
+with vertical speed 0. Execute `0x00BDD120`: `0xA8` done → `0xAA` with root scale (1, 2, 1) and, the
+enemy still accepting, message 0x24 (vt+0x150) plus the lock-on marker `0x00B7B380` (not ported);
+`0xAA` done → `0xAB`; in `0xAB` / `0xAC` the stick turn at the parkour constants. Post `0x00BC97C0` /
+`0x00BB90C0` and slot 6 `0x00BA9290`: the last unit done → gravity back, FreeFall or Landing as the
+MiddleOverJump's end; exit `0x00BA9340` restores. Event 9 can start in its `0xAB`. The soldier
+(`Em0010` vt+0x14C `0x00B2FE10` for 0x24: hit points, not dying, vt+0x274 (`+0xA48`, not modelled: 0),
+not legless, not busy (`0x00B2E880`: guard flags 5 / 6; `+0xDD4` 0x800 is set only by `0x005FB330`,
+`+0xDD8` 0x200000 has no R-00 writer), `+0x19B8` clear (`SetType` 8); vt+0x150 `0x00B40880` → action
+`0xA000E` `0x00B36870`: `0x1D7` (blend 8 frames), battle (`0x00A88250` → the found callback, which keeps
+an `0xA....` action), the held item released, at the motion's end `SetWait`; the gun motion (`0x20170`)
+and the shield RPG drop (`0x20150` / `0x20152`) are not R-00's). The `em0140` chance slow of
+`0x00C07A90` needs `Flag1` bit 0 in `6062`, which `pl0010_6062` lacks: not ported. Tests
+`ninja_run_vaults_a_soldier`, `vaulted_over_with_the_install`, `search_band_cone_and_nearest`,
+`request_needs_family_and_acceptance`.
 **The parkour proxy** *(exe)*: the states' "`+0x764` `+0x104` = 1" is the proxy's
 **gravity** switch (`0x008E0AF0`; the update `0x008E9360` adds no g·dt² then),
 not its collision: the root motion / flight still goes through the colliding
@@ -793,7 +854,12 @@ gravity when airborne, depenetration. `CharacterControl_isOnGround`
 
 ## Collision world
 
-`collision.rs` loads every `<room>_<n>_col.hkx` of the stage's rooms (world
+`collision.rs` loads the `<room>_<n>_col.hkx` files that the room's
+`<room>_colLink.bxm` links (`0x00935B70`: for each of the root's first 16
+`<Group>`s, the first child's `<Unique>` value n through `atoi` picks the n-th
+member containing `_col.hkx`; a room without a link file loads none, and
+unlinked files such as `ra1a_2` / `ra1b_2` are never loaded; `ra1a_2` was the
+invisible wall at the city door after RAY phase 1) (world
 space) and every placed object's `<id>_col.hkx` (× its LY2 transform), turns
 hulls / boxes / capsules / meshes into one triangle list with a BVH, and
 answers ray casts, swept spheres (face / edge / vertex time of impact,
