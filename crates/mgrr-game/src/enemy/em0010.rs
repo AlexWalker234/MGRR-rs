@@ -88,6 +88,7 @@ pub mod eff;
 pub mod b3e_death;
 pub mod b41_gates;
 pub mod b59_thinks;
+pub mod b2e_actions;
 pub mod b47_misc;
 pub mod b46_attack;
 pub mod b3f_request;

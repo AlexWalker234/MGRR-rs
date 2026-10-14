@@ -5817,3 +5817,4 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 - 0xB3FC40 (partial): hit-point copy, state-0 request and flag effects ported (em0010/b3f_request.rs); the 0x10000 kill-flag tail (vt 0x358, bone-array loop, three 0xAC85C0 calls) is not ported. Call targets in the +0x4AC==1 block should be re-verified.
 - 0xB45FD0 (partial): foot-dust gate, ground-ray endpoints and hit position ported (em0010/b45_misc.rs); the engine calls (0x4039A0, 0xE03080, 0xE00B40, 0xA8C930) are not ported.
 - Em0010 0x00B4CF00 (partial): the motion speed argument comes from an x87 RNG call (0x00DDE300 with 0.8, 1.2) whose result is not modelled; step logic not ported.
+- 0x00B33200 (b2e_actions.rs): partial; the object argument of 0x00A93B70 is taken from +0x7B0 as an input and the class of that object is not modelled.
