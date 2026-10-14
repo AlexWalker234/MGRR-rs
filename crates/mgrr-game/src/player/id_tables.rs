@@ -1,0 +1,153 @@
+//! Id tables the Raiden helper predicates scan (`0x00C13980` .. `0x00C13B10`).
+//!
+//! Each predicate walks one or more contiguous dword tables in the exe's data
+//! (`0x018A9784` .. `0x018A9A80`) for an equal id. The values were read from
+//! the running exe's data section; the table addresses are in each doc line.
+
+
+/// `0x018A97A0`, 0x54 bytes: `0x00C13980`.
+pub const T_C13980: [i32; 21] = [
+    0x40001, 0x40002, 0x4000C, 0x4000D, 0x40060, 0x3B000, 0x31011, 0x31031,
+    0x31041, 0x31051, 0x310A1, 0x31002, 0x310E1, 0x4B000, 0x40006, 0x40007,
+    0x40009, 0x40501, 0x70500, 0x40520, 0x70510,
+];
+
+/// `0x018A97F4`, 0x18 bytes: first table of `0x00C139A0`.
+pub const T_C139A0_A: [i32; 6] = [
+    0x10010, 0x1001C, 0x1000E, 0x1000F, 0x1E010, 0x1FFFF,
+];
+
+/// `0x018A9784`, 0x1C bytes: second table of `0x00C139A0`.
+pub const T_C139A0_B: [i32; 7] = [
+    0x11400, 0x1001C, 0x1000F, 0x31014, 0x3D070, 0x1E012, 0x1FFF2,
+];
+
+/// `0x018A980C`, 0x1C bytes: third table of `0x00C139A0`.
+pub const T_C139A0_C: [i32; 7] = [
+    0x11500, 0x11506, 0x31014, 0x11504, 0x1001C, 0x1E013, 0x1FFF3,
+];
+
+/// `0x018A9828` .. `0x018A997C` (17 rows of 5): `0x00C139F0`.
+pub const T_C139F0: [i32; 85] = [
+    0x11010, 0x11011, 0x11014, 0x11013, 0x11017, 0x11030, 0x11031, 0x11014,
+    0x11013, 0x11037, 0x11040, 0x11041, 0x11014, 0x11013, 0x11047, 0x11050,
+    0x11051, 0x11014, 0x11013, 0x11057, 0x11080, 0x11081, 0x11084, 0x11083,
+    0x11087, 0x11070, 0x11071, -1, 0x11013, 0x11077, 0x11060, 0x11061,
+    0x11014, 0x11013, 0x11067, 0x10100, 0x10101, 0x10104, 0x11013, 0x10106,
+    0x110A0, 0x110A1, 0x110A4, 0x11013, 0x110A7, 0x11300, -1, -1,
+    0x11013, -1, 0x11200, 0x11201, 0x11014, 0x11013, 0x11207, 0x11220,
+    0x11221, 0x11014, 0x11013, 0x11227, 0x11210, 0x11211, 0x11014, 0x11013,
+    0x11217, 0x11090, 0x11091, 0x11014, 0x11013, 0x11097, 0x10100, 0x10101,
+    0x10104, 0x10103, 0x10106, 0x11406, 0x11401, 0x11402, 0x11404, 0x11405,
+    0x11505, -1, -1, -1, -1,
+];
+
+/// `0x018A9980` .. `0x018A99C0` (4 rows of 4): `0x00C13A30`.
+pub const T_C13A30: [i32; 16] = [
+    0x110F3, 0x110F0, 0x110F1, 0x110F2, 0x110F7, 0x110F4, 0x110F5, 0x110F6,
+    0x110FB, 0x110F8, 0x110F9, 0x110FA, -1, -1, -1, -1,
+];
+
+/// `0x018A99C0`, 0x30 bytes: `0x00C13A70`.
+pub const T_C13A70: [i32; 12] = [
+    0x11012, 0x13001, 0x13000, 0x13002, 0x13003, 0x13005, 0x11301, 0x13004,
+    0x13007, 0x10102, 0x11403, 0x11501,
+];
+
+/// `0x018A99F0`, 0x18 bytes: `0x00C13A90`.
+pub const T_C13A90: [i32; 6] = [
+    0x310F0, 0x32010, 0x32000, 0x32030, 0x32020, 0x32040,
+];
+
+/// `0x018A9A08`, 0x30 bytes: first table of `0x00C13AB0`.
+pub const T_C13AB0_A: [i32; 12] = [
+    0x31000, 0x31010, 0x31030, 0x31040, 0x31050, 0x31000, 0x310E0, 0x310A0,
+    0x310B0, 0x310C0, 0x11503, 0x1D503,
+];
+
+/// `0x018A9A38`, 0x30 bytes: second table of `0x00C13AB0`.
+pub const T_C13AB0_B: [i32; 12] = [
+    0x3D000, 0x3D010, 0x3D030, 0x3D040, 0x3D050, 0x3D000, 0x3D0E0, 0x3D0A0,
+    0x3D0B0, 0x3D0C0, 0x11503, 0x3D503,
+];
+
+/// `0x018A9A68`, 0x18 bytes: `0x00C13AF0`.
+pub const T_C13AF0: [i32; 6] = [
+    0x10110, 0x10111, 0x10112, 0x10113, 0x10114, 0x10115,
+];
+
+/// `0x018A997C`, 4 bytes: `0x00C13B10`.
+pub const T_C13B10: [i32; 1] = [
+    0x4C000,
+];
+
+fn has(table: &[i32], id: i32) -> bool {
+    table.contains(&id)
+}
+
+/// Original: 0x00C13980
+pub fn c13980(id: i32) -> bool {
+    has(&T_C13980, id)
+}
+
+/// Original: 0x00C139A0
+pub fn c139a0(id: i32) -> bool {
+    has(&T_C139A0_A, id) || has(&T_C139A0_B, id) || has(&T_C139A0_C, id)
+}
+
+/// Original: 0x00C139F0
+pub fn c139f0(id: i32) -> bool {
+    has(&T_C139F0, id)
+}
+
+/// Original: 0x00C13A30
+pub fn c13a30(id: i32) -> bool {
+    has(&T_C13A30, id)
+}
+
+/// Original: 0x00C13A70
+pub fn c13a70(id: i32) -> bool {
+    has(&T_C13A70, id)
+}
+
+/// Original: 0x00C13A90
+pub fn c13a90(id: i32) -> bool {
+    has(&T_C13A90, id)
+}
+
+/// Original: 0x00C13AB0
+pub fn c13ab0(id: i32) -> bool {
+    has(&T_C13AB0_A, id) || has(&T_C13AB0_B, id)
+}
+
+/// Original: 0x00C13AF0
+pub fn c13af0(id: i32) -> bool {
+    has(&T_C13AF0, id)
+}
+
+/// Original: 0x00C13B10
+pub fn c13b10(id: i32) -> bool {
+    has(&T_C13B10, id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn table_sizes_match_the_scan_lengths() {
+        assert_eq!(T_C13980.len(), 21);
+        assert_eq!(T_C139F0.len(), 85);
+        assert_eq!(T_C13A30.len(), 16);
+        assert_eq!(T_C13A70.len(), 12);
+    }
+
+    #[test]
+    fn lookups_find_first_and_last_entries() {
+        assert!(c13980(0x40001) && c13980(0x70510) && !c13980(0x40102));
+        assert!(c139a0(0x11400) && c139a0(0x11506) && c139a0(0x1fff2) && !c139a0(0x1fff4));
+        assert!(c13b10(0x4C000) && !c13b10(0));
+        assert!(c13af0(0x10110) && c13af0(0x10115) && !c13af0(0x10116));
+        assert!(c13a30(0x110F3) && c13a30(-1));
+    }
+}
