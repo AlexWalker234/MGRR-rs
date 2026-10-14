@@ -3507,7 +3507,7 @@
 0x00A94BC0	documented	Blade engine: Object base
 0x00A94C20	documented	Blade engine: Object base
 0x00A94C70	documented	Blade engine: Object base
-0x00A94CE0	documented	Blade engine: Object base
+0x00A94CE0	translated	Blade engine: Object base
 0x00A94D60	documented	Blade engine: Object base
 0x00A94DB0	documented	Blade engine: Object base
 0x00A94E10	documented	Blade engine: Object base
@@ -3692,7 +3692,7 @@
 0x00AA3CE0	documented	Blade engine: Object base
 0x00AA3EB0	documented	Blade engine: Object base
 0x00AA3F60	documented	Blade engine: Object base
-0x00AA4080	documented	Blade engine: Object base
+0x00AA4080	translated	Blade engine: Object base
 0x00AA4120	documented	Blade engine: Object base
 0x00AA41C0	documented	Blade engine: Object base
 0x00AA42D0	documented	Blade engine: Object base
@@ -3913,7 +3913,7 @@
 0x00AC7C10	documented	Blade engine: Object base
 0x00AC7E90	documented	Blade engine: Object base
 0x00AC8050	documented	Blade engine: Object base
-0x00AC80A0	documented	Blade engine: Object base
+0x00AC80A0	translated	Blade engine: Object base
 0x00AC8120	documented	Blade engine: Object base
 0x00AC8170	documented	Blade engine: Object base
 0x00AC8190	documented	Blade engine: Object base
@@ -4417,7 +4417,7 @@
 0x00B308E0	translated	running slash 0x10009 (0x1F4)
 0x00B309C0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B30AB0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B30B70	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B30B70	partial	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B30BF0	translated	Em0010MoveArea sphere cast r 0.5 from bone 0
 0x00B30CE0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B30D00	translated	can shoot: sight, +0x19DC, +0xBE8, line of fire (global flags, 0x00AC8410 not)
@@ -4568,7 +4568,7 @@
 0x00B3DDB0	translated	second light hit 0xA000A: 0x1CD/0x1CE, speed 0.6..1.2, cooldown + SetWait
 0x00B3DFA0	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3E070	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3E180	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3E180	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3E4C0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3E5B0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3E740	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)

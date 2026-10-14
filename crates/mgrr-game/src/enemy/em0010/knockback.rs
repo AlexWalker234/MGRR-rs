@@ -184,6 +184,9 @@ impl Soldier {
     /// `0x00B30B70` (release the held item): the burst state and the guard
     /// count reset, as the legless hit does; the gun's effect (`+0xFD0`,
     /// fade 10) and the stun effect (`+0x15D0`, fade 1) stopped.
+    ///
+    /// Original: 0x00B30B70 (release the held item). Partial: the item
+    /// handle (`+0x654` = -1 and the release call) has no Rust field.
     pub(super) fn release_item(&mut self) {
         self.fire_state = 0;
         self.guards = 0;
