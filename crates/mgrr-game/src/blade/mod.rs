@@ -400,6 +400,9 @@ pub struct ObjectHit {
     pub at: Vec3,
     pub radius: f32,
     pub damage: f32,
+    /// The attack id and hit flags `0x0092B680` filters on (`0x00915860`).
+    pub id: u32,
+    pub flags: u32,
 }
 
 #[derive(Resource, Default)]
@@ -429,7 +432,7 @@ fn object_damage(
         for h in &hits {
             let c = mgrr_cut::cutter::Cutter::new(h.at, Vec3::Y, h.radius);
             if inst.boxes.iter().any(|b| c.touches(b)) {
-                inst.work.damage(h.damage, rand, &mut events);
+                inst.work.damage(h.damage, h.id, h.flags, rand, &mut events);
             }
         }
         inst.work.update(time.world, rand, &mut events);
