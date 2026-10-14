@@ -96,6 +96,7 @@ pub mod b42_patrol;
 pub mod b43_grabs;
 pub mod b44_steps;
 pub mod b45_misc;
+pub mod b4b_steps;
 pub mod b4c_startup;
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in

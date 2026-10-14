@@ -62,6 +62,8 @@ pub enum Eff {
     ObjVtI { ptr: u32, vt: u32, arg: i32 },
     /// call whose single argument is the address `this + off`
     CallAt(u32, u32),
+    /// call whose first argument is a string literal and second an int
+    CallStrI(u32, &'static str, i32),
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {
