@@ -541,7 +541,10 @@ pub const DRAW_BINDINGS: &[(u16, SamplerBindings, ConstBindings)] = &[
     (0x10, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90), ("g_Color2", Src::Pa0), ("g_MatrialColor", Src::Color)]),
     (0x11, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90), ("g_Color2", Src::Pa0), ("g_MatrialColor", Src::Color)]),
     (0x12, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90), ("g_Color2", Src::Pa0), ("g_MatrialColor", Src::Color)]),
-    (0x13, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    // `0x00F6E730` sets s0 / s1 only; the pixel shader's `g_Sampler2` (s13)
+    // is decoded with `g_CameraParam` like the soft particles' depth
+    // (*inferred*: the manager's scene depth).
+    (0x13, &[(0, Src::Tex), (1, Src::Mask), (2, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
     (0x14, &[(0, Src::Tex), (1, Src::Mask)], &[("g_MatrialColor", Src::Color)]),
     (0x15, &[(0, Src::Tex), (1, Src::Mask), (2, Src::BlendFrame)], &[("g_BlendRate", Src::BlendRate), ("g_MatrialColor", Src::Color)]),
     (0x16, &[(0, Src::Tex), (1, Src::Mask), (2, Src::BlendFrame)], &[("g_BlendRate", Src::BlendRate)]),
@@ -564,7 +567,8 @@ pub const DRAW_BINDINGS: &[(u16, SamplerBindings, ConstBindings)] = &[
     (0x28, &[(0, Src::Tex)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
     (0x29, &[(0, Src::Tex)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
     (0x2a, &[(0, Src::Tex), (1, Src::Mask), (2, Src::BlendFrame)], &[("g_Rate", Src::P90), ("g_BlendRate", Src::BlendRate), ("g_MatrialColor", Src::Color)]),
-    (0x2b, &[(0, Src::Tex), (1, Src::Mask), (2, Src::BlendFrame)], &[("g_Rate", Src::P90), ("g_BlendRate", Src::BlendRate), ("g_MatrialColor", Src::Color)]),
+    // `g_SamplerZmap` (s13 → slot 3): the scene depth (*inferred*, as 0x13).
+    (0x2b, &[(0, Src::Tex), (1, Src::Mask), (2, Src::BlendFrame), (3, Src::Depth)], &[("g_Rate", Src::P90), ("g_BlendRate", Src::BlendRate), ("g_MatrialColor", Src::Color)]),
     (0x2c, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
     (0x2e, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
     (0x2f, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
@@ -594,6 +598,11 @@ pub const DRAW_BINDINGS: &[(u16, SamplerBindings, ConstBindings)] = &[
     (0x60, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color), ("g_SubFadeParameter", Src::Pa0)]),
     (0x61, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color), ("g_SubFadeParameter", Src::Pa0)]),
     (0x66, &[(1, Src::Frame)], &[("g_Rate", Src::P90), ("g_Blur", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    // `0x00F77AD0` (`ShaderSetUpBlurMask`) / `0x00F77CA0` (`...SoftPT3D`):
+    // the screen blur's handles plus the mask `+0x1C` (`+0x70`) and the
+    // scene depth `0x01EE5420` (`+0x7C`).
+    (0x6b, &[(1, Src::Frame), (2, Src::Mask)], &[("g_Rate", Src::P90), ("g_Blur", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x6c, &[(1, Src::Frame), (2, Src::Mask), (3, Src::Depth)], &[("g_Rate", Src::P90), ("g_Blur", Src::Pa0), ("g_MatrialColor", Src::Color)]),
     (0x6e, &[(0, Src::Tex), (1, Src::Mask)], &[]),
     (0x6f, &[(0, Src::Tex), (1, Src::Mask)], &[]),
     (0x70, &[(0, Src::Tex)], &[("g_MatrialColor", Src::Color), ("g_Rate", Src::P90)]),

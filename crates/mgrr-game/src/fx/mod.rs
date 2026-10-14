@@ -1260,9 +1260,28 @@ fn build_frame(
         let (va, vb) = if along { (0.95, 0.02) } else { (0.06, 0.06) };
         let v = |p: Vec3, u: f32, w: f32| mgrr_fx::RibbonVertex { position: p, uv: Vec2::new(u, w), color: tr.color };
         let quad = vec![v(tr.a - side, 0.0, va), v(tr.a + side, 1.0, va), v(tr.b + side, 1.0, vb), v(tr.a - side, 0.0, va), v(tr.b + side, 1.0, vb), v(tr.b - side, 0.0, vb)];
-        ribbons.push(Ribbon { vertices: quad, texture: glow, blend: mgrr_fx::Blend::Additive, shimmer: None });
-    }    for rb in ribbons.iter() {
+        ribbons.push(Ribbon { vertices: quad, texture: glow, blend: mgrr_fx::Blend::Additive, shimmer: None, draw: None });
+    }
+    for rb in ribbons.iter() {
         let Some(tex) = fx.image(rb.texture, &mut images, bc) else { continue };
+        // Strips, trails and beams with the game's draw work run their draw
+        // type's translated shaders (`esp_render::push_ribbon`).
+        if let (Some(rd), Some(progs)) = (rb.draw.as_ref(), programs.as_ref()) {
+            if let Some(p) = progs.get(&rd.work.draw_type) {
+                let mask = rd.mask.and_then(|m| fx.image(m, &mut images, bc)).map(|h| h.id());
+                let blend_tex = rd.blend_texture.and_then(|k| fx.image(k, &mut images, bc)).map(|h| h.id());
+                let i = frame.esp_draws.len() as u32;
+                let f = &mut *frame;
+                esp_render::push_ribbon(&mut f.esp_vertices, &mut f.esp_draws, p, rb, view_proj, tex.id(), mask, blend_tex);
+                if frame.esp_draws.len() as u32 > i {
+                    match frame.batches.last_mut() {
+                        Some(b) if b.esp && b.range.end == i => b.range.end += 1,
+                        _ => frame.batches.push(FxBatch { kind: FxKind::Sprites, blend: rb.blend.index(), texture: tex.id(), mask: white, range: i..i + 1, esp: true }),
+                    }
+                }
+                continue;
+            }
+        }
         let start = frame.ribbons.len() as u32;
         let params = match rb.shimmer {
             Some(rate) => [0.0, MaskMode::Shimmer.shader_value(), 0.0, rate],

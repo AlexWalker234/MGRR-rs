@@ -168,11 +168,29 @@ fn remap_samplers(list: &[(u32, Src)], names: &[(String, u32)]) -> Vec<(u32, Src
             let at_n = names.iter().any(|(nm, r)| *r == n && *nm == format!("g_Sampler{n}"));
             let moved = names.iter().find(|(nm, _)| *nm == format!("g_Sampler{n}")).map(|&(_, r)| r);
             match (at_n, moved) {
-                (false, Some(r)) => (r, s),
+                (false, Some(r)) => (sampler_slot(r, names).unwrap_or(r), s),
                 _ => (n, s),
             }
         })
         .collect()
+}
+
+/// Our texture slot (0..3) of pixel-shader sampler register `reg`: the
+/// register itself, or for a register above s3 the `n` of the
+/// `g_Sampler<n>` it holds (`EspShaderPsMask_SP` keeps `g_Sampler2`, the
+/// scene depth, in s13), when no other register uses that slot.
+fn sampler_slot(reg: u32, names: &[(String, u32)]) -> Option<u32> {
+    if reg <= 3 {
+        return Some(reg);
+    }
+    let (name, _) = names.iter().find(|(_, r)| *r == reg)?;
+    // `g_SamplerZmap` (s13 of the soft-particle mono shader): the scene
+    // depth, bound to the first free slot from 3 down.
+    let n: u32 = match name.strip_prefix("g_Sampler")? {
+        "Zmap" => (0..=3).rev().find(|&k| !names.iter().any(|(_, r)| *r == k))?,
+        k => k.parse().ok()?,
+    };
+    (n <= 3 && !names.iter().any(|(_, r)| *r == n)).then_some(n)
 }
 
 fn build_one(lib: &D3dShaders, shaders: &mut Assets<Shader>, t: u16, name: &str, input: &dyn Fn(Usage, u32) -> Option<VertexInput>) -> anyhow::Result<Built> {
@@ -225,10 +243,8 @@ fn build_one(lib: &D3dShaders, shaders: &mut Assets<Shader>, t: u16, name: &str,
         }
         if pixel {
             for &(n, _) in &info.samplers {
-                if n > 3 {
-                    anyhow::bail!("sampler s{n}");
-                }
-                b.samplers.insert(n, (format!("fx_t{n}"), format!("fx_s{n}")));
+                let slot = sampler_slot(n, &sampler_names).ok_or_else(|| anyhow::anyhow!("sampler s{n}"))?;
+                b.samplers.insert(n, (format!("fx_t{slot}"), format!("fx_s{slot}")));
             }
         }
         Ok(b)
@@ -290,8 +306,9 @@ pub struct EspDraw {
     /// Textures of sampler registers 0..3 and whether they clamp.
     pub textures: [Option<EspTex>; 4],
     pub clamp: [bool; 4],
-    /// First of its 6 vertices.
+    /// Its vertices (6 for a quad, the triangle list of a ribbon).
     pub first_vertex: u32,
+    pub vertex_count: u32,
     /// A multi-particle draw: (mesh, stream variant, index count).
     pub mesh: Option<(u8, u8, u32)>,
 }
@@ -320,9 +337,61 @@ pub fn push_draw(
     };
     let (a, b, c, d) = (corner(0.0, 0.0), corner(1.0, 0.0), corner(0.0, 1.0), corner(1.0, 1.0));
     vertices.extend([a, b, c, b, d, c]);
+    let (consts, textures, clamp) = draw_inputs(program, dw, s.color, view_proj, tex, mask, blend_tex);
+    draws.push(EspDraw { program: program.clone(), blend: s.blend.index(), ztest: !screen && !(0x2E..=0x31).contains(&dw.draw_type), consts, textures, clamp, first_vertex, vertex_count: 6, mesh: None });
+}
+
+/// Adds a strip / trail / beam (`mgrr_fx::trail::Ribbon` with the game's
+/// draw work): its world-space triangle list with the object's draw type,
+/// as `0x00F27B30` / `0x00F27760` / `0x00F2A550` hand it to the draw table.
+pub fn push_ribbon(
+    vertices: &mut Vec<EspVertex>,
+    draws: &mut Vec<EspDraw>,
+    program: &Arc<EspProgram>,
+    rb: &mgrr_fx::trail::Ribbon,
+    view_proj: Mat4,
+    tex: AssetId<Image>,
+    mask: Option<AssetId<Image>>,
+    blend_tex: Option<AssetId<Image>>,
+) {
+    let Some(rd) = rb.draw.as_ref() else { return };
+    if rb.vertices.is_empty() {
+        return;
+    }
+    let first_vertex = vertices.len() as u32;
+    vertices.extend(rb.vertices.iter().map(|v| EspVertex { position: [v.position.x, v.position.y, v.position.z, 1.0], uv: v.uv.to_array(), color: v.color.to_array() }));
+    let dw = &rd.work;
+    let (consts, textures, clamp) = draw_inputs(program, dw, rd.color, view_proj, tex, mask, blend_tex);
+    draws.push(EspDraw {
+        program: program.clone(),
+        blend: rb.blend.index(),
+        ztest: !(0x2E..=0x31).contains(&dw.draw_type),
+        consts,
+        textures,
+        clamp,
+        first_vertex,
+        vertex_count: rb.vertices.len() as u32,
+        mesh: None,
+    });
+}
+
+type DrawInputs = ([[f32; 4]; SLOTS], [Option<EspTex>; 4], [bool; 4]);
+
+/// The constants and textures a draw function of the table `0x016E30A8`
+/// sets from the draw work (`esp::DRAW_BINDINGS`).
+#[allow(clippy::too_many_arguments)]
+fn draw_inputs(
+    program: &EspProgram,
+    dw: &mgrr_fx::esp::DrawWork,
+    color: Vec4,
+    view_proj: Mat4,
+    tex: AssetId<Image>,
+    mask: Option<AssetId<Image>>,
+    blend_tex: Option<AssetId<Image>>,
+) -> DrawInputs {
     let src = |x: Src| -> [f32; 4] {
         match x {
-            Src::Color => s.color.to_array(),
+            Src::Color => color.to_array(),
             Src::P90 => dw.p90,
             Src::Pa0 => dw.pa0,
             Src::BlendRate => [dw.blend_rate, 0.0, 0.0, 0.0],
@@ -376,7 +445,7 @@ pub fn push_draw(
         textures[r] = Some(t);
         clamp[r] = c;
     }
-    draws.push(EspDraw { program: program.clone(), blend: s.blend.index(), ztest: !screen && !(0x2E..=0x31).contains(&dw.draw_type), consts, textures, clamp, first_vertex, mesh: None });
+    (consts, textures, clamp)
 }
 
 /// Adds one multi-particle draw (`mgrr_fx::MultiOut`) to the frame.
@@ -456,6 +525,7 @@ pub fn push_multi(
         textures,
         clamp,
         first_vertex: 0,
+        vertex_count: 0,
         mesh: Some((mesh_id, d.variant, count * per)),
     });
 }

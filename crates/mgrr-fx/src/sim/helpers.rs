@@ -91,7 +91,7 @@ pub(super) fn trail_ribbon(t: &VecDeque<Vec3>, eye: Vec3, width: f32, color: Vec
         let d = RibbonVertex { position: pts[i + 1] + s1, uv: Vec2::new(1.0, v1), color: c1 };
         vertices.extend_from_slice(&[a, b, c, b, d, c]);
     }
-    crate::trail::Ribbon { vertices, texture, blend, shimmer: None }
+    crate::trail::Ribbon { vertices, texture, blend, shimmer: None, draw: None }
 }
 
 /// The sub-particles of a multi burst at the object's age (the formula of
@@ -187,7 +187,7 @@ pub(super) fn polyline_ribbons(r: &RecordDef, p: &Particle, subs: &[Sub], m: Mat
         }
     }
     if !vertices.is_empty() {
-        out.push(crate::trail::Ribbon { vertices, texture, blend, shimmer: None });
+        out.push(crate::trail::Ribbon { vertices, texture, blend, shimmer: None, draw: None });
     }
 }
 

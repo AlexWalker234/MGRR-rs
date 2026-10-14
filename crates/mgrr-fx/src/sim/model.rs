@@ -101,7 +101,7 @@ impl EffectInstance {
                 continue;
             }
             let blend = if m.blend == Blend::Alpha { Blend::Additive } else { m.blend };
-            out.push(crate::trail::Ribbon { vertices, texture, blend, shimmer: None });
+            out.push(crate::trail::Ribbon { vertices, texture, blend, shimmer: None, draw: None });
         }
     }
 }

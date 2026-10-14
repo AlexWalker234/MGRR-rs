@@ -413,6 +413,7 @@ struct PreparedEsp {
     tex_group: BindGroup,
     offset: u32,
     first_vertex: u32,
+    vertex_count: u32,
 }
 
 enum Prepared {
@@ -594,7 +595,7 @@ fn prepare_fx(
                         let s: [usize; 4] = std::array::from_fn(|i| order[i].map_or(0, |(s, _)| s));
                         (m, s, n)
                     });
-                    draws.push(PreparedEsp { pipeline: id, tex_group: group, offset: i * SLOT_BYTES as u32, first_vertex: d.first_vertex, mesh: streams });
+                    draws.push(PreparedEsp { pipeline: id, tex_group: group, offset: i * SLOT_BYTES as u32, first_vertex: d.first_vertex, vertex_count: d.vertex_count, mesh: streams });
                 }
                 batches.push(Prepared::Esp(draws));
                 continue;
@@ -741,7 +742,7 @@ pub fn fx_pass(view: ViewQuery<(&ViewTarget, &FxDraws)>, cache: Res<PipelineCach
                             None => {
                                 let Some(vb) = &draws.esp_vertices else { continue };
                                 pass.set_vertex_buffer(0, (**vb).slice(..));
-                                pass.draw(d.first_vertex..d.first_vertex + 6, 0..1);
+                                pass.draw(d.first_vertex..d.first_vertex + d.vertex_count, 0..1);
                             }
                         }
                     }

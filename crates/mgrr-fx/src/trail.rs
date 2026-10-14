@@ -101,6 +101,23 @@ pub struct Ribbon {
     /// A shimmer (refraction) strip: its strength (`TEX+0x28`); the texture
     /// is the distortion map and gives the alpha.
     pub shimmer: Option<f32>,
+    /// The object's draw work when the game draws these triangles through
+    /// the effect draw table like a quad (strips `0x00F27B30`, trails
+    /// `0x00F27760`, beams `0x00F2A550`: world-space vertex streams, the
+    /// object's draw type, `0x00F26B40` textures and `0x00F49500` colour).
+    pub draw: Option<RibbonDraw>,
+}
+
+/// What a game-drawn ribbon needs besides its vertices.
+#[derive(Debug, Clone)]
+pub struct RibbonDraw {
+    pub work: crate::esp::DrawWork,
+    /// `g_MatrialColor` (`0x00F49500`, the vertices' colour).
+    pub color: Vec4,
+    /// The mask texture (`+0x1C`).
+    pub mask: Option<TexKey>,
+    /// The next flipbook frame (`+0x20`).
+    pub blend_texture: Option<TexKey>,
 }
 
 /// History of (base, tip) samples, newest first; one per 1/60 s step.
@@ -203,7 +220,7 @@ impl Trail {
                 let d = RibbonVertex { position: w[1].1, uv: Vec2::new(1.0, u1), color: c1 };
                 vertices.extend_from_slice(&[a, b, c, b, d, c]);
             }
-            out.push(Ribbon { vertices, texture: l.texture, blend: l.blend, shimmer: l.shimmer });
+            out.push(Ribbon { vertices, texture: l.texture, blend: l.blend, shimmer: l.shimmer, draw: None });
         }
     }
 }
