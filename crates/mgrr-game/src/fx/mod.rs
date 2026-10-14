@@ -13,6 +13,8 @@
 pub mod call_ban;
 pub mod controller;
 pub mod esp_render;
+pub mod object_ops;
+pub mod pack_files;
 pub mod pack_manager;
 pub mod render;
 pub mod request;

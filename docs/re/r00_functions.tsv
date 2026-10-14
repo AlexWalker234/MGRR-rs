@@ -8861,21 +8861,21 @@
 0x00EC4790	documented	Engine: filter / screen fades (functions.md engine pass)
 0x00EC49B0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00EC4BA0	replaced	port renderer (wgpu) (functions.md engine pass)
-0x00EC6040	documented	Engine: effect system (functions.md engine pass)
-0x00EC6FF0	documented	Engine: effect system (functions.md engine pass)
-0x00EC75E0	documented	Engine: effect system (functions.md engine pass)
-0x00EC7600	documented	Engine: effect system (functions.md engine pass)
-0x00EC7630	documented	Engine: effect system (functions.md engine pass)
+0x00EC6040	replaced	Engine: effect system (functions.md engine pass)
+0x00EC6FF0	translated	Engine: effect system (functions.md engine pass)
+0x00EC75E0	replaced	Engine: effect system (functions.md engine pass)
+0x00EC7600	replaced	Engine: effect system (functions.md engine pass)
+0x00EC7630	translated	Engine: effect system (functions.md engine pass)
 0x00EC7680	partial	Engine: effect system (functions.md engine pass)
-0x00EC77E0	documented	Engine: effect system (functions.md engine pass)
-0x00EC78F0	documented	Engine: effect system (functions.md engine pass)
-0x00EC7A30	documented	Engine: effect system (functions.md engine pass)
+0x00EC77E0	translated	Engine: effect system (functions.md engine pass)
+0x00EC78F0	translated	Engine: effect system (functions.md engine pass)
+0x00EC7A30	translated	Engine: effect system (functions.md engine pass)
 0x00EC7DB0	documented	Engine: Effect controller / effect start-stop
 0x00EC8050	documented	Engine: effect system (functions.md engine pass)
-0x00EC9740	documented	Engine: effect system (functions.md engine pass)
-0x00ED4CA0	documented	Engine: effect system (functions.md engine pass)
+0x00EC9740	translated	Engine: effect system (functions.md engine pass)
+0x00ED4CA0	translated	Engine: effect system (functions.md engine pass)
 0x00ED8B40	translated	Effects: esp28 beam
-0x00EDBE30	documented	Engine: effect system (functions.md engine pass)
+0x00EDBE30	translated	Engine: effect system (functions.md engine pass)
 0x00EF1C70	translated	Effects: esp28 beam
 0x00EFBD40	translated	Engine: effect drawn size (ctl size scale)
 0x00EFFA20	partial	Effects: esp28 beam
@@ -8886,21 +8886,21 @@
 0x00F2A550	partial	Effects: esp28 beam
 0x00F2F020	translated	Effects: esp07 ambient
 0x00F352F0	translated	Effects: esp28 beam
-0x00F3B960	documented	Engine: effect system (functions.md engine pass)
+0x00F3B960	replaced	Engine: effect system (functions.md engine pass)
 0x00F400D0	replaced	port renderer / engine (wgpu, Bevy)
-0x00F405C0	documented	Engine: effect system (functions.md engine pass)
-0x00F40EA0	documented	Engine: effect system (functions.md engine pass)
-0x00F40EF0	documented	Engine: effect system (functions.md engine pass)
-0x00F40F20	documented	Engine: effect system (functions.md engine pass)
-0x00F40F60	documented	Engine: effect system (functions.md engine pass)
+0x00F405C0	replaced	Engine: effect system (functions.md engine pass)
+0x00F40EA0	replaced	Engine: effect system (functions.md engine pass)
+0x00F40EF0	replaced	Engine: effect system (functions.md engine pass)
+0x00F40F20	replaced	Engine: effect system (functions.md engine pass)
+0x00F40F60	replaced	Engine: effect system (functions.md engine pass)
 0x00F416F0	documented	Engine: effect system (functions.md engine pass)
 0x00F41B10	translated	Engine: Effect controller / effect start-stop
-0x00F422C0	documented	Engine: effect system (functions.md engine pass)
+0x00F422C0	replaced	Engine: effect system (functions.md engine pass)
 0x00F42450	translated	Engine: Effect controller / effect start-stop
 0x00F42520	translated	Engine: Effect controller / effect start-stop
-0x00F42F70	documented	Engine: effect system (functions.md engine pass)
+0x00F42F70	translated	Engine: effect system (functions.md engine pass)
 0x00F430B0	translated	Engine: effect system (functions.md engine pass)
-0x00F44C80	documented	Engine: effect system (functions.md engine pass)
+0x00F44C80	replaced	Engine: effect system (functions.md engine pass)
 0x00F45840	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F498F0	documented	Engine: effect resource manager (functions.md engine pass)
 0x00F49A20	translated	Engine: effect resource manager (functions.md engine pass)
