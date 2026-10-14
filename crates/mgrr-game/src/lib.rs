@@ -40,6 +40,7 @@ pub mod ingame;
 pub mod input;
 pub mod lockon_cam;
 pub mod model_draw;
+pub mod motion_tracks;
 pub mod movie;
 pub mod phase_order;
 pub mod player;
