@@ -5801,4 +5801,4 @@ Engine: effect resource manager, port notes (fx/pack_manager.rs). Left documente
 - 0x00DE19D0, 0x00DE1CE0 (partial): point to segment distance; camera_steer::dist_segment matches the normal case, the degenerate-segment branch (x87 operands dropped by the decompile) is unverified.
 
 - 0x00B30650 (Em0010 timed pose): partial; the target-follow easing of +0x50 (a8c760(10) block) and the init offset rebuild are engine-side, only gates/timers ported.
-- 0x00B309C0 (Em0010 pair-slot request): partial; the 0x29 branch target (0x00B30A60) was not read, inferred from the JP polarity and the 0x28 fall-through.
+- 0x00B309C0 (Em0010 pair-slot request): translated; the 0x00B30A60 branch was read and mirrors the 0x28 path with slot 0x29 (JP taken when angle² > (π/2)²).
