@@ -5773,3 +5773,5 @@ Ported in `crates/mgrr-game/src/blade/datsu_table.rs` and `datsu_gut.rs`.
 - Whether core.dat stores unit values as BXM children or attributes is not recorded in the exe; the parser accepts both (inferred).
 - Raiden-side helpers 0x0088FAA0 / 0x008C23E0 partial: per-candidate guts filter ported (`raiden_helpers_85c::gut_candidate_ok`); entity iteration and result-list append are engine state.
 - Raiden-side helpers 0x008A5FC0 partial: attach offset/rotation per sub-weapon kind ported (0x008A20E0); the slot-6 / bone-0x700 attach itself is engine-bound.
+
+- Gekko/Raiden helpers 0x00B6CDB0..0x00B7B440, left `documented` (engine-bound or not yet decoded into inputs/outputs): Em0030 exec bodies 0x00B6D2B0, 0x00B6DFE0, 0x00B6E2F0, 0x00B6EC10, 0x00B6EF70, 0x00B6F2B0, 0x00B6F5F0, 0x00B6FDE0, 0x00B70070, 0x00B70150, 0x00B70DD0, 0x00B70EA0, 0x00B712A0, 0x00B71740, 0x00B741F0 (hit/death/grab/startup bodies full of engine calls); 0x00B6F890 (ray cast), 0x00B7A260 (matrix build, decompile garbled), 0x00B7A760 and 0x00B7B270 (vtable call sequences), 0x00B7B440 (damage meshes). Ported helpers: enemy/em0030/gekko_helpers.rs, player/helpers_b7a.rs.

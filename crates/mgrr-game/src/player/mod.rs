@@ -32,6 +32,7 @@ pub mod gates_b86;
 pub mod fx;
 pub mod glow;
 pub mod hand_ik;
+pub mod helpers_b7a;
 pub mod helpers_b7c;
 pub mod id_tables;
 pub mod lock_part;
