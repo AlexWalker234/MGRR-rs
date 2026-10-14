@@ -5145,7 +5145,7 @@
 0x00B808D0	partial	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B80920	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B80980	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B80BA0	documented	Raiden: state init (base only)
+0x00B80BA0	translated	Raiden: state init (base only)
 0x00B80BC0	translated	Raiden: state slot 6 (base only)
 0x00B80BD0	translated	Raiden: state slot 9 (base only)
 0x00B80C10	translated	Raiden: state type id
@@ -5153,7 +5153,7 @@
 0x00B80C70	translated	Raiden: state slot 6 (base only)
 0x00B80C80	translated	Raiden: state slot 9 (base only)
 0x00B80CC0	translated	Raiden: state type id
-0x00B80CE0	documented	Raiden: state init (base only)
+0x00B80CE0	translated	Raiden: state init (base only)
 0x00B80D00	translated	Raiden: state slot 6 (base only)
 0x00B80D10	translated	Raiden: state slot 9 (base only)
 0x00B80D50	translated	Raiden: state type id
@@ -5168,15 +5168,15 @@
 0x00B80EC0	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B80EF0	translated	Raiden: state slot 9 (base only)
 0x00B80F30	translated	Raiden: state type id
-0x00B80F50	documented	Raiden: state init (base only)
+0x00B80F50	translated	Raiden: state init (base only)
 0x00B80F70	translated	Raiden: state slot 6 (base only)
 0x00B80F80	translated	Raiden: state slot 9 (base only)
 0x00B80FC0	translated	Raiden: state type id
-0x00B80FE0	documented	Raiden: state enter (base only)
-0x00B80FF0	documented	Raiden: state execute (base only)
-0x00B81000	documented	Raiden: state post-execute (base only)
+0x00B80FE0	translated	Raiden: state enter (base only)
+0x00B80FF0	translated	Raiden: state execute (base only)
+0x00B81000	translated	Raiden: state post-execute (base only)
 0x00B81010	translated	Raiden: state slot 6 (base only)
-0x00B81020	documented	Raiden: state exit (base only)
+0x00B81020	translated	Raiden: state exit (base only)
 0x00B81040	translated	Raiden: state slot 9 (base only)
 0x00B81080	translated	Raiden: state type id
 0x00B810A0	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
@@ -5186,10 +5186,10 @@
 0x00B81210	translated	Raiden: state slot 6 (base only)
 0x00B81220	translated	Raiden: state slot 9 (base only)
 0x00B81260	translated	Raiden: state type id
-0x00B81280	documented	Raiden: state enter (base only)
-0x00B81290	documented	Raiden: state post-execute (base only)
+0x00B81280	translated	Raiden: state enter (base only)
+0x00B81290	translated	Raiden: state post-execute (base only)
 0x00B812A0	translated	Raiden: state slot 6 (base only)
-0x00B812B0	documented	Raiden: state exit (base only)
+0x00B812B0	translated	Raiden: state exit (base only)
 0x00B812D0	translated	Raiden: state slot 9 (base only)
 0x00B812F0	replaced	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B81320	translated	Raiden: state type id
@@ -5203,9 +5203,9 @@
 0x00B81490	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B814C0	translated	Raiden: state slot 9 (base only)
 0x00B81500	translated	Raiden: state type id
-0x00B81550	documented	Raiden: state enter (base only)
-0x00B81560	documented	Raiden: state execute (base only)
-0x00B81570	documented	Raiden: state post-execute (base only)
+0x00B81550	translated	Raiden: state enter (base only)
+0x00B81560	translated	Raiden: state execute (base only)
+0x00B81570	translated	Raiden: state post-execute (base only)
 0x00B81580	translated	Raiden: state slot 6 (base only)
 0x00B81590	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B815A0	translated	raiden: GlobalStatePl0010 [24] (list freed)
@@ -5222,11 +5222,11 @@
 0x00B817C0	translated	raiden: LandingStatePl0010 init
 0x00B817F0	translated	Raiden: state slot 9 (base only)
 0x00B81830	translated	Raiden: state type id
-0x00B81850	documented	Raiden: state init (base only)
+0x00B81850	translated	Raiden: state init (base only)
 0x00B81870	translated	Raiden: state slot 6 (base only)
 0x00B81880	translated	Raiden: state slot 9 (base only)
 0x00B818C0	translated	Raiden: state type id
-0x00B818E0	documented	Raiden: state init (base only)
+0x00B818E0	translated	Raiden: state init (base only)
 0x00B81900	translated	Raiden: state slot 6 (base only)
 0x00B81910	translated	Raiden: state slot 9 (base only)
 0x00B81950	translated	Raiden: state type id
@@ -5236,29 +5236,29 @@
 0x00B81A10	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B81A50	translated	Raiden: state slot 9 (base only)
 0x00B81A90	translated	Raiden: state type id
-0x00B81AB0	documented	Raiden: state init (base only)
+0x00B81AB0	translated	Raiden: state init (base only)
 0x00B81AD0	translated	Raiden: state slot 6 (base only)
 0x00B81AE0	translated	Raiden: state slot 9 (base only)
 0x00B81B20	translated	Raiden: state type id
-0x00B81B40	documented	Raiden: state init (base only)
-0x00B81B60	documented	Raiden: state post-execute (base only)
+0x00B81B40	translated	Raiden: state init (base only)
+0x00B81B60	translated	Raiden: state post-execute (base only)
 0x00B81B70	translated	Raiden: state slot 6 (base only)
 0x00B81B80	translated	Raiden: state slot 9 (base only)
 0x00B81BC0	translated	Raiden: state type id
 0x00B81BE0	partial	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B81CB0	documented	Raiden: state init (base only)
-0x00B81CD0	documented	Raiden: state post-execute (base only)
+0x00B81CB0	translated	Raiden: state init (base only)
+0x00B81CD0	translated	Raiden: state post-execute (base only)
 0x00B81CE0	translated	Raiden: state slot 6 (base only)
 0x00B81CF0	translated	Raiden: state slot 9 (base only)
 0x00B81D30	translated	Raiden: state type id
-0x00B81D50	documented	Raiden: state init (base only)
-0x00B81D70	documented	Raiden: state post-execute (base only)
+0x00B81D50	translated	Raiden: state init (base only)
+0x00B81D70	translated	Raiden: state post-execute (base only)
 0x00B81D80	translated	Raiden: state slot 6 (base only)
 0x00B81D90	translated	Raiden: state slot 9 (base only)
 0x00B81DD0	translated	Raiden: state type id
 0x00B81DF0	partial	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B81EC0	documented	Raiden: state init (base only)
-0x00B81EE0	documented	Raiden: state post-execute (base only)
+0x00B81EC0	translated	Raiden: state init (base only)
+0x00B81EE0	translated	Raiden: state post-execute (base only)
 0x00B81EF0	translated	Raiden: state slot 6 (base only)
 0x00B81F00	translated	Raiden: state slot 9 (base only)
 0x00B81F40	translated	Raiden: state type id
@@ -5284,11 +5284,11 @@
 0x00B82280	translated	Raiden: state slot 6 (base only)
 0x00B82290	translated	Raiden: state slot 9 (base only)
 0x00B822D0	translated	Raiden: state type id
-0x00B822F0	documented	Raiden: state init (base only)
+0x00B822F0	translated	Raiden: state init (base only)
 0x00B82310	translated	Raiden: state slot 6 (base only)
 0x00B82320	translated	Raiden: state slot 9 (base only)
 0x00B82360	translated	Raiden: state type id
-0x00B82380	documented	Raiden: state init (base only)
+0x00B82380	translated	Raiden: state init (base only)
 0x00B823A0	translated	Raiden: state slot 6 (base only)
 0x00B823B0	translated	Raiden: state slot 9 (base only)
 0x00B823F0	translated	Raiden: state type id
@@ -5305,13 +5305,13 @@
 0x00B82610	translated	Raiden: state slot 6 (base only)
 0x00B82620	translated	Raiden: state slot 9 (base only)
 0x00B82660	translated	Raiden: state type id
-0x00B82680	documented	Raiden: state init (base only)
-0x00B826A0	documented	Raiden: state enter (base only)
+0x00B82680	translated	Raiden: state init (base only)
+0x00B826A0	translated	Raiden: state enter (base only)
 0x00B826B0	translated	Raiden: state slot 6 (base only)
-0x00B826C0	documented	Raiden: state exit (base only)
+0x00B826C0	translated	Raiden: state exit (base only)
 0x00B826E0	translated	Raiden: state slot 9 (base only)
 0x00B82720	translated	Raiden: state type id
-0x00B82740	documented	Raiden: state init (base only)
+0x00B82740	translated	Raiden: state init (base only)
 0x00B82760	translated	Raiden: state slot 6 (base only)
 0x00B82770	translated	Raiden: state slot 9 (base only)
 0x00B827B0	translated	Raiden: state type id
@@ -5319,15 +5319,15 @@
 0x00B82800	translated	Raiden: state slot 6 (base only)
 0x00B82810	translated	Raiden: state slot 9 (base only)
 0x00B82850	translated	Raiden: state type id
-0x00B82870	documented	Raiden: state init (base only)
+0x00B82870	translated	Raiden: state init (base only)
 0x00B82890	translated	Raiden: state slot 6 (base only)
 0x00B828A0	translated	Raiden: state slot 9 (base only)
 0x00B828E0	translated	Raiden: state type id
 0x00B82900	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B82930	documented	Raiden: state post-execute (base only)
+0x00B82930	translated	Raiden: state post-execute (base only)
 0x00B82940	translated	Raiden: state slot 9 (base only)
 0x00B82980	translated	Raiden: state type id
-0x00B829A0	documented	Raiden: state init (base only)
+0x00B829A0	translated	Raiden: state init (base only)
 0x00B829C0	translated	Raiden: state slot 6 (base only)
 0x00B829D0	translated	Raiden: state slot 9 (base only)
 0x00B82A10	translated	Raiden: state type id
@@ -5339,51 +5339,51 @@
 0x00B82B00	translated	Raiden: state slot 6 (base only)
 0x00B82B10	translated	Raiden: state slot 9 (base only)
 0x00B82B50	translated	Raiden: state type id
-0x00B82B70	documented	Raiden: state init (base only)
+0x00B82B70	translated	Raiden: state init (base only)
 0x00B82B90	translated	Raiden: state slot 6 (base only)
 0x00B82BA0	translated	Raiden: state slot 9 (base only)
 0x00B82BE0	translated	Raiden: state type id
-0x00B82C00	documented	Raiden: state post-execute (base only)
+0x00B82C00	translated	Raiden: state post-execute (base only)
 0x00B82C10	translated	Raiden: state slot 6 (base only)
 0x00B82C20	translated	Raiden: state slot 9 (base only)
 0x00B82C60	translated	Raiden: state type id
-0x00B82C90	documented	Raiden: empty slot callback
-0x00B82CA0	documented	Raiden: empty slot callback
-0x00B82CC0	documented	Raiden: empty slot callback
-0x00B82CD0	documented	Raiden: empty slot callback
-0x00B82CF0	documented	Raiden: empty slot callback
-0x00B82D00	documented	Raiden: empty slot callback
-0x00B82D20	documented	Raiden: empty slot callback
-0x00B82D30	documented	Raiden: empty slot callback
+0x00B82C90	replaced	Raiden: empty slot callback
+0x00B82CA0	replaced	Raiden: empty slot callback
+0x00B82CC0	replaced	Raiden: empty slot callback
+0x00B82CD0	replaced	Raiden: empty slot callback
+0x00B82CF0	replaced	Raiden: empty slot callback
+0x00B82D00	replaced	Raiden: empty slot callback
+0x00B82D20	replaced	Raiden: empty slot callback
+0x00B82D30	replaced	Raiden: empty slot callback
 0x00B82D40	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00B82D90	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B82DC0	translated	Raiden: state slot 6 (base only)
 0x00B82DD0	translated	Raiden: state slot 9 (base only)
-0x00B82DF0	documented	Raiden: state post-execute (base only)
+0x00B82DF0	translated	Raiden: state post-execute (base only)
 0x00B82E00	translated	Raiden: state slot 6 (base only)
 0x00B82E10	translated	Raiden: state slot 9 (base only)
 0x00B82E30	replaced	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B82E60	translated	Raiden: state type id
-0x00B82E80	documented	Raiden: state post-execute (base only)
+0x00B82E80	translated	Raiden: state post-execute (base only)
 0x00B82E90	translated	Raiden: state slot 6 (base only)
 0x00B82EA0	translated	Raiden: state slot 9 (base only)
 0x00B82EC0	replaced	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B82EF0	translated	Raiden: state type id
-0x00B82F10	documented	Raiden: state post-execute (base only)
+0x00B82F10	translated	Raiden: state post-execute (base only)
 0x00B82F20	translated	Raiden: state slot 6 (base only)
 0x00B82F30	translated	Raiden: state slot 9 (base only)
 0x00B82F50	replaced	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B82F90	translated	Raiden: state type id
 0x00B82FB0	translated	Blade Mode: ZangekiForbid (base node)
-0x00B82FD0	documented	Raiden: state enter (base only)
-0x00B82FE0	documented	Raiden: state execute (base only)
-0x00B82FF0	documented	Raiden: state post-execute (base only)
+0x00B82FD0	translated	Raiden: state enter (base only)
+0x00B82FE0	translated	Raiden: state execute (base only)
+0x00B82FF0	translated	Raiden: state post-execute (base only)
 0x00B83000	translated	Raiden: state slot 6 (base only)
 0x00B83010	translated	Blade Mode: ZangekiForbid (base node)
 0x00B83030	translated	Blade Mode: ZangekiForbid (base node)
 0x00B83070	translated	Raiden: state type id
-0x00B83090	documented	Raiden: state enter (base only)
-0x00B830A0	documented	Raiden: state post-execute (base only)
+0x00B83090	translated	Raiden: state enter (base only)
+0x00B830A0	translated	Raiden: state post-execute (base only)
 0x00B830B0	translated	Raiden: state slot 6 (base only)
 0x00B830C0	translated	Raiden: state slot 9 (base only)
 0x00B83100	translated	Raiden: state type id
@@ -5418,31 +5418,31 @@
 0x00B83420	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00B83440	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00B83480	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
-0x00B834A0	documented	Raiden: state post-execute (base only)
+0x00B834A0	translated	Raiden: state post-execute (base only)
 0x00B834B0	translated	Raiden: state slot 6 (base only)
 0x00B834C0	translated	Raiden: state slot 9 (base only)
 0x00B83500	translated	Raiden: state type id
-0x00B83520	documented	Raiden: state post-execute (base only)
+0x00B83520	translated	Raiden: state post-execute (base only)
 0x00B83530	translated	Raiden: state slot 6 (base only)
 0x00B83540	translated	Raiden: state slot 9 (base only)
 0x00B83580	translated	Raiden: state type id
-0x00B835A0	documented	Raiden: state enter (base only)
-0x00B835B0	documented	Raiden: state execute (base only)
+0x00B835A0	translated	Raiden: state enter (base only)
+0x00B835B0	translated	Raiden: state execute (base only)
 0x00B835C0	translated	Raiden: state slot 6 (base only)
 0x00B835D0	translated	Raiden: state slot 9 (base only)
 0x00B83610	translated	Raiden: state type id
-0x00B83630	documented	Raiden: state enter (base only)
-0x00B83640	documented	Raiden: state post-execute (base only)
+0x00B83630	translated	Raiden: state enter (base only)
+0x00B83640	translated	Raiden: state post-execute (base only)
 0x00B83650	translated	Raiden: state slot 6 (base only)
 0x00B83660	translated	Raiden: state slot 9 (base only)
 0x00B83680	replaced	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B836B0	translated	Raiden: state type id
-0x00B836D0	documented	Raiden: state enter (base only)
-0x00B836E0	documented	Raiden: state post-execute (base only)
+0x00B836D0	translated	Raiden: state enter (base only)
+0x00B836E0	translated	Raiden: state post-execute (base only)
 0x00B836F0	translated	Raiden: state slot 6 (base only)
 0x00B83700	translated	Raiden: state slot 9 (base only)
 0x00B83740	translated	Raiden: state type id
-0x00B83760	documented	Raiden: state post-execute (base only)
+0x00B83760	translated	Raiden: state post-execute (base only)
 0x00B83770	translated	Raiden: state slot 6 (base only)
 0x00B83780	translated	Raiden: state slot 9 (base only)
 0x00B837A0	replaced	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
@@ -5450,35 +5450,35 @@
 0x00B83800	translated	Raiden: state slot 6 (base only)
 0x00B83810	translated	Raiden: state slot 9 (base only)
 0x00B83850	translated	Raiden: state type id
-0x00B83870	documented	Raiden: state post-execute (base only)
+0x00B83870	translated	Raiden: state post-execute (base only)
 0x00B83880	translated	Raiden: state slot 6 (base only)
 0x00B83890	translated	Raiden: state slot 9 (base only)
 0x00B838B0	replaced	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B838E0	translated	Raiden: state type id
-0x00B83910	documented	Raiden: empty slot callback
-0x00B83920	documented	Raiden: empty slot callback
-0x00B83940	documented	Raiden: empty slot callback
-0x00B83950	documented	Raiden: empty slot callback
-0x00B83970	documented	Raiden: empty slot callback
-0x00B83980	documented	Raiden: empty slot callback
-0x00B839A0	documented	Raiden: empty slot callback
-0x00B839B0	documented	Raiden: empty slot callback
+0x00B83910	replaced	Raiden: empty slot callback
+0x00B83920	replaced	Raiden: empty slot callback
+0x00B83940	replaced	Raiden: empty slot callback
+0x00B83950	replaced	Raiden: empty slot callback
+0x00B83970	replaced	Raiden: empty slot callback
+0x00B83980	replaced	Raiden: empty slot callback
+0x00B839A0	replaced	Raiden: empty slot callback
+0x00B839B0	replaced	Raiden: empty slot callback
 0x00B839C0	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00B83A10	documented	Raiden: state enter (base only)
+0x00B83A10	translated	Raiden: state enter (base only)
 0x00B83A20	translated	Raiden: state slot 6 (base only)
 0x00B83A30	translated	Raiden: state slot 9 (base only)
 0x00B83A50	replaced	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B83A90	translated	Raiden: state type id
-0x00B83AC0	documented	Raiden: empty slot callback
-0x00B83AD0	documented	Raiden: empty slot callback
-0x00B83AF0	documented	Raiden: empty slot callback
-0x00B83B00	documented	Raiden: empty slot callback
-0x00B83B20	documented	Raiden: empty slot callback
-0x00B83B30	documented	Raiden: empty slot callback
-0x00B83B50	documented	Raiden: empty slot callback
-0x00B83B60	documented	Raiden: empty slot callback
+0x00B83AC0	replaced	Raiden: empty slot callback
+0x00B83AD0	replaced	Raiden: empty slot callback
+0x00B83AF0	replaced	Raiden: empty slot callback
+0x00B83B00	replaced	Raiden: empty slot callback
+0x00B83B20	replaced	Raiden: empty slot callback
+0x00B83B30	replaced	Raiden: empty slot callback
+0x00B83B50	replaced	Raiden: empty slot callback
+0x00B83B60	replaced	Raiden: empty slot callback
 0x00B83B70	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00B83BC0	documented	Raiden: state enter (base only)
+0x00B83BC0	translated	Raiden: state enter (base only)
 0x00B83BD0	translated	Raiden: state slot 6 (base only)
 0x00B83BE0	translated	Raiden: state slot 9 (base only)
 0x00B83C00	replaced	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
@@ -5497,7 +5497,7 @@
 0x00B84A40	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B84AC0	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B84B50	replaced	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B84B70	documented	Raiden: slot destructor
+0x00B84B70	replaced	Raiden: slot destructor
 0x00B84B90	partial	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B84BF0	partial	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B84E50	translated	
@@ -5696,10 +5696,10 @@
 0x00B913D0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00B91420	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00B91470	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00B914E0	documented	Raiden: slot destructor
-0x00B91500	documented	Raiden: slot destructor
-0x00B91520	documented	Raiden: slot destructor
-0x00B91540	documented	Raiden: slot destructor
+0x00B914E0	replaced	Raiden: slot destructor
+0x00B91500	replaced	Raiden: slot destructor
+0x00B91520	replaced	Raiden: slot destructor
+0x00B91540	replaced	Raiden: slot destructor
 0x00B91560	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B91590	translated	Raiden: state type id
 0x00B915B0	replaced	Raiden: state destructor
@@ -5726,18 +5726,18 @@
 0x00B91920	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00B91970	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00B919C0	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00B91A30	documented	Raiden: slot destructor
-0x00B91A50	documented	Raiden: slot destructor
-0x00B91A70	documented	Raiden: slot destructor
-0x00B91A90	documented	Raiden: slot destructor
+0x00B91A30	replaced	Raiden: slot destructor
+0x00B91A50	replaced	Raiden: slot destructor
+0x00B91A70	replaced	Raiden: slot destructor
+0x00B91A90	replaced	Raiden: slot destructor
 0x00B91AB0	replaced	Raiden: state destructor
 0x00B91AD0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00B91B20	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00B91B70	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00B91BE0	documented	Raiden: slot destructor
-0x00B91C00	documented	Raiden: slot destructor
-0x00B91C20	documented	Raiden: slot destructor
-0x00B91C40	documented	Raiden: slot destructor
+0x00B91BE0	replaced	Raiden: slot destructor
+0x00B91C00	replaced	Raiden: slot destructor
+0x00B91C20	replaced	Raiden: slot destructor
+0x00B91C40	replaced	Raiden: slot destructor
 0x00B91C60	replaced	Raiden: state destructor
 0x00B91CC0	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B92A30	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
@@ -6485,7 +6485,7 @@
 0x00C19CC0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C19E40	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1A020	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C1A1C0	documented	Raiden: empty slot callback
+0x00C1A1C0	replaced	Raiden: empty slot callback
 0x00C1A300	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1A4B0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1A530	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
@@ -6522,7 +6522,7 @@
 0x00C1D710	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1D9B0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1DD20	translated	Attack-coming areas (player::warning)
-0x00C1E230	documented	Raiden: empty slot callback
+0x00C1E230	replaced	Raiden: empty slot callback
 0x00C1E240	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C20180	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C20290	translated	Enemy alert director
@@ -7202,13 +7202,13 @@
 0x00D81E90	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D821A0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D821D0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D82210	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D82220	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D82260	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D822A0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D822E0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82210	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82220	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82260	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D822A0	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D822E0	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D82320	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D82360	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82360	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D823A0	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D82410	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D82510	translated	Blade Mode
