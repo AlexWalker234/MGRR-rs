@@ -5771,3 +5771,5 @@ Ported in `crates/mgrr-game/src/blade/datsu_table.rs` and `datsu_gut.rs`.
 - 0x00AC6A70 partial: colour and timer are ported; the per-mesh tint iteration needs the model's mesh table.
 - 0x00ACDF10, 0x00ACE260, 0x00ACE4A0, 0x00AD2EA0, 0x00AE4000, 0x00AE4390, 0x00AE45B0 left: gut spawn/update/follow bodies that operate on live engine objects (positions, motions, parents) with no pure input/output form.
 - Whether core.dat stores unit values as BXM children or attributes is not recorded in the exe; the parser accepts both (inferred).
+- Raiden-side helpers 0x0088FAA0 / 0x008C23E0 partial: per-candidate guts filter ported (`raiden_helpers_85c::gut_candidate_ok`); entity iteration and result-list append are engine state.
+- Raiden-side helpers 0x008A5FC0 partial: attach offset/rotation per sub-weapon kind ported (0x008A20E0); the slot-6 / bone-0x700 attach itself is engine-bound.
