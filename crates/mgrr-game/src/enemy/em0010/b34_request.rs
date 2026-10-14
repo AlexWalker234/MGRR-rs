@@ -324,6 +324,8 @@ pub fn motion_b3ce80(armor: u32) -> i32 {
     }
 }
 
+/// Original: 0x00B3D300 (Em0010 turn-around motion ids)
+///
 /// Motion ids for `0x00B3D300` steps. `step` 0/2/4, `side` = int 0x250.
 pub fn motion_b3d300(step: u32, c4b0: u32, side: i32) -> Option<i32> {
     let is70 = c4b0 == CLASS_20170;
