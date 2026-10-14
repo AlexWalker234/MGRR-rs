@@ -1054,6 +1054,18 @@ cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/exampl
 | Camera ease | `SlashInterAccRate` curve | smoothstep over 40 frames |
 | Entry yaw | not traced | Raiden turns to the camera's yaw |
 
+**Slot words and iterators** *(`blade::debris_slots`)*: besides the handle list each
+slot keeps owner-keyed words: `+0x64` mode (`0x0093DB90` read; `0x00940590` /
+`0x00940A60` / `0x00940B10` write it on all 12 slots), `+0x58` ended (`0x00940450`
+sets it and releases the slot, `0x0093E3A0` reads), `+0x6C` (`0x0093E3F0`), `+0x70`
+(`0x0093E2B0` set, `0x0093E330` / `0x0093E370` read, `0x0093F1B0` clears) and `+0x74`
+a timer (`0x0093DBD0`). The release (`0x0093E740`) deletes a debris piece, or gives
+it 5 s of life when the slot's lock word is set and the piece is not held.
+The "apply to every handle" loops (`0x0093F1B0` life, `0x0093F7A0` / `0x00941450`
+matrix, `0x009406A0` virtual call, `0x00940B10` explode) iterate the handle list
+under the slot's critical section; the port has no threads, so only the decisions
+are kept.
+
 ## Missing (follow-up, CLAUDE.md §7 row 12b)
 
 Zandatsu and enemy cutting (subsystem 13), `ZangekiMove` / `Hold` / `Chance` /
@@ -1078,3 +1090,11 @@ bodies), `0x00B8C600` / `0x00B8C630` (two virtual calls), `0x00B8AF00` (stick
 yaw, needs the camera matrix builder), `0x00B8A620`, `0x00B8A1D0`,
 `0x00B7E090`. The ported helpers are not yet wired into the controller; the
 inferred `foot_lead` in `controller/base.rs` should move to `foot_phase`.
+
+- Debris manager callers (partial): `0x0093DB80` (+0x898), `0x0093DC20` (+0x89C/+0x8A0
+  unless flag bit 25 of `DAT_01BEA060`), `0x0093DC50` (+0x8A4 = 5.0, UI globals
+  `DAT_01DC5560/68` = 0x80), `0x0093E110` / `0x00ACDEA0` (RTTI casts), `0x00941570` /
+  `0x00941600` / `0x00ACEB90` (Raiden-side words +0xBFC/+0xC00/+0xC04 copied from
+  the cut entity) and `0x009432A0` (collect entities into a caller array) touch
+  entity classes (`BehaviorDebris` fields, Raiden's cut state) that the port does
+  not model yet; the slot words in `debris_slots` have no readers wired in `debris.rs`.
