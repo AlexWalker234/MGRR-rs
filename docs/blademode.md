@@ -1071,3 +1071,10 @@ piece builder: it returns mode 0 or 1 through `0x0097E810` (by field `+0x38`) wh
 0xB0), marks their used bones, sums vertex / index counts and unions the part
 AABBs. `0x0097CDD0` does the counts per cluster (stride 0x110). Only mode 2 is
 ported; the part-based modes 0/1 and the AABB union are missing.
+
+Raiden pass, still unported (see `player/controller/blade_work.rs` for the
+ported decisions): `0x00B89800`, `0x00B8C2B0`, `0x00B8C170` (engine-only
+bodies), `0x00B8C600` / `0x00B8C630` (two virtual calls), `0x00B8AF00` (stick
+yaw, needs the camera matrix builder), `0x00B8A620`, `0x00B8A1D0`,
+`0x00B7E090`. The ported helpers are not yet wired into the controller; the
+inferred `foot_lead` in `controller/base.rs` should move to `foot_phase`.
