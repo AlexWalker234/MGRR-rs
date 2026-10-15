@@ -217,6 +217,9 @@ pub struct Effects {
     /// The controllers' size scales (`+0x5C..+0x64` with flag `+0x68`
     /// 0x10), by owner key: `set_controller_size`.
     pub ctl_size: HashMap<u64, Vec3>,
+    /// The controllers' hit points (`+0x14..+0x1C`, `+0x10` = 1), by owner
+    /// key: `set_controller_hit` / `clear_controller_hit`.
+    pub ctl_hit: HashMap<u64, Vec3>,
 }
 
 /// KNOWN GAPS (effects our fx pass cannot draw yet; CLAUDE.md §7 / §9):
@@ -261,6 +264,7 @@ impl Effects {
             manager_flags: 0,
             start_count: 0,
             ctl_size: HashMap::new(),
+            ctl_hit: HashMap::new(),
         }
     }
 
@@ -479,6 +483,23 @@ impl Effects {
     /// (`0x00EFBD40`, `Esp::draw_size`).
     pub fn set_controller_size(&mut self, owner: u64, s: f32) {
         self.ctl_size.insert(owner, Vec3::splat(s));
+    }
+
+    /// Original: 0x00EA9E60
+    ///
+    /// Controller `owner`'s hit point (`+0x10` = 1, `+0x14..+0x1C` = `p`):
+    /// the laser bullet stores its ray hit here every frame, and the `esp28`
+    /// beams with FWK byte 0x11 end on it (`0x00EA9E80`).
+    pub fn set_controller_hit(&mut self, owner: u64, p: Vec3) {
+        self.ctl_hit.insert(owner, p);
+    }
+
+    /// Original: 0x00EA9FC0
+    ///
+    /// Clears controller `owner`'s hit point (`+0x10` = 0; the start / end
+    /// at `+0xB0` / `+0xC0` and flag `+0x68` 0x80 are cleared with it).
+    pub fn clear_controller_hit(&mut self, owner: u64) {
+        self.ctl_hit.remove(&owner);
     }
 
     /// Moves the effects of `owner` (attached effects).
@@ -706,6 +727,7 @@ impl Effects {
         for l in &mut self.live {
             l.fx.flags = flags;
             l.fx.size_scale = l.owner.and_then(|o| self.ctl_size.get(&o).copied());
+            l.fx.ctl_hit = l.owner.and_then(|o| self.ctl_hit.get(&o).copied());
             l.fx.ar = self.ar_mode;
             l.fx.step_with(&self.lib, if l.player_time { pdt } else { dt }, view.as_ref(), Some(&ray));
             l.fx.lights(&mut self.lights);

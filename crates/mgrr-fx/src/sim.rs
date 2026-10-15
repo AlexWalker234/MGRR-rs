@@ -245,6 +245,10 @@ pub struct EffectInstance {
     /// The owner controller's per-axis size scale (`Esp::ctl_size`), set by
     /// the owner every step.
     pub size_scale: Option<Vec3>,
+    /// The owner controller's hit point (`+0x14..+0x1C` while `+0x10` is 1,
+    /// set by `0x00EA9E60`, read by `0x00EA9E80`): an `esp28` beam with FWK
+    /// byte 0x11 ends there. Set by the owner every step.
+    pub ctl_hit: Option<Vec3>,
     /// Group of records this instance starts (0xFF = top level).
     pub group: u8,
     /// Colour-set bits (`VARIANT_DEFAULT`).

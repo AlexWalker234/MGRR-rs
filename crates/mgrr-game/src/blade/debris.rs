@@ -24,9 +24,12 @@
 //!   (`0x00941F50` / `0x009423C0`, the explosion `0x0093EFC0`) and is
 //!   deleted; with `selfExplode`, unqueued heavy pieces farther than
 //!   `searchRange` from the slot's centre are queued too (`0x0093EB30`).
-//!   A slot without parameters (`0x0093ED00`) deletes its pieces 60 frames
-//!   after the cut, outside Blade Mode (the exe also requires the enemy's
-//!   own handle in the slot, *inferred* present).
+//!   A slot without parameters (`0x0093ED00`) deletes its handles 60 frames
+//!   after the cut, outside Blade Mode, only while one of them is of type
+//!   `0x01BE9C78` (parent `0x01BE9C24`); a piece's type chain
+//!   (`0x01B35300` → `0x01BE9C20` → `0x01B7B380`, set by the initialisers
+//!   `0x014AA250` / `0x014AFFD0`) does not include it, so a slot of pieces
+//!   is never deleted there: its pieces explode on their own timer.
 //!
 //! The parameters (`core.dat` `debrisExplodeParameter.bxm`, `0x00943B10`)
 //! are 22 units; the manager loads one resource per class of the list at
@@ -300,9 +303,18 @@ impl DebrisManager {
         self.slots.retain(|s| !s.handles.is_empty());
         for k in 0..self.slots.len() {
             let Some(p) = self.slots[k].params else {
-                // `0x0093ED00`.
+                // `0x0093ED00`: the counter only runs while the slot holds an
+                // object of type `0x01BE9C78`; a piece (`0x01B35300` →
+                // `0x01BE9C20` → `0x01B7B380`) is not one, so a slot of
+                // pieces resets it and its pieces live on to their own
+                // explosion (`0x005DDA00`). The port's slots hold only pieces.
                 let s = &mut self.slots[k];
                 if in_blade {
+                    continue;
+                }
+                let has_object = false;
+                if !has_object {
+                    s.idle = 0.0;
                     continue;
                 }
                 s.idle += 1.0;
@@ -470,11 +482,25 @@ pub fn debris_tick(
                     p.set_life(life);
                 }
             }
-            DebrisAction::Explode(e) | DebrisAction::Delete(e) => {
+            DebrisAction::Explode(e) => {
+                // Original: 0x005D9490 — the effect fires now and +0x8FC is set,
+                // but the piece is not deleted: with +0x890 set, 0x005DDA00
+                // deletes it once its age passes +0x900 + 7 s.
                 let Ok((p, t)) = pieces.get(e) else { continue };
-                if let (DebrisAction::Explode(_), Ok(h)) = (a, handles.get(e)) {
+                if let Ok(h) = handles.get(e) {
                     explode_at(&mut fx, &h.class, p, t);
                 }
+                if let Ok((_, mut timer)) = timers.get_mut(e) {
+                    timer.done = true;
+                } else {
+                    // Inferred: +0x900 is only written for spot-clear pieces
+                    // (0x005DF3A0); others keep the constructor's 0.
+                    commands.entity(e).insert(SelfExplode { at: 0.0, done: true });
+                }
+            }
+            DebrisAction::Delete(e) => {
+                // Original: 0x009FDDE0 (0x0093ED00's idle delete).
+                let Ok((p, _)) = pieces.get(e) else { continue };
                 if let Some(ph) = physics.as_mut() {
                     ph.remove_piece(p.body);
                 }

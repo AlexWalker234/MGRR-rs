@@ -899,6 +899,15 @@ pub fn boss_tick(
                         let len = d.length();
                         (len > 1e-4).then(|| world.raycast_except(a0, d / len, len + 0.01, CollisionWorld::invisible_wall)).flatten().map(|h| (h, d / len))
                     });
+                    // The ray's hit goes back on the controller (`0x00EA9E60`;
+                    // a miss clears it, `0x00EA9FC0`): the `esp28` beams
+                    // (FWK `use_target`) end there, so the drawn laser stops
+                    // at what it hits instead of running on past the map.
+                    let key = crate::fx::controller::controller_of(e, LASER_CTL);
+                    match surf {
+                        Some((h, _)) => fx.set_controller_hit(key, h.point),
+                        None => fx.clear_controller_hit(key),
+                    }
                     if let Some((h, d)) = surf {
                         if bs.fx_cd <= 0.0 {
                             bs.fx_cd = 3.0;
@@ -931,7 +940,9 @@ pub fn boss_tick(
                 // `0x00AD0A90`: the bullet controller's virtual `+8`
                 // (`0x009D4750(30, 0, 0)`): its effects fade over 30 frames.
                 if let Some(fx) = fx.as_mut() {
-                    fx.controller_stop(crate::fx::controller::controller_of(e, LASER_CTL), 30.0, 0.0, false);
+                    let key = crate::fx::controller::controller_of(e, LASER_CTL);
+                    fx.controller_stop(key, 30.0, 0.0, false);
+                    fx.clear_controller_hit(key);
                 }
             }
         }

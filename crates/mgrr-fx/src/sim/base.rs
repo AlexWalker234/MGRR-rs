@@ -30,6 +30,7 @@ impl EffectInstance {
             frame: 0,
             scale: 1.0,
             size_scale: None,
+            ctl_hit: None,
             group,
             variant,
             sub_id: 0xFF,

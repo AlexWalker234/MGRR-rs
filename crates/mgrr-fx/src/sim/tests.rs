@@ -81,6 +81,7 @@ fn instance(records: Vec<RecordDef>) -> EffectInstance {
         frame: 0,
         scale: 1.0,
         size_scale: None,
+        ctl_hit: None,
         group: Part::TOP_GROUP,
         variant: VARIANT_DEFAULT,
         sub_id: 0xFF,
