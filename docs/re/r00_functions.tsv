@@ -7249,8 +7249,8 @@
 0x00D85060	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D850D0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D85250	partial	free-run analyzer: wall ahead record 12 (thickness approximated)
-0x00D85790	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D859E0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D85790	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D859E0	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D85B80	translated	free-run probes: sliding / dive roll (player/freerun.rs)
 0x00D85E10	translated	free-run probes: sliding / dive roll (player/freerun.rs)
 0x00D87200	translated	raiden: free-run drop past the edge

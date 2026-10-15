@@ -30,9 +30,9 @@
 //! Ported: the wall ahead, the ledge edge, the drop past it, the cliffs (gap
 //! jumps, uneven / high ledges, cat leaps), the obstacles, sliding and the
 //! dive roll (surfaces with the `hkAttr` `FlagValue` bits `0x20000` /
-//! `0x40000`; in R-00 only pa15's `ra1b` hull and `bh0016`). DEVIATION: the high-obstacle avoid
-//! analyses (`0x00D85790`, `0x00D859E0`) are not ported (their records stay
-//! clear); the record's `+0x28` (a collidable flag 0x40) and the `+0xE10`
+//! `0x40000`; in R-00 only pa15's `ra1b` hull and `bh0016`) and the
+//! high-obstacle avoid analyses (`0x00D85790` / `0x00D859E0`: bodies with
+//! `0x800` ahead, `0x2000000` underfoot). DEVIATION: the record's `+0x28` (a collidable flag 0x40) and the `+0xE10`
 //! distance limit (`Pl0000 +0x26C0`, not traced) are not read.
 
 use crate::collision::{CollisionWorld, Hit};
@@ -62,6 +62,10 @@ pub struct Obstacle {
     /// the record's height range.
     pub far_high: bool,
     pub far_height: f32,
+    /// `+0x20`: an avoid surface is ahead (any distance).
+    pub later: bool,
+    /// `+0x2C`: set by the underfoot avoid probe (`0x00D859E0`).
+    pub avoid: bool,
 }
 
 /// The wall-ahead record 12 (`0x00D85250`, `+0x540`).
@@ -120,6 +124,10 @@ pub struct SurfaceProbe {
 pub mod attr {
     pub const SLIDING: u32 = 0x20000;
     pub const DIVE_ROLL: u32 = 0x40000;
+    /// `0x00D85790`: a high obstacle to run over.
+    pub const AVOID: u32 = 0x800;
+    /// `0x00D859E0`: the surface underfoot asks for the avoid move.
+    pub const WALL_AVOID: u32 = 0x2000000;
 }
 
 /// One frame's analysis.
@@ -643,6 +651,44 @@ impl Query<'_> {
         a.dive_roll = self.surface_probe(from, attr::DIVE_ROLL, self.c("kDistanceOfDiveRoll", 2.0));
     }
 
+    /// Original: 0x00D85790. Record 9 from an avoid-flagged body ahead:
+    /// a ray `kFrontMaxLenght` forward from half the radius + 1 m up; a hit
+    /// on a `0x800` body with nothing between is noted (`later`), and within
+    /// `kMaxDistanceOfHighObstacle` (horizontal) it is a 3 m high obstacle.
+    pub fn avoid_high(&self, a: &mut Analysis) {
+        let from = self.pos + Vec3::Y * (HALF_RADIUS + 1.0);
+        let k0 = self.c("kThresholdBase", 0.01);
+        let Some(h) = self.ray(from, from + self.fwd * self.c("kFrontMaxLenght", 10.0)) else { return };
+        let flags = self.world.body_of(h.tri).map_or(0, |b| b.attr_flags);
+        if flags & attr::AVOID == 0 || self.ray(from, h.point - self.fwd * k0).is_some() {
+            return;
+        }
+        a.high.later = true;
+        let d = horizontal(self.pos, h.point);
+        if d > self.c("kMaxDistanceOfHighObstacle", 3.0) {
+            return;
+        }
+        a.high.valid = true;
+        a.high.dist = d;
+        a.high.height = 3.0;
+    }
+
+    /// Original: 0x00D859E0. Record 9 from the surface underfoot: a ray 1 m
+    /// down from 0.2 m up; a `0x2000000` body there sets a 3 m high
+    /// obstacle at 3 m with the avoid flag.
+    pub fn wall_avoid(&self, a: &mut Analysis) {
+        let from = self.pos + Vec3::Y * 0.2;
+        let Some(h) = self.ray(from, from - Vec3::Y) else { return };
+        if self.world.body_of(h.tri).map_or(0, |b| b.attr_flags) & attr::WALL_AVOID == 0 {
+            return;
+        }
+        a.high.later = true;
+        a.high.valid = true;
+        a.high.dist = 3.0;
+        a.high.height = 3.0;
+        a.high.avoid = true;
+    }
+
     /// `0x00D89720` (the ported analyses, in its order).
     pub fn analyze(&self) -> Analysis {
         let mut a = Analysis { wall: self.wall_ahead(), ..Default::default() };
@@ -652,6 +698,8 @@ impl Query<'_> {
         self.obstacles(&mut a);
         self.sliding(&mut a);
         self.dive_roll(&mut a);
+        self.avoid_high(&mut a);
+        self.wall_avoid(&mut a);
         a
     }
 }
@@ -674,9 +722,8 @@ impl Analysis {
         if !(self.uneven.valid || !self.uneven.later) {
             return kind::NONE;
         }
-        // (Record 9's `+0x2C` is never set by the ported analyses: the
-        // inner block always runs.)
-        {
+        // Record 9's avoid flag with a wall ahead skips to the high jump.
+        if !(self.high.valid && self.high.avoid && self.wall.valid) {
             if self.short_cliff.valid && (!self.wall.valid || self.wall.dist > 1.5) {
                 return kind::SHORT_CLIFF;
             }
@@ -805,6 +852,32 @@ mod tests {
         let a = run(&flagged(1.5, 1.0, 0));
         assert!(!a.dive_roll.seen && !a.sliding.seen);
         assert!(a.slide_room);
+    }
+
+    /// An avoid-flagged (`0x800`) wall 2 m ahead is a 3 m high obstacle;
+    /// 5 m ahead it is only noted. A `0x2000000` floor with a wall ahead
+    /// goes straight to the high jump.
+    #[test]
+    fn avoid_probes() {
+        let k = Constants::default();
+        let world = |floor: u32, z0: f32, wall: u32| {
+            let mut w = CollisionWorld::default();
+            boxed(&mut w, Vec3::new(-20.0, -1.0, -20.0), Vec3::new(20.0, 0.0, 40.0), 0);
+            boxed(&mut w, Vec3::new(-2.0, 0.0, z0), Vec3::new(2.0, 4.0, z0 + 0.5), 1);
+            for (b, f) in [floor, wall].into_iter().enumerate() {
+                w.bodies.push(crate::collision::BodyInfo { name: format!("b{b}"), material: None, flags: None, main_attr: 0, attr_flags: f, source: String::new(), instance: None });
+            }
+            w.build();
+            w
+        };
+        let run = |w: &CollisionWorld| Query { world: w, k: &k, pos: Vec3::ZERO, fwd: Vec3::Z }.analyze();
+        let a = run(&world(0, 2.0, attr::AVOID));
+        assert!(a.high.valid && a.high.later && (a.high.dist - 2.0).abs() < 0.05 && a.high.height == 3.0, "{a:?}");
+        let a = run(&world(0, 5.0, attr::AVOID));
+        assert!(a.high.later, "{a:?}");
+        let a = run(&world(attr::WALL_AVOID, 2.0, 0));
+        assert!(a.high.valid && a.high.avoid && a.high.dist == 3.0 && a.wall.valid, "{a:?}");
+        assert_eq!(a.kind(), kind::HIGH_OVER_JUMP);
     }
 
     /// A 2 m gap 1 m ahead with the far side level: the ledge edge and a
