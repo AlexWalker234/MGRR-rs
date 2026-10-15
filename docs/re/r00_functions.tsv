@@ -4735,18 +4735,18 @@
 0x00B52220	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B522F0	partial	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B52690	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B52750	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B52750	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B52800	partial	canAttack: cooldown + sight or 1.5 m, no-jump flag, others attacking; +0xDAE / on-screen inferred
-0x00B529E0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B52B60	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B52C90	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B529E0	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B52B60	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B52C90	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B52DB0	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B52E40	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B530A0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B53330	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B52E40	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B530A0	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B53330	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B53390	partial	Em0010 (soldiers): start routines, drops and the walk
 0x00B54DB0	partial	Em0010_thinkBlade: probes / run-to / attacks / strafes / steps / run / turns / step away (em0010.rs think_blade); grenades, comrade slots, +0xDDA mode, weapon switch not
-0x00B55410	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B55410	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B55850	partial	strafe -X think (think_strafe); grenades, comrade slots not
 0x00B55C60	partial	strafe +X think (think_strafe); grenades, comrade slots not
 0x00B56070	partial	back strafe think (think_back); grenades, comrade slots not
@@ -4765,13 +4765,13 @@
 0x00B57C10	partial	rifle run think: blocked -> side walk, in sight within 6 m -> SetWait; nav links not
 0x00B57F20	partial	RPG wait think: fire, side walks, turns, run match the exe; patrol / camera link / SetFlag 0x40000 / weapon switch not
 0x00B583C0	partial	RPG run think: blocked -> side walk, within 6 m -> SetWait; nav links not
-0x00B585E0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B58670	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B58A90	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B58D50	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B59030	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B59310	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B59580	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B585E0	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B58670	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B58A90	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B58D50	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B59030	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B59310	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B59580	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B598D0	translated	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
 0x00B59C00	translated	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
 0x00B59E40	translated	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)

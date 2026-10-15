@@ -91,6 +91,8 @@ pub enum Eff {
     /// four words copied from `this+from..` into the held object (result of the `slot`-th
     /// `0x00A81330` / `0x00A7C8A0` pair) at `to..`
     HeldCopy4 { slot: u8, from: u32, to: u32 },
+    /// call whose arguments are the address `this + off` and an int
+    CallAtI(u32, u32, i32),
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {
