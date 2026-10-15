@@ -406,10 +406,13 @@ fn corps_to_spawn(cli: &crate::cli::Cli, sub_bxm: Option<&[u8]>, subphase: &str)
 /// the `.trg` scripts are subsystem 15): R-00's RAY battle `pa15:btl_ray01`
 /// places corps 0 (`em0200`, `SetType` 0) and keeps corps 5 (`em020a`, the
 /// roof, requested by `btl_ray02_2_start`) waiting for the second half;
-/// `btl_ray02*` starts with corps 5. (corps, wave) pairs.
+/// `btl_ray02*` starts with corps 5. (corps, wave) pairs. Corps 5 is held
+/// (`HELD_WAVE`), not a next wave: the generic wave advance would wake it as
+/// soon as the first body falls, but the exe keeps it out of the city and
+/// waterway until the roof's trigger (`btl_ray02_1_start`) places it.
 pub fn boss_corps(phase: &str, sub: &str) -> Vec<(usize, usize)> {
     match (phase, sub) {
-        ("pa15", s) if s.starts_with("btl_ray01") => vec![(0, 0), (5, 1)],
+        ("pa15", s) if s.starts_with("btl_ray01") => vec![(0, 0), (5, HELD_WAVE)],
         ("pa15", s) if s.starts_with("btl_ray02") => vec![(5, 0)],
         _ => Vec::new(),
     }

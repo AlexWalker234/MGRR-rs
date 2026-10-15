@@ -1444,6 +1444,12 @@ pub fn boss_tick(
                 // (#35, once the result screen ended), the city, the
                 // waterway; Raiden plays on from where the event left him.
                 info!("RAY: the first body is down; the phase goes on through the city");
+                // `btl_ray01_end` retires the first body: nothing of RAY
+                // stays in the city or the waterway until the roof.
+                if let Some((_, mut en, _, _, mut v)) = b.ray01.and_then(|e| enemies.get_mut(e).ok()) {
+                    en.active = false;
+                    *v = Visibility::Hidden;
+                }
                 b.stage = Stage::Walk;
                 b.time = 0.0;
             }
