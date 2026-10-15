@@ -5839,4 +5839,5 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 ### Em0010 helpers (0x00B2E1C0..0x00B34C00) gap notes
 - 0x00B2FEC0 (partial): `enemy/em0010/b2e_helpers.rs::fall_step_b2fec0` ports the flag/vtable calls, step setup and completion copy. Missing: motion play constants, the 0x00A581B0/0x00A585A0 movement maths with atan2 into +0x94, and the 0x00D46690 failure path.
 - 0x00B342F0 (partial): `wall_check_req_b342f0` ports the request record (name, flags, kind, mask, arg). Missing: the probe start/end vectors (D3DXVec3TransformNormal results plus register inputs).
+- 0x00B4B1F0 (partial): `enemy/em0010/b4a_legless.rs::step_b4b1f0` ports the motion, the +0x894 write, the Y-rotated forward move of +0x50/+0x54/+0x58 and the 0x10000028 request. Missing: the add into the +0x5C lane, whose source is an uninitialised stack value in the exe.
 - 0x00B334C0 stays documented: spawn glue with nothing portable.

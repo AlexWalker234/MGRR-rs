@@ -93,6 +93,14 @@ pub enum Eff {
     HeldCopy4 { slot: u8, from: u32, to: u32 },
     /// call whose arguments are the address `this + off` and an int
     CallAtI(u32, u32, i32),
+    /// call with three floats and two ints
+    CallFFFII(u32, f32, f32, f32, i32, i32),
+    /// float added to the float field at `off`
+    AddF(u32, f32),
+    /// call with an int and the address `this + off`
+    CallIAt(u32, i32, u32),
+    /// virtual call `vt(held object or 0, incoming hit info, arg)`
+    VtObjInfoI(u32, i32),
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {
