@@ -5835,3 +5835,8 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 - Em0010 0x00B4F530 (partial, b4c_startup.rs): only the hit-handler prelude is ported (`hit_pre_b4f530`: kind filter, +0xDD4/+0xDD8 stamps, damage zeroing, result flags 1/0x8001). Not ported: kind 0x92 armour stripping, the _EFD/limb mesh hides and +0xDDC bits, the counter/guard and random-dodge branches, vt+0x30C damage, the death request 0xB0000 and the 0xB39F00 request tail.
 - Em0010 0x00B50E00 (partial, b4c_startup.rs): the countdown list (`TIMERS_B50E00`, `countdown`) and the +0x1B60 mapping (`alert_b50e00`) are ported. Not ported: the early returns (0x1BEA070 global, +0x19B8, +0x19C8), the look-target priority scan (+0x1ABC/+0x1AC0) and the +0x1948 ground counter.
 - Em0010 0x00B522F0 (partial, b4c_startup.rs): only the limb flag to part-name mapping is ported (`limb_b522f0`). Not ported: the attacker state copy, hit-record flags 4/7 (+0xDD4 bits 0x40000000/0x20000000) and the 0x00B4C530 tail.
+
+### Em0010 helpers (0x00B2E1C0..0x00B34C00) gap notes
+- 0x00B2FEC0 (partial): `enemy/em0010/b2e_helpers.rs::fall_step_b2fec0` ports the flag/vtable calls, step setup and completion copy. Missing: motion play constants, the 0x00A581B0/0x00A585A0 movement maths with atan2 into +0x94, and the 0x00D46690 failure path.
+- 0x00B342F0 (partial): `wall_check_req_b342f0` ports the request record (name, flags, kind, mask, arg). Missing: the probe start/end vectors (D3DXVec3TransformNormal results plus register inputs).
+- 0x00B334C0 stays documented: spawn glue with nothing portable.
