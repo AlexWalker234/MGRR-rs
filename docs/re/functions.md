@@ -5840,3 +5840,9 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 - 0x00B2FEC0 (partial): `enemy/em0010/b2e_helpers.rs::fall_step_b2fec0` ports the flag/vtable calls, step setup and completion copy. Missing: motion play constants, the 0x00A581B0/0x00A585A0 movement maths with atan2 into +0x94, and the 0x00D46690 failure path.
 - 0x00B342F0 (partial): `wall_check_req_b342f0` ports the request record (name, flags, kind, mask, arg). Missing: the probe start/end vectors (D3DXVec3TransformNormal results plus register inputs).
 - 0x00B334C0 stays documented: spawn glue with nothing portable.
+
+### Em0010 leftovers gap notes
+- 0x00B47D30 stays documented: big weapon/armor-break step whose motion ids depend on x87/register-passed returns of 0x00B34D30, hidden float constants, and armor-part attach calls (engine glue); not ported rather than guessed.
+- 0x00B2E150 stays documented: thunk of the base-class init 0x00ACE740 (type casts, motion tables, copy from a parent object); engine glue.
+- 0x00B48420 stays documented: 5-step armor-break state with the same 8-entry vfx-id table (float-bitcast constants), armor-part attach calls and per-part tables; too large for this pass, not guessed.
+- 0x00B388B0 / 0x00B388C0 (replaced): byte-identical thunks of 0x00B32100 (`b30_helpers::b32100`).
