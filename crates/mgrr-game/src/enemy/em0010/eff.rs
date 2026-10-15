@@ -101,6 +101,32 @@ pub enum Eff {
     CallIAt(u32, i32, u32),
     /// virtual call `vt(held object or 0, incoming hit info, arg)`
     VtObjInfoI(u32, i32),
+    /// virtual call with two int arguments
+    VtII(u32, i32, i32),
+    /// virtual call with an int and the address `this + off`
+    VtIAt(u32, i32, u32),
+    /// call with an int and the held object pointer (result of `0x00A81330` / `0x00A7C8A0`)
+    CallIHeld(u32, i32),
+    /// non-virtual call (no arguments) with `ECX` = the object pointer stored at `ptr`
+    ObjCall { ptr: u32, func: u32 },
+    /// as `ObjCall`, one int argument
+    ObjCallI { ptr: u32, func: u32, arg: i32 },
+    /// as `ObjCall`, one float argument
+    ObjCallF { ptr: u32, func: u32, arg: f32 },
+    /// call with `ECX` = the fixed global `ecx` and the current values of the
+    /// fields at `fields` as arguments, in order
+    CallGlobalFields { ecx: u32, func: u32, fields: Vec<u32> },
+    /// `|=` into field `off` of the object returned by the earlier call to `func`
+    RetObjOr { func: u32, off: u32, val: u32 },
+    /// `&=` into field `off` of the object returned by the earlier call to `func`
+    RetObjAnd { func: u32, off: u32, val: u32 },
+    /// virtual call (no arguments) on the object returned by `func`
+    RetVt { func: u32, vt: u32 },
+    /// call (no arguments) with `ECX` = the address `this + off`
+    CallOnField(u32, u32),
+    /// pose copy from the held object: `0x00A8CE90` on it, then yaw/position into
+    /// `+0x94` / `+0x50..0x5C` (see `b47_armor::held_pose`)
+    HeldPose,
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {
