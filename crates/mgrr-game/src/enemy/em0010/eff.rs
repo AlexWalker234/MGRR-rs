@@ -81,6 +81,10 @@ pub enum Eff {
     CallIIFI(u32, i32, i32, f32, i32),
     /// four words copied from `*(this+ptr)+from..` to `this+to..`
     PtrCopy4 { ptr: u32, from: u32, to: u32 },
+    /// `0x00AA4080(id, ch, blend, 1.0, flags, end, 1.0)` on a non-zero motion channel
+    PlayCh { ch: i32, id: i32, blend: f32, flags: u32, end: f32 },
+    /// call with two float arguments
+    CallFF(u32, f32, f32),
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {

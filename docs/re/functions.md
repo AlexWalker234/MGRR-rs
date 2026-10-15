@@ -5825,3 +5825,7 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 - 0x00B4B4B0 (em0010 b4b_steps.rs): end test is a parameter; teardown calls before request 0xA0005 not ported.
 
 - 0x00B5CCC0 (Em0010 hit intake) left documented: long float/engine-call body with unresolved constants (DAT_0163d154 etc.) and unmodelled critical-section use; needs its own pass.
+- Em0010 0x00B4D490 (partial, b4c_startup.rs): only the arc height and the middle control point are ported (`curve_ctrl_b4d490`); the normalised tangents (zero-length fallback (0,1,0)) and the 8-point array passed to 0x00A5E090 are not, because the stack layout decompiles badly.
+- Em0010 0x00B4F530 (partial, b4c_startup.rs): only the hit-handler prelude is ported (`hit_pre_b4f530`: kind filter, +0xDD4/+0xDD8 stamps, damage zeroing, result flags 1/0x8001). Not ported: kind 0x92 armour stripping, the _EFD/limb mesh hides and +0xDDC bits, the counter/guard and random-dodge branches, vt+0x30C damage, the death request 0xB0000 and the 0xB39F00 request tail.
+- Em0010 0x00B50E00 (partial, b4c_startup.rs): the countdown list (`TIMERS_B50E00`, `countdown`) and the +0x1B60 mapping (`alert_b50e00`) are ported. Not ported: the early returns (0x1BEA070 global, +0x19B8, +0x19C8), the look-target priority scan (+0x1ABC/+0x1AC0) and the +0x1948 ground counter.
+- Em0010 0x00B522F0 (partial, b4c_startup.rs): only the limb flag to part-name mapping is ported (`limb_b522f0`). Not ported: the attacker state copy, hit-record flags 4/7 (+0xDD4 bits 0x40000000/0x20000000) and the 0x00B4C530 tail.
