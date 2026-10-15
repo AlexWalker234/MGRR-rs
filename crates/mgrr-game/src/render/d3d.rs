@@ -212,13 +212,10 @@ impl D3dShaders {
     /// The translated pair for a material shader name (`None` when unknown
     /// or not translatable: the caller falls back to the stand-in shaders).
     pub fn for_material(&mut self, shaders: &mut Assets<Shader>, shader_name: &str) -> Option<Arc<Translated>> {
-        // DEVIATION: `wtr` model shaders only add the depth-faded water fog
-        // over the scene (they read the scene depth, s13); the sea surface
-        // itself comes from the effect water shaders (shadereff.dat), not
-        // ported yet: the stand-in water draws it.
-        if shader_name.get(..3).is_some_and(|f| f.eq_ignore_ascii_case("wtr")) {
-            return None;
-        }
+        // `wtr` model shaders draw the depth-faded water fog over the scene
+        // (scene depth from the Z map, s13). DEVIATION: the animated sea
+        // surface comes from the effect water shaders (shadereff.dat), not
+        // ported yet.
         let (vs, ps) = self.pair_for(shader_name)?.clone();
         self.pair(shaders, &vs, &ps)
     }
@@ -233,6 +230,10 @@ impl D3dShaders {
     /// `+0x10` / `+0x2C` settings. `None` when the setting draws nothing in
     /// that pass.
     pub fn shadow_pair(&mut self, shaders: &mut Assets<Shader>, shader_name: &str, main: &Translated, pass: Pass, event: bool) -> Option<Arc<Translated>> {
+        // The water fog reads the Z map, so it never draws into it.
+        if shader_name.get(..3).is_some_and(|f| f.eq_ignore_ascii_case("wtr")) {
+            return None;
+        }
         let sign = self.sign(shader_name)?;
         let wanted = match pass {
             Pass::Main => false,
@@ -474,6 +475,13 @@ fn engine_overrides(ctab: &ConstantTable, b: &mut StageBindings, vertex: bool) {
             "g_TargetUvParam" if !vertex => {
                 let stat = format!("{}[{}]", b.constants, c.register);
                 let dynv = format!("mgrr_lb[{}u]", super::lights::layout::SHADOW + 2);
+                b.overrides.insert(c.register, dynamic(&b.constants, c.register, &stat, &dynv));
+            }
+            // The Z map's camera (near, far − near, 1/p00, 1/p11), read by
+            // the water shaders (`wtr`) to linearise the scene depth.
+            "g_CameraParam" if !vertex => {
+                let stat = format!("{}[{}]", b.constants, c.register);
+                let dynv = format!("mgrr_lb[{}u]", super::lights::layout::SHADOW + 1);
                 b.overrides.insert(c.register, dynamic(&b.constants, c.register, &stat, &dynv));
             }
             name => {
@@ -733,10 +741,11 @@ pub fn opaque_enhance_alpha(mat: &mut D3dMaterial, t: &Translated) {
 /// Render state of a translated material. DEVIATION: the original's blend /
 /// alpha-test states come from `ShaderSign.dat` (`0x00FB73D0`), not traced
 /// yet: shaders that discard pixels (`texkill`) draw as alpha-to-coverage
-/// cutouts, double-sided; `gla` (glass) blends; everything else is opaque.
+/// cutouts, double-sided; `gla` (glass) and `wtr` (water fog, alpha from
+/// the depth fade) blend; everything else is opaque.
 pub fn render_state(shader_name: &str, t: &Translated) -> RenderState {
     let family = shader_name.get(..3).unwrap_or("").to_ascii_lowercase();
-    if family == "gla" {
+    if family == "gla" || family == "wtr" {
         RenderState { cull: CullMode::None, alpha: AlphaMode::Blend }
     } else if t.texkill {
         RenderState { cull: CullMode::None, alpha: AlphaMode::AlphaToCoverage }
