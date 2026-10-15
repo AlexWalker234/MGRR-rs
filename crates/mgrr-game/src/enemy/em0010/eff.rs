@@ -85,6 +85,8 @@ pub enum Eff {
     PlayCh { ch: i32, id: i32, blend: f32, flags: u32, end: f32 },
     /// call with two float arguments
     CallFF(u32, f32, f32),
+    /// call whose arguments are the address `this + off` and an int
+    CallAtI(u32, u32, i32),
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {
