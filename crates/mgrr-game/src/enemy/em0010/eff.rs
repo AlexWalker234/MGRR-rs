@@ -91,6 +91,14 @@ pub enum Eff {
     /// four words copied from `this+from..` into the held object (result of the `slot`-th
     /// `0x00A81330` / `0x00A7C8A0` pair) at `to..`
     HeldCopy4 { slot: u8, from: u32, to: u32 },
+    /// call with three floats and two ints
+    CallFFFII(u32, f32, f32, f32, i32, i32),
+    /// float added to the float field at `off`
+    AddF(u32, f32),
+    /// call with an int and the address `this + off`
+    CallIAt(u32, i32, u32),
+    /// virtual call `vt(held object or 0, incoming hit info, arg)`
+    VtObjInfoI(u32, i32),
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {
