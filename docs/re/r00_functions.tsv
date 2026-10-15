@@ -3795,7 +3795,7 @@
 0x00AB7570	documented	Blade engine: Object base
 0x00AB7970	documented	Blade engine: Object base
 0x00AB7BA0	documented	Blade engine: Object base
-0x00AB7C10	documented	Blade engine: Object base
+0x00AB7C10	translated	Blade engine: Object base
 0x00AB7C80	documented	Blade engine: Object base
 0x00AB7CF0	documented	Blade engine: Object base
 0x00AB7D10	documented	Blade engine: Object base
@@ -3964,7 +3964,7 @@
 0x00AC9D90	documented	Blade engine: Object base
 0x00ACA490	documented	Blade engine: Object base
 0x00ACA650	documented	Blade engine: Object base
-0x00ACA6B0	documented	Blade engine: Object base
+0x00ACA6B0	partial	Blade engine: Object base
 0x00ACA930	documented	Blade engine: Object base
 0x00ACA990	partial	
 0x00ACABD0	documented	Blade engine: Object base
@@ -4297,10 +4297,10 @@
 0x00B2B450	translated	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2B4A0	translated	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2B5F0	translated	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
-0x00B2B6A0	documented	cEm0010Magazine and the soldier's weapons
-0x00B2B770	documented	Small functions: cEm0010Magazine
-0x00B2B780	documented	cEm0010Magazine and the soldier's weapons
-0x00B2B790	documented	cEm0010Magazine and the soldier's weapons
+0x00B2B6A0	translated	cEm0010Magazine and the soldier's weapons
+0x00B2B770	translated	cEm0010Magazine and the soldier's weapons
+0x00B2B780	translated	cEm0010Magazine and the soldier's weapons
+0x00B2B790	translated	cEm0010Magazine and the soldier's weapons
 0x00B2B880	partial	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2B8C0	partial	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2B900	partial	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
@@ -4356,18 +4356,18 @@
 0x00B2DB90	translated	Em0010: legless / mode-2 / partnered actions
 0x00B2DC20	translated	Em0010: legless / mode-2 / partnered actions
 0x00B2DD00	translated	Em0010: legless / mode-2 / partnered actions
-0x00B2DD90	documented	cEm0010Magazine and the soldier's weapons
-0x00B2DDD0	documented	cEm0010Magazine and the soldier's weapons
-0x00B2DE70	documented	cEm0010Magazine and the soldier's weapons
-0x00B2DED0	documented	cEm0010Magazine and the soldier's weapons
-0x00B2DF80	documented	cEm0010Magazine and the soldier's weapons
-0x00B2DFE0	documented	cEm0010Magazine and the soldier's weapons
+0x00B2DD90	translated	cEm0010Magazine and the soldier's weapons
+0x00B2DDD0	translated	cEm0010Magazine and the soldier's weapons
+0x00B2DE70	translated	cEm0010Magazine and the soldier's weapons
+0x00B2DED0	partial	cEm0010Magazine and the soldier's weapons
+0x00B2DF80	translated	cEm0010Magazine and the soldier's weapons
+0x00B2DFE0	translated	cEm0010Magazine and the soldier's weapons
 0x00B2E040	documented	Small functions: shared default virtuals
-0x00B2E050	documented	cEm0010Magazine and the soldier's weapons
-0x00B2E0B0	documented	cEm0010Magazine and the soldier's weapons
+0x00B2E050	translated	cEm0010Magazine and the soldier's weapons
+0x00B2E0B0	translated	cEm0010Magazine and the soldier's weapons
 0x00B2E150	documented	Small functions: Em0010
-0x00B2E160	documented	cEm0010Magazine and the soldier's weapons
-0x00B2E190	documented	cEm0010Magazine and the soldier's weapons
+0x00B2E160	translated	cEm0010Magazine and the soldier's weapons
+0x00B2E190	translated	cEm0010Magazine and the soldier's weapons
 0x00B2E1C0	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2E200	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2E270	not R-00	blade switch test (weapons 2 + 1)
