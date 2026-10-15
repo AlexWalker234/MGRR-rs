@@ -81,6 +81,12 @@ pub enum Eff {
     CallIIFI(u32, i32, i32, f32, i32),
     /// four words copied from `*(this+ptr)+from..` to `this+to..`
     PtrCopy4 { ptr: u32, from: u32, to: u32 },
+    /// `words` 32-bit words copied from the exe data block at `src` to the object pointed to
+    /// by the word at `this+dst_ptr`
+    CopyData { src: u32, dst_ptr: u32, words: u32 },
+    /// four words copied from `this+from..` into the held object (result of the `slot`-th
+    /// `0x00A81330` / `0x00A7C8A0` pair) at `to..`
+    HeldCopy4 { slot: u8, from: u32, to: u32 },
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {

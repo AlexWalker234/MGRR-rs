@@ -5831,3 +5831,8 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 - 0x00B3B6F0 partial: `Em0010_Box` spawn and `CardboardSlashSlot` allocation (0x00DD3500, 0x00D89EC0) not ported.
 - 0x00B3BC30 / 0x00B3BD20 / 0x00B3BE10 partial: only the spawn parameter block is ported; the tail calls (0x00A7C8A0, 0x00A9E290, 0x00AC80A0, `param_3 * [0x0163BB98]`) have no documented helpers.
 - 0x00B37F40, 0x00B380E0, 0x00B3A660, 0x00B3A940 stay documented: pure engine glue (bullet/magazine/RPG/hammer spawn through undocumented 0x00A7C7F0/0x00A7C960/0x00A82090 helpers).
+
+### Em0010 helpers (0x00B2E1C0..0x00B34C00) gap notes
+- 0x00B2FEC0 (partial): `enemy/em0010/b2e_helpers.rs::fall_step_b2fec0` ports the flag/vtable calls, step setup and completion copy. Missing: motion play constants, the 0x00A581B0/0x00A585A0 movement maths with atan2 into +0x94, and the 0x00D46690 failure path.
+- 0x00B342F0 (partial): `wall_check_req_b342f0` ports the request record (name, flags, kind, mask, arg). Missing: the probe start/end vectors (D3DXVec3TransformNormal results plus register inputs).
+- 0x00B334C0 stays documented: spawn glue with nothing portable.
