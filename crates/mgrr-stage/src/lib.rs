@@ -118,7 +118,21 @@ pub fn resolve(vfs: &Vfs, id: &str) -> Result<StageDesc> {
             None => vec![subs.first().ok_or_else(|| anyhow!("{sub_name}: no SubPhase"))?],
         };
         desc.subphase = chosen[0].attr("name").map(str::to_string);
-        for c in &chosen {
+        // DEVIATION: the game swaps rooms by each sub-phase's `RoomNo` as the
+        // phase advances; the rewrite has no room streaming yet, so a single
+        // starting sub-phase also loads the rooms of every later sub-phase up
+        // to `end` (pa15: the waterway and roof rooms ra1d/ra1e). Entries
+        // after `end` (test00, E3_*) are unused and stay out.
+        let mut load = chosen.clone();
+        if chosen.len() == 1 {
+            let start = subs.iter().position(|n| std::ptr::eq(*n, *chosen[0])).unwrap_or(0);
+            if let Some(end) = subs.iter().position(|n| n.attr("name").is_some_and(|a| a.eq_ignore_ascii_case("end"))) {
+                if end > start {
+                    load.extend(subs[start + 1..=end].iter());
+                }
+            }
+        }
+        for c in &load {
             for r in c.child_text("RoomNo").unwrap_or("").split_whitespace().map(str::to_ascii_lowercase) {
                 if !desc.rooms.contains(&r) {
                     desc.rooms.push(r);
