@@ -355,7 +355,7 @@ fn step_pieces(
     physics: Option<ResMut<PiecePhysics>>,
     time: Res<TimeScale>,
     status: Res<PlayerStatus>,
-    mut pieces: Query<(Entity, &mut Piece, &mut Transform)>,
+    mut pieces: Query<(Entity, &mut Piece, &mut Transform, Option<&debris::SelfExplode>)>,
     mut commands: Commands,
     children: Query<&Children>,
     mut draws: Query<&mut MeshMaterial3d<crate::render::material::D3dMaterial>>,
@@ -369,24 +369,28 @@ fn step_pieces(
         physics.set_player(status.position);
     }
     physics.step(time.world / GameClock::HZ);
-    for (e, mut p, mut t) in &mut pieces {
+    for (e, mut p, mut t, self_explode) in &mut pieces {
         let Some((pos, rot)) = physics.pose(p.body) else { continue };
         // `0x005DDA00`: the debris's clock at the world rate (`0x00A93060`).
+        // A self-exploding piece (`+0x890`) takes the other branch: its clock
+        // runs but it has no life limit and no fade; [`debris::SelfExplode`]
+        // explodes it and deletes it 7 s later.
+        let lives = !p.fixed && self_explode.is_none();
         if !p.fixed {
             p.age += time.world / GameClock::HZ;
-            if !p.ghost && p.alpha() <= pieces::DEBRIS_SOLID_ALPHA {
-                p.ghost = true;
-                physics.disable_collisions(p.body);
-            }
         }
-        if pos.y < -200.0 || (!p.fixed && p.age > p.life) {
+        if lives && !p.ghost && p.alpha() <= pieces::DEBRIS_SOLID_ALPHA {
+            p.ghost = true;
+            physics.disable_collisions(p.body);
+        }
+        if pos.y < -200.0 || (lives && p.age > p.life) {
             physics.remove_piece(p.body);
             commands.entity(e).despawn();
             continue;
         }
         // The fade (`0x005DDA00`): the mesh alpha into `prefogcolor_enhance.w`
         // of the piece's own blended copies of its materials.
-        let alpha = p.alpha();
+        let alpha = if lives { p.alpha() } else { 1.0 };
         if alpha < 1.0 {
             let draw_entities: Vec<Entity> = children.get(e).into_iter().flatten().copied().collect();
             p.fading.apply(draw_entities, alpha, &mut draws, &mut materials);
