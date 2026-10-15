@@ -105,6 +105,7 @@ pub mod b4c_startup;
 pub mod b52_startup2;
 pub mod b4a_legless;
 pub mod b2c_mode2;
+pub mod magazine;
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in
 /// `0x00B53390`).
