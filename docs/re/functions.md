@@ -5825,3 +5825,9 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 - 0x00B4B4B0 (em0010 b4b_steps.rs): end test is a parameter; teardown calls before request 0xA0005 not ported.
 
 - 0x00B5CCC0 (Em0010 hit intake) left documented: long float/engine-call body with unresolved constants (DAT_0163d154 etc.) and unmodelled critical-section use; needs its own pass.
+
+## Em0010 b37_request.rs gaps (0x00B37C80..0x00B3BE10)
+
+- 0x00B3B6F0 partial: `Em0010_Box` spawn and `CardboardSlashSlot` allocation (0x00DD3500, 0x00D89EC0) not ported.
+- 0x00B3BC30 / 0x00B3BD20 / 0x00B3BE10 partial: only the spawn parameter block is ported; the tail calls (0x00A7C8A0, 0x00A9E290, 0x00AC80A0, `param_3 * [0x0163BB98]`) have no documented helpers.
+- 0x00B37F40, 0x00B380E0, 0x00B3A660, 0x00B3A940 stay documented: pure engine glue (bullet/magazine/RPG/hammer spawn through undocumented 0x00A7C7F0/0x00A7C960/0x00A82090 helpers).
