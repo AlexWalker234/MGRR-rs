@@ -5847,3 +5847,10 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 - 0x00B2E150 stays documented: thunk of the base-class init 0x00ACE740 (type casts, motion tables, copy from a parent object); engine glue.
 - 0x00B48420 stays documented: 5-step armor-break state with the same 8-entry vfx-id table (float-bitcast constants), armor-part attach calls and per-part tables; too large for this pass, not guessed.
 - 0x00B388B0 / 0x00B388C0 (replaced): byte-identical thunks of 0x00B32100 (`b30_helpers::b32100`).
+
+### cEm0010Magazine and weapon objects gap notes
+- Ported in `enemy/em0010/magazine.rs`: 0x00B2B6A0 (startup), 0x00B2B770 (teardown, thunk of 0x00ACA650), 0x00B2B780, 0x00B2B790 (follow the gun, bone-3 matrix and lanes copy), 0x00B2DD90 / 0x00B2DDD0 / 0x00B2DF80 (Em0010WeaponShield update, post-update with ground test, held flag), 0x00B2DE70 (drop), 0x00B2DFE0 (Em0010RPGBullet startup), 0x00B2E050 / 0x00B2E0B0 (idle and fall actions), 0x00B2E160 / 0x00B2E190 (identical end-on-group-event bodies), 0x00AB7C10 (Behavior base destructor).
+- 0x00B2DED0 (partial): the vt+0xD8(1) call is ported; the voice placement at bone 0 (matrix built by 0x00A925A0, voice vt+0xC8) is only flagged by `place_voice`, not computed.
+- 0x00ACA6B0 (partial): matrix, flag and child-lane copies are ported with a Frame model; the voice/slot tail calls are only counted by `pose_tail_aca6b0`. The exe copies from unchecked bone pointers; the port skips unresolved bones (DEVIATION noted in code).
+- Not read: the strings at 0x0163B5F4 (idle motion) and 0x0163B604 (fall motion); only their addresses are passed on.
+- 0x00B2E150 and 0x00B334C0 stay documented (engine glue, see above).
