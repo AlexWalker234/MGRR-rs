@@ -4598,8 +4598,8 @@
 0x00B418E0	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B41930	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B41B10	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B41BB0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B41CB0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B41BB0	partial	think_walk_ledge: ledge jump only; held-object, B2EA70/B2E920 nav jumps and +0x1B18 contact not ported
+0x00B41CB0	translated	exec_walk_post; 0x468 DDC override, +0x1718, DD8 0x400000 and area-link branch not ported (R-00 has no link)
 0x00B41EF0	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B41F40	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B42060	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -4633,7 +4633,7 @@
 0x00B45640	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B458C0	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B45960	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B45AA0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B45AA0	partial	think_walk_ledge: ledge jump only; held-object, B2EA70/B2E920 nav jumps and +0x1B18 contact not ported
 0x00B45B20	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B45C60	partial	SetWait: +0x1824 = 30, 0xB then the weapon's wait; modes +0x1744 / 0x70000 not R-00
 0x00B45DC0	documented	Em0010 +0x1A4 attack result (0x2000: no reaction)

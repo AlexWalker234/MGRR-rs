@@ -71,7 +71,10 @@ impl Soldier {
     /// held-object test `0x00B35500` (Raiden's held object `0x310A1` → `6`)
     /// and think 7's contact test `+0x1B18` (`0x00B355E0`: touching an
     /// object `0x12040` with `+0xDD8` 0x80000 → `0x1000A`), neither of which
-    /// R-00 sets up; the navigation jumps (see the module notes).
+    /// R-00 sets up; the navigation jumps tested before the ledge jump
+    /// (`0x00B2EA70` → `0x120000`, `0x00B2E920` → `0x120004`, both with
+    /// `+0x1ADC` = 7), whose path-graph inputs the soldier does not carry
+    /// (see the module notes).
     pub(super) fn think_walk_ledge(&mut self) {
         if self.step == 0 {
             return;

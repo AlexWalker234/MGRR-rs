@@ -159,7 +159,12 @@ impl Soldier {
     /// `0x3D`, drawn RPG `0x119`, drawn kind 5 `0x524`); within 1 m of the point step 2: turn to the post's
     /// heading (0.1, 0.01 deg, 15 deg) and, within 3 deg of it, `SetWait` (the
     /// draw `0x23` instead for a sheathed gun soldier of `SetRtn` 0xB). The
-    /// walk turns (0.1, 0.01 deg, 2 deg) toward the point.
+    /// walk turns (0.1, 0.01 deg, 2 deg) toward the point. Arrival is the
+    /// squared distance at or below 1. Not ported: the unit `0x468` override
+    /// for `+0xDDC` bit 0x8000 (no such flag on the soldier), the arrival
+    /// latch `+0x1718`, the `+0xDD8` |= 0x400000 mark before the draw, and the
+    /// area-link branch (`+0xB08` != -1: `SetRtn` 0xB gun soldier → `0x23`,
+    /// else `SetWait`); R-00 posts have no area link, so step 2 always follows.
     /// Original: 0x00B41CB0
     pub(super) fn exec_walk_post(&mut self) {
         if self.step == 0 {
@@ -174,7 +179,7 @@ impl Soldier {
         }
         if self.step == 1 {
             let d = self.walk_to - self.body.pos;
-            if d.length_squared() < 1.0 {
+            if d.length_squared() <= 1.0 {
                 // `+0xB08` = -1 (no area link): on to the heading.
                 self.step = 2;
             }
@@ -256,8 +261,8 @@ mod tests {
 
     #[test]
     fn walk_post_distance_is_one_metre() {
-        // The arrival test of `0x00B41CB0` is the squared distance below 1.
-        assert!(Vec3::new(0.99, 0.0, 0.0).length_squared() < 1.0);
-        assert!(!(Vec3::new(1.0, 0.0, 0.0).length_squared() < 1.0));
+        // The arrival test of `0x00B41CB0` is the squared distance at or below 1.
+        assert!(Vec3::new(1.0, 0.0, 0.0).length_squared() <= 1.0);
+        assert!(!(Vec3::new(1.01, 0.0, 0.0).length_squared() <= 1.0));
     }
 }
