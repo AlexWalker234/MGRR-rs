@@ -17,7 +17,9 @@ impl Soldier {
                 }
             }
             (_, 0) => {
-                self.play(0x1DF, 2.0 / 60.0, 1.0);
+                // `0x00B36970` (pure form `b38_steps::step_b36970`): the
+                // mirror bit `+0x1748 & 1` mirrors all three units.
+                self.play_flags(0x1DF, 2.0 / 60.0, 1.0, self.limb.arm_mirror);
                 self.step = 1;
             }
             (_, 1) => {
@@ -26,7 +28,7 @@ impl Soldier {
                 }
             }
             (_, 2) => {
-                self.play(0x1E0, 0.0, 1.0);
+                self.play_flags(0x1E0, 0.0, 1.0, self.limb.arm_mirror);
                 self.step = 3;
             }
             (_, 3) => {
@@ -35,7 +37,7 @@ impl Soldier {
                 }
             }
             (_, 4) => {
-                self.play(0x1E1, 0.0, 1.0);
+                self.play_flags(0x1E1, 0.0, 1.0, self.limb.arm_mirror);
                 self.step = 5;
             }
             _ => {

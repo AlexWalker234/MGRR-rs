@@ -4480,13 +4480,13 @@
 0x00B35560	translated	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B355E0	translated	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B356D0	middleware	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B356F0	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B356F0	translated	em0010/b38_steps.rs wall_ray_b356f0 + wall_clear_b356f0 (gates c13920/19c4/ea004/ea000, phase 0x13007, dist<=7, ray y+0.5 mask id<<16|3 kind 0x60, no hit -> 9); DEVIATION: garbled w lanes of the ray vectors not modelled
 0x00B358D0	translated	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B359E0	translated	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B35B80	partial	raiden
 0x00B36020	translated	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36870	translated	Em0010: vaulted over 0xA000E (enemy/em0010/vault_over.rs)
-0x00B36970	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B36970	translated	em0010/b38_steps.rs step_b36970 (pure DOWN_UP 0x1DF-1E1 / 0x564-566 steps, DB4|=8, b34fd0 for 0x20170, b2e200+vt34c+awake voice); live reactions.rs down_up now passes the mirror bit but still lacks DB4 bit 8, the 0x20170 ids/b34fd0, b2e200 and same-frame end checks
 0x00B36B60	translated	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36D40	translated	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36ED0	translated	
@@ -4724,16 +4724,16 @@
 0x00B4F530	partial	prelude (hit_pre_b4f530) + result bits, kind 0x93, armour strip (hit_flags_b4f530) in em0010/b4c_startup.rs; reaction dispatch in damage.rs. Missing: ac8120/bda170 veto gate, guard path, vfunc callbacks
 0x00B50A20	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B50B00	translated	light hit 0xA0000: by side, cooldown, SetWait, step away, counter 0x00B3CB30
-0x00B50E00	partial	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B50E00	partial	em0010/b4c_startup.rs countdown/TIMERS_B50E00/alert_b50e00 only; missing: 0x40000 timer F40/1B24, floor/wall checks b33820/b33940/b37d40/b33c90, b2e440, b34b10, 13C0/13BC + 15C0/15BC -> 0xB0002, b3b2b0, b3ff10, target pick 1ABC/1AC0, b34080 LOS -> 196C, b33de0/b342f0 with 1948=30 -> DD4|4, 1B48 c5ad80, b355e0 -> 1B18
 0x00B51460	translated	
 0x00B51680	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B51870	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B51D50	translated	rifle walk think (side / back walks): burst, run, side-walk timer +0x1970, room end; blade switch 0x2000A / weapon switch are not R-00 (no soldier carries two weapons)
-0x00B51FC0	partial	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B52090	partial	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B51FC0	translated	em0010/limbless.rs dispatch_b51fc0 (vt1d4(0), 168C=1, 0x60000/1/4/6 -> b49270/b49500/b49740/b49850, 0x60009/A request 0x60000 when signed AA0<10deg, 0x6000C-F vt1d4(1), 0x25 vt34c unless DD8 0x2000000); live think_limbless uses abs yaw instead of signed AA0
+0x00B52090	translated	em0010/limbless.rs dispatch_b52090 (vt1d4(0), 0x50000/1/4 -> b4a4b0/b4a7a0/b4aa00, 0x50006 step!=0 slider 1590 eased 0.1 to clamp(dde510 angle*4/pi), ammo 12D0==0 -> request 0x50004 + 1088=30, 0xA0005-8/0xA0012 vt1d4(1), 0x25 rule); live soldier has no 1590 slider field
 0x00B52180	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B52220	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B522F0	partial	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B522F0	partial	em0010/b4c_startup.rs limb_b522f0 (limb part map for 0x20150/52/70 from DDC 0x40000..0x400000) only; missing (engine state not modelled): source-entity copy via acdea0 (1748, flags, 4E4, 1B48, motion), ac8a30 a8cd60 checks -> DD4 0x40000000/0x20000000, vt358(0x17C,1830), vt220(10), DD4|0x80000000, 13DC/13E0 -> 13E4/13E8 shift, DC8/DCC, b4c530 + a88250/c206d0 effect
 0x00B52690	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B52750	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B52800	partial	canAttack: cooldown + sight or 1.5 m, no-jump flag, others attacking; +0xDAE / on-screen inferred
@@ -4744,7 +4744,7 @@
 0x00B52E40	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B530A0	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B53330	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B53390	partial	Em0010 (soldiers): start routines, drops and the walk
+0x00B53390	partial	startup body names/scales 1.1-1.3 and hp in em0010 base.rs/entry.rs; missing: ac85c0/ac8660 table reads, the engine object/collision/motion setup and most member init (not modelled)
 0x00B54DB0	partial	Em0010_thinkBlade: probes / run-to / attacks / strafes / steps / run / turns / step away (em0010.rs think_blade); grenades, comrade slots, +0xDDA mode, weapon switch not
 0x00B55410	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B55850	partial	strafe -X think (think_strafe); grenades, comrade slots not
@@ -4803,7 +4803,7 @@
 0x00B5EDF0	translated	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
 0x00B5F130	partial	think dispatch by weapon (blade only)
 0x00B5F290	translated	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
-0x00B60310	partial	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B60310	partial	live per-frame in em0010/tick.rs (different order/shape); missing: 0x20000000 gate, DD4&=~0xE00/DD8&=~0x200000, 19B8 b52e40 / 19C8 b2f430, 13C4 sight cone ac45b0(60deg,4)/13C8 back-angle >135deg, 15B4 dec, 0xA000E/0xA0015 81C-828 writes, c49730 cone timers F4C -> a7c960, F64 c49880, havok contact collector 1B68, b5f130/b5f290, push x fdc1f0 (factor unknown; live uses 0.7^dt), b46290/b462e0/b46340/b2f0f0, 1B68/1B6C step-down rays
 0x00B60AB0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B60B10	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B60B70	documented	Small functions: Em0030

@@ -40,10 +40,9 @@ pub struct StepOut {
     pub b2bca0: Vec<u32>,
 }
 
-/// Original: 0x00B356F0 (Em0010 step machine, motion 0x38D) - step part only.
+/// Original: 0x00B356F0 (Em0010 step machine, motion 0x38D) - the steps.
 ///
-/// Gap: the wall-check gate (`0x0090B130` ray with garbled end points, then
-/// notify 9 and `+0x19C4 = 0`) is not ported.
+/// The wall check that follows on every step is [`wall_ray_b356f0`].
 pub fn step_b356f0(step: i32) -> StepOut {
     let mut o = StepOut { step, ..Default::default() };
     if step == 0 {
@@ -53,6 +52,133 @@ pub fn step_b356f0(step: i32) -> StepOut {
         return o;
     }
     o.update = true;
+    o
+}
+
+/// Inputs of the wall check at the end of `0x00B356F0`.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct WallIn {
+    /// `0x00C13920()->vt+0x28(0)` is nonzero
+    pub c13920: bool,
+    /// `+0x19C4`
+    pub w19c4: i32,
+    /// `DAT_01BEA004 == 0`
+    pub g_ea004_zero: bool,
+    /// `DAT_01BEA000 == DAT_01BE9FFC`
+    pub g_ea000_eq: bool,
+    /// `*DAT_01BE9FF4` (the phase id; `0x13007` required)
+    pub phase: u32,
+    /// own position `+0x40..+0x48`
+    pub pos: [f32; 3],
+    /// the player's (`0x00A7C8A0`) position `+0x40..+0x48`
+    pub player: [f32; 3],
+    /// the id `*0x009F8B60()` (the ray mask is `id << 16 | 3`)
+    pub ray_id: u32,
+}
+
+/// The ray `0x00445D40(from, to, mask, 0, 0x60, 0, "vrWallCheck", 0)`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WallRay {
+    pub from: [f32; 3],
+    pub to: [f32; 3],
+    pub mask: u32,
+    pub kind: u32,
+}
+
+/// Original: 0x00B356F0 (Em0010 step machine) - the wall check.
+///
+/// With every gate passed and the player within 7.0 m (inclusive), a ray
+/// from 0.5 m above this soldier to 0.5 m above the player. When
+/// `0x0090B130` reports no hit ([`wall_clear_b356f0`]) the exe calls
+/// `0x00C209F0()->vt+0x14(9)` and zeroes `+0x19C4`.
+// DEVIATION: the w lanes of both end points add an uninitialised stack
+// float in the exe; only x/y/z are kept.
+pub fn wall_ray_b356f0(i: &WallIn) -> Option<WallRay> {
+    if !i.c13920 || i.w19c4 == 0 || !i.g_ea004_zero || !i.g_ea000_eq || i.phase != 0x13007 {
+        return None;
+    }
+    let d = [i.player[0] - i.pos[0], i.player[1] - i.pos[1], i.player[2] - i.pos[2]];
+    let dist = (d[2] * d[2] + d[1] * d[1] + d[0] * d[0]).sqrt();
+    if dist > 7.0 {
+        return None;
+    }
+    Some(WallRay {
+        from: [i.pos[0], i.pos[1] + 0.5, i.pos[2]],
+        to: [i.player[0], i.player[1] + 0.5, i.player[2]],
+        mask: i.ray_id << 16 | 3,
+        kind: 0x60,
+    })
+}
+
+/// `0x00B356F0`'s reaction to the ray: `Some(9)` (the notify id, and
+/// `+0x19C4 = 0`) when nothing was hit.
+pub fn wall_clear_b356f0(hit: bool) -> Option<i32> {
+    if hit { None } else { Some(9) }
+}
+
+/// Result of `0x00B36970`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct B36970Out {
+    pub out: StepOut,
+    /// OR-ed into the byte `+0xDB4` on every call
+    pub flag_db4: u8,
+    /// `0x00B34FD0(&DAT_0163B604, 1)` was called (step 0)
+    pub b34fd0: bool,
+    /// `0x00B2E200(+0x18E4)` was called (the end)
+    pub b2e200: bool,
+    /// the voice line `0x00E5E0C0(name, self, -1, 0)` (the end)
+    pub voice: Option<&'static str>,
+}
+
+/// Original: 0x00B36970 (Em0010 down and up, action 0xA0015)
+///
+/// Down `0x1DF`, lying `0x1E0`, up `0x1E1` (`0x564..0x566` for class
+/// `0x20170`); the mirror bit `+0x1748 & 1` adds play flag `0x40`. The
+/// lying unit falls through to its update on the play frame, and the up
+/// unit to its end test.
+pub fn step_b36970(step: i32, class: u32, mirror: bool, done: bool) -> B36970Out {
+    let mut o = B36970Out { flag_db4: 8, ..Default::default() };
+    o.out.step = step;
+    let alt = class == 0x20170;
+    let m = if mirror { F_40 } else { 0 };
+    match step {
+        0 | 1 => {
+            if step == 0 {
+                o.out.plays.push(play(if alt { 0x564 } else { 0x1DF }, 0.033333335, F_8000000 | m));
+                o.b34fd0 = true;
+                o.out.step = 1;
+            }
+            if done {
+                o.out.step += 1;
+            } else {
+                o.out.update = true;
+            }
+        }
+        2 | 3 => {
+            if step == 2 {
+                o.out.plays.push(play(if alt { 0x565 } else { 0x1E0 }, 0.0, m));
+                o.out.step = 3;
+            }
+            o.out.update = true;
+            if done {
+                o.out.step += 1;
+            }
+        }
+        4 | 5 => {
+            if step == 4 {
+                o.out.plays.push(play(if alt { 0x566 } else { 0x1E1 }, 0.0, F_8000000 | m));
+                o.out.step = 5;
+            }
+            if done {
+                o.b2e200 = true;
+                o.out.vt34c = true;
+                o.voice = Some("em0010_vo_line_action_awake");
+            } else {
+                o.out.update = true;
+            }
+        }
+        _ => {}
+    }
     o
 }
 
@@ -621,6 +747,40 @@ pub fn step_b3da70(w1764: i32, r320: bool) -> (bool, Option<i32>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wall_check_b356f0() {
+        let mut i = WallIn { c13920: true, w19c4: 1, g_ea004_zero: true, g_ea000_eq: true, phase: 0x13007, pos: [0.0; 3], player: [7.0, 0.0, 0.0], ray_id: 2 };
+        let r = wall_ray_b356f0(&i).unwrap();
+        assert_eq!(r.from, [0.0, 0.5, 0.0]);
+        assert_eq!(r.to, [7.0, 0.5, 0.0]);
+        assert_eq!(r.mask, 0x20003);
+        i.player[0] = 7.01;
+        assert!(wall_ray_b356f0(&i).is_none());
+        i.player[0] = 1.0;
+        i.phase = 0x13008;
+        assert!(wall_ray_b356f0(&i).is_none());
+        assert_eq!(wall_clear_b356f0(false), Some(9));
+        assert_eq!(wall_clear_b356f0(true), None);
+    }
+
+    #[test]
+    fn down_up_b36970() {
+        let o = step_b36970(0, 0x20010, true, false);
+        assert_eq!(o.flag_db4, 8);
+        assert_eq!(o.out.plays, vec![Play { id: 0x1DF, blend: 0.033333335, flags: 0x0800_0040 }]);
+        assert!(o.b34fd0 && o.out.update && o.out.step == 1);
+        assert_eq!(step_b36970(1, 0x20010, false, true).out.step, 2);
+        let o = step_b36970(2, 0x20170, false, true);
+        assert_eq!(o.out.plays[0], Play { id: 0x565, blend: 0.0, flags: 0 });
+        assert!(o.out.update);
+        assert_eq!(o.out.step, 4);
+        let o = step_b36970(4, 0x20010, false, true);
+        assert_eq!(o.out.plays[0].id, 0x1E1);
+        assert!(o.out.vt34c && o.b2e200 && !o.out.update);
+        assert_eq!(o.voice, Some("em0010_vo_line_action_awake"));
+        assert_eq!(step_b36970(6, 0x20010, false, true).out, StepOut { step: 6, ..Default::default() });
+    }
 
     #[test]
     fn simple_steps() {
