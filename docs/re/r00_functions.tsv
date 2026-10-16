@@ -4712,7 +4712,7 @@
 0x00B4CCB0	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B4CCE0	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B4CE20	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B4CF00	partial	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B4CF00	partial	Em0010 area walk: unit 0x4D 0.8..1.2, step-0 fall-through, 3D dist2<=2.25, turn (0.1,0.1deg,5deg) verified; 0xC0005 route walk not ported (waits), +0x1718/+0x13A0 not modelled
 0x00B4D020	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B4D140	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B4D360	translated	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)

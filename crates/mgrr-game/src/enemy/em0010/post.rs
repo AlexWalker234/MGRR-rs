@@ -234,7 +234,10 @@ impl Soldier {
             let sp = self.rng.float(0.8, 1.2);
             self.play(0x4D, 1.0 / 6.0, sp);
             self.step = 1;
-        } else if (self.walk_to - self.body.pos).length_squared() < 2.25 {
+        }
+        // The exe falls through from step 0 and tests the 3D distance with `<=`.
+        // `+0x1718` (which also forces 0xC0005) is never set on this path here.
+        if self.step == 1 && (self.walk_to - self.body.pos).length_squared() <= 2.25 {
             self.set_wait();
         }
         self.face = Some(self.walk_to);
