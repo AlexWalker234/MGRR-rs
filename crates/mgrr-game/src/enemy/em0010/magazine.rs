@@ -6,6 +6,8 @@
 //! The contents of those two motion-name strings were not read.
 
 use super::eff::{Eff, Out};
+use crate::camera_core::{euler5, transform_normal, Mat};
+use bevy::prelude::Vec3;
 
 /// Idle motion name (exe data address).
 pub const MOT_IDLE: i32 = 0x0163_B5F4;
@@ -172,19 +174,42 @@ pub fn drop_b2de70() -> Vec<Eff> {
     ]
 }
 
+/// Original: 0x00A925A0 (object front point)
+///
+/// The local forward `(0, 0, 1)` rotated by the euler angles at `+0x90` (`0x00DDC1D0`
+/// order 5), then by the 4x4 at `+0xB0` (both as direction transforms), plus the position
+/// at `+0xE0`.
+pub fn front_point_a925a0(angles: Vec3, mat_b0: &Mat, pos: Vec3) -> Vec3 {
+    let d = transform_normal(Vec3::Z, &euler5(angles));
+    transform_normal(d, mat_b0) + pos
+}
+
+/// Voice placement of [`pick_up_b2ded0`]: voice (`+0x7B0`) vt+0xC8(point, bone-0 block,
+/// 0). The block is `0x00A12210(0) + 0x40`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VoicePlace {
+    pub point: Vec3,
+    pub bone0_off: u32,
+    pub arg: i32,
+}
+
 /// Result of [`pick_up_b2ded0`].
 #[derive(Clone, Debug, PartialEq)]
 pub struct PickUp {
     pub effs: Vec<Eff>,
-    /// the voice is placed on bone 0: `0x00A925A0` builds a matrix and voice vt+0xC8 gets
-    /// it with `bone0 + 0x40` and 0
-    pub place_voice: bool,
+    /// set when the voice is alive (`+0x7B0` non-null and its vt+8 non-zero)
+    pub voice: Option<VoicePlace>,
 }
 
-/// Original: 0x00B2DED0 (weapon: pick up): vt+0xD8(1); with a live voice it is placed at
-/// bone 0.
-pub fn pick_up_b2ded0(voice_alive: bool) -> PickUp {
-    PickUp { effs: vec![Eff::VtI(0xD8, 1)], place_voice: voice_alive }
+/// Original: 0x00B2DED0 (weapon: pick up): vt+0xD8(1); with a live voice, voice vt+0xC8
+/// gets the object's front point (`0x00A925A0`), bone 0's `+0x40` block and 0.
+pub fn pick_up_b2ded0(voice_alive: bool, angles: Vec3, mat_b0: &Mat, pos: Vec3) -> PickUp {
+    let voice = voice_alive.then(|| VoicePlace {
+        point: front_point_a925a0(angles, mat_b0, pos),
+        bone0_off: 0x40,
+        arg: 0,
+    });
+    PickUp { effs: vec![Eff::VtI(0xD8, 1)], voice }
 }
 
 /// Original: 0x00B2DF80 (Em0010WeaponShield vt+0xD8: held flag; result always 0)
@@ -360,6 +385,20 @@ pub fn pose_tail_aca6b0(w7b0: u32, w7b4: u32, slots: &[u32; 16]) -> PoseTail {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pick_up_places_voice_at_front_point() {
+        use crate::camera_core::IDENTITY;
+        let p = pick_up_b2ded0(true, Vec3::ZERO, &IDENTITY, Vec3::new(1.0, 2.0, 3.0));
+        assert_eq!(p.effs, vec![Eff::VtI(0xD8, 1)]);
+        let v = p.voice.unwrap();
+        assert!((v.point - Vec3::new(1.0, 2.0, 4.0)).length() < 1e-6);
+        assert_eq!((v.bone0_off, v.arg), (0x40, 0));
+        assert!(pick_up_b2ded0(false, Vec3::ZERO, &IDENTITY, Vec3::ZERO).voice.is_none());
+        // a quarter turn of yaw sends forward to +x
+        let q = front_point_a925a0(Vec3::new(0.0, std::f32::consts::FRAC_PI_2, 0.0), &IDENTITY, Vec3::ZERO);
+        assert!((q.x.abs() - 1.0).abs() < 1e-5 && q.z.abs() < 1e-5);
+    }
 
     fn frame(seed: u32) -> Frame {
         let mut f = Frame::default();

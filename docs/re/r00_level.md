@@ -881,7 +881,7 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B2DD90` | Em0010WeaponShield vt+0x50 | 52 | Em0010WeaponShield[50] | base; its voice / effect follows (`0x008F3CB0`) unless dropped | documented |
 | `0x00B2DDD0` | Em0010WeaponShield vt+0x54 | 103 | Em0010WeaponShield[54] | base; when dropped, the voice tracking (`0x008F7700`); a dropped shield touching the ground on a cut layer is removed | documented |
 | `0x00B2DE70` | weapon: drop | 82 |  | vt+0xD8(0), the falling motion, action 0, `+0x8C4` = 1 | documented |
-| `0x00B2DED0` | weapon: pick up | 98 |  | vt+0xD8(1); its voice placed at bone 0 | documented |
+| `0x00B2DED0` | weapon: pick up | 98 |  | vt+0xD8(1); voice vt+0xC8 at the front point (`0x00A925A0`), bone 0 `+0x40` | translated |
 | `0x00B2DF80` | Em0010WeaponShield vt+0xD8: held flag | 85 | Em0010WeaponShield[d8] | `+0x8D4` = argument, its voice told (on / off) | documented |
 | `0x00B2DFE0` | Em0010RPGBullet vt+0x40: startup | 93 | Em0010RPGBullet[40] | base (`0x00A91E90`), the idle motion, collision group 2, action 0 | documented |
 | `0x00B2E050` | object action 0: idle | 87 |  | first frame plays `DAT_0163B5F4` and releases its camera target | documented |

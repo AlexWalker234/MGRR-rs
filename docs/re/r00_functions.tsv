@@ -3445,7 +3445,7 @@
 0x00A924A0	documented	Blade engine: Object base
 0x00A92520	documented	Blade engine: Object base
 0x00A92550	documented	Blade engine: Object base
-0x00A925A0	partial	
+0x00A925A0	translated	
 0x00A92640	documented	Blade engine: Object base
 0x00A926E0	partial	
 0x00A92780	documented	Blade engine: Object base
@@ -4359,7 +4359,7 @@
 0x00B2DD90	translated	cEm0010Magazine and the soldier's weapons
 0x00B2DDD0	translated	cEm0010Magazine and the soldier's weapons
 0x00B2DE70	translated	cEm0010Magazine and the soldier's weapons
-0x00B2DED0	partial	cEm0010Magazine and the soldier's weapons
+0x00B2DED0	translated	cEm0010Magazine and the soldier's weapons
 0x00B2DF80	translated	cEm0010Magazine and the soldier's weapons
 0x00B2DFE0	translated	cEm0010Magazine and the soldier's weapons
 0x00B2E040	documented	Small functions: shared default virtuals

@@ -5850,7 +5850,8 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 
 ### cEm0010Magazine and weapon objects gap notes
 - Ported in `enemy/em0010/magazine.rs`: 0x00B2B6A0 (startup), 0x00B2B770 (teardown, thunk of 0x00ACA650), 0x00B2B780, 0x00B2B790 (follow the gun, bone-3 matrix and lanes copy), 0x00B2DD90 / 0x00B2DDD0 / 0x00B2DF80 (Em0010WeaponShield update, post-update with ground test, held flag), 0x00B2DE70 (drop), 0x00B2DFE0 (Em0010RPGBullet startup), 0x00B2E050 / 0x00B2E0B0 (idle and fall actions), 0x00B2E160 / 0x00B2E190 (identical end-on-group-event bodies), 0x00AB7C10 (Behavior base destructor).
-- 0x00B2DED0 (partial): the vt+0xD8(1) call is ported; the voice placement at bone 0 (matrix built by 0x00A925A0, voice vt+0xC8) is only flagged by `place_voice`, not computed.
+- 0x00B2DED0 (translated): vt+0xD8(1); with a live voice (`+0x7B0` non-null, vt+8 non-zero) the voice's vt+0xC8 gets the front point from 0x00A925A0, bone 0's `+0x40` block (`0x00A12210(0)`) and 0.
+- 0x00A925A0 (translated, `front_point_a925a0`): builds a point, not a matrix: the forward (0,0,1) goes through the euler-order-5 rotation of the angles at `+0x90` and then the 4x4 at `+0xB0` (both as direction transforms), and the position at `+0xE0` is added.
 - 0x00ACA6B0 (partial): matrix, flag and child-lane copies are ported with a Frame model; the voice/slot tail calls are only counted by `pose_tail_aca6b0`. The exe copies from unchecked bone pointers; the port skips unresolved bones (DEVIATION noted in code).
 - Not read: the strings at 0x0163B5F4 (idle motion) and 0x0163B604 (fall motion); only their addresses are passed on.
 - 0x00B2E150 and 0x00B334C0 stay documented (engine glue, see above).
