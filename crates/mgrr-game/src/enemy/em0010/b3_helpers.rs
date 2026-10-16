@@ -97,6 +97,30 @@ pub fn gate_b34920(i: &Gate920In) -> bool {
     true
 }
 
+/// The effect spawn `0x00B34920` makes once its gate passes: `0x00C59410`
+/// on the object's `+0x4F0` handle with bone -1, a zero offset (passed as
+/// three words here), scale 1.0, then `DAT_0163B60C` = 1.5,
+/// `DAT_0163CFA4` = pi, `DAT_0163DB48` = pi/4, flags 0x1001 and 0.
+/// Floats are raw bits. The function then returns 1.
+/// Original: 0x00B34920 (effect spawn)
+pub fn spawn_b34920(h4f0: i32) -> crate::enemy::em0010::eff::Eff {
+    crate::enemy::em0010::eff::Eff::CallN(
+        0x00C5_9410,
+        vec![h4f0, -1, 0, 0, 0, 0x3F80_0000, 0x3FC0_0000, 0x4049_0FDBu32 as i32, 0x3F49_0FDB, 0x1001, 0],
+    )
+}
+
+/// The effect spawn `0x00B34B10` makes once its gate passes: `0x00C593A0`
+/// on the `+0x4F0` handle with bone -1, a zero offset, `DAT_0163D2A0` = 2.5,
+/// `DAT_0163B60C` = 1.5, then 0x24 and 8. The function then returns 1.
+/// Original: 0x00B34B10 (effect spawn)
+pub fn spawn_b34b10(h4f0: i32) -> crate::enemy::em0010::eff::Eff {
+    crate::enemy::em0010::eff::Eff::CallN(
+        0x00C5_93A0,
+        vec![h4f0, -1, 0, 0, 0, 0x4020_0000, 0x3FC0_0000, 0x24, 8],
+    )
+}
+
 /// Inputs of `0x00B34B10`.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Gate10In {
@@ -205,6 +229,15 @@ mod tests {
         g.action = 0;
         g.target = Some((false, 1));
         assert!(!gate_b34920(&g));
+    }
+
+    #[test]
+    fn spawns() {
+        use crate::enemy::em0010::eff::Eff;
+        let Eff::CallN(a, v) = spawn_b34920(7) else { panic!() };
+        assert_eq!((a, v.len(), f32::from_bits(v[7] as u32)), (0x00C5_9410, 11, std::f32::consts::PI));
+        let Eff::CallN(a, v) = spawn_b34b10(7) else { panic!() };
+        assert_eq!((a, f32::from_bits(v[5] as u32)), (0x00C5_93A0, 2.5));
     }
 
     #[test]

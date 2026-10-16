@@ -5788,7 +5788,7 @@ Engine: effect resource manager, port notes (fx/pack_manager.rs). Left documente
 - 0x00B901D0 (Raiden pair setup, partial): only the +0xA71 byte and +0xAEC bit 17 selection by +0xA40 is ported (raiden_inputs::pair_flag_setup); the garbled iStack_20 written to +0x58C/+0x57C and the engine spawn calls are not ported.
 - 0x00B90310 stays documented: depends on unported matrix builders 0xDE2BC0/0xDE28E0 and PTR_0163B564.
 
-- 0x00B34920, 0x00B34B10 (partial): gate predicate ported in em0010/b3_helpers.rs; the effect spawn (0x00C59410 / 0x00C593A0) is not.
+- 0x00B34920, 0x00B34B10 (translated): gate predicate and the spawn call in em0010/b3_helpers.rs. B34920 registers a Zandatsu target through 0x00C59410 (handle +0x4F0, bone -1, zero offset, 1.0, 1.5, pi, pi/4, 0x1001, 0); B34B10 calls 0x00C593A0 (handle +0x4F0, bone -1, zero offset, 2.5, 1.5, 0x24, 8).
 - 0x00B32C90, 0x00B32D90, 0x00B33170, 0x00B33010 (partial): only motion choice (and the attack timer of 0x00B33010) ported; the step machine's motion starts, blend and vtable calls are engine-bound.
 
 - 0x00B2E2D0 partial (b2_helpers.rs): slot swap, kind-2/3 stores and the 0x19D0 timer are ported; the handle releases and the 0x00EAA6E0(10.0) call are engine calls.

@@ -1011,9 +1011,9 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B33C90` | Em0010: floor ray `Em0010FloorCheck` | 327 |  | reads the last result `+0x1924` (rejects a drop > 0.3 m, or 1 m when Raiden's state 8), then casts 100 m down from 2 m ahead | documented |
 | `0x00B342F0` | Em0010: wall ray `Em0010PhotoFrameRouteWallCheck` | 535 |  | reads the last result (a hit on an object of a listed kind counts), then casts toward the given point with filter `0x3FF001B` | documented |
 | `0x00B345B0` | Em0010: die | 278 |  | unless already: with `+0xDD4` 0x10000000 and not silent, effect 2 + `em0010_se_dmg_spark_death`; unless 0x100, vanish timer (argument s, or 240..360 frames); dying flag; held item released; effects off; effect `0x20` unless `+0x1748` | partial |
-| `0x00B34920` | Em0010 think 0x120001..0x120004: Zandatsu-able | 339 |  | alive, no damage bits, not stunned / held, a step in progress, not in 0x100001: registers a Zandatsu target (`0x00C59410`: 1.5 m, 180°, 45°, 0x1001) | documented |
+| `0x00B34920` | Em0010 think 0x120001..0x120004: Zandatsu-able | 339 |  | alive, no damage bits, not stunned / held, a step in progress, not in 0x100001: registers a Zandatsu target (`0x00C59410`: 1.5 m, 180°, 45°, 0x1001) | translated |
 | `0x00B34A80` | Em0010 vt+0x13C: can be targeted | 142 | Em0010[13c] | alive, not dying, no damage bits, step > 0, no group event | documented |
-| `0x00B34B10` | Em0010: stun Zandatsu target | 233 |  | in 0xA0015 (alive, no global 0x2000000): registers a target (`0x00C593A0`: 2.5 / 1.5, 0x24, 8) | documented |
+| `0x00B34B10` | Em0010: stun Zandatsu target | 233 |  | in 0xA0015 (alive, no global 0x2000000): registers a target (`0x00C593A0`: 2.5 / 1.5, 0x24, 8) | translated |
 | `0x00B34C00` | weapon: drop as a pick-up | 249 |  | kind 0x14; from kind 8 an item object (`0x00D7DEA0`) placed with the arguments, `0x00D771D0(0xB)`; else collision group 2 / 0xB | documented |
 
 ### Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
