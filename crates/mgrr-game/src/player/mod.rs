@@ -50,6 +50,7 @@ pub mod raiden_resets;
 pub mod raiden_small_slots;
 pub mod raiden_state_factory;
 pub mod state_slots_b;
+pub mod zangeki_bbc;
 pub mod zangeki_helpers;
 pub mod event_qte_exec;
 pub mod state_slot6;

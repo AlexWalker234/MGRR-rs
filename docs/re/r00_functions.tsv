@@ -6043,25 +6043,25 @@
 0x00BBB5E0	translated	Blade Mode
 0x00BBBC20	translated	Blade Mode
 0x00BBBEF0	not R-00	Zandatsu slow from the slash states (prologue flag)
-0x00BBC000	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC000	ported	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBC0E0	translated	Blade Mode
 0x00BBC2A0	translated	raiden: Blade Mode slow timer hold
 0x00BBC310	translated	raiden: Blade Mode slow timer hold
 0x00BBC390	translated	Raiden/Zangeki: cutter matrix, level rotation, model set-up, instant-death hits (blade group 2)
-0x00BBC5F0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBC680	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBC710	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBC780	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC5F0	ported	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC680	ported	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC710	ported	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC780	ported	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBC7F0	documented	Raiden/Zangeki: Zandatsu flag exit hook / Pl0000 post-update (blade group 2)
 0x00BBC850	partial	raiden: air / special stance test
 0x00BBC8F0	documented	Raiden camera (docs/re/camera_raiden.md)
 0x00BBC960	translated	Raiden/Zangeki: cutter matrix, level rotation, model set-up, instant-death hits (blade group 2)
 0x00BBC9F0	translated	Blade Mode
 0x00BBCB90	translated	Blade Mode
-0x00BBCC50	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBCD20	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBCE40	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBCEE0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBCC50	ported	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBCD20	ported	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBCE40	ported	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBCEE0	ported	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBD320	translated	Raiden/Zangeki: cutter matrix, level rotation, model set-up, instant-death hits (blade group 2)
 0x00BBDC50	translated	Raiden/Zangeki: cutter matrix, level rotation, model set-up, instant-death hits (blade group 2)
 0x00BBDEC0	documented	Raiden/Zangeki: Zandatsu flag exit hook / Pl0000 post-update (blade group 2)
