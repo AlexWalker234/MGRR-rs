@@ -4618,7 +4618,7 @@
 0x00B433F0	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B43490	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B43640	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B43870	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B43870	partial	ledge jump 0x120001 + B3B110 exit gate; 0x120002/3 path variants, vt0x318, phase-4 extras not ported
 0x00B43D70	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B441E0	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B44350	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)

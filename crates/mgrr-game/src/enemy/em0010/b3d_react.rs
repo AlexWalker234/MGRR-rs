@@ -159,13 +159,6 @@ pub fn react_b3e070(i: &ReactIn) -> Out {
     o
 }
 
-/// One tick of the `+0x920` countdown: returns the store and whether it ran out.
-fn tick_920(i: &ReactIn, o: &mut Out) -> bool {
-    let t = i.f920 - i.f910;
-    o.push(Eff::SetF(0x920, t));
-    t < 0.0
-}
-
 /// Original: 0x00B3E180. Stun / electric shock. Sets `+0x824 = 4`, `+0x828 = 0x78` every
 /// frame. Steps 0-1: motion 0x1BE (calls `0x00B34FD0` unless `+0xFA4`, starts reaction
 /// `+0x15CC` via vt+0x358 and `0x00C27F40(5, [0x0163EAA8])`). Steps 2-3: loop motion 0x1BF
