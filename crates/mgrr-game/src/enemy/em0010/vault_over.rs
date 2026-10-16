@@ -26,11 +26,21 @@ pub const VAULT_OVER_UNIT: u32 = 0x1D7;
 pub const VAULT_OVER_BLEND: f32 = 8.0 / 60.0;
 
 impl Soldier {
-    /// Original: 0x00B2FE10 (Em0010 vt+0x14C, message 0x24 only)
+    /// Message 0x24 through the full gate (`can_take_message`).
     pub fn accepts_vault(&self) -> bool {
+        self.can_take_message(0x24)
+    }
+
+    /// Original: 0x00B2FE10 (Em0010 vt+0x14C, can take a message)
+    ///
+    /// The caller's `p3` ≠ 0 first calls `0x00A7C8A0` (engine, not
+    /// modelled). The common gate, then by message: 0x24 not busy and
+    /// `+0x19B8` clear; 0x25 `+0x19B8` clear; 0x26..0x29 always; any other
+    /// message refused.
+    pub fn can_take_message(&self, msg: u32) -> bool {
         // `0x00B2E880`, the parts with an R-00 writer.
         let busy = self.flag(5) || self.flag(6);
-        self.hp > 0 && !self.dying && self.limb.mode != 1 && !busy && self.set_type != 8
+        message_gate(msg, self.hp > 0, self.dying, false, self.limb.mode == 1, busy, self.set_type == 8)
     }
 
     /// Original: 0x00B40880 (Em0010 vt+0x150, message 0x24)
@@ -52,6 +62,20 @@ impl Soldier {
         if self.step == 1 && self.finished() {
             self.set_wait();
         }
+    }
+}
+
+/// `0x00B2FE10` as a pure function: `vt274` is vt+0x274 (`+0xA48`, not
+/// modelled: false), `legless` `+0x1744` = 1, `w19b8` `+0x19B8` ≠ 0.
+pub fn message_gate(msg: u32, alive: bool, dying: bool, vt274: bool, legless: bool, busy: bool, w19b8: bool) -> bool {
+    if !alive || dying || vt274 || legless {
+        return false;
+    }
+    match msg {
+        0x24 => !busy && !w19b8,
+        0x25 => !w19b8,
+        0x26..=0x29 => true,
+        _ => false,
     }
 }
 
@@ -126,5 +150,23 @@ mod tests {
         t.set_type = 0;
         t.limb.mode = 1;
         assert!(!t.accepts_vault());
+    }
+
+    #[test]
+    fn message_gate_by_kind() {
+        let g = |m, busy, w| message_gate(m, true, false, false, false, busy, w);
+        assert!(g(0x24, false, false));
+        assert!(!g(0x24, true, false));
+        assert!(!g(0x24, false, true));
+        assert!(g(0x25, true, false));
+        assert!(!g(0x25, false, true));
+        for m in 0x26..=0x29 {
+            assert!(g(m, true, true));
+        }
+        assert!(!g(0x23, false, false));
+        assert!(!g(0x2A, false, false));
+        assert!(!message_gate(0x26, false, false, false, false, false, false));
+        assert!(!message_gate(0x26, true, false, true, false, false, false));
+        assert!(!message_gate(0x26, true, false, false, true, false, false));
     }
 }

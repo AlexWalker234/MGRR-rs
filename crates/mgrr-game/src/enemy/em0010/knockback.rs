@@ -185,8 +185,10 @@ impl Soldier {
     /// count reset, as the legless hit does; the gun's effect (`+0xFD0`,
     /// fade 10) and the stun effect (`+0x15D0`, fade 1) stopped.
     ///
-    /// Original: 0x00B30B70 (release the held item). Partial: the item
-    /// handle (`+0x654` = -1 and the release call) has no Rust field.
+    /// The full effect list is `b29_vtable::release_b30b70`; the item
+    /// handle (`+0x654` = -1 and its release) has no Rust field here.
+    ///
+    /// Original: 0x00B30B70 (release the held item)
     pub(super) fn release_item(&mut self) {
         self.fire_state = 0;
         self.guards = 0;

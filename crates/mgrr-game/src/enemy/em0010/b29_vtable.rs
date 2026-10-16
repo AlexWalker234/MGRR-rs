@@ -283,6 +283,23 @@ pub fn release_b2b450(a81330: bool) -> Vec<Eff> {
     v
 }
 
+/// The item release `0x00B30B70`: `0x00B2B450`'s handle release, then the
+/// burst's state (`+0xFC0` byte) cleared, the gun's effect (`+0xFD0`) faded
+/// over 10 and the stun effect (`+0x15D0`) over 1 (`0x00EAA6E0`; the two
+/// objects are from the earlier analysis, not re-read here), and the blocked
+/// blows `+0x1740` = 0. `Soldier::release_item` applies the parts with a
+/// Rust field.
+///
+/// Original: 0x00B30B70
+pub fn release_b30b70(a81330: bool) -> Vec<Eff> {
+    let mut v = release_b2b450(a81330);
+    v.push(Eff::SetB(0xFC0, 0));
+    v.push(Eff::CallF(0x00EA_A6E0, 10.0));
+    v.push(Eff::CallF(0x00EA_A6E0, 1.0));
+    v.push(Eff::Set(0x1740, 0));
+    v
+}
+
 /// Original: 0x00B2B4A0 (`a8c760_0` / `a8c760_10` = `0x00A8C760(0)` / `(10)`)
 pub fn steps_b2b4a0(step: i32, a94ce0: bool, a8c760_0: bool, a8c760_10: bool, rng: &mut dyn ThinkRng) -> Out {
     let mut o = Out::new(step);
@@ -454,5 +471,14 @@ mod tests {
         let (ok, v) = counter_b2a510(0x2000, 3, 2, 0, 0, &mut r);
         assert!(!ok && v.contains(&Eff::And(0xDD4, 0xFFFF_DFFF)));
         assert!(!counter_b2a510(0x1000, 0, 0, 0, 0, &mut r).0);
+    }
+
+    #[test]
+    fn release_b30b70_order() {
+        let v = release_b30b70(true);
+        assert_eq!(v[0], Eff::Call(0x009F_8B10));
+        assert_eq!(v[2], Eff::Set(0x654, 0xFFFF_FFFF));
+        assert_eq!(v.last(), Some(&Eff::Set(0x1740, 0)));
+        assert_eq!(release_b30b70(false).len(), 5);
     }
 }

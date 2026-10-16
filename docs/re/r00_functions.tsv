@@ -4408,7 +4408,7 @@
 0x00B2FBF0	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2FC20	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2FD20	partial	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B2FE10	partial	Em0010: message 0x24 only (enemy/em0010/vault_over.rs)
+0x00B2FE10	translated	Em0010: message 0x24 only (enemy/em0010/vault_over.rs)
 0x00B2FEC0	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B30080	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B30330	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
@@ -4417,7 +4417,7 @@
 0x00B308E0	translated	running slash 0x10009 (0x1F4)
 0x00B309C0	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B30AB0	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B30B70	partial	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B30B70	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B30BF0	translated	Em0010MoveArea sphere cast r 0.5 from bone 0
 0x00B30CE0	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B30D00	translated	can shoot: sight, +0x19DC, +0xBE8, line of fire (global flags, 0x00AC8410 not)
