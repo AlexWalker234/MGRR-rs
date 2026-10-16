@@ -128,13 +128,14 @@ Usage limits are the project's bottleneck. Every agent:
 
 - Cache reads ≈ calls × context size, so both are capped (owner, 2026-10-13: cache
   reads were far too high; helpers reached 250-370K context over 100-380 calls).
-  `.claude/settings.json` auto-compacts at 150K and defaults helpers to `sonnet`.
+  `.claude/settings.json` auto-compacts at 450K and defaults helpers to `opus`
+  (owner, 2026-10-15: back to 450K and better models).
   Start a fresh session per batch instead of growing one; hand off through the TSV,
   `docs/re/` notes and the progress log.
 - Helpers end after ~60-80 tool calls (report, commit, stop; the next piece gets a
   fresh helper). Batch queries and edits into one call; run at most 2 helpers at once.
-- Helper agents: **always pass `model` explicitly** (`sonnet`; `opus` only for hard
-  decompiling: x87 maths, unclear control flow, state machines). The
+- Helper agents: **always pass `model` explicitly** (`opus` by default since
+  2026-10-15; `sonnet` only for purely mechanical edits). The
   `CLAUDE_CODE_SUBAGENT_MODEL` default did not apply on 2026-10-12 (helpers ran Opus).
 - **One function group per helper** (e.g. RAY's tower, not RAY's whole list): the helper
   ports it, commits, reports and ends while its context is small; the next group gets a
