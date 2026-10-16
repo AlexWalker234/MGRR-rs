@@ -2245,7 +2245,7 @@
 0x0096F200	translated	Blade Mode cutter / debris
 0x0096F360	translated	Blade Mode cutter / debris
 0x0096F6F0	translated	Blade Mode mesh cutting (mgrr-cut)
-0x0096FD00	documented	Blade engine: MeshCut_* mesh cutting
+0x0096FD00	ported	Blade engine: MeshCut_* mesh cutting
 0x00970120	translated	Blade Mode cutter / debris
 0x009702E0	translated	Blade Mode cutter / debris
 0x00970600	translated	Blade Mode mesh cutting (mgrr-cut)
@@ -2254,19 +2254,19 @@
 0x00970E30	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009710A0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00971120	translated	Blade Mode mesh cutting (mgrr-cut)
-0x00971230	documented	Blade engine: MeshCut_* mesh cutting
-0x009712C0	documented	Blade engine: MeshCut_* mesh cutting
+0x00971230	ported	Blade engine: MeshCut_* mesh cutting
+0x009712C0	ported	Blade engine: MeshCut_* mesh cutting
 0x00971360	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00971440	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00971BB0	translated	Blade Mode mesh cutting (mgrr-cut)
-0x00971CB0	documented	Blade engine: MeshCut_* mesh cutting
+0x00971CB0	ported	Blade engine: MeshCut_* mesh cutting
 0x00971ED0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00971FC0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00972150	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009722C0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009723C0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00972BF0	translated	Blade Mode mesh cutting (mgrr-cut)
-0x00972E10	documented	Blade engine: MeshCut_* mesh cutting
+0x00972E10	ported	Blade engine: MeshCut_* mesh cutting
 0x009732F0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00973370	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009734F0	translated	Blade Mode mesh cutting (mgrr-cut)
@@ -2274,23 +2274,23 @@
 0x00973720	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
 0x00973A70	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
 0x00973B50	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
-0x00973C00	documented	Blade engine: MeshCut_* mesh cutting
+0x00973C00	ported	Blade engine: MeshCut_* mesh cutting
 0x00973C90	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00973EE0	translated	Blade Mode mesh cutting (mgrr-cut)
-0x00973FF0	documented	Blade engine: MeshCut_* mesh cutting
+0x00973FF0	ported	Blade engine: MeshCut_* mesh cutting
 0x009740F0	partial	Blade Mode mesh cutting (mgrr-cut)
-0x009745B0	documented	Blade engine: MeshCut_* mesh cutting
+0x009745B0	ported	Blade engine: MeshCut_* mesh cutting
 0x00974640	replaced	Blade Mode mesh cutting (mgrr-cut)
-0x00974720	documented	Blade engine: MeshCut_* mesh cutting
+0x00974720	ported	Blade engine: MeshCut_* mesh cutting
 0x00974790	replaced	Blade Mode mesh cutting (mgrr-cut)
 0x00974860	replaced	Blade Mode mesh cutting (mgrr-cut)
-0x009748A0	documented	Blade engine: MeshCut_* mesh cutting
+0x009748A0	ported	Blade engine: MeshCut_* mesh cutting
 0x00974900	translated	Blade Mode cutter / debris: cutter / cut request (CutCommand::cutter, in_cutter_boxes)
-0x009749C0	documented	Blade engine: MeshCut_* mesh cutting
-0x009749E0	documented	Blade engine: MeshCut_* mesh cutting
-0x00974A40	documented	Blade engine: MeshCut_* mesh cutting
+0x009749C0	ported	Blade engine: MeshCut_* mesh cutting
+0x009749E0	ported	Blade engine: MeshCut_* mesh cutting
+0x00974A40	ported	Blade engine: MeshCut_* mesh cutting
 0x00974AA0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
-0x00974AE0	documented	Blade engine: MeshCut_* mesh cutting
+0x00974AE0	ported	Blade engine: MeshCut_* mesh cutting
 0x00974E50	replaced	Blade Mode mesh cutting (mgrr-cut)
 0x00974F40	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00975080	translated	Blade Mode mesh cutting (mgrr-cut)
@@ -2316,10 +2316,10 @@
 0x009773C0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00977DD0	replaced	Blade Mode cutter / debris
 0x00978340	partial	Blade Mode cutter / debris
-0x009793A0	documented	Blade engine: MeshCut_* mesh cutting
-0x00979550	documented	Blade engine: MeshCut_* mesh cutting
+0x009793A0	ported	Blade engine: MeshCut_* mesh cutting
+0x00979550	ported	Blade engine: MeshCut_* mesh cutting
 0x009796D0	translated	Blade Mode mesh cutting (mgrr-cut)
-0x00979970	documented	Blade engine: MeshCut_* mesh cutting
+0x00979970	ported	Blade engine: MeshCut_* mesh cutting
 0x00979C70	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00979E80	translated	Blade Mode cutter / debris
 0x0097A000	translated	Blade Mode mesh cutting (mgrr-cut)
@@ -2338,7 +2338,7 @@
 0x0097CAD0	translated	Blade Mode cutter / debris
 0x0097CB90	translated	Blade Mode mesh cutting (mgrr-cut)
 0x0097CDD0	partial	Blade Mode mesh cutting (mgrr-cut)
-0x0097CFE0	documented	Blade engine: MeshCut_* mesh cutting
+0x0097CFE0	ported	Blade engine: MeshCut_* mesh cutting
 0x0097DD90	translated	Blade Mode mesh cutting (mgrr-cut)
 0x0097DF20	translated	Blade Mode mesh cutting (mgrr-cut)
 0x0097E0F0	translated	Blade Mode mesh cutting (mgrr-cut)
@@ -2832,8 +2832,8 @@
 0x00A198D0	documented	Blade engine: Model drawing helpers
 0x00A19920	documented	Blade engine: Model drawing helpers
 0x00A19A90	documented	Blade engine: Model drawing helpers
-0x00A19BE0	documented	Blade engine: MeshCut_* mesh cutting
-0x00A19C00	documented	Blade engine: MeshCut_* mesh cutting
+0x00A19BE0	ported	Blade engine: MeshCut_* mesh cutting
+0x00A19C00	ported	Blade engine: MeshCut_* mesh cutting
 0x00A19D10	replaced	Blade Mode mesh cutting (mgrr-cut)
 0x00A1A050	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1A1F0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
@@ -2844,7 +2844,7 @@
 0x00A1AA20	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00A1AB40	partial	Blade Mode mesh cutting (mgrr-cut)
 0x00A1ABE0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
-0x00A1AC70	documented	Blade engine: MeshCut_* mesh cutting
+0x00A1AC70	ported	Blade engine: MeshCut_* mesh cutting
 0x00A1AD60	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1AF00	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00A1B020	partial	Enemy cutting: cut permission
