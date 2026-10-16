@@ -4629,12 +4629,12 @@
 0x00B44D10	partial	slash 0x10008 (0x1F8); frame effect 0x00B37F40 not
 0x00B44E80	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B44FA0	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B452E0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B45640	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B452E0	partial	draw; 0x240 gun-variant blade unit; flags/+0x19D0/range swap/0x8000/kind6/shield units not ported
+0x00B45640	partial	sheathe; kind6 0x26A, 0x8000 0x455, RPG cue +0xF78/B3A5D0, shield/armoured units not ported
 0x00B458C0	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B45960	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B45960	partial	hold after callback; kind6 0x27D, 0x8000 0x465, 0x20170 0x535, +0xDB0 reset not ported
 0x00B45AA0	partial	think_walk_ledge: ledge jump only; held-object, B2EA70/B2E920 nav jumps and +0x1B18 contact not ported
-0x00B45B20	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B45B20	partial	hunt; checks run on the entry frame too; 0x8000 0x468 and +0x13A0 not ported
 0x00B45C60	partial	SetWait: +0x1824 = 30, 0xB then the weapon's wait; modes +0x1744 / 0x70000 not R-00
 0x00B45DC0	documented	Em0010 +0x1A4 attack result (0x2000: no reaction)
 0x00B45FD0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
