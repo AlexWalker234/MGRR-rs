@@ -466,6 +466,117 @@ pub fn hit_pre_b4f530(i: &HitPre) -> Option<HitPreOut> {
     })
 }
 
+/// Original: 0x00B4F530 (result word and armour strip after the prelude).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct HitFlagsIn {
+    pub kind: i32,
+    /// `+0x618` (current state)
+    pub state: u32,
+    /// prelude result (1 or 0x8001)
+    pub result: u32,
+    /// global `0x01BEA060 & 0x2000000`
+    pub global_skip: bool,
+    /// record byte `+0x8E` bit 0, with `0x00AC8120` / `0x00BDA170` not vetoing it
+    pub b8e: bool,
+    /// record `+0x8C`
+    pub w8c: u32,
+    /// `+0xDD4`
+    pub dd4: u32,
+    /// `+0xDDC`
+    pub ddc: u32,
+    /// `+0x4B0`
+    pub w4b0: u32,
+}
+
+/// One armour piece the kind 0x92 hit strips.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Strip {
+    /// `+0xDDC` bit set once stripped
+    pub bit: u32,
+    /// meshes hidden through `0x00AC94E0`
+    pub meshes: &'static [&'static str],
+    /// effect name for `0x00AC9420` (`None`: the chest uses `0x0163D9A8`,
+    /// then `0x00B34E20` and `0x00AC8D40(1)`)
+    pub effect: Option<&'static str>,
+    /// limb name for `0x00AC8DD0(name, 1)`
+    pub limb: Option<&'static str>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct HitFlagsOut {
+    /// `None`: return 0 at once (kind 0xE2 in state 0xB0007)
+    pub result: Option<u32>,
+    /// the handler stops here (global skip or kind 0x93)
+    pub done: bool,
+    pub strips: Vec<Strip>,
+    /// `vfunc 0x358(0x15B, +0xE90)` when `+0xDD4 & 0x1000` was clear
+    pub call_358: bool,
+    pub dd4_or: u32,
+}
+
+/// Original: 0x00B4F530 (the part between the prelude and the guard: early
+/// return, result bits 0x40 / 0x20, kind 0x93 and the kind 0x92 armour strip).
+pub fn hit_flags_b4f530(i: &HitFlagsIn) -> HitFlagsOut {
+    let mut o = HitFlagsOut { result: Some(i.result), done: false, strips: vec![], call_358: false, dd4_or: 0 };
+    if i.kind == 0xE2 && i.state == 0xB_0007 {
+        o.result = None;
+        return o;
+    }
+    let mut r = i.result;
+    if i.global_skip {
+        o.done = true;
+        return o;
+    }
+    if i.kind == 0x93 {
+        o.result = Some(0x4_0000);
+        o.done = true;
+        return o;
+    }
+    let armoured = i.dd4 & 0x1000 != 0;
+    if i.b8e && armoured {
+        r |= 0x40;
+    }
+    if i.w8c & 0x8000 != 0 && armoured {
+        r = r & !0x40 | 0x20;
+    }
+    if i.kind == 0x92 {
+        r = r & !0x40 | 0x20;
+        let a = i.w4b0 == 0x2_0170;
+        let all = [
+            Strip { bit: 0x4_0000, meshes: if a { &["chest_vest"] } else { &[] }, effect: None, limb: None },
+            Strip {
+                bit: 0x8_0000,
+                meshes: if a { &["R_upper_leg_shield", "R_lower_leg_shield"] } else { &["R_hip_armor", "R_leg_armor"] },
+                effect: Some("_EFD003"),
+                limb: Some("_R_leg_"),
+            },
+            Strip {
+                bit: 0x10_0000,
+                meshes: if a { &["L_upper_leg_shield", "L_lower_leg_shield"] } else { &["L_hip_armor", "L_leg_armor"] },
+                effect: Some("_EFD004"),
+                limb: Some("_L_leg_"),
+            },
+            Strip {
+                bit: 0x20_0000,
+                meshes: if a { &["L_forearm_armor1", "R_shoulder_pad"] } else { &["R_shoulder_armor"] },
+                effect: Some("_EFD01"),
+                limb: Some("_R_arm_"),
+            },
+            Strip {
+                bit: 0x40_0000,
+                meshes: if a { &["L_forearm_armor", "L_shoulder_pad"] } else { &["L_shoulder_armor"] },
+                effect: Some("_EFD02"),
+                limb: Some("_L_arm_"),
+            },
+        ];
+        o.strips = all.into_iter().filter(|s| i.ddc & s.bit == 0).collect();
+        o.call_358 = !armoured;
+        o.dd4_or = 0x1000;
+    }
+    o.result = Some(r);
+    o
+}
+
 /// Original: 0x00B522F0 (partial: the limb flag mapping applied for soldier
 /// types 0x20150 / 0x20152 / 0x20170). `Err(())` means the `0x40000` bit wins
 /// and `0x00AC8D40(1)` is called instead of a named part.
@@ -758,6 +869,22 @@ mod tests {
         assert_eq!(limb_b522f0(0x20170, 0x200000), Some(Ok("_R_arm_")));
         assert_eq!(limb_b522f0(0x20170, 0x40000 | 0x80000), Some(Err(())));
         assert_eq!(limb_b522f0(0x20010, 0x80000), None);
+    }
+
+    #[test]
+    fn hit_flags() {
+        let base = HitFlagsIn { result: 1, ..Default::default() };
+        assert_eq!(hit_flags_b4f530(&HitFlagsIn { kind: 0xE2, state: 0xB_0007, ..base }).result, None);
+        let o = hit_flags_b4f530(&HitFlagsIn { kind: 0x93, ..base });
+        assert_eq!((o.result, o.done), (Some(0x4_0000), true));
+        let o = hit_flags_b4f530(&HitFlagsIn { kind: 5, b8e: true, dd4: 0x1000, ..base });
+        assert_eq!(o.result, Some(0x41));
+        let o = hit_flags_b4f530(&HitFlagsIn { kind: 0x92, ddc: 0x4_0000 | 0x20_0000, ..base });
+        assert_eq!(o.result, Some(0x21));
+        assert_eq!(o.strips.iter().map(|s| s.bit).collect::<Vec<_>>(), vec![0x8_0000, 0x10_0000, 0x40_0000]);
+        assert_eq!(o.strips[0].meshes, &["R_hip_armor", "R_leg_armor"]);
+        assert!(o.call_358);
+        assert_eq!(o.dd4_or, 0x1000);
     }
 
     #[test]
