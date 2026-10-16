@@ -4301,9 +4301,9 @@
 0x00B2B770	translated	cEm0010Magazine and the soldier's weapons
 0x00B2B780	translated	cEm0010Magazine and the soldier's weapons
 0x00B2B790	translated	cEm0010Magazine and the soldier's weapons
-0x00B2B880	partial	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
-0x00B2B8C0	partial	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
-0x00B2B900	partial	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
+0x00B2B880	translated	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
+0x00B2B8C0	translated	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
+0x00B2B900	translated	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2B970	translated	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2B9E0	translated	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2BA60	documented	Small functions: free functions
@@ -4318,7 +4318,7 @@
 0x00B2BB70	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B2BB80	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B2BB90	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
-0x00B2BCA0	partial	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
+0x00B2BCA0	translated	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2BCF0	translated	Em0010: legless / mode-2 / partnered actions
 0x00B2BDE0	translated	Em0010: legless / mode-2 / partnered actions
 0x00B2BF00	translated	Em0010: legless / mode-2 / partnered actions

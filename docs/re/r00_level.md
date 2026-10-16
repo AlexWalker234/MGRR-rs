@@ -862,14 +862,14 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B2B450` | release `+0x654` handle | 50 |  | clears the link and the handle | documented |
 | `0x00B2B4A0` | Em0010 exec 0xA0021 | 323 |  | unit `0x2FD` (16 frames), arms the shared attack cooldown (2.5), motion pause; at its end `SetWait` and `+0xFBC` = 600..900 frames; turns on flags 0 (8°) / 10 (2°) | documented |
 | `0x00B2B5F0` | weapon pick-up check | 166 |  | base update (dt 1/60); unless busy (`0x00C070A0`), with motion flags 0x1C / 0x11 Raiden's pick-up test (`0x00B94500`) and the item take (`0x00C07980`) end the event (`0x00B96B30`) | documented |
-| `0x00B2B880` | object: play the falling motion | 63 |  | `DAT_0163B604` (non-looping), action 1 | documented |
-| `0x00B2B8C0` | object: play `DAT_0163BBB8`, action 2 | 63 |  |  | documented |
-| `0x00B2B900` | object: play `DAT_0163BBB8`, action 1 | 63 |  |  | documented |
+| `0x00B2B880` | object: play the falling motion | 63 |  | `DAT_0163B604` (non-looping), action 1 | translated |
+| `0x00B2B8C0` | object: play `DAT_0163BBB8`, action 2 | 63 |  |  | translated |
+| `0x00B2B900` | object: play `DAT_0163BBB8`, action 1 | 63 |  |  | translated |
 | `0x00B2B970` | magazine: drop step | 100 |  | on motion flag 0x30 the physics on (`+0xA64` = 1); at the end step 2, `+0xA60` = 10 | documented |
 | `0x00B2B9E0` | object: event step | 82 |  | first frame vt+0x20 and its camera target released; motion flag 0x31 → vt+0x1C | documented |
 | `0x00B2BA90` | Raiden: leave the event | 56 |  | Raiden's `0x00BA6810(1, 1)` then vt+0x388 | documented |
 | `0x00B2BB20` | Em0010 vt+0x2AC | 15 | Em0010[2ac] | `+0xDD4`: clears bit 0x40, sets bit 0x20 | documented |
-| `0x00B2BCA0` | object: play a named motion as action 0 | 80 |  | `+0x8C0` = argument, `+0x8C4` = 1 | documented |
+| `0x00B2BCA0` | object: play a named motion as action 0 | 80 |  | `+0x8C0` = argument, `+0x8C4` = 1 | translated |
 
 ### cEm0010Magazine and the soldier's weapons
 

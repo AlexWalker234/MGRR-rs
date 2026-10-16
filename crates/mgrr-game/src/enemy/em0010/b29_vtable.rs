@@ -318,19 +318,27 @@ pub fn stance_b2b5f0(c070a0: bool, b94500: bool, c07980: bool) -> Vec<Eff> {
     v
 }
 
-/// Original: 0x00B2B880 (the `0x00A9E290` call also passes 0, 0, 1.0, MOT, 0, 1.0)
+const NAME_0001: u32 = 0x0163_B604; // "0001"
+const NAME_0002: u32 = 0x0163_BBB8; // "0002"
+
+/// The `0x00A9E290` motion request shared by this group: name, 0, 0, 1.0, 0x8000000, 0, 1.0.
+fn motion_a9e290(name: u32) -> Eff {
+    Eff::CallN(0x00A9_E290, vec![name as i32, 0, 0, 0x3F80_0000, 0x0800_0000, 0, 0x3F80_0000])
+}
+
+/// Original: 0x00B2B880
 pub fn request_b2b880() -> Vec<Eff> {
-    vec![Eff::CallStr(0x00A9_E290, "0001"), Eff::CallN(0x00A8_CAF0, vec![1, 0, 0, 0])]
+    vec![motion_a9e290(NAME_0001), Eff::CallN(0x00A8_CAF0, vec![1, 0, 0, 0])]
 }
 
 /// Original: 0x00B2B8C0
 pub fn request_b2b8c0() -> Vec<Eff> {
-    vec![Eff::CallStr(0x00A9_E290, "0002"), Eff::CallN(0x00A8_CAF0, vec![2, 0, 0, 0])]
+    vec![motion_a9e290(NAME_0002), Eff::CallN(0x00A8_CAF0, vec![2, 0, 0, 0])]
 }
 
 /// Original: 0x00B2B900
 pub fn request_b2b900() -> Vec<Eff> {
-    vec![Eff::CallStr(0x00A9_E290, "0002"), Eff::CallN(0x00A8_CAF0, vec![1, 0, 0, 0])]
+    vec![motion_a9e290(NAME_0002), Eff::CallN(0x00A8_CAF0, vec![1, 0, 0, 0])]
 }
 
 /// Original: 0x00B2B970 (`a8c760_30` = `0x00A8C760(0x30)`)
@@ -382,10 +390,9 @@ pub fn fallback_b2ba90(held: bool) -> Vec<Eff> {
     }
 }
 
-/// Original: 0x00B2BCA0 (`name` = address of the string handed to `0x00A9E290`;
-/// that call also passes 0, 0, 1.0, MOT, 0, 1.0)
+/// Original: 0x00B2BCA0 (`name` = address of the motion name handed to `0x00A9E290`)
 pub fn begin_b2bca0(name: u32, p3: u32) -> Vec<Eff> {
-    vec![Eff::CallN(0x00A9_E290, vec![name as i32]), Eff::Set(0x618, 0), Eff::Set(0x8C0, p3), Eff::Set(0x8C4, 1)]
+    vec![motion_a9e290(name), Eff::Set(0x618, 0), Eff::Set(0x8C0, p3), Eff::Set(0x8C4, 1)]
 }
 
 #[cfg(test)]
