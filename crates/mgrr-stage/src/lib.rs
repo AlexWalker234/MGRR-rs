@@ -71,6 +71,20 @@ pub struct StageDesc {
     pub subphase_starts: Vec<(String, PlayerStart)>,
     /// Sub-phases marked `isRestartPoint YES` (checkpoints, `0x00D5E5E0`).
     pub restart_points: Vec<String>,
+    /// `RoomNo` of every sub-phase (name, rooms): the rooms the game shows
+    /// while that sub-phase runs.
+    pub subphase_rooms: Vec<(String, Vec<String>)>,
+}
+
+impl StageDesc {
+    /// The rooms shown while sub-phase `sub` runs (its `RoomNo`), or every
+    /// loaded room when `sub` is unknown or lists none.
+    pub fn rooms_of(&self, sub: &str) -> Vec<String> {
+        match self.subphase_rooms.iter().find(|(n, _)| n.eq_ignore_ascii_case(sub)) {
+            Some((_, r)) if !r.is_empty() => r.clone(),
+            _ => self.rooms.clone(),
+        }
+    }
 }
 
 fn stage_dir_of(room: &str) -> Result<String> {
@@ -118,10 +132,11 @@ pub fn resolve(vfs: &Vfs, id: &str) -> Result<StageDesc> {
             None => vec![subs.first().ok_or_else(|| anyhow!("{sub_name}: no SubPhase"))?],
         };
         desc.subphase = chosen[0].attr("name").map(str::to_string);
-        // DEVIATION: the game swaps rooms by each sub-phase's `RoomNo` as the
-        // phase advances; the rewrite has no room streaming yet, so a single
-        // starting sub-phase also loads the rooms of every later sub-phase up
-        // to `end` (pa15: the waterway and roof rooms ra1d/ra1e). Entries
+        // DEVIATION: the game streams rooms in by each sub-phase's `RoomNo`
+        // as the phase advances; the rewrite loads the rooms of every later
+        // sub-phase up to `end` at once (pa15: the waterway and roof rooms
+        // ra1d/ra1e) and shows only the running sub-phase's `RoomNo`
+        // (`subphase_rooms`, mgrr-game `stage::room_visibility`). Entries
         // after `end` (test00, E3_*) are unused and stay out.
         let mut load = chosen.clone();
         if chosen.len() == 1 {
@@ -147,6 +162,10 @@ pub fn resolve(vfs: &Vfs, id: &str) -> Result<StageDesc> {
                 .then(|| PlayerStart { position: Vec3::new(f[0], f[1], f[2]), yaw_degrees: f[3] })
         };
         desc.player = pos_of(chosen[0]).or_else(|| subs.iter().find_map(|n| pos_of(n)));
+        let rooms_of = |n: &mgrr_formats::bxm::Node| -> Vec<String> {
+            n.child_text("RoomNo").unwrap_or("").split_whitespace().map(str::to_ascii_lowercase).collect()
+        };
+        desc.subphase_rooms = subs.iter().filter_map(|n| Some((n.attr("name")?.to_string(), rooms_of(n)))).collect();
         desc.subphase_starts = subs.iter().filter_map(|n| Some((n.attr("name")?.to_string(), pos_of(n)?))).collect();
         desc.phase = Some(phase);
     } else {

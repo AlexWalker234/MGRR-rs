@@ -88,6 +88,9 @@ pub struct CollisionWorld {
     /// Bodies switched off (objects cut to pieces); their triangles are
     /// skipped by every query.
     disabled: Vec<bool>,
+    /// Bodies of rooms the running sub-phase does not show
+    /// (`set_shown_rooms`); skipped like `disabled`.
+    room_hidden: Vec<bool>,
 }
 
 const LEAF: usize = 4;
@@ -277,7 +280,7 @@ impl CollisionWorld {
             if node.count > 0 {
                 for i in node.index..node.index + node.count {
                     let t = &self.tris[i as usize];
-                    if !self.disabled.get(t.body as usize).copied().unwrap_or(false) {
+                    if !self.body_disabled(t.body) {
                         f(i, t);
                     }
                 }
@@ -567,7 +570,23 @@ impl CollisionWorld {
 
     /// Whether body `body` is switched off.
     pub fn body_disabled(&self, body: u32) -> bool {
-        self.disabled.get(body as usize).copied().unwrap_or(false)
+        self.disabled.get(body as usize).copied().unwrap_or(false) || self.room_hidden.get(body as usize).copied().unwrap_or(false)
+    }
+
+    /// The room a body belongs to: the `<room>.dat` of a room body's source,
+    /// or `object_rooms[instance]` for a placed object.
+    fn body_room<'a>(b: &'a BodyInfo, object_rooms: &'a [String]) -> Option<&'a str> {
+        match b.instance {
+            Some(i) => object_rooms.get(i as usize).map(String::as_str),
+            None => b.source.split('/').nth(1).and_then(|r| r.strip_suffix(".dat")),
+        }
+    }
+
+    /// Hides the collision of every room `shown` rejects (bodies whose room
+    /// is unknown stay). Kept apart from `disabled` so showing a room again
+    /// leaves cut objects and switched-off barriers off.
+    pub fn set_shown_rooms(&mut self, object_rooms: &[String], shown: impl Fn(&str) -> bool) {
+        self.room_hidden = self.bodies.iter().map(|b| Self::body_room(b, object_rooms).is_some_and(|r| !shown(r))).collect();
     }
 }
 
