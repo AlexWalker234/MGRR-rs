@@ -128,6 +128,8 @@ pub mod attr {
     pub const AVOID: u32 = 0x800;
     /// `0x00D859E0`: the surface underfoot asks for the avoid move.
     pub const WALL_AVOID: u32 = 0x2000000;
+    /// `0x00D87970`: a body that forces the long cliff jump.
+    pub const LONG_CLIFF: u32 = 0x800000;
 }
 
 /// One frame's analysis.
@@ -689,6 +691,27 @@ impl Query<'_> {
         a.high.avoid = true;
     }
 
+    /// Original: 0x00D87970 (`forceLongCliff`). The long-cliff record from a
+    /// `0x800000` body ahead: the same forward ray as [`Self::avoid_high`];
+    /// unobstructed and within 1 m (horizontal) it requests the long cliff
+    /// jump with distance 6 m and height 2 m.
+    pub fn force_long_cliff(&self, a: &mut Analysis) {
+        let from = self.pos + Vec3::Y * (HALF_RADIUS + 1.0);
+        let k0 = self.c("kThresholdBase", 0.01);
+        let Some(h) = self.ray(from, from + self.fwd * self.c("kFrontMaxLenght", 10.0)) else { return };
+        let flags = self.world.body_of(h.tri).map_or(0, |b| b.attr_flags);
+        if flags & attr::LONG_CLIFF == 0 || self.ray(from, h.point - self.fwd * k0).is_some() {
+            return;
+        }
+        if horizontal(self.pos, h.point) > 1.0 {
+            return;
+        }
+        a.long_cliff.later = true;
+        a.long_cliff.valid = true;
+        a.long_cliff.dist = 6.0;
+        a.long_cliff.height = 2.0;
+    }
+
     /// `0x00D89720` (the ported analyses, in its order).
     pub fn analyze(&self) -> Analysis {
         let mut a = Analysis { wall: self.wall_ahead(), ..Default::default() };
@@ -700,6 +723,7 @@ impl Query<'_> {
         self.dive_roll(&mut a);
         self.avoid_high(&mut a);
         self.wall_avoid(&mut a);
+        self.force_long_cliff(&mut a);
         a
     }
 }
@@ -878,6 +902,10 @@ mod tests {
         let a = run(&world(attr::WALL_AVOID, 2.0, 0));
         assert!(a.high.valid && a.high.avoid && a.high.dist == 3.0 && a.wall.valid, "{a:?}");
         assert_eq!(a.kind(), kind::HIGH_OVER_JUMP);
+        let a = run(&world(0, 0.8, attr::LONG_CLIFF));
+        assert!(a.long_cliff.valid && a.long_cliff.later && a.long_cliff.dist == 6.0 && a.long_cliff.height == 2.0, "{a:?}");
+        let a = run(&world(0, 2.0, attr::LONG_CLIFF));
+        assert!(!(a.long_cliff.valid && a.long_cliff.dist == 6.0), "{a:?}");
     }
 
     /// A 2 m gap 1 m ahead with the far side level: the ledge edge and a

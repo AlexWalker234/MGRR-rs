@@ -7255,12 +7255,12 @@
 0x00D85E10	translated	free-run probes: sliding / dive roll (player/freerun.rs)
 0x00D87200	translated	raiden: free-run drop past the edge
 0x00D87330	partial	free-run analyzer: one obstacle record (+0x28 flag not read)
-0x00D87970	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D87970	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D87BA0	translated	raiden: free-run ledge edge (cliffAhead)
 0x00D87F90	translated	raiden: free-run ledge edge (cliffAhead)
 0x00D883A0	partial	raiden: free-run cliffs: gap jumps, uneven / high / cat-leap records (record +0x28 flag not read)
 0x00D89130	translated	free-run analyzer: obstacles (records 5, 6, 8, 9, 10)
-0x00D89720	partial	free-run analyzer entry (wall, edge, cliffs, obstacles, slide, roll; avoid probes not)
+0x00D89720	partial	free-run analyzer entry (wall, edge, cliffs, obstacles, slide, roll, avoid probes, forced long cliff; wall-ahead and cliff records still partial)
 0x00D89870	documented	Small functions: shared default virtuals
 0x00D89880	documented	Small functions: shared default virtuals
 0x00D89890	documented	Small functions: shared default virtuals

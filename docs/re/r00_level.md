@@ -2098,7 +2098,7 @@ The parkour checker (`+0xD58` its constants, `+0xD60` the origin, `+0xD70` up, `
 | `0x00D859E0` | parkour probe: wall avoid | 401 |  | ray 1 m down from 0.2 m up; an `0x2000000` body underfoot sets record 9 `+0x20`, `+0x4`, dist 3.0, height 3.0 and `+0x2C` (the avoid flag `0x00B8B610` reads with record 12 to jump straight to kind 5) | translated |
 | `0x00D85B80` | parkour probe: dive roll | 649 |  | a ray from half the radius + 1 m up `kFrontMaxLenght` forward; a body with `FlagValue` `0x40000` and nothing between marks record 15 seen (`+0x6B0`); within `kDistanceOfDiveRoll` horizontally (and under the limit `+0xE10` when set) it requests the dive roll (`+0x694`, distance `+0x698`) | documented |
 | `0x00D85E10` | parkour probe: sliding | 1475 |  | room (`+0x10`): no hit at half the radius up within radius + 1 m + keep ahead, nor behind (each falling back to a diagonal down to the keep height at the feet); then a ray at half the radius up `kFrontMaxLenght` forward: a `FlagValue` `0x20000` body with nothing between marks record 14 seen (`+0x640`), within `kDistanceOfSliding` it requests the slide (`+0x624`, distance `+0x628`) | documented |
-| `0x00D87970` | parkour probe: forced long cliff | 556 |  | an `0x800000` surface within 1 m requests the long cliff jump (6.0 / 2.0) | documented |
+| `0x00D87970` | parkour probe: forced long cliff | 556 |  | an `0x800000` surface within 1 m requests the long cliff jump (6.0 / 2.0); `player/freerun.rs` `force_long_cliff` | translated |
 | `0x00D89A90` | listener list: notify all (0) | 87 |  | under the lock | documented |
 | `0x00D89AF0` | listener list: notify all (value) | 100 |  |  | documented |
 | `0x00D89E60` | listener manager: notify (0) | 34 |  |  | documented |
