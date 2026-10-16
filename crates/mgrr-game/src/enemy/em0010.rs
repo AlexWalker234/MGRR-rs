@@ -109,6 +109,7 @@ pub mod b2c_mode2;
 pub mod magazine;
 pub mod b3b_misc;
 pub mod b3b_box;
+pub mod b3d_react;
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in
 /// `0x00B53390`).
