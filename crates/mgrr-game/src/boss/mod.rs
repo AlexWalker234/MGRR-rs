@@ -439,7 +439,7 @@ impl Plugin for BossPlugin {
             .init_resource::<props::RayPropCmds>()
             .add_systems(
                 FixedUpdate,
-                (boss_tick.after(crate::enemy::enemy_tick).before(crate::combat::resolve), fly_missiles.after(boss_tick).before(crate::combat::resolve), props::bell_tick.after(boss_tick), newtower::tick.after(boss_tick), props::ray_prop_tick.after(boss_tick), battery::tick.after(boss_tick))
+                (boss_tick.after(crate::enemy::enemy_tick).before(crate::combat::resolve), fly_missiles.after(boss_tick).before(crate::combat::resolve), props::bell_tick.after(boss_tick), newtower::tick.after(boss_tick), props::ray_prop_tick.after(boss_tick), battery::tick.after(boss_tick), ray_fog.after(boss_tick))
                     .in_set(GameSet::Objects)
                     .run_if(in_state(AppState::InGame)),
             )
@@ -448,8 +448,14 @@ impl Plugin for BossPlugin {
                 *f = FreeCut::default();
                 *g = BossGauge::default();
                 *c = EventCamera::default();
+                crate::render::set_ray_fight(false);
             });
     }
+}
+
+/// Thins the fog only while the fight runs (`render::fog_range`).
+fn ray_fog(b: Res<BossBattle>) {
+    crate::render::set_ray_fight(!matches!(b.stage, Stage::Off | Stage::Done));
 }
 
 fn wrap(a: f32) -> f32 {

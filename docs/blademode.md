@@ -968,6 +968,15 @@ record (the same damage handler as sword hits).
   when Blade Mode was entered during a running slow, i.e. after a perfect parry;
   otherwise it is a blow (`0x00B53330` → `Em0010_onHit`). Once severed, the cut kind
   decides death or limb loss (`em0010::cuts`).
+  *Parry and bystanders (traced 2026-10-15, batch 8):* nothing in the exe ties the
+  post-parry cut to the parried soldier. The slow allowance is global; the reach chain
+  `0x00AC8CD0` → `0x00A9F890` → `0x00A1B020` returns "allowed" for every request whose
+  cutter is the player once its general checks pass (no per-target filter, only
+  non-player requests check the control's owner `+0xD4` against the request `+0xF0`);
+  `0x00A1A480` is plane-against-boxes geometry only; the parry input `0x00B8E2B0` keeps
+  no target. So every soldier the plane reaches during the parry slow is severed. The
+  only per-soldier refusal is the facing test on `+0xDDC` 0x8000 (not ported, its writer
+  is not traced yet).
 * **Gekko** (`0x00B6C7B0`): sever only with a piece of armour off (`+0xE6C` 0x380000)
   and a running slow (`0x00A8E520`: `+0x341C` > 0) or the sever flags; else a blow
   (`0x00B6BE30`).
