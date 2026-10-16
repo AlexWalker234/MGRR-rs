@@ -127,6 +127,14 @@ pub enum Eff {
     /// pose copy from the held object: `0x00A8CE90` on it, then yaw/position into
     /// `+0x94` / `+0x50..0x5C` (see `b47_armor::held_pose`)
     HeldPose,
+    /// virtual call with any number of int arguments
+    VtN(u32, Vec<i32>),
+    /// call with the current values of the fields at the given byte offsets, in order
+    CallFields(u32, Vec<u32>),
+    /// call with an int and the 4-byte value of the exe global at `global`
+    CallIGlobal(u32, i32, u32),
+    /// virtual call with the 4-byte value of the exe global at `global`
+    VtGlobal(u32, u32),
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {
