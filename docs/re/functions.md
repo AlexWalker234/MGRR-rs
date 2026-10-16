@@ -5837,7 +5837,7 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 - Em0010 0x00B522F0 (partial, b4c_startup.rs): only the limb flag to part-name mapping is ported (`limb_b522f0`). Not ported: the attacker state copy, hit-record flags 4/7 (+0xDD4 bits 0x40000000/0x20000000) and the 0x00B4C530 tail.
 
 ### Em0010 helpers (0x00B2E1C0..0x00B34C00) gap notes
-- 0x00B2FEC0 (partial): `enemy/em0010/b2e_helpers.rs::fall_step_b2fec0` ports the flag/vtable calls, step setup and completion copy. Missing: motion play constants, the 0x00A581B0/0x00A585A0 movement maths with atan2 into +0x94, and the 0x00D46690 failure path.
+- 0x00B2FEC0: `enemy/em0010/b2e_helpers.rs::fall_step_b2fec0` ports the whole step: flag/vt+0x220(5.0), the 0x00D46690 failure report and vt+0x34C, the 0x00AA4080 motion constants (2/15, 1.0, -1.0), +0x928 = 0.15, the per-frame 0x00AC80A0, curve sample into +0x924/+0x50/+0x58 and yaw atan2 into +0x94, and the completion copy. The 0x00A581B0/0x00A585A0 curve maths are engine-side inputs. +0x58 is buf[2] of the sample (stack -0x14); +0x50 comes from ESI in the decompile, read as buf[0] (inferred).
 - 0x00B342F0 (partial): `wall_check_req_b342f0` ports the request record (name, flags, kind, mask, arg). Missing: the probe start/end vectors (D3DXVec3TransformNormal results plus register inputs).
 - 0x00B4B1F0 (partial): `enemy/em0010/b4a_legless.rs::step_b4b1f0` ports the motion, the +0x894 write, the Y-rotated forward move of +0x50/+0x54/+0x58 and the 0x10000028 request. Missing: the add into the +0x5C lane, whose source is an uninitialised stack value in the exe.
 - 0x00B334C0 stays documented: spawn glue with nothing portable.

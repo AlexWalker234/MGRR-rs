@@ -42,36 +42,78 @@ pub struct FallIn {
     pub step: i32,
     /// `0x00D46690(byte at +0xB24) != 0`
     pub d46690_ok: bool,
+    /// word at `+0x4B0` (passed to `0x009F8EA0` on the failure path)
+    pub w4b0: i32,
+    /// short at `+0x198A` (first argument of `0x00AA4080`)
+    pub h198a: i16,
+    /// float at `+0x928` (speed, 0.15 after setup; ignored on the setup frame)
+    pub speed: f32,
+    /// float at `+0x910` (rate multiplier)
+    pub rate: f32,
+    /// float at `+0x924` (curve parameter before this frame; ignored on the setup frame)
+    pub t: f32,
+    /// result of the `0x00A581B0` curve sample: the new parameter
+    pub sample_t: f32,
+    /// position written by `0x00A581B0` (x, y, z)
+    pub sample_pos: [f32; 3],
+    /// direction written by `0x00A585A0(0.25, sample_t)` (x, y, z)
+    pub dir: [f32; 3],
     /// `0x00A54A60(+0x924) != 0` (end of the move)
     pub done: bool,
     /// `+0x40..+0x50` (copied to `+0x1750` on completion)
     pub pos: [u32; 4],
 }
 
-/// Original: 0x00B2FEC0 (partial). Ported: `+0xDD4 |= 0x800000`, vt+0x220, the step-0 setup
-/// (`+0x61C`, `+0x924 = 0`), the per-frame update and the completion branch (`+0x40..`
-/// copied to `+0x1750..`, vt+0x34C). Not ported: the motion play arguments (exe data
-/// constants), `+0x928` from the constant at `0x0163DAD0`, the `0x00A581B0` / `0x00A585A0`
-/// movement maths with `atan2` into `+0x94` (inputs are register leftovers in the
-/// decompile) and the `0x00D46690` failure path (`0x009F8EA0`, `0x00DD5650`).
+/// The curve sample `0x00A581B0` is called with this step (`+0x928 * +0x910`) and `+0x924`.
+pub fn fall_sample_args(speed: f32, rate: f32, t: f32) -> (f32, f32) {
+    (speed * rate, t)
+}
+
+/// Original: 0x00B2FEC0. `+0xDD4 |= 0x800000`, vt+0x220(5.0). Setup frame (`+0x61C == 0`):
+/// `0x00D46690(byte +0xB24)`; on 0 the failure report (`0x009F8EA0(buf, 10, +0x4B0, 0)`,
+/// `0x00DD5650`) and vt+0x34C, else `0x00A5DCC0(r)`; then `0x00AA4080(+0x198A, 0, 2/15,
+/// 1.0, 0, -1.0, 1.0)`, `+0x61C = 1`, `+0x924 = 0`, `+0x928 = 0.15`. Steps other than 0/1
+/// return. Every frame: `0x00AC80A0(1.0, 1.0)`, the curve sample `0x00A581B0` (new `+0x924`,
+/// position x/z into `+0x50`/`+0x58`), direction `0x00A585A0(0.25, t)` with
+/// `+0x94 = atan2(dir.x, dir.z)`; when `0x00A54A60(+0x924)` reports the end, `+0x40..`
+/// is copied to `+0x1750..` and vt+0x34C runs. The curve maths stay engine-side: the
+/// sample and direction come in through `FallIn` (`fall_sample_args` gives the call args).
 pub fn fall_step_b2fec0(i: &FallIn) -> Out {
     let mut o = Out::new(i.step);
     o.push(Eff::Or(0xDD4, 0x0080_0000));
-    o.push(Eff::Vt(0x220));
+    o.push(Eff::VtF(0x220, 5.0));
     if i.step == 0 {
         if i.d46690_ok {
             o.push(Eff::Call(0x00A5_DCC0));
         } else {
+            o.push(Eff::CallN(0x009F_8EA0, vec![10, i.w4b0, 0]));
+            o.push(Eff::Call(0x00DD_5650));
             o.push(Eff::Vt(0x34C));
         }
-        o.push(Eff::Call(0x00AA_4080));
+        o.push(Eff::CallN(
+            0x00AA_4080,
+            vec![
+                i.h198a as i32,
+                0,
+                0x3E08_8889,
+                0x3F80_0000,
+                0,
+                0xBF80_0000u32 as i32,
+                0x3F80_0000,
+            ],
+        ));
         o.step = 1;
         o.push(Eff::Set(0x61C, 1));
         o.push(Eff::Set(0x924, 0));
+        o.push(Eff::SetF(0x928, 0.15));
     } else if i.step != 1 {
         return o;
     }
-    o.push(Eff::Update);
+    o.push(Eff::CallFF(0x00AC_80A0, 1.0, 1.0));
+    o.push(Eff::SetF(0x924, i.sample_t));
+    o.push(Eff::SetF(0x50, i.sample_pos[0]));
+    o.push(Eff::SetF(0x58, i.sample_pos[2]));
+    o.push(Eff::SetF(0x94, i.dir[0].atan2(i.dir[2])));
     if i.done {
         for k in 0..4 {
             o.push(Eff::Set(0x1750 + 4 * k, i.pos[k as usize]));
@@ -215,6 +257,14 @@ mod tests {
         assert_eq!(o.effs.len(), 2);
         let o = fall_step_b2fec0(&FallIn { step: 1, done: true, ..Default::default() });
         assert_eq!(o.effs.last(), Some(&Eff::Vt(0x34C)));
+        let o = fall_step_b2fec0(&FallIn { step: 1, dir: [1.0, 0.0, 0.0], sample_t: 0.5, ..Default::default() });
+        assert!(o.effs.contains(&Eff::SetF(0x94, std::f32::consts::FRAC_PI_2)));
+        assert!(o.effs.contains(&Eff::SetF(0x924, 0.5)));
+        let o = fall_step_b2fec0(&FallIn { step: 0, w4b0: 7, ..Default::default() });
+        assert!(o.effs.contains(&Eff::CallN(0x009F_8EA0, vec![10, 7, 0])));
+        assert!(o.effs.contains(&Eff::SetF(0x928, 0.15)));
+        assert_eq!(o.step, 1);
+        assert_eq!(fall_sample_args(0.15, 2.0, 0.25), (0.3, 0.25));
         assert_eq!(wall_check_req_b342f0(3, 9).flags, 0x30007);
     }
 }
