@@ -4917,7 +4917,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x008F2EA0` | documented | `RigidBodyCollision`: every body quality type 5 |
 | `0x008F3030` | documented | make a body keyframed (bone flag 4 cleared) |
 | `0x008F30E0` | documented | bodies with an id → keyframed |
-| `0x008F32A0` | documented | body collision layer by its material: 1, or 0xB for some shapes; the material's layer (`0x008FD4D0`); `buran_wall` bodies → layer 0x1F and attribute bit 31; the layer group from the object |
+| `0x008F32A0` | translated (`collision_layers::stage_body_layer`; the player proxy's sweeps and contacts skip bodies whose layer the group filter keeps apart from layer 6, so `FlagValue` 0x20000/0x40000/0x400000/0x800/0x2000000 (0x1B), 0x4000 (0x16) and 0x200 (2) bodies don't block Raiden; rays still see them) | body collision layer by its material: 1, or 0xB for some shapes; the material's layer (`0x008FD4D0`); `buran_wall` bodies → layer 0x1F and attribute bit 31; the layer group from the object |
 | `0x008F33D0` | documented | "applyTransformFromObject": a body's transform from its bone (or the object; Euler order 5) (`0x00918520`) |
 | `0x008F3840` | documented | "setAllTransform" for bodies driving bones: the bone's matrix from the body (`+0x120` rotation), bone flags 4 / 2; the object's root scaled by `+0x70` |
 | `0x008F3970` | documented | `RigidBodyCollision`: motion type on every body |

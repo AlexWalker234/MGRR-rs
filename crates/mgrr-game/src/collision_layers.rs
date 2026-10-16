@@ -49,9 +49,54 @@ pub fn mask(layer: u32) -> u32 {
     table()[(layer & 0x1F) as usize]
 }
 
+/// The layer of a stage hit body's `FlagValue` bits, or `None` when no bit
+/// picks one. The checks run in the exe's order and a later match replaces an
+/// earlier one.
+/// Original: 0x008FD4D0
+pub fn layer_for_flags(flags: u32) -> Option<u32> {
+    let mut l = None;
+    for (bit, layer) in [(0x20000, 0x1B), (0x40000, 0x1B), (0x4000, 0x16), (0x400000, 0x1B), (0x10, 0x14), (0x800, 0x1B), (0x200_0000, 0x1B), (0x200, 2)] {
+        if flags & bit != 0 {
+            l = Some(layer);
+        }
+    }
+    l
+}
+
+/// The layer `0x008F32A0` gives a stage hit body: 1 (static bodies; `0xB` for
+/// one with an inverse mass, which the stage `_col.hkx` bodies never have),
+/// then the `FlagValue` layer, then `0x1F` for a name holding `buran_wall`.
+/// Original: 0x008F32A0
+pub fn stage_body_layer(name: &str, flags: u32) -> u32 {
+    let mut l = layer_for_flags(flags).unwrap_or(1);
+    if name.contains("buran_wall") {
+        l = 0x1F;
+    }
+    l
+}
+
+/// Whether the player proxy (layer 6) is blocked by a stage body.
+pub fn blocks_player(name: &str, flags: u32) -> bool {
+    collides(6, stage_body_layer(name, flags))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn flag_layers() {
+        assert_eq!(layer_for_flags(0), None);
+        assert_eq!(layer_for_flags(0x200_0000), Some(0x1B));
+        assert_eq!(layer_for_flags(0x10), Some(0x14));
+        assert_eq!(layer_for_flags(0x200 | 0x10), Some(2)); // later check wins
+        assert_eq!(stage_body_layer("buran_wall01", 0x10), 0x1F);
+        assert!(blocks_player("hit", 0) && blocks_player("hit", 0x10));
+        for f in [0x20000, 0x4000, 0x200_0000, 0x200] {
+            assert!(!blocks_player("hit", f), "{f:#x}");
+        }
+        assert!(!blocks_player("buran_wall", 0));
+    }
 
     #[test]
     fn symmetric_and_layer_zero() {

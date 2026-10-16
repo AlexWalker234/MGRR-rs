@@ -91,6 +91,10 @@ pub struct CollisionWorld {
     /// Bodies of rooms the running sub-phase does not show
     /// (`set_shown_rooms`); skipped like `disabled`.
     room_hidden: Vec<bool>,
+    /// Bodies the player proxy passes through: their `FlagValue` puts them on
+    /// a layer the group filter keeps apart from layer 6
+    /// (`collision_layers::blocks_player`); filled by `build`.
+    player_pass: Vec<bool>,
 }
 
 const LEAF: usize = 4;
@@ -215,6 +219,7 @@ impl CollisionWorld {
     /// Builds the hierarchy (call after adding everything).
     pub fn build(&mut self) {
         self.nodes.clear();
+        self.player_pass = self.bodies.iter().map(|b| !crate::collision_layers::blocks_player(&b.name, b.attr_flags)).collect();
         if self.tris.is_empty() {
             return;
         }
@@ -383,6 +388,9 @@ impl CollisionWorld {
         let r = Vec3::splat(radius);
         let mut best: Option<Hit> = None;
         self.query(center.min(end) - r, center.max(end) + r, |i, t| {
+            if self.player_passes(t.body) {
+                return;
+            }
             if let Some((frac, point, normal)) = sphere_triangle_toi(center, radius, delta, t) {
                 if best.is_none_or(|b| frac < b.t) {
                     best = Some(Hit { t: frac, point, normal, tri: i });
@@ -412,10 +420,15 @@ impl CollisionWorld {
     }
 
     /// Penetrations of a sphere: (push-out direction, depth) per triangle.
+    /// `sweep_sphere` and this are the player proxy's queries (layer 6), so
+    /// both skip `player_passes` bodies.
     pub fn sphere_contacts(&self, center: Vec3, radius: f32, out: &mut Vec<(Vec3, f32, u32)>) {
         out.clear();
         let r = Vec3::splat(radius);
         self.query(center - r, center + r, |i, t| {
+            if self.player_passes(t.body) {
+                return;
+            }
             let p = closest_point_triangle(center, t.a, t.b, t.c);
             let d = center - p;
             let dist2 = d.length_squared();
@@ -431,6 +444,11 @@ impl CollisionWorld {
                 out.push((n, radius - dist, i));
             }
         });
+    }
+
+    /// Whether the player proxy's sweeps and contacts skip `body`.
+    pub fn player_passes(&self, body: u32) -> bool {
+        self.player_pass.get(body as usize).copied().unwrap_or(false)
     }
 
     pub fn triangle_count(&self) -> usize {
@@ -900,6 +918,21 @@ mod tests {
         assert!((h.t - 2.0).abs() < 1e-5);
         assert!((h.normal - Vec3::Y).length() < 1e-5);
         assert!(w.raycast(Vec3::new(1.0, 2.0, 1.0), Vec3::Y, 10.0).is_none());
+    }
+
+    #[test]
+    fn player_passes_probe_layer_bodies() {
+        // A `FlagValue` 0x2000000 body sits on layer 0x1B, which the group
+        // filter keeps apart from the player proxy: sweeps and contacts pass
+        // through it while rays (parkour probes) still see it.
+        let mut w = floor_and_wall();
+        w.bodies[0].attr_flags = 0x200_0000;
+        w.build();
+        assert!(w.sweep_sphere(Vec3::new(0.0, 1.0, 0.0), 0.5, Vec3::new(5.0, 0.0, 0.0)).is_none());
+        let mut out = Vec::new();
+        w.sphere_contacts(Vec3::new(0.0, 0.2, 0.0), 0.5, &mut out);
+        assert!(out.is_empty());
+        assert!(w.raycast(Vec3::new(1.0, 2.0, 1.0), Vec3::NEG_Y, 10.0).is_some());
     }
 
     #[test]
