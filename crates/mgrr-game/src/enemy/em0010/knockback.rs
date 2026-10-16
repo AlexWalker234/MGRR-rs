@@ -273,11 +273,13 @@ impl Soldier {
                             self.step = 2;
                         }
                     }
-                    2 => {
-                        self.play_flags(0x4A8, 0.1, 1.0, mirror);
-                        self.step = 3;
-                    }
-                    3 => {
+                    2 | 3 => {
+                        // Step 2 starts the air loop and falls through into
+                        // step 3's landing check in the same frame.
+                        if self.step == 2 {
+                            self.play_flags(0x4A8, 0.1, 1.0, mirror);
+                            self.step = 3;
+                        }
                         if self.landed() {
                             self.request(action::LEGLESS_LANDING);
                         }

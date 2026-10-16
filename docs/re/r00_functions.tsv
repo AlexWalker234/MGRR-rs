@@ -4666,34 +4666,34 @@
 0x00B48420	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B48ED0	partial	
 0x00B48F90	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B490E0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B491F0	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49270	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B490E0	partial	drop_return level 1 (legless give-up, action 8, sheathe, walk post); DDC 0x2000 skip and the B08 target fetch via ac4710 not modelled
+0x00B491F0	partial	drop_return level 2 (legless give-up, area hold 0xC0007, hold 0x21); DDC 0x2000 skip and 4A8 0x100000 -> DD8 0x80000000 copy not modelled
+0x00B49270	translated	legless wait think: crawl/melee/aim/turns, constants checked (4, 9, 45/30 deg, 30/50 deg); DD8 0x2000000 hold noted, not modelled
 0x00B49420	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49500	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49500	translated	legless crawl think: melee 3 m, rifle 10 m (DAT_0163b764 = 100), wait within 2 m, turns; constants checked
 0x00B49690	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49740	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49850	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49890	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49AA0	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49D70	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49F30	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4A050	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49D70	partial	em0010 legless: armoured 0x20170 / DD4 0x40000000 / DD8 0x2000000 / 8e6d00 cases not modelled
+0x00B49F30	translated	em0010 armless/legless choice, matches exe constants
+0x00B4A050	translated	em0010 armless/legless choice, matches exe constants
 0x00B4A160	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4A1B0	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4A2E0	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4A4B0	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A4B0	translated	em0010 armless/legless choice, matches exe constants
 0x00B4A6A0	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4A7A0	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A7A0	translated	em0010 armless/legless choice, matches exe constants
 0x00B4A920	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4AA00	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4AA00	partial	em0010 legless: armoured 0x20170 / DD4 0x40000000 / DD8 0x2000000 / 8e6d00 cases not modelled
 0x00B4AC10	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4AE90	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4AF80	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4B0A0	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4B1F0	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4B1F0	partial	em0010 legless: armoured 0x20170 / DD4 0x40000000 / DD8 0x2000000 / 8e6d00 cases not modelled
 0x00B4B320	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4B4B0	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4B4B0	partial	em0010 legless: armoured 0x20170 / DD4 0x40000000 / DD8 0x2000000 / 8e6d00 cases not modelled
 0x00B4B5A0	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4B720	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4BAA0	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)

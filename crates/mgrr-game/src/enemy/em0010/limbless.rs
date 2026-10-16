@@ -73,6 +73,8 @@ fn legless_turn(s: &Sense) -> Option<u32> {
 ///
 /// Crawl beyond 2 m once the hold is over, then the blade within 3 m / 45 deg
 /// or the rifle's aim within 3 m / 30 deg, then the turns (the last wins).
+/// The exe skips all of these while `+0xDD8` has bit 0x2000000 (an event
+/// hold set elsewhere on the soldier; not modelled for R-00's limbless soldiers).
 pub fn legless_wait_choice(s: &Sense) -> Option<u32> {
     let mut r = None;
     if s.dist2 > 4.0 && s.hold_over {
