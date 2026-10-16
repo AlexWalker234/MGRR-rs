@@ -43,8 +43,8 @@ Lessons that carry over:
 
 | # | What | Why |
 |---|------|-----|
-| 1 | Auto-compact at 150K context, fresh session per batch; hand off through files (TSV, notes, progress log) | cache reads ≈ calls × context size |
-| 2 | Helpers on Sonnet with `model` passed explicitly; Opus only for hard decompiling | the default-model env var did not apply |
+| 1 | Auto-compact at 450K context (`autoCompactWindow` + `CLAUDE_CODE_AUTO_COMPACT_WINDOW`; was 150K until 2026-10-15), fresh session per batch; hand off through files (TSV, notes, progress log) | cache reads ≈ calls × context size |
+| 2 | Helpers get `model` passed explicitly (Opus since 2026-10-15, `CLAUDE_CODE_SUBAGENT_MODEL=opus`; earlier Sonnet) | the default-model env var alone did not apply |
 | 3 | One function group per helper, 60-80 tool calls, then commit and end; at most 2 at once | long helpers re-send their whole context every call |
 | 4 | Tool dumps (Ghidra) go to files, read with `grep -n` / `sed -n` ranges | never paste whole dumps into context |
 | 5 | Big source files split into module directories (`controller/`, `ray/`, `em0010/`, `sim/`); files over ~60 KB never read whole | smaller reads |

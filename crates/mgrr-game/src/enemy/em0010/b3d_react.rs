@@ -67,6 +67,11 @@ pub struct ReactIn {
     pub g_d190: f32,
     pub g_dac8: f32,
     pub g_dac4: f32,
+    /// `0x00A8E520()` answer
+    pub a8e520: bool,
+    /// `0x0163B728` (copied raw to `+0x894`)
+    pub g_b728: u32,
+    pub g_d194: f32,
 }
 
 impl ReactIn {
@@ -459,6 +464,81 @@ pub fn grab_b3e740(i: &ReactIn) -> Out {
     }
 }
 
+/// Original: 0x00B3EAC0. Down hold: motion 0x1DB (0x555 for variant 0x20170), no end
+/// time. While `0x00A8E520` holds, `+0x54` drifts by `+0x910` scaled. On motion end it
+/// stores `+0x1088`; unless `0x00B3B110` holds it steps on when `+0x4E4` is set, else
+/// returns to the default state (`0x00B3B400`).
+pub fn hold_b3eac0(i: &ReactIn) -> Out {
+    let mut o = Out::new(i.w187);
+    o.push(Eff::VtI(0x1D4, 1));
+    o.push(OR_DB4);
+    match o.step {
+        0 => {
+            let id = if i.w12c == 0x20170 { 0x555 } else { 0x1DB };
+            o.push(Eff::Set(0x894, i.g_b728));
+            o.push(Eff::Play { func: PLAY, id, blend: i.g_cf70, flags: MOT, end: 0.0 });
+            o.step += 1;
+            o.push(Eff::Call(0x00B3_0B70));
+        }
+        1 => {}
+        _ => return o,
+    }
+    if i.a8e520 {
+        o.push(Eff::AddF(0x54, i.f910 * i.g_d194));
+    }
+    if !i.a94ce0 {
+        o.push(Eff::Update);
+        return o;
+    }
+    o.push(i.set_1088());
+    if !i.b3b110 {
+        if i.w4e4 == 0 {
+            o.push(Eff::Call(0x00B3_B400));
+        } else {
+            o.step += 1;
+        }
+    }
+    o
+}
+
+/// Shared body of `0x00B3ECC0` / `0x00B3ED70`: play `id`, update, and on motion end
+/// (unless `0x00B3B110` holds) step on when `+0x4E4` is set, else `0x00B3B440`.
+fn rise(i: &ReactIn, id: i32) -> Out {
+    let mut o = Out::new(i.w187);
+    o.push(OR_DB4);
+    match o.step {
+        0 => {
+            o.push(i.play(id, i.g_cf70, MOT));
+            o.step += 1;
+        }
+        1 => {}
+        2 => {
+            o.push(Eff::Update);
+            return o;
+        }
+        _ => return o,
+    }
+    o.push(Eff::Update);
+    if i.a94ce0 && !i.b3b110 {
+        if i.w4e4 == 0 {
+            o.push(Eff::Call(0x00B3_B440));
+        } else {
+            o.step += 1;
+        }
+    }
+    o
+}
+
+/// Original: 0x00B3ECC0. Get-up motion 0x191, then step 2 (plain update) or `0x00B3B440`.
+pub fn rise_b3ecc0(i: &ReactIn) -> Out {
+    rise(i, 0x191)
+}
+
+/// Original: 0x00B3ED70. Same as `0x00B3ECC0` with motion 0x192.
+pub fn rise_b3ed70(i: &ReactIn) -> Out {
+    rise(i, 0x192)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -528,5 +608,23 @@ mod tests {
         let o = grab_b3e740(&ReactIn { w186: 0xA0013, w187: 2, w4e4: 1, ..Default::default() });
         assert_eq!(o.step, 4);
         assert_eq!(*o.effs.last().unwrap(), Eff::VtII(0x358, 0x3D, 0));
+    }
+
+    #[test]
+    fn hold_and_rise() {
+        let i = ReactIn { w12c: 0x20170, g_b728: 7, ..Default::default() };
+        let o = hold_b3eac0(&i);
+        assert_eq!(o.step, 1);
+        assert!(o.effs.iter().any(|e| matches!(e, Eff::Play { id: 0x555, .. })));
+        assert!(o.effs.contains(&Eff::Set(0x894, 7)));
+        let i = ReactIn { w187: 1, a94ce0: true, a8e520: true, f910: 2.0, g_d194: 0.5, ..Default::default() };
+        let o = hold_b3eac0(&i);
+        assert!(o.effs.contains(&Eff::AddF(0x54, 1.0)));
+        assert!(o.effs.contains(&Eff::Call(0x00B3_B400)));
+        let i = ReactIn { w187: 1, a94ce0: true, w4e4: 1, ..Default::default() };
+        assert_eq!(rise_b3ed70(&i).step, 2);
+        let o = rise_b3ecc0(&ReactIn::default());
+        assert!(o.effs.iter().any(|e| matches!(e, Eff::Play { id: 0x191, .. })));
+        assert_eq!(rise_b3ecc0(&ReactIn { w187: 3, ..Default::default() }).effs, vec![OR_DB4]);
     }
 }
