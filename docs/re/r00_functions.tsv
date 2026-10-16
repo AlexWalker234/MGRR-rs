@@ -4454,11 +4454,11 @@
 0x00B33820	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B33940	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B33C90	partial	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B33DE0	partial	Em0010WallCheck (1 m forward r 0.1, inferred vectors); object kinds +0x1950.. not
+0x00B33DE0	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B34080	partial	line-of-fire cast hitting an enemy (+0x196C); cast shape inferred
 0x00B342F0	partial	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B34510	translated	probe result: free = no hit
-0x00B345B0	partial	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B345B0	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B346D0	translated	Em0010
 0x00B347F0	translated	items (enemy drops)
 0x00B34920	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)

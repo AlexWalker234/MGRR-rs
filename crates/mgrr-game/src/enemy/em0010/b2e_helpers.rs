@@ -167,6 +167,81 @@ pub fn wall_check_req_b342f0(r9f8b40: u32, arg: u32) -> WallCheckReq {
     }
 }
 
+/// Original: 0x00B33DE0 (flag part). `motions` are the motion ids (`+0x4B0`) of the up to
+/// two objects of the previous wall-check hit's first entry (`None` for a missing or
+/// non-type-1/2 object). Returns the new `(+0x1950, +0x1954, +0x1958)` flags, all cleared
+/// first: `+0x1950` for class 0x20000/0x10000 (`0x009F93B0` / `0x009F9350`), `+0x1954` when
+/// that id is exactly `0x12040`, `+0x1958` for class 0xD0000/0xE0000/0xF0000. The follow-up
+/// "Em0010WallCheck" request (kind 10, mask `0x3FF001B`) takes register-sourced vectors and
+/// is not ported.
+pub fn wall_flags_b33de0(motions: &[Option<u32>]) -> (bool, bool, bool) {
+    let (mut f50, mut f54, mut f58) = (false, false, false);
+    for w in motions.iter().take(2).flatten() {
+        match w & 0xF_0000 {
+            0x2_0000 | 0x1_0000 => {
+                f50 = true;
+                if *w == 0x1_2040 {
+                    f54 = true;
+                }
+            }
+            0xD_0000 | 0xE_0000 | 0xF_0000 => f58 = true,
+            _ => {}
+        }
+    }
+    (f50, f54, f58)
+}
+
+/// Inputs of `0x00B345B0`.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct DyingIn {
+    /// word `[0x139]` (already dying)
+    pub w139: i32,
+    /// word `[0x570]` (vanish timer armed)
+    pub w570: i32,
+    /// word `[0x6C9]`
+    pub w6c9: i32,
+    /// word `[0x375]` (state bits)
+    pub w375: u32,
+    /// word `[0x5D2]`
+    pub w5d2: i32,
+    /// second argument
+    pub p2: i32,
+    /// third argument (vanish time in seconds; `<= 0` picks a random one)
+    pub p3: f32,
+    /// `0x00DDE300(0, 120.0)` result
+    pub rand120: f32,
+}
+
+/// Original: 0x00B345B0. Starts the death: returns the new vanish timer `[0x56F]` (frames,
+/// `None` when unchanged) and the effects. Default timer is 240 + rand(0..120) frames,
+/// otherwise `p3 * 60`; afterwards `[0x139]=1`, `0x00B30B70()`, `0x00EAA6E0(9.0, 0)`.
+/// `CallN(0x358, [arg, off])` stands for the vtable call `vt+0x358(arg, this+off)`; the
+/// SE call `0x00E5E0C0(name, this, -1, 0)` is shown without its `this`/`0` arguments.
+pub fn dying_b345b0(i: &DyingIn) -> (Option<i32>, Vec<Eff>) {
+    if i.w139 == 0 || i.w570 != 0 || i.w6c9 != 0 {
+        return (None, Vec::new());
+    }
+    let mut v = Vec::new();
+    if i.w375 & 0x1000_0000 != 0 && i.p2 == 0 {
+        v.push(Eff::CallN(0x0000_0358, vec![2, 0x10C0]));
+        v.push(Eff::CallStrI(0x00E5_E0C0, "em0010_se_dmg_spark_death", -1));
+    }
+    let mut timer = None;
+    if i.w375 & 0x100 == 0 {
+        let t = if i.p3 <= 0.0 { i.rand120 + 240.0 } else { i.p3 * 60.0 };
+        timer = Some(t as i32);
+        v.push(Eff::Set(0x570 * 4, 1));
+        v.push(Eff::Set(0x56F * 4, t as i32 as u32));
+    }
+    v.push(Eff::Set(0x139 * 4, 1));
+    v.push(Eff::Call(0x00B3_0B70));
+    v.push(Eff::CallFI(0x00EA_A6E0, 9.0, 0));
+    if i.w5d2 == 0 {
+        v.push(Eff::CallN(0x0000_0358, vec![0x20, 0x1170]));
+    }
+    (timer, v)
+}
+
 /// Inputs of `0x00B34C00`.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct StopIn {
@@ -222,6 +297,25 @@ pub fn stop_b34c00(i: &StopIn, w4f0: u32, p2: u32, p3: u32) -> (u32, Vec<Eff>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wall_flags_classes() {
+        assert_eq!(wall_flags_b33de0(&[]), (false, false, false));
+        assert_eq!(wall_flags_b33de0(&[Some(0x1_2040)]), (true, true, false));
+        assert_eq!(wall_flags_b33de0(&[None, Some(0x2_0001)]), (true, false, false));
+        assert_eq!(wall_flags_b33de0(&[Some(0xE_0000), Some(0x5_0000)]), (false, false, true));
+    }
+
+    #[test]
+    fn dying_timer() {
+        let base = DyingIn { w139: 1, rand120: 30.0, ..Default::default() };
+        assert_eq!(dying_b345b0(&DyingIn { w139: 0, ..base }).0, None);
+        assert_eq!(dying_b345b0(&base).0, Some(270));
+        assert_eq!(dying_b345b0(&DyingIn { p3: 2.0, ..base }).0, Some(120));
+        assert_eq!(dying_b345b0(&DyingIn { w375: 0x100, ..base }).0, None);
+        let (_, e) = dying_b345b0(&DyingIn { w375: 0x1000_0000, w5d2: 1, ..base });
+        assert!(e.iter().any(|x| matches!(x, Eff::CallStrI(0x00E5_E0C0, _, -1))));
+    }
 
     #[test]
     fn template_needs_d80() {
