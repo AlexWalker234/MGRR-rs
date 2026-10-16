@@ -507,6 +507,7 @@ impl Soldier {
 
 /// Inputs of the limbless think dispatchers `0x00B51FC0` / `0x00B52090`.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[allow(dead_code)] // tested pure port; live think_limbless not yet switched over
 pub struct DispIn {
     /// `+0x618`
     pub action: u32,
@@ -527,6 +528,7 @@ pub struct DispIn {
 
 /// What a limbless dispatcher does this frame.
 #[derive(Clone, Debug, Default, PartialEq)]
+#[allow(dead_code)] // tested pure port; live think_limbless not yet switched over
 pub struct DispOut {
     /// `vt+0x1D4` calls in order (the datsu-able flag)
     pub vt1d4: Vec<i32>,
@@ -546,6 +548,7 @@ pub struct DispOut {
 
 /// Action `0x25` ends when `+0xDD8` bit `0x2000000` is clear (both
 /// dispatchers).
+#[allow(dead_code)] // tested pure port; live think_limbless not yet switched over
 fn end_25(i: &DispIn, o: &mut DispOut) {
     if i.action == 0x25 && i.dd8 & 0x0200_0000 == 0 {
         o.vt34c = true;
@@ -559,6 +562,7 @@ fn end_25(i: &DispIn, o: &mut DispOut) {
 /// `0x00B49850`; the turns `0x60009`/`0x6000A` request `0x60000` once
 /// `+0xAA0` is under 10 degrees (signed compare); `0x6000C..0x6000F` call
 /// `vt+0x1D4(1)`. Live form: [`Soldier::think_limbless`].
+#[allow(dead_code)] // tested pure port; live think_limbless not yet switched over
 pub fn dispatch_b51fc0(i: &DispIn) -> DispOut {
     let mut o = DispOut { vt1d4: vec![0], set_168c: true, ..Default::default() };
     match i.action {
@@ -584,6 +588,7 @@ pub fn dispatch_b51fc0(i: &DispIn) -> DispOut {
 /// eases `+0x1590` a tenth of the way to the aim angle × 4/π clamped to
 /// ±1, and with no rounds left requests `0x50004` and sets `+0x1088 = 30`;
 /// `0xA0005..0xA0008` and `0xA0012` call `vt+0x1D4(1)`.
+#[allow(dead_code)] // tested pure port; live think_limbless not yet switched over
 pub fn dispatch_b52090(i: &DispIn) -> DispOut {
     let mut o = DispOut { vt1d4: vec![0], ..Default::default() };
     match i.action {
