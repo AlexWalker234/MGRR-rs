@@ -70,8 +70,8 @@ impl Soldier {
     /// the damage, death, and the reaction the record's kind and `+0x8C` /
     /// `+0x90` bits ask for (the last request wins, as in the exe).
     ///
-    /// Not ported: the armour strip (kind `0x92`, `+0x8C` bit 2: the
-    /// armoured ids), the shield guard (`+0x377` bit 0x8000), the
+    /// The armour strip (kind `0x92`) is in `b4c_startup::hit_flags_b4f530`
+    /// but not wired here yet. Not ported: the shield guard (`+0x377` bit 0x8000), the
     /// attacker's callback / grab (`+0x184` = 9), the
     /// kill record `0x00B354B0` and the dead soldiers' reactions
     /// (`0x00B3C880`), `0xA0002` step 2
@@ -248,7 +248,9 @@ impl Soldier {
                 self.word |= if hit.f8c & 0x1_0000 != 0 && energy { 0x2_0040 } else { 0x2_0000 };
             }
         }
-        if cur != action::DOWN_UP && hit.f8c & 0x800 != 0 && !legless {
+        // `+0x8C` bit 1 does the same, after `vt+0x358(0x18E, 0)` (that effect call is
+        // not wired here).
+        if cur != action::DOWN_UP && hit.f8c & 0x801 != 0 && !legless {
             self.request(action::DOWN_UP);
         }
         if hit.f90 & 0x8000_0000 != 0 {
