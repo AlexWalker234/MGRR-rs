@@ -5858,3 +5858,15 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 ### Event-QTE execute plans (port, `player/event_qte_plan.rs`)
 
 The 20 execute states are ported as ordered effect plans (`Effect` lists from `run_generic` profiles and the one-off `run_bf9730`, `run_bfb920`, `run_bfc480`, `run_bfca80`, `run_bfd870_bfdf60`, `run_bfe5e0`). They are not wired into the controller: the engine calls (camera, HUD, slow motion, child state) have no ported counterparts yet. Gaps: 0x00BFD870, 0x00BFDF60 and 0x00BFE2D0 are `partial` - their end-block tails (0x00DA8810/0x00DB3E80 arguments, cast-target placement, the +0x378 setter near 0x00BFC7B0) were read only roughly and need a second pass against the decompile.
+
+### Raiden pass: energy gain, thrown weapon, parkour executes (r00-blade)
+
+Ported in `player/energy.rs` (0xBD9F60 fuel cell, 0xBDA2B0 plain gain, 0xBDA2D0 current energy),
+`player/thrown_weapon.rs` (Sai flight 0xBDC370, hold-charge 0xBDC120, reset 0xBDC2A0, glow
+0xBDBFD0/0xBDC060, weapon effect kind 0xBD9220/0xBD9360, Ripper exit 0xBD9590) and
+`player/parkour_executes.rs` (0xBDC910, 0xBDC9E0, 0xBDCEA0, 0xBDE5D0, 0xBDE790). Engine calls
+(effects, motion restarts, handle lookups, stick-yaw, basis transforms, shared tail calls) are
+returned as request values; the flight direction epsilon `[0x0163B564]` is a parameter.
+Partial: 0xBD9460 (array-of-64 constructor, sub-ctor 0xBBCC50 not decompiled), 0xBD9E50 (only the
+effect id and `%4` gate are ported; the effect spawn is engine-bound), 0xBDA8A0 (engine-bound),
+0xBDC0F0 (frame step stored; the three engine refreshes 0xA92FB0/0xBC8A30/0xA9D2F0 not ported).
