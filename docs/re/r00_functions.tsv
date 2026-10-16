@@ -4587,12 +4587,12 @@
 0x00B3FC40	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3FF10	partial	enemy search
 0x00B403F0	partial	enemies
-0x00B40880	partial	Em0010: message 0x24 only (enemy/em0010/vault_over.rs)
-0x00B409E0	partial	Em0010 (soldiers): start routines, drops and the walk
+0x00B40880	translated	Em0010 message take (vault_over.rs take_message)
+0x00B409E0	translated	Em0010 drop entry (entry.rs)
 0x00B40AF0	partial	enemy search
-0x00B40DD0	partial	Em0010 (soldiers): start routines, drops and the walk
+0x00B40DD0	translated	Em0010 drop entry (entry.rs)
 0x00B410E0	translated	Em0010 (soldiers): start routines, drops and the walk
-0x00B41380	partial	Em0010 (soldiers): start routines, drops and the walk
+0x00B41380	translated	Em0010 drop entry (entry.rs); patrol branch not ported
 0x00B41630	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B416D0	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B418E0	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)

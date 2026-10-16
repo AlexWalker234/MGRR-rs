@@ -43,9 +43,8 @@ impl Soldier {
         message_gate(msg, self.hp > 0, self.dying, false, self.limb.mode == 1, busy, self.set_type == 8)
     }
 
-    /// Original: 0x00B40880 (Em0010 vt+0x150, message 0x24)
-    ///
-    /// `from` is Raiden's position (the sender, noticed by `0xA000E`).
+    /// `0x00B40880` for message 0x24 (`take_message`): `from` is Raiden's
+    /// position (the sender, noticed by `0xA000E`).
     pub fn take_vault(&mut self, from: Vec3) {
         self.face = Some(from);
         self.request(action::VAULTED_OVER);
@@ -77,6 +76,55 @@ pub fn message_gate(msg: u32, alive: bool, dying: bool, vt274: bool, legless: bo
         0x26..=0x29 => true,
         _ => false,
     }
+}
+
+/// What `0x00B40880` does for one message.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct MessageTake {
+    /// `0x00B39F00(state, p2, 0, 0)`.
+    pub request: Option<(u32, u32)>,
+    /// `0x00B30DE0` (reset timers, notify the player) is called.
+    pub b30de0: bool,
+    /// `0x00B30DE0` runs before the request (0x25 / 0x26).
+    pub b30de0_first: bool,
+    /// Bits OR'ed into `+0xDD8`.
+    pub or_dd8: u32,
+}
+
+/// Original: 0x00B40880 (Em0010 vt+0x150, take a message)
+///
+/// `sender` 0 does nothing. Otherwise the sender becomes the handle
+/// (`0x00A7C950` / `0x00A7C7F0` / `0x00A7C960`), `+0x1ADC` = −1 and
+/// `+0x1AE0..+0x1AE8` = 0, then by message: 0x24 `0xA000E`; 0x25
+/// `0xB0005` (`0xB0008` with bit 0x20000 of `0x01BEA094`), 0x26 `0xB0006`
+/// (`0xB0009`), both after `0x00B30DE0`; 0x27 `0xB0007` then `0x00B30DE0`;
+/// 0x28 / 0x29 `0xA0022` with 0 / 6, `0x00B30DE0` and `+0xDD8` |= 0x8000000.
+pub fn take_message(msg: u32, sender: bool, g_bea094: u32) -> MessageTake {
+    let mut o = MessageTake::default();
+    if !sender {
+        return o;
+    }
+    let alt = g_bea094 & 0x20000 != 0;
+    match msg {
+        0x24 => o.request = Some((0xA000E, 0)),
+        0x25 | 0x26 => {
+            let base = if msg == 0x25 { 0xB0005 } else { 0xB0006 };
+            o.request = Some((if alt { base + 3 } else { base }, 0));
+            o.b30de0 = true;
+            o.b30de0_first = true;
+        }
+        0x27 => {
+            o.request = Some((0xB0007, 0));
+            o.b30de0 = true;
+        }
+        0x28 | 0x29 => {
+            o.request = Some((0xA0022, if msg == 0x29 { 6 } else { 0 }));
+            o.b30de0 = true;
+            o.or_dd8 = 0x8000000;
+        }
+        _ => {}
+    }
+    o
 }
 
 /// The search's view of one enemy (`avoid_vault::VaultTarget`): listed while
@@ -150,6 +198,22 @@ mod tests {
         t.set_type = 0;
         t.limb.mode = 1;
         assert!(!t.accepts_vault());
+    }
+
+    #[test]
+    fn take_message_by_kind() {
+        assert_eq!(take_message(0x24, false, 0), MessageTake::default());
+        assert_eq!(take_message(0x24, true, 0).request, Some((0xA000E, 0)));
+        assert_eq!(take_message(0x25, true, 0).request, Some((0xB0005, 0)));
+        assert_eq!(take_message(0x25, true, 0x20000).request, Some((0xB0008, 0)));
+        assert_eq!(take_message(0x26, true, 0).request, Some((0xB0006, 0)));
+        assert_eq!(take_message(0x26, true, 0x20000).request, Some((0xB0009, 0)));
+        let t = take_message(0x27, true, 0x20000);
+        assert_eq!((t.request, t.b30de0, t.b30de0_first), (Some((0xB0007, 0)), true, false));
+        let t = take_message(0x29, true, 0);
+        assert_eq!((t.request, t.or_dd8), (Some((0xA0022, 6)), 0x8000000));
+        assert_eq!(take_message(0x28, true, 0).request, Some((0xA0022, 0)));
+        assert_eq!(take_message(0x2A, true, 0).request, None);
     }
 
     #[test]
