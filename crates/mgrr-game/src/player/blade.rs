@@ -430,6 +430,9 @@ pub struct Blade {
     /// strong), kept until the chain gate opens.
     pub buf_light: bool,
     pub buf_strong: bool,
+    /// Ready's tick counter (`+0x30`, `0x00BE4D00`): counted up each tick;
+    /// on the first tick (`<= 1`) Ready asks nothing but the landing.
+    pub ready_ticks: u32,
     /// The held blade angle (`+0x3F8`, degrees, 0..360; the button cut out
     /// of the stance runs along it): 90 at entry, each cut's line after it,
     /// eased toward the cut stick while it is held (`ZangekiHold`).
@@ -574,6 +577,7 @@ impl Blade {
             first_hit: false,
             buf_light: false,
             buf_strong: false,
+            ready_ticks: 0,
             angle: 90.0,
             ready_slow_due: false,
             ticks: 0,
