@@ -313,6 +313,9 @@ impl Soldier {
 
     /// The guard stance `0x110001` (`0x00B29E20`), the block `0x110002`
     /// (`0x00B42D20`) and the counter `0x110003` (`0x00B42E90`).
+    /// The stance also arms `+0x924` with 3.0 (`DAT_0163B75C`) and counts it
+    /// down, and its tail runs `timer -= dt` again while the timer is
+    /// positive, so the stance timer drains at twice the frame rate.
     /// DEVIATION: the stance's world-slow sound stop (`+0xDD8` 0x2000) is
     /// not ported.
     pub(super) fn guard(&mut self, input: &TickIn) {
@@ -323,6 +326,7 @@ impl Soldier {
                 action::GUARD => {
                     self.play(table::GUARD, 10.0 / 60.0, 1.0);
                     self.timer = 60.0 + self.rng.float(0.0, 0.5) * 60.0;
+                    self.timer2 = 3.0;
                 }
                 action::GUARD_BLOCK => {
                     self.play(table::GUARD_BLOCK, 10.0 / 60.0, 1.0);
@@ -345,6 +349,9 @@ impl Soldier {
         }
         match self.action {
             action::GUARD | action::GUARD_BLOCK => {
+                if self.action == action::GUARD {
+                    self.timer2 -= input.time;
+                }
                 self.timer -= input.time;
                 if self.timer < 0.0 {
                     if self.action == action::GUARD {
@@ -352,6 +359,10 @@ impl Soldier {
                     } else {
                         self.request(action::GUARD);
                     }
+                }
+                // Original: 0x00B29E20 tail (the stance only).
+                if self.action == action::GUARD && self.timer > 0.0 {
+                    self.timer -= input.time;
                 }
             }
             _ => {

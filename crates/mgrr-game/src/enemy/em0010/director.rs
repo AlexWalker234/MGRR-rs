@@ -16,9 +16,9 @@ pub struct GateIn {
     /// Motion flag 5 or 6, the guard bits `+0xDD4` 0x400 / 0x200 that
     /// `0x00B5F290` sets and `0x00B60310` clears each frame.
     pub guard_motion: bool,
-    /// `+0x1740`: blows blocked in the stance (exactly 1 overrides the guard
+    /// `+0x1744`: the limbless mode (exactly 1, legless, overrides the guard
     /// bits).
-    pub guards: i32,
+    pub limb_mode: i32,
     /// `+0x618`.
     pub action: u32,
     /// `+0x1B24`: vanishing.
@@ -57,7 +57,7 @@ pub fn may_change(g: &GateIn) -> bool {
     if g.drop_lock {
         return false;
     }
-    if g.guard_motion && g.guards != 1 {
+    if g.guard_motion && g.limb_mode != 1 {
         return false;
     }
     if g.action == action::FOLLOW_PATH || g.action == action::GIVE_UP || g.vanishing {
@@ -136,7 +136,7 @@ impl Soldier {
             dying: self.dying,
             cut_kind: self.cut_kind,
             guard_motion: self.flag(5) || self.flag(6),
-            guards: self.guards,
+            limb_mode: i32::from(self.limb.mode),
             action: self.action,
             vanishing: self.action == action::GIVE_UP, // `+0x1B24` is set by the give-up's start `0x00B2F010`
             search_top: self.caution_mgr.search.top(),
@@ -220,8 +220,8 @@ mod tests {
     #[test]
     fn gate_guard_bits_and_the_single_block() {
         assert!(!may_change(&GateIn { guard_motion: true, ..calm() }));
-        assert!(may_change(&GateIn { guard_motion: true, guards: 1, ..calm() }));
-        assert!(!may_change(&GateIn { guard_motion: true, guards: 2, ..calm() }));
+        assert!(may_change(&GateIn { guard_motion: true, limb_mode: 1, ..calm() }));
+        assert!(!may_change(&GateIn { guard_motion: true, limb_mode: 2, ..calm() }));
     }
 
     #[test]
