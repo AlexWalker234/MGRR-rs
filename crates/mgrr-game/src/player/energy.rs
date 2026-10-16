@@ -326,6 +326,42 @@ pub fn special_allowed(e: &Energy) -> bool {
     e.is_full()
 }
 
+/// `0x00BDA2D0`: the energy the HUD and the checks read. The prologue gauge
+/// `+0x3830`, else the sum of the enabled cells' current values (the cells'
+/// disabled word `+0x14` is not in the port, so this is [`Energy::total`]).
+/// Original: 0x00BDA2D0 (Pl0000_currentEnergy)
+pub fn current_energy(e: &Energy) -> f32 {
+    e.total()
+}
+
+/// `0x00BDA2B0`: the thunk that calls `0x00BDA060` with its second argument 0
+/// (the "unlocked" variant is the same in the port).
+/// Original: 0x00BDA2B0 (Pl0000_addEnergyThunk)
+pub fn add_energy_plain(e: &mut Energy, amount: f32) {
+    crate::enemy::item::add_energy(e, amount);
+}
+
+/// `0x00BD9F60`: a fuel cell is picked up. When the mode check (`0x00C13920`
+/// vtable `+0x90`) holds and it is not the prologue, a new cell (100,
+/// `+0x33D4`) is added while the count is under `+0x3824`; the HUD cell count
+/// is then refreshed (`0x00CB7A40`, the returned count) and every cell refilled
+/// (`0x00BC2E10(1)`). Without the mode check only the refill happens (`None`).
+/// Original: 0x00BD9F60 (Pl0000_addFuelCell)
+pub fn add_fuel_cell(e: &mut Energy, mode_ok: bool, max_cells: usize, cell_max: f32) -> Option<usize> {
+    if !mode_ok {
+        e.refill();
+        return None;
+    }
+    if e.prologue {
+        return None;
+    }
+    if e.cells.len() < max_cells {
+        e.cells.push((100.0, cell_max));
+    }
+    e.refill();
+    Some(e.cells.len())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -333,6 +369,17 @@ mod tests {
 
     fn cells() -> Energy {
         Energy::new(false, &BladeParams::default(), 2)
+    }
+
+    #[test]
+    fn fuel_cell_pickup() {
+        let mut e = cells();
+        let n = e.cells.len();
+        assert_eq!(add_fuel_cell(&mut e, true, n + 1, 200.0), Some(n + 1));
+        assert!(e.cells.iter().all(|c| c.0 == c.1));
+        assert_eq!(add_fuel_cell(&mut e, true, n + 1, 200.0), Some(n + 1));
+        assert_eq!(add_fuel_cell(&mut e, false, 9, 200.0), None);
+        assert_eq!(current_energy(&e), e.total());
     }
 
     #[test]

@@ -5854,3 +5854,15 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 - 0x00ACA6B0 (partial): matrix, flag and child-lane copies are ported with a Frame model; the voice/slot tail calls are only counted by `pose_tail_aca6b0`. The exe copies from unchecked bone pointers; the port skips unresolved bones (DEVIATION noted in code).
 - Not read: the strings at 0x0163B5F4 (idle motion) and 0x0163B604 (fall motion); only their addresses are passed on.
 - 0x00B2E150 and 0x00B334C0 stay documented (engine glue, see above).
+
+### Raiden pass: energy gain, thrown weapon, parkour executes (r00-blade)
+
+Ported in `player/energy.rs` (0xBD9F60 fuel cell, 0xBDA2B0 plain gain, 0xBDA2D0 current energy),
+`player/thrown_weapon.rs` (Sai flight 0xBDC370, hold-charge 0xBDC120, reset 0xBDC2A0, glow
+0xBDBFD0/0xBDC060, weapon effect kind 0xBD9220/0xBD9360, Ripper exit 0xBD9590) and
+`player/parkour_executes.rs` (0xBDC910, 0xBDC9E0, 0xBDCEA0, 0xBDE5D0, 0xBDE790). Engine calls
+(effects, motion restarts, handle lookups, stick-yaw, basis transforms, shared tail calls) are
+returned as request values; the flight direction epsilon `[0x0163B564]` is a parameter.
+Partial: 0xBD9460 (array-of-64 constructor, sub-ctor 0xBBCC50 not decompiled), 0xBD9E50 (only the
+effect id and `%4` gate are ported; the effect spawn is engine-bound), 0xBDA8A0 (engine-bound),
+0xBDC0F0 (frame step stored; the three engine refreshes 0xA92FB0/0xBC8A30/0xA9D2F0 not ported).
