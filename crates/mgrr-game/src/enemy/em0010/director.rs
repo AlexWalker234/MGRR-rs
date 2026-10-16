@@ -102,8 +102,15 @@ pub struct DropIn {
     pub flagged: bool,
 }
 
+/// `+0xDD4` after the level-3 drop callback: bit 0x40 cleared, 0x20 set.
+/// Original: 0x00B2BB20
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn drop3_dd4_b2bb20(w_dd4: u32) -> u32 {
+    (w_dd4 & !0x40) | 0x20
+}
+
 /// The request of the callback for the level dropped to: 3 `0x00B2BB20`
-/// (none), 2 `0x00B491F0` (legless -> give up; flagged -> `0xC0007`; else
+/// (none; `+0xDD4` via `drop3_dd4_b2bb20`), 2 `0x00B491F0` (legless -> give up; flagged -> `0xC0007`; else
 /// `0x21`), 1 `0x00B490E0` (legless -> give up; not in action 8: not sheathed
 /// -> sheathe `0x20`, else walk `7`). Not modelled: `+0xDDC` bit 0x2000 (a
 /// partner holds it: none here) and the `+0x4A8` bit 0x100000 flag copy.

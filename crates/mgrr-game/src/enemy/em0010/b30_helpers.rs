@@ -133,6 +133,12 @@ pub struct B30650Out {
     pub face_target: bool,
 }
 
+/// `init` also covers `vt+0x220(15.0)`, `0x00C27260([0x639])`,
+/// `0x00A8D280()` and the offset `(-1.5, 0, 0.8)` transformed by the `+0x10`
+/// matrix into `+0x1720`. The update is `0x00AC80A0(0, 1)`. `follow` lerps
+/// toward target `+0x40` plus `+0x1720` via `0x00FDC1F0(0.01, dt * 0.1)` into
+/// `0x00A980D0`. `face_target` is `0x00A8E880(target + 0x40)` then
+/// `vt+0x308(0.1, ..)`; `call_b7ab80` is `0x00B7AB80(15.0, 0.1)`.
 /// Original: 0x00B30650 (Em0010 timed pose with target follow)
 pub fn b30650(i: &B30650In) -> B30650Out {
     let mut o = B30650Out { step: i.step, w250: i.w250, ..Default::default() };
@@ -165,6 +171,66 @@ pub fn b30650(i: &B30650In) -> B30650Out {
         }
         o.face_target = true;
     }
+    o
+}
+
+// ---------------------------------------------------------------- 0x00B33010
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct B33010In {
+    pub step: i32,
+    /// `+0xA84` target present.
+    pub has_target: bool,
+    pub motion_done: bool,
+    /// `[0x639]` delay in seconds.
+    pub w639: f32,
+    /// `*(byte*)(+0x4A8) & 0x40`.
+    pub flag_4a8_40: bool,
+    pub a8c760_00: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct B33010Out {
+    pub step: i32,
+    /// Step 0 start of motion `0x47F`.
+    pub motion: Option<MotionReq>,
+    /// Step 0 init: `0x00A8D280()`, vt+0x308 (with a target),
+    /// `0x00C27260([0x639])`, `0x00A8D280()` again.
+    pub init: bool,
+    pub call_308_init: bool,
+    /// New `[0x422]` (set together with the vt+0x34C finish).
+    pub w422: Option<i32>,
+    pub call_34c: bool,
+    /// `0x00AC80A0(1, 1)` ran.
+    pub anim_update: bool,
+    /// vt+0x308(0.1, ..) after the step switch (`0x00A8C760(0)` with a target).
+    pub turn: bool,
+}
+
+/// `+0xDB4` byte bit 2 is set on every tick before the step switch.
+/// Original: 0x00B33010 (Em0010 short pose, motion `0x47F`)
+pub fn b33010(i: &B33010In) -> B33010Out {
+    let mut o = B33010Out { step: i.step, ..Default::default() };
+    let mut run_mid = true;
+    if i.step == 0 {
+        o.motion = Some(mreq(0x47F, 0.1, BLEND_FLAG, -1.0));
+        o.step = 1;
+        o.init = true;
+        o.call_308_init = i.has_target;
+    } else if i.step != 1 {
+        run_mid = false;
+    }
+    if run_mid {
+        if i.motion_done {
+            o.call_34c = true;
+            o.w422 = Some(super::b3_helpers::attack_timer_b33010(
+                i.w639,
+                if i.flag_4a8_40 { 0x40 } else { 0 },
+            ));
+        }
+        o.anim_update = true;
+    }
+    o.turn = i.a8c760_00 && i.has_target;
     o
 }
 
@@ -734,6 +800,16 @@ mod tests {
         assert!((o.vel.unwrap()[0] - 1.0).abs() < 1e-6);
         let o = b303b0(&B303b0In { step: 5, motion_done: true, a8c760_0c: true, ..Default::default() });
         assert!(o.call_34c && o.call_318);
+    }
+
+    #[test]
+    fn b33010_steps() {
+        let o = b33010(&B33010In { step: 0, has_target: true, ..Default::default() });
+        assert_eq!((o.step, o.motion.unwrap().id, o.call_308_init, o.anim_update), (1, 0x47F, true, true));
+        let o = b33010(&B33010In { step: 1, motion_done: true, w639: 2.0, flag_4a8_40: true, ..Default::default() });
+        assert_eq!((o.call_34c, o.w422), (true, Some(240)));
+        let o = b33010(&B33010In { step: 2, has_target: true, a8c760_00: true, ..Default::default() });
+        assert!(!o.anim_update && o.turn);
     }
 
     #[test]

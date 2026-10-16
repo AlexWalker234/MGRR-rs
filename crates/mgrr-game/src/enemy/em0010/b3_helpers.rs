@@ -181,6 +181,61 @@ pub fn motions_b32d90(action: i32) -> (u32, [u32; 3]) {
     }
 }
 
+/// One tick of the `0x00B32C90` / `0x00B32D90` step machine (`+0x61C`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct KamaeTick {
+    /// New `+0x61C`.
+    pub step: i32,
+    /// Motion started this tick (step 0: blend `DAT_0163D214`, flag 0x8000000;
+    /// step 2 of `0x00B32C90`: blend 0, flag 0).
+    pub play: Option<u32>,
+    /// `0x00B2D210` ran (step 0).
+    pub call_b2d210: bool,
+    /// `KamaeTurnSlider` (`0x00A9F4C0`) set up with these motions at weights
+    /// 1, 0, -1 (`0x00A9F600`, blend `DAT_0163D214`, flag 0x80000).
+    pub slider: Option<[u32; 3]>,
+    /// `0x00A947E0(0, 0, +0x1590, 0)` ran (`0x00B32D90` steps 2/3).
+    pub call_a947e0: bool,
+    /// `0x00AC80A0(1, 1)` motion step ran.
+    pub motion_step: bool,
+}
+
+/// Original: 0x00B32C90 (`slider_ids = None`) and 0x00B32D90 (`Some`).
+/// Step 0 plays `first`, calls `0x00B2D210` and falls into step 1, which
+/// steps the motion and advances when it ends (`0x00A94CE0(0)`). Step 2
+/// plays `second` (C90) or sets up the slider (D90) and falls into step 3,
+/// which only steps the motion (D90 also calls `0x00A947E0` first).
+/// Original: 0x00B32D90
+pub fn kamae_tick(step: i32, motion_done: bool, first: u32, second: u32, slider_ids: Option<[u32; 3]>) -> KamaeTick {
+    let mut t = KamaeTick { step, ..Default::default() };
+    match step {
+        0 | 1 => {
+            if step == 0 {
+                t.play = Some(first);
+                t.call_b2d210 = true;
+                t.step = 1;
+            }
+            t.motion_step = true;
+            if motion_done {
+                t.step += 1;
+            }
+        }
+        2 | 3 => {
+            if step == 2 {
+                match slider_ids {
+                    Some(ids) => t.slider = Some(ids),
+                    None => t.play = Some(second),
+                }
+                t.step = 3;
+            }
+            t.call_a947e0 = slider_ids.is_some();
+            t.motion_step = true;
+        }
+        _ => {}
+    }
+    t
+}
+
 /// Motion of `0x00B33170` from `+0x4B0`.
 /// Original: 0x00B33170 (Em0010 exec, motion choice)
 pub fn motion_b33170(w4b0: i32) -> u32 {
@@ -255,5 +310,20 @@ mod tests {
         assert_eq!(motion_b33170(0x2_0150), 0x461);
         assert_eq!(attack_timer_b33010(2.0, 0), 120);
         assert_eq!(attack_timer_b33010(2.0, 0x40), 240);
+    }
+
+    #[test]
+    fn kamae_steps() {
+        let (a, b) = motions_b32c90(0);
+        let t = kamae_tick(0, false, a, b, None);
+        assert_eq!((t.step, t.play, t.call_b2d210, t.motion_step), (1, Some(0x3F6), true, true));
+        assert_eq!(kamae_tick(0, true, a, b, None).step, 2);
+        assert_eq!(kamae_tick(1, false, a, b, None).step, 1);
+        assert_eq!(kamae_tick(1, true, a, b, None).step, 2);
+        assert_eq!(kamae_tick(2, false, a, b, None).play, Some(0x3F7));
+        let (m, ids) = motions_b32d90(0x1000_0013);
+        let t = kamae_tick(2, false, m, 0, Some(ids));
+        assert_eq!((t.step, t.slider, t.play, t.call_a947e0), (3, Some([0x3B8, 0x404, 0x3B9]), None, true));
+        assert!(!kamae_tick(3, false, a, b, None).call_a947e0);
     }
 }
