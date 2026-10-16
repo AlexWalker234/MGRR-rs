@@ -316,8 +316,9 @@ impl Soldier {
     /// The stance also arms `+0x924` with 3.0 (`DAT_0163B75C`) and counts it
     /// down, and its tail runs `timer -= dt` again while the timer is
     /// positive, so the stance timer drains at twice the frame rate.
-    /// DEVIATION: the stance's world-slow sound stop (`+0xDD8` 0x2000) is
-    /// not ported.
+    /// The counter's phase 0 also starts the gun motion `0x00B34FD0(0x01646524, 1)`.
+    /// DEVIATION: the `+0xDD8` 0x2000 flag that the stance and the block set
+    /// when their timer runs out is not ported; neither is the counter's gun motion.
     pub(super) fn guard(&mut self, input: &TickIn) {
         if self.step == 0 {
             // All three stop the stun effect (`+0x15D0`, fade 1).
@@ -349,9 +350,8 @@ impl Soldier {
         }
         match self.action {
             action::GUARD | action::GUARD_BLOCK => {
-                if self.action == action::GUARD {
-                    self.timer2 -= input.time;
-                }
+                // Both drain `+0x924` (the block too, `0x00B42D20` phase 1).
+                self.timer2 -= input.time;
                 self.timer -= input.time;
                 if self.timer < 0.0 {
                     if self.action == action::GUARD {
@@ -359,10 +359,6 @@ impl Soldier {
                     } else {
                         self.request(action::GUARD);
                     }
-                }
-                // Original: 0x00B29E20 tail (the stance only).
-                if self.action == action::GUARD && self.timer > 0.0 {
-                    self.timer -= input.time;
                 }
             }
             _ => {
@@ -374,6 +370,11 @@ impl Soldier {
                     self.request(action::COUNTER_SLASH);
                 }
             }
+        }
+        // Original: the tails of 0x00B29E20, 0x00B42D20 and 0x00B42E90 all run
+        // `+0x920 -= dt` again while it is positive.
+        if self.timer > 0.0 {
+            self.timer -= input.time;
         }
     }
 }

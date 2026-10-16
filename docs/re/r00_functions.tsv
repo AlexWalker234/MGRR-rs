@@ -4610,8 +4610,8 @@
 0x00B426F0	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B42B80	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B42C20	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B42D20	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B42E90	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B42D20	partial	em0010 damage.rs guard(): block/counter phases ported; DD8 0x2000 flag and counter gun motion 0xB34FD0 not wired
+0x00B42E90	partial	em0010 damage.rs guard(): block/counter phases ported; DD8 0x2000 flag and counter gun motion 0xB34FD0 not wired
 0x00B42FD0	translated	strafe 0x10: 2..3 s, 1-in-4 jump slash at the end
 0x00B43190	translated	strafe 0x11
 0x00B43350	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
