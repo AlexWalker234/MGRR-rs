@@ -94,6 +94,7 @@ pub mod b29_vtable;
 pub mod b2e_actions;
 pub mod b2e_helpers;
 pub mod b47_misc;
+pub mod b47_armor;
 pub mod b46_attack;
 pub mod b3f_request;
 pub mod b42_patrol;

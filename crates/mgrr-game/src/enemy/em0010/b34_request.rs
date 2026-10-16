@@ -44,7 +44,7 @@ pub const ARMOR_L_LEG: u32 = 0x100000;
 pub const ARMOR_R_ARM: u32 = 0x200000;
 pub const ARMOR_L_ARM: u32 = 0x400000;
 
-const FX_TABLE: [i32; 8] = [0x149, 0x14F, 0x148, 0x14E, 0x14A, 0x150, 0x14B, 0x151];
+pub(crate) const FX_TABLE: [i32; 8] = [0x149, 0x14F, 0x148, 0x14E, 0x14A, 0x150, 0x14B, 0x151];
 
 /// One armor piece to shed: flag bit set in int 0x377 and the effect id
 /// (spawned through vt+0x358 only when `flag_effect != 0`).
