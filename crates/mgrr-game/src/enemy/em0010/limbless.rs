@@ -503,9 +503,128 @@ impl Soldier {
     }
 }
 
+/// Inputs of the limbless think dispatchers `0x00B51FC0` / `0x00B52090`.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct DispIn {
+    /// `+0x618`
+    pub action: u32,
+    /// `+0x61C`
+    pub step: i32,
+    /// `+0xDD8`
+    pub dd8: u32,
+    /// `+0xAA0` (the angle the turns test)
+    pub aa0: f32,
+    /// `+0x1590` (the armless fire's aim slider)
+    pub slider: f32,
+    /// the angle `0x00DDE510` gives from this body (`+0x40`) to the
+    /// target's position (`+0xA84` → `+0x40`)
+    pub aim_angle: f32,
+    /// `+0x12D0` (rounds left)
+    pub ammo: i32,
+}
+
+/// What a limbless dispatcher does this frame.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DispOut {
+    /// `vt+0x1D4` calls in order (the datsu-able flag)
+    pub vt1d4: Vec<i32>,
+    /// `+0x168C = 1` (legless only)
+    pub set_168c: bool,
+    /// the per-action think called (its address)
+    pub think: Option<u32>,
+    /// `0x00B39F00(id, 0, 0, 0)`
+    pub request: Option<u32>,
+    /// `vt+0x34C` (the state end)
+    pub vt34c: bool,
+    /// new `+0x1590`
+    pub slider: Option<f32>,
+    /// new `+0x1088` (the attack cooldown)
+    pub t1088: Option<f32>,
+}
+
+/// Action `0x25` ends when `+0xDD8` bit `0x2000000` is clear (both
+/// dispatchers).
+fn end_25(i: &DispIn, o: &mut DispOut) {
+    if i.action == 0x25 && i.dd8 & 0x0200_0000 == 0 {
+        o.vt34c = true;
+    }
+}
+
+/// Original: 0x00B51FC0 (Em0010 legless think dispatcher)
+///
+/// `vt+0x1D4(0)` and `+0x168C = 1`, then by the action: the wait / crawl /
+/// rifle / fire thinks `0x00B49270` / `0x00B49500` / `0x00B49740` /
+/// `0x00B49850`; the turns `0x60009`/`0x6000A` request `0x60000` once
+/// `+0xAA0` is under 10 degrees (signed compare); `0x6000C..0x6000F` call
+/// `vt+0x1D4(1)`. Live form: [`Soldier::think_limbless`].
+pub fn dispatch_b51fc0(i: &DispIn) -> DispOut {
+    let mut o = DispOut { vt1d4: vec![0], set_168c: true, ..Default::default() };
+    match i.action {
+        0x60000 => o.think = Some(0x00B4_9270),
+        0x60001 => o.think = Some(0x00B4_9500),
+        0x60004 => o.think = Some(0x00B4_9740),
+        0x60006 => o.think = Some(0x00B4_9850),
+        0x60009 | 0x6000A => {
+            if i.aa0 < 0.17453292 {
+                o.request = Some(0x60000);
+            }
+        }
+        0x6000C..=0x6000F => o.vt1d4.push(1),
+        _ => end_25(i, &mut o),
+    }
+    o
+}
+
+/// Original: 0x00B52090 (Em0010 armless think dispatcher)
+///
+/// `vt+0x1D4(0)`, then: the wait / crawl / rifle thinks `0x00B4A4B0` /
+/// `0x00B4A7A0` / `0x00B4AA00`; the fire `0x50006` (from its second frame)
+/// eases `+0x1590` a tenth of the way to the aim angle × 4/π clamped to
+/// ±1, and with no rounds left requests `0x50004` and sets `+0x1088 = 30`;
+/// `0xA0005..0xA0008` and `0xA0012` call `vt+0x1D4(1)`.
+pub fn dispatch_b52090(i: &DispIn) -> DispOut {
+    let mut o = DispOut { vt1d4: vec![0], ..Default::default() };
+    match i.action {
+        0x50000 => o.think = Some(0x00B4_A4B0),
+        0x50001 => o.think = Some(0x00B4_A7A0),
+        0x50004 => o.think = Some(0x00B4_AA00),
+        0x50006 => {
+            if i.step != 0 {
+                let t = (i.aim_angle * 1.2732395).clamp(-1.0, 1.0);
+                o.slider = Some((t - i.slider) * 0.1 + i.slider);
+                if i.ammo == 0 {
+                    o.request = Some(0x50004);
+                    o.t1088 = Some(30.0);
+                }
+            }
+        }
+        0xA0005..=0xA0008 | 0xA0012 => o.vt1d4.push(1),
+        _ => end_25(i, &mut o),
+    }
+    o
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dispatchers_b51fc0_b52090() {
+        let i = DispIn { action: 0x6000A, aa0: 0.17, ..Default::default() };
+        let o = dispatch_b51fc0(&i);
+        assert!(o.set_168c);
+        assert_eq!(o.request, Some(0x60000));
+        assert_eq!(dispatch_b51fc0(&DispIn { action: 0x6000E, ..Default::default() }).vt1d4, vec![0, 1]);
+        assert!(dispatch_b51fc0(&DispIn { action: 0x25, ..Default::default() }).vt34c);
+        assert!(!dispatch_b51fc0(&DispIn { action: 0x25, dd8: 0x0200_0000, ..Default::default() }).vt34c);
+        assert_eq!(dispatch_b51fc0(&DispIn { action: 0x60006, ..Default::default() }).think, Some(0x00B4_9850));
+        let o = dispatch_b52090(&DispIn { action: 0x50006, step: 1, aim_angle: 2.0, slider: 0.0, ammo: 0, ..Default::default() });
+        assert_eq!(o.slider, Some(0.1));
+        assert_eq!((o.request, o.t1088), (Some(0x50004), Some(30.0)));
+        assert!(!o.set_168c);
+        assert_eq!(dispatch_b52090(&DispIn { action: 0x50006, ..Default::default() }).slider, None);
+        assert_eq!(dispatch_b52090(&DispIn { action: 0xA0012, ..Default::default() }).vt1d4, vec![0, 1]);
+    }
 
     fn sense() -> Sense {
         Sense { weapon: 1, dist2: 25.0, abs_yaw: 0.0, rel_yaw: 0.0, leg89: false, hold_over: false, ready: true, line_blocked: false, mirror: false }
