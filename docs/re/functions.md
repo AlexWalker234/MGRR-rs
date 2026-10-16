@@ -5854,3 +5854,7 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 - 0x00ACA6B0 (partial): matrix, flag and child-lane copies are ported with a Frame model; the voice/slot tail calls are only counted by `pose_tail_aca6b0`. The exe copies from unchecked bone pointers; the port skips unresolved bones (DEVIATION noted in code).
 - Not read: the strings at 0x0163B5F4 (idle motion) and 0x0163B604 (fall motion); only their addresses are passed on.
 - 0x00B2E150 and 0x00B334C0 stay documented (engine glue, see above).
+
+### Event-QTE execute plans (port, `player/event_qte_plan.rs`)
+
+The 20 execute states are ported as ordered effect plans (`Effect` lists from `run_generic` profiles and the one-off `run_bf9730`, `run_bfb920`, `run_bfc480`, `run_bfca80`, `run_bfd870_bfdf60`, `run_bfe5e0`). They are not wired into the controller: the engine calls (camera, HUD, slow motion, child state) have no ported counterparts yet. Gaps: 0x00BFD870, 0x00BFDF60 and 0x00BFE2D0 are `partial` - their end-block tails (0x00DA8810/0x00DB3E80 arguments, cast-target placement, the +0x378 setter near 0x00BFC7B0) were read only roughly and need a second pass against the decompile.
