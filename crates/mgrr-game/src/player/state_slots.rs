@@ -210,6 +210,7 @@ mod tests {
     }
 
     #[derive(Default)]
+    #[allow(dead_code)] // test double; the second field is never read
     struct NC(Vec<&'static str>, &'static str);
     impl LeaveChild for NC {
         fn leave(&mut self, _arg: u32) {}
