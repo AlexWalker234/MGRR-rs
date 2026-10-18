@@ -342,8 +342,12 @@ impl Controller {
             Phase::Ready => {
                 // `0x00BE4D00`: cuts from frame 12 (with a slow, the ready
                 // slow's end; without, `+0x40` = 12 or `Flag0` bit 1).
+                // Its tick counter (`+0x30`): on the first tick nothing but
+                // the landing is asked.
+                b.ready_ticks += 1;
+                let first = b.ready_ticks <= 1;
                 let open = frame >= self.blade_params.ready_to || (b.mode == blade::SlowMode::Off && f0 & flag0::COMBO != 0);
-                if open {
+                if !first && open {
                     b.push_stick(pad.right);
                     if let Some((line, _)) = b.stroke_cut() {
                         ask(50, Req::Cut(line));
@@ -357,7 +361,7 @@ impl Controller {
                     if stick_out {
                         ask(25, Req::Hold);
                     }
-                } else if b.mode == blade::SlowMode::Off && f0 & flag0::MOVE_CANCEL != 0 && stick_out {
+                } else if !first && b.mode == blade::SlowMode::Off && f0 & flag0::MOVE_CANCEL != 0 && stick_out {
                     // `0x00BE4D00` without a slow: `Flag0` bit 0 alone lets
                     // the hold in (25).
                     ask(25, Req::Hold);
@@ -517,11 +521,14 @@ impl Controller {
                             }
                         }
                     }
-                    // The hold from frame 35 (`+0x44`), or on `Flag0` bit 0
-                    // while fewer than two strokes were cut (`+0x3F4`), with
+                    // The hold from frame 35 (`+0x48`), or on `Flag0` bit 0
+                    // once two strokes were cut (`+0x3F4` clear), with
                     // the stick off centre at all (|x| + |y| > 0.1).
+                    // `+0x3F4` is `stroke_cuts < 2` (`0x00BD2570`) and the
+                    // exe tests it clear: `Flag0` bit 0 lets the hold in only
+                    // after two stroke cuts.
                     let off = stick.x.abs() + stick.y.abs() > 0.1;
-                    if ((b.stroke_cuts < 2 && f0 & flag0::MOVE_CANCEL != 0) || frame >= blade::CUT_HOLD_FRAME) && off {
+                    if ((b.stroke_cuts >= 2 && f0 & flag0::MOVE_CANCEL != 0) || frame >= blade::CUT_HOLD_FRAME) && off {
                         ask(25, Req::Hold);
                     }
                     // `0x00BB2B40` (Cut's slot 5): the motion's end -> the

@@ -71,7 +71,10 @@ impl Soldier {
     /// held-object test `0x00B35500` (Raiden's held object `0x310A1` → `6`)
     /// and think 7's contact test `+0x1B18` (`0x00B355E0`: touching an
     /// object `0x12040` with `+0xDD8` 0x80000 → `0x1000A`), neither of which
-    /// R-00 sets up; the navigation jumps (see the module notes).
+    /// R-00 sets up; the navigation jumps tested before the ledge jump
+    /// (`0x00B2EA70` → `0x120000`, `0x00B2E920` → `0x120004`, both with
+    /// `+0x1ADC` = 7), whose path-graph inputs the soldier does not carry
+    /// (see the module notes).
     pub(super) fn think_walk_ledge(&mut self) {
         if self.step == 0 {
             return;
@@ -119,7 +122,14 @@ impl Soldier {
     /// point is the jump point (`0x00A8E880`); the turn toward it needs link
     /// bit 10 (never in R-00). The exe turns the ground contact off every
     /// frame and its landing test casts on its own; the port keeps contact
-    /// in the air so its landing test sees the floor (*inferred*).
+    /// in the air so its landing test sees the floor (*inferred*). The exit
+    /// also waits on `0x00B3B110` (`datsu_followup`).
+    ///
+    /// Not ported: the path-follow branches of the same function for
+    /// `0x120002` / `0x120003` (route `0x00D46690`, placement `0x00A581B0` /
+    /// `0x00A585A0`, landing spot stored to `+0x1750`; R-00 only requests
+    /// `0x120001`), vtable `0x318` on flag 12, the landing's vtable `0x1D4(0)`
+    /// and `0x00C70800` (`+0x7D8`), and the em `0x20170` flags on `+0x280`.
     pub(super) fn exec_ledge_jump(&mut self, dt: f32) {
         self.face = Some(self.ledge_point);
         match self.step {
@@ -154,7 +164,7 @@ impl Soldier {
             }
             _ => {
                 self.root_scale(1.0);
-                if self.finished() {
+                if self.finished() && !self.datsu_followup() {
                     match self.queued.take() {
                         Some(a) => self.request(a),
                         None => self.set_wait(),

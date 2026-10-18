@@ -88,6 +88,13 @@ pub struct CollisionWorld {
     /// Bodies switched off (objects cut to pieces); their triangles are
     /// skipped by every query.
     disabled: Vec<bool>,
+    /// Bodies of rooms the running sub-phase does not show
+    /// (`set_shown_rooms`); skipped like `disabled`.
+    room_hidden: Vec<bool>,
+    /// Bodies the player proxy passes through: their `FlagValue` puts them on
+    /// a layer the group filter keeps apart from layer 6
+    /// (`collision_layers::blocks_player`); filled by `build`.
+    player_pass: Vec<bool>,
 }
 
 const LEAF: usize = 4;
@@ -212,6 +219,7 @@ impl CollisionWorld {
     /// Builds the hierarchy (call after adding everything).
     pub fn build(&mut self) {
         self.nodes.clear();
+        self.player_pass = self.bodies.iter().map(|b| !crate::collision_layers::blocks_player(&b.name, b.attr_flags)).collect();
         if self.tris.is_empty() {
             return;
         }
@@ -277,7 +285,7 @@ impl CollisionWorld {
             if node.count > 0 {
                 for i in node.index..node.index + node.count {
                     let t = &self.tris[i as usize];
-                    if !self.disabled.get(t.body as usize).copied().unwrap_or(false) {
+                    if !self.body_disabled(t.body) {
                         f(i, t);
                     }
                 }
@@ -380,6 +388,9 @@ impl CollisionWorld {
         let r = Vec3::splat(radius);
         let mut best: Option<Hit> = None;
         self.query(center.min(end) - r, center.max(end) + r, |i, t| {
+            if self.player_passes(t.body) {
+                return;
+            }
             if let Some((frac, point, normal)) = sphere_triangle_toi(center, radius, delta, t) {
                 if best.is_none_or(|b| frac < b.t) {
                     best = Some(Hit { t: frac, point, normal, tri: i });
@@ -409,10 +420,15 @@ impl CollisionWorld {
     }
 
     /// Penetrations of a sphere: (push-out direction, depth) per triangle.
+    /// `sweep_sphere` and this are the player proxy's queries (layer 6), so
+    /// both skip `player_passes` bodies.
     pub fn sphere_contacts(&self, center: Vec3, radius: f32, out: &mut Vec<(Vec3, f32, u32)>) {
         out.clear();
         let r = Vec3::splat(radius);
         self.query(center - r, center + r, |i, t| {
+            if self.player_passes(t.body) {
+                return;
+            }
             let p = closest_point_triangle(center, t.a, t.b, t.c);
             let d = center - p;
             let dist2 = d.length_squared();
@@ -428,6 +444,11 @@ impl CollisionWorld {
                 out.push((n, radius - dist, i));
             }
         });
+    }
+
+    /// Whether the player proxy's sweeps and contacts skip `body`.
+    pub fn player_passes(&self, body: u32) -> bool {
+        self.player_pass.get(body as usize).copied().unwrap_or(false)
     }
 
     pub fn triangle_count(&self) -> usize {
@@ -567,7 +588,23 @@ impl CollisionWorld {
 
     /// Whether body `body` is switched off.
     pub fn body_disabled(&self, body: u32) -> bool {
-        self.disabled.get(body as usize).copied().unwrap_or(false)
+        self.disabled.get(body as usize).copied().unwrap_or(false) || self.room_hidden.get(body as usize).copied().unwrap_or(false)
+    }
+
+    /// The room a body belongs to: the `<room>.dat` of a room body's source,
+    /// or `object_rooms[instance]` for a placed object.
+    fn body_room<'a>(b: &'a BodyInfo, object_rooms: &'a [String]) -> Option<&'a str> {
+        match b.instance {
+            Some(i) => object_rooms.get(i as usize).map(String::as_str),
+            None => b.source.split('/').nth(1).and_then(|r| r.strip_suffix(".dat")),
+        }
+    }
+
+    /// Hides the collision of every room `shown` rejects (bodies whose room
+    /// is unknown stay). Kept apart from `disabled` so showing a room again
+    /// leaves cut objects and switched-off barriers off.
+    pub fn set_shown_rooms(&mut self, object_rooms: &[String], shown: impl Fn(&str) -> bool) {
+        self.room_hidden = self.bodies.iter().map(|b| Self::body_room(b, object_rooms).is_some_and(|r| !shown(r))).collect();
     }
 }
 
@@ -881,6 +918,21 @@ mod tests {
         assert!((h.t - 2.0).abs() < 1e-5);
         assert!((h.normal - Vec3::Y).length() < 1e-5);
         assert!(w.raycast(Vec3::new(1.0, 2.0, 1.0), Vec3::Y, 10.0).is_none());
+    }
+
+    #[test]
+    fn player_passes_probe_layer_bodies() {
+        // A `FlagValue` 0x2000000 body sits on layer 0x1B, which the group
+        // filter keeps apart from the player proxy: sweeps and contacts pass
+        // through it while rays (parkour probes) still see it.
+        let mut w = floor_and_wall();
+        w.bodies[0].attr_flags = 0x200_0000;
+        w.build();
+        assert!(w.sweep_sphere(Vec3::new(0.0, 1.0, 0.0), 0.5, Vec3::new(5.0, 0.0, 0.0)).is_none());
+        let mut out = Vec::new();
+        w.sphere_contacts(Vec3::new(0.0, 0.2, 0.0), 0.5, &mut out);
+        assert!(out.is_empty());
+        assert!(w.raycast(Vec3::new(1.0, 2.0, 1.0), Vec3::NEG_Y, 10.0).is_some());
     }
 
     #[test]

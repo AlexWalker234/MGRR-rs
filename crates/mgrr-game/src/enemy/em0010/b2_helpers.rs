@@ -54,8 +54,12 @@ pub struct E2d0Out {
     pub w19d0: f32,
 }
 
-/// Original: 0x00B2E2D0 (Em0010 swap of the two kind slots). Partial: the
-/// handle releases and `0x00EAA6E0(10.0, 0)` are engine calls.
+/// Engine calls, in order, after the swap: `0x00A81330` twice, then twice
+/// `0x00A7C960(0x00A7C7F0())`; when either kind is 6, the two handles are
+/// fetched again (`0x00A81330` x2) and each non-null one gets
+/// `0x00A7C960(0x00A7C7F0())` then `0x00A7C950()`. Then `+0xFC0 = 0`,
+/// `0x00EAA6E0(10.0, 0)`, the kind-2/3 `+0x12D0` stores and `+0x19D0`.
+/// Original: 0x00B2E2D0 (Em0010 swap of the two kind slots)
 pub fn swap_b2e2d0(w13dc: i32, w13e0: i32, ac8470: bool, vt34_71: f32) -> E2d0Out {
     let (a, b) = (w13e0, w13dc);
     let mut o = E2d0Out {
@@ -412,8 +416,10 @@ pub struct Fd20Out {
     pub w1adc: [i32; 8],
 }
 
-/// Original: 0x00B2FD20 (Em0010 clear of the two slots). Partial: the
-/// engine calls around it are not made here.
+/// Engine calls, in order: `0x00AC4140()` first, then these stores, then
+/// the partner notify (`clear_notify_b2fd20`, `0x004E3AB0`), then
+/// `0x00EAA6E0(9.0, 0)` twice and `0x00A87B80()`.
+/// Original: 0x00B2FD20 (Em0010 clear of the two slots)
 pub fn clear_b2fd20(w_dd8: u32) -> Fd20Out {
     Fd20Out { w_dd8: w_dd8 | 0x400_0000, w1adc: [-1, 0, 0, 0, -1, 0, 0, 0] }
 }

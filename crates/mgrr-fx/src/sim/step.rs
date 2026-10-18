@@ -56,6 +56,7 @@ impl EffectInstance {
         }
         let scale = self.scale;
         let size_scale = self.size_scale;
+        let ctl_hit = self.ctl_hit;
         let inst_alpha = self.alpha;
         let records = self.records.clone();
         let frames: Vec<Mat4> = self.emitters.iter().map(|e| self.frame_of(&records[e.record])).collect();
@@ -132,7 +133,7 @@ impl EffectInstance {
                 } else if let Some(bp) = p.beam.as_mut() {
                     // `0x00F23880`.
                     p.esp.step(&blocks, &ctx);
-                    bp.step(&mut p.esp, ctx.bone.as_ref(), ray, None);
+                    bp.step(&mut p.esp, ctx.bone.as_ref(), ray, ctl_hit);
                 } else if let Some(sp) = p.strip.as_mut() {
                     // `0x00F13B20` / `0x00F1A9B0`.
                     p.esp.step(&blocks, &ctx);
@@ -465,6 +466,7 @@ impl EffectInstance {
         for c in &mut self.children {
             c.flags = self.flags;
             c.ar = self.ar;
+            c.ctl_hit = self.ctl_hit;
             c.step_with(lib, dt, view, ray);
         }
         self.children.retain(|c| !c.finished());

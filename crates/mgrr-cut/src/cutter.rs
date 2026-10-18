@@ -62,6 +62,20 @@ impl Obb {
         p
     }
 
+    /// Corner `k` (0..8) in the exe's order: the centre plus, for each axis,
+    /// `axis * half * sign` with the signs from the 8 x 3 table `DAT_01651B88`.
+    /// The corner set equals [`Obb::corner`]'s, in another order.
+    ///
+    /// Original: 0x00971CB0 (box corner k)
+    pub fn exe_corner(&self, k: usize) -> Vec3 {
+        let signs = &EXE_CORNER_SIGNS[k & 7];
+        let mut p = self.centre;
+        for i in 0..3 {
+            p += self.axes[i] * (signs[i] * self.half[i]);
+        }
+        p
+    }
+
     /// The closest point of the box (solid) to `p`.
     pub fn closest(&self, p: Vec3) -> Vec3 {
         let d = p - self.centre;
@@ -93,6 +107,18 @@ pub enum BoxState {
     /// Cut.
     Cut = 2,
 }
+
+/// The corner sign table `DAT_01651B88` (8 corners x 3 axes).
+const EXE_CORNER_SIGNS: [[f32; 3]; 8] = [
+    [-1.0, 1.0, -1.0],
+    [-1.0, 1.0, 1.0],
+    [1.0, 1.0, 1.0],
+    [1.0, 1.0, -1.0],
+    [-1.0, -1.0, -1.0],
+    [-1.0, -1.0, 1.0],
+    [1.0, -1.0, 1.0],
+    [1.0, -1.0, -1.0],
+];
 
 /// The 6 faces of a box as corner indices: a corner and its two edge
 /// neighbours (`0x00973A70`'s face table `DAT_01887C14` names four corners a
@@ -151,6 +177,40 @@ impl Cutter {
         }
     }
 
+    /// The same tests as [`Cutter::box_state`], true when the box is cut.
+    ///
+    /// Original: 0x00973C00
+    pub fn cuts(&self, b: &Obb) -> bool {
+        self.box_state(b) == BoxState::Cut
+    }
+
+    /// A cut box against its bone: bone −1 is the model's own matrix, any
+    /// other index must name a bone of the model (or its parent model, record
+    /// `+0x360`) with 0xB0-byte bone records; `bone_world` returns that
+    /// bone's world matrix, `None` when it does not exist. With no matrix the
+    /// test is skipped (the exe returns whatever `eax` held; false here).
+    /// `box_local` is the box (centre, axes, half) in the bone's space.
+    ///
+    /// Original: 0x009748A0 (box test against the box's bone)
+    pub fn cuts_on_bone(&self, bone: i16, box_local: (Vec3, [Vec3; 3], Vec3), model: Mat4, bone_world: impl Fn(usize) -> Option<Mat4>) -> bool {
+        let m = if bone == -1 { Some(model) } else { usize::try_from(bone).ok().and_then(bone_world) };
+        m.is_some_and(|m| self.cuts(&Obb::from_box(box_local.0, box_local.1, box_local.2, m)))
+    }
+
+    /// `0x009749C0`: [`Cutter::cuts_on_bone`] when a cutter is set, else false.
+    ///
+    /// Original: 0x009749C0 (caller 0x00A1A480)
+    pub fn cuts_on_bone_if_set(cutter: Option<&Cutter>, bone: i16, box_local: (Vec3, [Vec3; 3], Vec3), model: Mat4, bone_world: impl Fn(usize) -> Option<Mat4>) -> bool {
+        cutter.is_some_and(|c| c.cuts_on_bone(bone, box_local, model, bone_world))
+    }
+
+    // Original: 0x0096FD00, 0x00971230, 0x009712C0, 0x00972E10, 0x00973FF0,
+    // 0x009745B0, 0x00974720, 0x009749E0, 0x00974A40, 0x00974AE0, 0x009793A0,
+    // 0x00979550, 0x00979970, 0x0097CFE0, 0x00A19BE0, 0x00A19C00, 0x00A1AC70:
+    // the MeshCut work records' clear / free / reset routines (buffers on the
+    // CUT WORK heap, bone 0xFFF, id -1). Rust owns those buffers (Vec, Drop)
+    // and `CutMesh` pieces are rebuilt per cut, so no port is needed.
+
     /// `0x00A1C430`: any box cut.
     pub fn cuts_any<'a>(&self, boxes: impl IntoIterator<Item = &'a Obb>) -> bool {
         boxes.into_iter().any(|b| self.box_state(b) == BoxState::Cut)
@@ -163,6 +223,14 @@ mod tests {
 
     fn unit_box(centre: Vec3, half: f32) -> Obb {
         Obb::from_aabb((centre - Vec3::splat(half), centre + Vec3::splat(half)), Mat4::IDENTITY)
+    }
+
+    #[test]
+    fn exe_corner_order_covers_the_same_corners() {
+        let b = Obb { centre: Vec3::new(1.0, 2.0, 3.0), axes: [Vec3::X, Vec3::Y, Vec3::Z], half: Vec3::new(1.0, 2.0, 3.0) };
+        for k in 0..8 {
+            assert!((0..8).any(|j| b.corner(j).distance(b.exe_corner(k)) < 1e-6));
+        }
     }
 
     #[test]

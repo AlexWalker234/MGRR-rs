@@ -439,7 +439,7 @@ impl Plugin for BossPlugin {
             .init_resource::<props::RayPropCmds>()
             .add_systems(
                 FixedUpdate,
-                (boss_tick.after(crate::enemy::enemy_tick).before(crate::combat::resolve), fly_missiles.after(boss_tick).before(crate::combat::resolve), props::bell_tick.after(boss_tick), newtower::tick.after(boss_tick), props::ray_prop_tick.after(boss_tick), battery::tick.after(boss_tick))
+                (boss_tick.after(crate::enemy::enemy_tick).before(crate::combat::resolve), fly_missiles.after(boss_tick).before(crate::combat::resolve), props::bell_tick.after(boss_tick), newtower::tick.after(boss_tick), props::ray_prop_tick.after(boss_tick), battery::tick.after(boss_tick), ray_fog.after(boss_tick))
                     .in_set(GameSet::Objects)
                     .run_if(in_state(AppState::InGame)),
             )
@@ -448,8 +448,14 @@ impl Plugin for BossPlugin {
                 *f = FreeCut::default();
                 *g = BossGauge::default();
                 *c = EventCamera::default();
+                crate::render::set_ray_fight(false);
             });
     }
+}
+
+/// Thins the fog only while the fight runs (`render::fog_range`).
+fn ray_fog(b: Res<BossBattle>) {
+    crate::render::set_ray_fight(!matches!(b.stage, Stage::Off | Stage::Done));
 }
 
 fn wrap(a: f32) -> f32 {
@@ -899,6 +905,15 @@ pub fn boss_tick(
                         let len = d.length();
                         (len > 1e-4).then(|| world.raycast_except(a0, d / len, len + 0.01, CollisionWorld::invisible_wall)).flatten().map(|h| (h, d / len))
                     });
+                    // The ray's hit goes back on the controller (`0x00EA9E60`;
+                    // a miss clears it, `0x00EA9FC0`): the `esp28` beams
+                    // (FWK `use_target`) end there, so the drawn laser stops
+                    // at what it hits instead of running on past the map.
+                    let key = crate::fx::controller::controller_of(e, LASER_CTL);
+                    match surf {
+                        Some((h, _)) => fx.set_controller_hit(key, h.point),
+                        None => fx.clear_controller_hit(key),
+                    }
                     if let Some((h, d)) = surf {
                         if bs.fx_cd <= 0.0 {
                             bs.fx_cd = 3.0;
@@ -931,7 +946,9 @@ pub fn boss_tick(
                 // `0x00AD0A90`: the bullet controller's virtual `+8`
                 // (`0x009D4750(30, 0, 0)`): its effects fade over 30 frames.
                 if let Some(fx) = fx.as_mut() {
-                    fx.controller_stop(crate::fx::controller::controller_of(e, LASER_CTL), 30.0, 0.0, false);
+                    let key = crate::fx::controller::controller_of(e, LASER_CTL);
+                    fx.controller_stop(key, 30.0, 0.0, false);
+                    fx.clear_controller_hit(key);
                 }
             }
         }
@@ -1433,6 +1450,12 @@ pub fn boss_tick(
                 // (#35, once the result screen ended), the city, the
                 // waterway; Raiden plays on from where the event left him.
                 info!("RAY: the first body is down; the phase goes on through the city");
+                // `btl_ray01_end` retires the first body: nothing of RAY
+                // stays in the city or the waterway until the roof.
+                if let Some((_, mut en, _, _, mut v)) = b.ray01.and_then(|e| enemies.get_mut(e).ok()) {
+                    en.active = false;
+                    *v = Visibility::Hidden;
+                }
                 b.stage = Stage::Walk;
                 b.time = 0.0;
             }

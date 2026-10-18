@@ -44,29 +44,35 @@ use texture::TextureCache;
 
 const BACKGROUND_SHADER: Handle<Shader> = bevy::asset::uuid_handle!("5f6c2a1e-6b1d-4f0e-9a51-0d6c1c5e8a10");
 
-/// Inserts a built-in shader under a fixed handle (no async asset load, so
-/// pipelines can be created on the first frames).
-/// DEVIATION: owner request (2026-10-13) - the stage distance fog hid too
-/// much of most areas, so unless `MGRR_EXE_FOG=1` restores the GAD values
-/// every fog path (fog table, `fogNear` / `fogFar`, the approximation shader)
-/// only keeps the background part of the fog: see [`fog_range`].
+/// Set while the RAY boss fight runs (`boss::BossBattle` between `Fight1`
+/// and `Done`): the only place the fog is thinned, see [`fog_range`].
+static RAY_FIGHT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn set_ray_fight(on: bool) {
+    RAY_FIGHT.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// `MGRR_EXE_FOG=1` keeps the GAD fog in the RAY fight as well.
 pub fn exe_fog() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("MGRR_EXE_FOG").is_ok_and(|v| v == "1"))
 }
 
-/// DEVIATION: owner request (2026-10-13, "keep background fog") - a GAD fog
-/// ramp `near..far` starts at 60% of `far` and no closer than 30 m, so the
-/// distant haze stays and the play area is clear. Unused entries (the exe's
-/// near = far = 1e6) pass through.
+/// DEVIATION: owner request (2026-10-13, narrowed 2026-10-15 to the RAY
+/// fight) - during the RAY fight a GAD fog ramp `near..far` starts at 60% of
+/// `far` and no closer than 30 m, so the distant haze stays and the arena is
+/// clear. Everywhere else, and with `MGRR_EXE_FOG=1`, the GAD values pass
+/// through, as do unused entries (the exe's near = far = 1e6).
 pub fn fog_range(near: f32, far: f32) -> (f32, f32) {
-    if exe_fog() || far <= near {
+    if exe_fog() || far <= near || !RAY_FIGHT.load(std::sync::atomic::Ordering::Relaxed) {
         return (near, far);
     }
     let n = near.max(far * 0.6).max(30.0);
     (n, far.max(n + 10.0))
 }
 
+/// Inserts a built-in shader under a fixed handle (no async asset load, so
+/// pipelines can be created on the first frames).
 pub fn insert_shader(app: &mut App, handle: &Handle<Shader>, shader: Shader) {
     let mut shaders = app.world_mut().resource_mut::<Assets<Shader>>();
     shaders.insert(handle.id(), shader).expect("insert built-in shader");

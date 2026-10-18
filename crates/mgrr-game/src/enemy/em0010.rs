@@ -94,6 +94,7 @@ pub mod b29_vtable;
 pub mod b2e_actions;
 pub mod b2e_helpers;
 pub mod b47_misc;
+pub mod b47_armor;
 pub mod b46_attack;
 pub mod b3f_request;
 pub mod b42_patrol;
@@ -105,6 +106,10 @@ pub mod b4c_startup;
 pub mod b52_startup2;
 pub mod b4a_legless;
 pub mod b2c_mode2;
+pub mod magazine;
+pub mod b3b_misc;
+pub mod b3b_box;
+pub mod b3d_react;
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in
 /// `0x00B53390`).

@@ -185,8 +185,10 @@ impl Soldier {
     /// count reset, as the legless hit does; the gun's effect (`+0xFD0`,
     /// fade 10) and the stun effect (`+0x15D0`, fade 1) stopped.
     ///
-    /// Original: 0x00B30B70 (release the held item). Partial: the item
-    /// handle (`+0x654` = -1 and the release call) has no Rust field.
+    /// The full effect list is `b29_vtable::release_b30b70`; the item
+    /// handle (`+0x654` = -1 and its release) has no Rust field here.
+    ///
+    /// Original: 0x00B30B70 (release the held item)
     pub(super) fn release_item(&mut self) {
         self.fire_state = 0;
         self.guards = 0;
@@ -271,11 +273,13 @@ impl Soldier {
                             self.step = 2;
                         }
                     }
-                    2 => {
-                        self.play_flags(0x4A8, 0.1, 1.0, mirror);
-                        self.step = 3;
-                    }
-                    3 => {
+                    2 | 3 => {
+                        // Step 2 starts the air loop and falls through into
+                        // step 3's landing check in the same frame.
+                        if self.step == 2 {
+                            self.play_flags(0x4A8, 0.1, 1.0, mirror);
+                            self.step = 3;
+                        }
                         if self.landed() {
                             self.request(action::LEGLESS_LANDING);
                         }

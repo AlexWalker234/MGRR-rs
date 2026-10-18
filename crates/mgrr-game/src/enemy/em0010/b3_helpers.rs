@@ -97,6 +97,30 @@ pub fn gate_b34920(i: &Gate920In) -> bool {
     true
 }
 
+/// The effect spawn `0x00B34920` makes once its gate passes: `0x00C59410`
+/// on the object's `+0x4F0` handle with bone -1, a zero offset (passed as
+/// three words here), scale 1.0, then `DAT_0163B60C` = 1.5,
+/// `DAT_0163CFA4` = pi, `DAT_0163DB48` = pi/4, flags 0x1001 and 0.
+/// Floats are raw bits. The function then returns 1.
+/// Original: 0x00B34920 (effect spawn)
+pub fn spawn_b34920(h4f0: i32) -> crate::enemy::em0010::eff::Eff {
+    crate::enemy::em0010::eff::Eff::CallN(
+        0x00C5_9410,
+        vec![h4f0, -1, 0, 0, 0, 0x3F80_0000, 0x3FC0_0000, 0x4049_0FDBu32 as i32, 0x3F49_0FDB, 0x1001, 0],
+    )
+}
+
+/// The effect spawn `0x00B34B10` makes once its gate passes: `0x00C593A0`
+/// on the `+0x4F0` handle with bone -1, a zero offset, `DAT_0163D2A0` = 2.5,
+/// `DAT_0163B60C` = 1.5, then 0x24 and 8. The function then returns 1.
+/// Original: 0x00B34B10 (effect spawn)
+pub fn spawn_b34b10(h4f0: i32) -> crate::enemy::em0010::eff::Eff {
+    crate::enemy::em0010::eff::Eff::CallN(
+        0x00C5_93A0,
+        vec![h4f0, -1, 0, 0, 0, 0x4020_0000, 0x3FC0_0000, 0x24, 8],
+    )
+}
+
 /// Inputs of `0x00B34B10`.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Gate10In {
@@ -157,6 +181,61 @@ pub fn motions_b32d90(action: i32) -> (u32, [u32; 3]) {
     }
 }
 
+/// One tick of the `0x00B32C90` / `0x00B32D90` step machine (`+0x61C`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct KamaeTick {
+    /// New `+0x61C`.
+    pub step: i32,
+    /// Motion started this tick (step 0: blend `DAT_0163D214`, flag 0x8000000;
+    /// step 2 of `0x00B32C90`: blend 0, flag 0).
+    pub play: Option<u32>,
+    /// `0x00B2D210` ran (step 0).
+    pub call_b2d210: bool,
+    /// `KamaeTurnSlider` (`0x00A9F4C0`) set up with these motions at weights
+    /// 1, 0, -1 (`0x00A9F600`, blend `DAT_0163D214`, flag 0x80000).
+    pub slider: Option<[u32; 3]>,
+    /// `0x00A947E0(0, 0, +0x1590, 0)` ran (`0x00B32D90` steps 2/3).
+    pub call_a947e0: bool,
+    /// `0x00AC80A0(1, 1)` motion step ran.
+    pub motion_step: bool,
+}
+
+/// Original: 0x00B32C90 (`slider_ids = None`) and 0x00B32D90 (`Some`).
+/// Step 0 plays `first`, calls `0x00B2D210` and falls into step 1, which
+/// steps the motion and advances when it ends (`0x00A94CE0(0)`). Step 2
+/// plays `second` (C90) or sets up the slider (D90) and falls into step 3,
+/// which only steps the motion (D90 also calls `0x00A947E0` first).
+/// Original: 0x00B32D90
+pub fn kamae_tick(step: i32, motion_done: bool, first: u32, second: u32, slider_ids: Option<[u32; 3]>) -> KamaeTick {
+    let mut t = KamaeTick { step, ..Default::default() };
+    match step {
+        0 | 1 => {
+            if step == 0 {
+                t.play = Some(first);
+                t.call_b2d210 = true;
+                t.step = 1;
+            }
+            t.motion_step = true;
+            if motion_done {
+                t.step += 1;
+            }
+        }
+        2 | 3 => {
+            if step == 2 {
+                match slider_ids {
+                    Some(ids) => t.slider = Some(ids),
+                    None => t.play = Some(second),
+                }
+                t.step = 3;
+            }
+            t.call_a947e0 = slider_ids.is_some();
+            t.motion_step = true;
+        }
+        _ => {}
+    }
+    t
+}
+
 /// Motion of `0x00B33170` from `+0x4B0`.
 /// Original: 0x00B33170 (Em0010 exec, motion choice)
 pub fn motion_b33170(w4b0: i32) -> u32 {
@@ -208,6 +287,15 @@ mod tests {
     }
 
     #[test]
+    fn spawns() {
+        use crate::enemy::em0010::eff::Eff;
+        let Eff::CallN(a, v) = spawn_b34920(7) else { panic!() };
+        assert_eq!((a, v.len(), f32::from_bits(v[7] as u32)), (0x00C5_9410, 11, std::f32::consts::PI));
+        let Eff::CallN(a, v) = spawn_b34b10(7) else { panic!() };
+        assert_eq!((a, f32::from_bits(v[5] as u32)), (0x00C5_93A0, 2.5));
+    }
+
+    #[test]
     fn gate_b10() {
         let mut g = Gate10In { w870: 1, action: 0xA_0015, ..Default::default() };
         assert!(gate_b34b10(&g));
@@ -222,5 +310,20 @@ mod tests {
         assert_eq!(motion_b33170(0x2_0150), 0x461);
         assert_eq!(attack_timer_b33010(2.0, 0), 120);
         assert_eq!(attack_timer_b33010(2.0, 0x40), 240);
+    }
+
+    #[test]
+    fn kamae_steps() {
+        let (a, b) = motions_b32c90(0);
+        let t = kamae_tick(0, false, a, b, None);
+        assert_eq!((t.step, t.play, t.call_b2d210, t.motion_step), (1, Some(0x3F6), true, true));
+        assert_eq!(kamae_tick(0, true, a, b, None).step, 2);
+        assert_eq!(kamae_tick(1, false, a, b, None).step, 1);
+        assert_eq!(kamae_tick(1, true, a, b, None).step, 2);
+        assert_eq!(kamae_tick(2, false, a, b, None).play, Some(0x3F7));
+        let (m, ids) = motions_b32d90(0x1000_0013);
+        let t = kamae_tick(2, false, m, 0, Some(ids));
+        assert_eq!((t.step, t.slider, t.play, t.call_a947e0), (3, Some([0x3B8, 0x404, 0x3B9]), None, true));
+        assert!(!kamae_tick(3, false, a, b, None).call_a947e0);
     }
 }

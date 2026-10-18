@@ -113,6 +113,24 @@ pub fn steps_b32f20(step: i32, a94ce0: bool) -> Out {
     Out { step, effs }
 }
 
+/// Original: 0x00B33170 (motion `motion_b33170(+0x4B0)`, blend `0x0163D214`, flag 0x8000000 on
+/// step 0; then `0x00AC80A0(1, 1)` and, when `0x00A94CE0(0)` answers, vt+0x34C).
+pub fn steps_b33170(step: i32, w4b0: i32, a94ce0: bool) -> Out {
+    let mut step = step;
+    let mut effs = Vec::new();
+    if step == 0 {
+        effs.push(play(super::b3_helpers::motion_b33170(w4b0) as i32, 1.0 / 6.0, 0x0800_0000));
+        step += 1;
+    } else if step != 1 {
+        return Out { step, effs };
+    }
+    effs.push(Eff::Update);
+    if a94ce0 {
+        effs.push(Eff::EndState);
+    }
+    Out { step, effs }
+}
+
 /// Original: 0x00B33200. `b322b0` is the result of `0x00B322B0`; `w7b0` is the object pointer
 /// at `+0x7B0` (0 = none) and `w7b0_vt8` its `vt+8` answer; `b760` is the word at
 /// `0x0163B760`. Returns whether the function succeeded and the effects.
@@ -231,6 +249,10 @@ mod tests {
         assert_eq!(steps_b32f20(1, true).effs, vec![Eff::Update, Eff::EndState]);
         assert_eq!(steps_b32f20(0, false).step, 1);
         assert_eq!(steps_b32f20(5, true).effs.len(), 0);
+        let o = steps_b33170(0, 0x2_0150, false);
+        assert_eq!(o.step, 1);
+        assert_eq!(o.effs, vec![play(0x461, 1.0 / 6.0, 0x0800_0000), Eff::Update]);
+        assert_eq!(steps_b33170(1, 0, true).effs, vec![Eff::Update, Eff::EndState]);
     }
 
     #[test]

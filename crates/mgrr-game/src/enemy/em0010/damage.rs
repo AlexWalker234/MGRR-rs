@@ -70,8 +70,8 @@ impl Soldier {
     /// the damage, death, and the reaction the record's kind and `+0x8C` /
     /// `+0x90` bits ask for (the last request wins, as in the exe).
     ///
-    /// Not ported: the armour strip (kind `0x92`, `+0x8C` bit 2: the
-    /// armoured ids), the shield guard (`+0x377` bit 0x8000), the
+    /// The armour strip (kind `0x92`) is in `b4c_startup::hit_flags_b4f530`
+    /// but not wired here yet. Not ported: the shield guard (`+0x377` bit 0x8000), the
     /// attacker's callback / grab (`+0x184` = 9), the
     /// kill record `0x00B354B0` and the dead soldiers' reactions
     /// (`0x00B3C880`), `0xA0002` step 2
@@ -248,7 +248,9 @@ impl Soldier {
                 self.word |= if hit.f8c & 0x1_0000 != 0 && energy { 0x2_0040 } else { 0x2_0000 };
             }
         }
-        if cur != action::DOWN_UP && hit.f8c & 0x800 != 0 && !legless {
+        // `+0x8C` bit 1 does the same, after `vt+0x358(0x18E, 0)` (that effect call is
+        // not wired here).
+        if cur != action::DOWN_UP && hit.f8c & 0x801 != 0 && !legless {
             self.request(action::DOWN_UP);
         }
         if hit.f90 & 0x8000_0000 != 0 {
@@ -313,8 +315,12 @@ impl Soldier {
 
     /// The guard stance `0x110001` (`0x00B29E20`), the block `0x110002`
     /// (`0x00B42D20`) and the counter `0x110003` (`0x00B42E90`).
-    /// DEVIATION: the stance's world-slow sound stop (`+0xDD8` 0x2000) is
-    /// not ported.
+    /// The stance also arms `+0x924` with 3.0 (`DAT_0163B75C`) and counts it
+    /// down, and its tail runs `timer -= dt` again while the timer is
+    /// positive, so the stance timer drains at twice the frame rate.
+    /// The counter's phase 0 also starts the gun motion `0x00B34FD0(0x01646524, 1)`.
+    /// DEVIATION: the `+0xDD8` 0x2000 flag that the stance and the block set
+    /// when their timer runs out is not ported; neither is the counter's gun motion.
     pub(super) fn guard(&mut self, input: &TickIn) {
         if self.step == 0 {
             // All three stop the stun effect (`+0x15D0`, fade 1).
@@ -323,6 +329,7 @@ impl Soldier {
                 action::GUARD => {
                     self.play(table::GUARD, 10.0 / 60.0, 1.0);
                     self.timer = 60.0 + self.rng.float(0.0, 0.5) * 60.0;
+                    self.timer2 = 3.0;
                 }
                 action::GUARD_BLOCK => {
                     self.play(table::GUARD_BLOCK, 10.0 / 60.0, 1.0);
@@ -345,6 +352,8 @@ impl Soldier {
         }
         match self.action {
             action::GUARD | action::GUARD_BLOCK => {
+                // Both drain `+0x924` (the block too, `0x00B42D20` phase 1).
+                self.timer2 -= input.time;
                 self.timer -= input.time;
                 if self.timer < 0.0 {
                     if self.action == action::GUARD {
@@ -363,6 +372,11 @@ impl Soldier {
                     self.request(action::COUNTER_SLASH);
                 }
             }
+        }
+        // Original: the tails of 0x00B29E20, 0x00B42D20 and 0x00B42E90 all run
+        // `+0x920 -= dt` again while it is positive.
+        if self.timer > 0.0 {
+            self.timer -= input.time;
         }
     }
 }

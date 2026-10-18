@@ -283,6 +283,23 @@ pub fn release_b2b450(a81330: bool) -> Vec<Eff> {
     v
 }
 
+/// The item release `0x00B30B70`: `0x00B2B450`'s handle release, then the
+/// burst's state (`+0xFC0` byte) cleared, the gun's effect (`+0xFD0`) faded
+/// over 10 and the stun effect (`+0x15D0`) over 1 (`0x00EAA6E0`; the two
+/// objects are from the earlier analysis, not re-read here), and the blocked
+/// blows `+0x1740` = 0. `Soldier::release_item` applies the parts with a
+/// Rust field.
+///
+/// Original: 0x00B30B70
+pub fn release_b30b70(a81330: bool) -> Vec<Eff> {
+    let mut v = release_b2b450(a81330);
+    v.push(Eff::SetB(0xFC0, 0));
+    v.push(Eff::CallF(0x00EA_A6E0, 10.0));
+    v.push(Eff::CallF(0x00EA_A6E0, 1.0));
+    v.push(Eff::Set(0x1740, 0));
+    v
+}
+
 /// Original: 0x00B2B4A0 (`a8c760_0` / `a8c760_10` = `0x00A8C760(0)` / `(10)`)
 pub fn steps_b2b4a0(step: i32, a94ce0: bool, a8c760_0: bool, a8c760_10: bool, rng: &mut dyn ThinkRng) -> Out {
     let mut o = Out::new(step);
@@ -318,19 +335,27 @@ pub fn stance_b2b5f0(c070a0: bool, b94500: bool, c07980: bool) -> Vec<Eff> {
     v
 }
 
-/// Original: 0x00B2B880 (the `0x00A9E290` call also passes 0, 0, 1.0, MOT, 0, 1.0)
+const NAME_0001: u32 = 0x0163_B604; // "0001"
+const NAME_0002: u32 = 0x0163_BBB8; // "0002"
+
+/// The `0x00A9E290` motion request shared by this group: name, 0, 0, 1.0, 0x8000000, 0, 1.0.
+fn motion_a9e290(name: u32) -> Eff {
+    Eff::CallN(0x00A9_E290, vec![name as i32, 0, 0, 0x3F80_0000, 0x0800_0000, 0, 0x3F80_0000])
+}
+
+/// Original: 0x00B2B880
 pub fn request_b2b880() -> Vec<Eff> {
-    vec![Eff::CallStr(0x00A9_E290, "0001"), Eff::CallN(0x00A8_CAF0, vec![1, 0, 0, 0])]
+    vec![motion_a9e290(NAME_0001), Eff::CallN(0x00A8_CAF0, vec![1, 0, 0, 0])]
 }
 
 /// Original: 0x00B2B8C0
 pub fn request_b2b8c0() -> Vec<Eff> {
-    vec![Eff::CallStr(0x00A9_E290, "0002"), Eff::CallN(0x00A8_CAF0, vec![2, 0, 0, 0])]
+    vec![motion_a9e290(NAME_0002), Eff::CallN(0x00A8_CAF0, vec![2, 0, 0, 0])]
 }
 
 /// Original: 0x00B2B900
 pub fn request_b2b900() -> Vec<Eff> {
-    vec![Eff::CallStr(0x00A9_E290, "0002"), Eff::CallN(0x00A8_CAF0, vec![1, 0, 0, 0])]
+    vec![motion_a9e290(NAME_0002), Eff::CallN(0x00A8_CAF0, vec![1, 0, 0, 0])]
 }
 
 /// Original: 0x00B2B970 (`a8c760_30` = `0x00A8C760(0x30)`)
@@ -382,10 +407,9 @@ pub fn fallback_b2ba90(held: bool) -> Vec<Eff> {
     }
 }
 
-/// Original: 0x00B2BCA0 (`name` = address of the string handed to `0x00A9E290`;
-/// that call also passes 0, 0, 1.0, MOT, 0, 1.0)
+/// Original: 0x00B2BCA0 (`name` = address of the motion name handed to `0x00A9E290`)
 pub fn begin_b2bca0(name: u32, p3: u32) -> Vec<Eff> {
-    vec![Eff::CallN(0x00A9_E290, vec![name as i32]), Eff::Set(0x618, 0), Eff::Set(0x8C0, p3), Eff::Set(0x8C4, 1)]
+    vec![motion_a9e290(name), Eff::Set(0x618, 0), Eff::Set(0x8C0, p3), Eff::Set(0x8C4, 1)]
 }
 
 #[cfg(test)]
@@ -447,5 +471,14 @@ mod tests {
         let (ok, v) = counter_b2a510(0x2000, 3, 2, 0, 0, &mut r);
         assert!(!ok && v.contains(&Eff::And(0xDD4, 0xFFFF_DFFF)));
         assert!(!counter_b2a510(0x1000, 0, 0, 0, 0, &mut r).0);
+    }
+
+    #[test]
+    fn release_b30b70_order() {
+        let v = release_b30b70(true);
+        assert_eq!(v[0], Eff::Call(0x009F_8B10));
+        assert_eq!(v[2], Eff::Set(0x654, 0xFFFF_FFFF));
+        assert_eq!(v.last(), Some(&Eff::Set(0x1740, 0)));
+        assert_eq!(release_b30b70(false).len(), 5);
     }
 }

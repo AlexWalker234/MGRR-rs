@@ -247,6 +247,8 @@ fn upload_material_d3d(up: &mut ModelUpload, wmb: &Wmb, index: usize, sets: &[&T
             n if n.starts_with("normalmap") => up.textures.flat_normal.clone(),
             // The screen-space shadow mask under the light manager.
             "Shadow_Tex_sampler" if scene.dynamic => super::shadow::SHADOW_MASK,
+            // The scene's linear view depth (`wtr` water fog).
+            "g_Z_sampler" if scene.dynamic => super::shadow::ZMAP,
             _ => up.textures.white_linear.clone(),
         };
         *mat.sampler_mut(s.register as usize) = Some(h.unwrap_or(fallback));

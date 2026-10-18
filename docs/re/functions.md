@@ -214,7 +214,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00BAA6C0`, `0x00BAA8A0`, `0x00BAA9A0` | `FreeFallStatePl0010` enter / update / ground check | translated | `0x75` / `0x73` by stick + button (blend 7), `cancelToFreeFall` (map field parsed) waits for the motion; `0x74` after `0xC6` (a parkour unit) not |
 | `0x00BC4200`, `0x00B7D1B0`, `0x00B7D560` | ninja-run deflect: hit filter + deflect machine + reset | partial | `ninja_deflect`: `+0x2BFC` 30, blade drawn; block pose `0x49F` layer 1 + hips `0x4A5` layer 2 for 30 frames (renewed), then the sheathe (`+0x2C00`); event `0x2B` in `+0x3730` and its stop (fade 10) ported (`ar_mode`), the 3-frame window `+0x2BD0` (`free_run_deflect_open`, read by the rounds); the record-type filter, `vtable +0x198`, rumble and the `0x4A5` / `0x4A6` per-frame swap not |
 | `0x00BB8DD0`, `0x00B827D0`, `0x00BB1EB0`, `0x00BB1F30`, `0x00BCCAD0`, `0x00BB1FB0`, `0x00A8EC30` | free-run turn request + `TurnStatePl0010` | translated | ≥ 45° (`DAT_0163DB48`) between the facing and the stick → a one-frame snap, then the run (`Controller::idle_turned`) |
-| `0x00B95B30`, `0x00D89720` | the free-run analyzer's query and entry (`FreeRunActivity` at `Pl0000 +0x4250`, records at `+0x4268`) | partial | `player/freerun.rs`; every frame (exe: in free-run mode); the ledge edge `0x00D87F90` / `0x00D87BA0`, the drop `0x00D87200`, the cliffs `0x00D883A0`, sliding `0x00D85E10` and the dive roll `0x00D85B80` (on the bodies' `hkAttr` `FlagValue`) ported; `0x00D85790` / `0x00D859E0` (avoid) not |
+| `0x00B95B30`, `0x00D89720` | the free-run analyzer's query and entry (`FreeRunActivity` at `Pl0000 +0x4250`, records at `+0x4268`) | partial | `player/freerun.rs`; every frame (exe: in free-run mode); the ledge edge `0x00D87F90` / `0x00D87BA0`, the drop `0x00D87200`, the cliffs `0x00D883A0`, sliding `0x00D85E10` and the dive roll `0x00D85B80` (on the bodies' `hkAttr` `FlagValue`) ported; the avoid probes `0x00D85790` / `0x00D859E0` and the forced long cliff `0x00D87970` ported |
 | `0x00D85250` | wall ahead (record 12: `+0x544` / `+0x548` distance / `+0x54C` height / `+0x554` thickness) | partial | thickness measured as the same body's exit distance (`0x00A8A0A0` casts out of a convex shape and back) |
 | `0x00D89130`, `0x00D87330` | obstacles: a ray at `kMinHeightOfLowObstacle`, the foot of the face, records 5 low / 6 middle (`kMin/MaxDistance` + 0.5) / 8 middle cat leap / 9 high, record 10 from the wall's height when the high one is too tall (< `kMaxHeightOfMostHighOBstacle` → high, ≤ 6 m → anyway-high) | translated / partial | `0x00D87330` codes 1..5, top rounded by `0x00DDB510(x, −2)`, far-side hop test; the collidable flag `+0x28` and `+0xE10` limit not read |
 | `0x00B8B610`, `0x00BB8AE0` | the parkour kind (stick past `kLowerLimitOfWalk` + ninja-run button) and its state request | partial | the ported records' priority (dive roll `0x11` → 0xC and sliding `0x10` → 0x26 first, seen-but-far holds the rest); kinds 3, 7, 0xC request states the port lacks (their records are not analysed either) |
@@ -828,7 +828,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00B3F0B0` | `0xA001B` / `0xA001C` arm cut | translated | `0x379` (mirrored for `0xA001C`) |
 | `0x00B2F830` / `0x00B2FAA0` / `0x00B2FB40` | `0xA001D` / `0xA001E` / `0xA001F` | translated | `0x4E9`, `0x4EC` / `0x4EB`, `0x4EE` |
 | `0x00B35B80` | soldier cut entry | partial (gate: `blade::cut_gate::soldier`) | traced 2026-10-12: `allowed` = the cut control `+0x370` `+0xC` is 0 (soldiers: 1 from the init `0x00B53390`, never cleared in Em0010), or Raiden in Blade Mode (`0x00AC82F0` = slot 203) with a slow mode (`0x00AC8350` → `0x00B8C050`: context `+0x528`, set at Zangeki entry for normal / strong / chance), or record `+0x8C` & 0x600 / `+0x90` & 0x40000 / 0x20000 (the last strips the armoured types' pieces). Needs the cut test `0x00AC8CD0` (`0x00A9F890`) and record `+0x94`; when not allowed only soldier `+0x810` (0: `0x00A91E90`, no other writer) would still cut through bone 0 (`0x00A8E680`; its 0.2 argument is unused). Cut → `0x00AC8D00`, vtable +0x1EC, +0x198(.., 0x100), return 1; refused → 0: the intake `0x00B5CCC0` gives the record to `0x00B53330` (ordinary damage). Not ported: armoured types `0x20150` / `0x20152` / `0x20170`, the `+0xDDC` 0x8000 facing refusal |
-| `0x00AC8CD0` / `0x00A9F890` / `0x00A1B020` | cut permission | partial | one cut per command; controller state / block not modelled |
+| `0x00AC8CD0` / `0x00A9F890` / `0x00A1B020` | cut permission | partial | one cut per command; controller state / block not modelled. 2026-10-15: player requests pass `0x00A1B020` without a per-target check (no parried-target limit) |
 | `0x00AC8710` | kill registration | partial | `GameWork::kill` once per enemy; class / kind counters not |
 | `0x00C1B650` / `0x00C1B6E0` / `0x00C1B7F0` | game work hit / part / kill | translated | `crate::gamework` |
 | `0x00C2C2D0` | chain timer | translated | 6 s, kills summed, best hits |
@@ -4917,7 +4917,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x008F2EA0` | documented | `RigidBodyCollision`: every body quality type 5 |
 | `0x008F3030` | documented | make a body keyframed (bone flag 4 cleared) |
 | `0x008F30E0` | documented | bodies with an id → keyframed |
-| `0x008F32A0` | documented | body collision layer by its material: 1, or 0xB for some shapes; the material's layer (`0x008FD4D0`); `buran_wall` bodies → layer 0x1F and attribute bit 31; the layer group from the object |
+| `0x008F32A0` | translated (`collision_layers::stage_body_layer`; the player proxy's sweeps and contacts skip bodies whose layer the group filter keeps apart from layer 6, so `FlagValue` 0x20000/0x40000/0x400000/0x800/0x2000000 (0x1B), 0x4000 (0x16) and 0x200 (2) bodies don't block Raiden; rays still see them) | body collision layer by its material: 1, or 0xB for some shapes; the material's layer (`0x008FD4D0`); `buran_wall` bodies → layer 0x1F and attribute bit 31; the layer group from the object |
 | `0x008F33D0` | documented | "applyTransformFromObject": a body's transform from its bone (or the object; Euler order 5) (`0x00918520`) |
 | `0x008F3840` | documented | "setAllTransform" for bodies driving bones: the bone's matrix from the body (`+0x120` rotation), bone flags 4 / 2; the object's root scaled by `+0x70` |
 | `0x008F3970` | documented | `RigidBodyCollision`: motion type on every body |
@@ -5788,7 +5788,7 @@ Engine: effect resource manager, port notes (fx/pack_manager.rs). Left documente
 - 0x00B901D0 (Raiden pair setup, partial): only the +0xA71 byte and +0xAEC bit 17 selection by +0xA40 is ported (raiden_inputs::pair_flag_setup); the garbled iStack_20 written to +0x58C/+0x57C and the engine spawn calls are not ported.
 - 0x00B90310 stays documented: depends on unported matrix builders 0xDE2BC0/0xDE28E0 and PTR_0163B564.
 
-- 0x00B34920, 0x00B34B10 (partial): gate predicate ported in em0010/b3_helpers.rs; the effect spawn (0x00C59410 / 0x00C593A0) is not.
+- 0x00B34920, 0x00B34B10 (translated): gate predicate and the spawn call in em0010/b3_helpers.rs. B34920 registers a Zandatsu target through 0x00C59410 (handle +0x4F0, bone -1, zero offset, 1.0, 1.5, pi, pi/4, 0x1001, 0); B34B10 calls 0x00C593A0 (handle +0x4F0, bone -1, zero offset, 2.5, 1.5, 0x24, 8).
 - 0x00B32C90, 0x00B32D90, 0x00B33170, 0x00B33010 (partial): only motion choice (and the attack timer of 0x00B33010) ported; the step machine's motion starts, blend and vtable calls are engine-bound.
 
 - 0x00B2E2D0 partial (b2_helpers.rs): slot swap, kind-2/3 stores and the 0x19D0 timer are ported; the handle releases and the 0x00EAA6E0(10.0) call are engine calls.
@@ -5820,7 +5820,7 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 - 0x00B33200 (b2e_actions.rs): partial; the object argument of 0x00A93B70 is taken from +0x7B0 as an input and the class of that object is not modelled.
 
 - 0x00B2A660 partial: only the two kick vectors are ported (`b29_vtable::kick_vectors_b2a660`); the held-object calls need engine state.
-- 0x00B2B880, 0x00B2B8C0, 0x00B2B900, 0x00B2BCA0 partial: `0x00A9E290` call keeps only the name (no 0, 0, 1.0, MOT, 0, 1.0 tail) in the `Eff`.
+- 0x00B2B880, 0x00B2B8C0, 0x00B2B900, 0x00B2BCA0 translated: `0x00A9E290` call now carries the full (name, 0, 0, 1.0, 0x8000000, 0, 1.0) argument list.
 - 0x00B2B350 stays documented: D3DX vector maths on a parent object, not ported.
 - 0x00B4B4B0 (em0010 b4b_steps.rs): end test is a parameter; teardown calls before request 0xA0005 not ported.
 
@@ -5837,13 +5837,37 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 - Em0010 0x00B522F0 (partial, b4c_startup.rs): only the limb flag to part-name mapping is ported (`limb_b522f0`). Not ported: the attacker state copy, hit-record flags 4/7 (+0xDD4 bits 0x40000000/0x20000000) and the 0x00B4C530 tail.
 
 ### Em0010 helpers (0x00B2E1C0..0x00B34C00) gap notes
-- 0x00B2FEC0 (partial): `enemy/em0010/b2e_helpers.rs::fall_step_b2fec0` ports the flag/vtable calls, step setup and completion copy. Missing: motion play constants, the 0x00A581B0/0x00A585A0 movement maths with atan2 into +0x94, and the 0x00D46690 failure path.
+- 0x00B2FEC0: `enemy/em0010/b2e_helpers.rs::fall_step_b2fec0` ports the whole step: flag/vt+0x220(5.0), the 0x00D46690 failure report and vt+0x34C, the 0x00AA4080 motion constants (2/15, 1.0, -1.0), +0x928 = 0.15, the per-frame 0x00AC80A0, curve sample into +0x924/+0x50/+0x58 and yaw atan2 into +0x94, and the completion copy. The 0x00A581B0/0x00A585A0 curve maths are engine-side inputs. +0x58 is buf[2] of the sample (stack -0x14); +0x50 comes from ESI in the decompile, read as buf[0] (inferred).
 - 0x00B342F0 (partial): `wall_check_req_b342f0` ports the request record (name, flags, kind, mask, arg). Missing: the probe start/end vectors (D3DXVec3TransformNormal results plus register inputs).
 - 0x00B4B1F0 (partial): `enemy/em0010/b4a_legless.rs::step_b4b1f0` ports the motion, the +0x894 write, the Y-rotated forward move of +0x50/+0x54/+0x58 and the 0x10000028 request. Missing: the add into the +0x5C lane, whose source is an uninitialised stack value in the exe.
 - 0x00B334C0 stays documented: spawn glue with nothing portable.
 
 ### Em0010 leftovers gap notes
-- 0x00B47D30 stays documented: big weapon/armor-break step whose motion ids depend on x87/register-passed returns of 0x00B34D30, hidden float constants, and armor-part attach calls (engine glue); not ported rather than guessed.
+- 0x00B47D30 translated (`em0010/b47_armor.rs`, `step_b47d30`): held-weapon break. Prologue vt+0x1D4(1), +0x168C=1, +0xDD4|=2. Steps 0/2 pick the motion from `+0x4B0` class and `+0x618==0xB0006` (step 0: 0x335/0x34A/0x34E, alt 0x345/0x353/0x357; step 2: 0x337/0x34C/0x350, alt 0x347/0x355/0x359; the class ids reach the second switch in EDX across 0x00B34D30). Step 0 also does the `+0x764` 0x008E0AE0(0) call, held 0x00A95EE0(0), 0x00AC48E0 or 0x00B354B0(3,1), 0x00C1A1C0 on 0x01C78CB0 with +0x4F0/+0xB9C, clears 0x364 bit 20, 0x00B3A8D0 when +0xDDC bit 0x8000. Step 1 sheds all armor on trigger 0x1F; triggers 0x19 fire vt+0x358(0x104, this+0x1220) (step 3 only with +0xA50). On motion end: request 0xB0004, +0xDD8|=0x800000. Tail: 0x8E0AE0(1) or the held pose copy (0x00A8CE90 offset rotated by the held matrix, yaw wrapped by 0x00DDBA30).
 - 0x00B2E150 stays documented: thunk of the base-class init 0x00ACE740 (type casts, motion tables, copy from a parent object); engine glue.
-- 0x00B48420 stays documented: 5-step armor-break state with the same 8-entry vfx-id table (float-bitcast constants), armor-part attach calls and per-part tables; too large for this pass, not guessed.
+- 0x00B48420 translated (`em0010/b47_armor.rs`, `step_b48420`): steps 0-1 play 0x33D (step 0 sets 0x00A92F90 object +0x280 bits 1/4 by class 0x20170 and the two 0x00E26E90 results, +0x940/+0x944=0, vt+0x64 on 0x00C1B9A0's object, +0xDD8|=0x4000), advance on motion end; steps 2-3 play 0x33F and on end run the `+0x764` 0x008E6D00 / 0x008E49E0(1.9) / 0x008E4780(0.5) calls, 0x00B2B450, and either request 0xB0002 + 0x00B354B0(0,1) or (+0xDD8 bit 0x1000) step 4 + 0x00B2F010. Armor triggers: 0x37 both legs, 0x36 right arm + 0x00B35070(0x49,1,1), 0x35/0x1F everything. Per-part shed (mesh hide 0x00AC94E0, vt+0x358 effect from the 8-entry table 0x149..0x151 or the 0x20170 ids 0x154..0x158, 0x00AC9420 EFD, 0x00AC8DD0 limb name, +0xDDC bit) and the once-only 0x15B effect latched by +0xDD4 bit 0x1000 are shared with 0x00B47D30. Tail: trigger 0x1C releases (+0x940 latch), else the held pose copy unless 0x00AC82F0 (sets +0x944).
 - 0x00B388B0 / 0x00B388C0 (replaced): byte-identical thunks of 0x00B32100 (`b30_helpers::b32100`).
+
+### cEm0010Magazine and weapon objects gap notes
+- Ported in `enemy/em0010/magazine.rs`: 0x00B2B6A0 (startup), 0x00B2B770 (teardown, thunk of 0x00ACA650), 0x00B2B780, 0x00B2B790 (follow the gun, bone-3 matrix and lanes copy), 0x00B2DD90 / 0x00B2DDD0 / 0x00B2DF80 (Em0010WeaponShield update, post-update with ground test, held flag), 0x00B2DE70 (drop), 0x00B2DFE0 (Em0010RPGBullet startup), 0x00B2E050 / 0x00B2E0B0 (idle and fall actions), 0x00B2E160 / 0x00B2E190 (identical end-on-group-event bodies), 0x00AB7C10 (Behavior base destructor).
+- 0x00B2DED0 (translated): vt+0xD8(1); with a live voice (`+0x7B0` non-null, vt+8 non-zero) the voice's vt+0xC8 gets the front point from 0x00A925A0, bone 0's `+0x40` block (`0x00A12210(0)`) and 0.
+- 0x00A925A0 (translated, `front_point_a925a0`): builds a point, not a matrix: the forward (0,0,1) goes through the euler-order-5 rotation of the angles at `+0x90` and then the 4x4 at `+0xB0` (both as direction transforms), and the position at `+0xE0` is added.
+- 0x00ACA6B0 (partial): matrix, flag and child-lane copies are ported with a Frame model; the voice/slot tail calls are only counted by `pose_tail_aca6b0`. The exe copies from unchecked bone pointers; the port skips unresolved bones (DEVIATION noted in code).
+- Not read: the strings at 0x0163B5F4 (idle motion) and 0x0163B604 (fall motion); only their addresses are passed on.
+- 0x00B2E150 and 0x00B334C0 stay documented (engine glue, see above).
+
+### Event-QTE execute plans (port, `player/event_qte_plan.rs`)
+
+The 20 execute states are ported as ordered effect plans (`Effect` lists from `run_generic` profiles and the one-off `run_bf9730`, `run_bfb920`, `run_bfc480`, `run_bfca80`, `run_bfd870_bfdf60`, `run_bfe5e0`). They are not wired into the controller: the engine calls (camera, HUD, slow motion, child state) have no ported counterparts yet. Gaps: 0x00BFD870, 0x00BFDF60 and 0x00BFE2D0 are `partial` - their end-block tails (0x00DA8810/0x00DB3E80 arguments, cast-target placement, the +0x378 setter near 0x00BFC7B0) were read only roughly and need a second pass against the decompile.
+
+### Raiden pass: energy gain, thrown weapon, parkour executes (r00-blade)
+
+Ported in `player/energy.rs` (0xBD9F60 fuel cell, 0xBDA2B0 plain gain, 0xBDA2D0 current energy),
+`player/thrown_weapon.rs` (Sai flight 0xBDC370, hold-charge 0xBDC120, reset 0xBDC2A0, glow
+0xBDBFD0/0xBDC060, weapon effect kind 0xBD9220/0xBD9360, Ripper exit 0xBD9590) and
+`player/parkour_executes.rs` (0xBDC910, 0xBDC9E0, 0xBDCEA0, 0xBDE5D0, 0xBDE790). Engine calls
+(effects, motion restarts, handle lookups, stick-yaw, basis transforms, shared tail calls) are
+returned as request values; the flight direction epsilon `[0x0163B564]` is a parameter.
+Partial: 0xBD9460 (array-of-64 constructor, sub-ctor 0xBBCC50 not decompiled), 0xBD9E50 (only the
+effect id and `%4` gate are ported; the effect spawn is engine-bound), 0xBDA8A0 (engine-bound),
+0xBDC0F0 (frame step stored; the three engine refreshes 0xA92FB0/0xBC8A30/0xA9D2F0 not ported).

@@ -862,14 +862,14 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B2B450` | release `+0x654` handle | 50 |  | clears the link and the handle | documented |
 | `0x00B2B4A0` | Em0010 exec 0xA0021 | 323 |  | unit `0x2FD` (16 frames), arms the shared attack cooldown (2.5), motion pause; at its end `SetWait` and `+0xFBC` = 600..900 frames; turns on flags 0 (8°) / 10 (2°) | documented |
 | `0x00B2B5F0` | weapon pick-up check | 166 |  | base update (dt 1/60); unless busy (`0x00C070A0`), with motion flags 0x1C / 0x11 Raiden's pick-up test (`0x00B94500`) and the item take (`0x00C07980`) end the event (`0x00B96B30`) | documented |
-| `0x00B2B880` | object: play the falling motion | 63 |  | `DAT_0163B604` (non-looping), action 1 | documented |
-| `0x00B2B8C0` | object: play `DAT_0163BBB8`, action 2 | 63 |  |  | documented |
-| `0x00B2B900` | object: play `DAT_0163BBB8`, action 1 | 63 |  |  | documented |
+| `0x00B2B880` | object: play the falling motion | 63 |  | `DAT_0163B604` (non-looping), action 1 | translated |
+| `0x00B2B8C0` | object: play `DAT_0163BBB8`, action 2 | 63 |  |  | translated |
+| `0x00B2B900` | object: play `DAT_0163BBB8`, action 1 | 63 |  |  | translated |
 | `0x00B2B970` | magazine: drop step | 100 |  | on motion flag 0x30 the physics on (`+0xA64` = 1); at the end step 2, `+0xA60` = 10 | documented |
 | `0x00B2B9E0` | object: event step | 82 |  | first frame vt+0x20 and its camera target released; motion flag 0x31 → vt+0x1C | documented |
 | `0x00B2BA90` | Raiden: leave the event | 56 |  | Raiden's `0x00BA6810(1, 1)` then vt+0x388 | documented |
 | `0x00B2BB20` | Em0010 vt+0x2AC | 15 | Em0010[2ac] | `+0xDD4`: clears bit 0x40, sets bit 0x20 | documented |
-| `0x00B2BCA0` | object: play a named motion as action 0 | 80 |  | `+0x8C0` = argument, `+0x8C4` = 1 | documented |
+| `0x00B2BCA0` | object: play a named motion as action 0 | 80 |  | `+0x8C0` = argument, `+0x8C4` = 1 | translated |
 
 ### cEm0010Magazine and the soldier's weapons
 
@@ -881,7 +881,7 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B2DD90` | Em0010WeaponShield vt+0x50 | 52 | Em0010WeaponShield[50] | base; its voice / effect follows (`0x008F3CB0`) unless dropped | documented |
 | `0x00B2DDD0` | Em0010WeaponShield vt+0x54 | 103 | Em0010WeaponShield[54] | base; when dropped, the voice tracking (`0x008F7700`); a dropped shield touching the ground on a cut layer is removed | documented |
 | `0x00B2DE70` | weapon: drop | 82 |  | vt+0xD8(0), the falling motion, action 0, `+0x8C4` = 1 | documented |
-| `0x00B2DED0` | weapon: pick up | 98 |  | vt+0xD8(1); its voice placed at bone 0 | documented |
+| `0x00B2DED0` | weapon: pick up | 98 |  | vt+0xD8(1); voice vt+0xC8 at the front point (`0x00A925A0`), bone 0 `+0x40` | translated |
 | `0x00B2DF80` | Em0010WeaponShield vt+0xD8: held flag | 85 | Em0010WeaponShield[d8] | `+0x8D4` = argument, its voice told (on / off) | documented |
 | `0x00B2DFE0` | Em0010RPGBullet vt+0x40: startup | 93 | Em0010RPGBullet[40] | base (`0x00A91E90`), the idle motion, collision group 2, action 0 | documented |
 | `0x00B2E050` | object action 0: idle | 87 |  | first frame plays `DAT_0163B5F4` and releases its camera target | documented |
@@ -1011,9 +1011,9 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B33C90` | Em0010: floor ray `Em0010FloorCheck` | 327 |  | reads the last result `+0x1924` (rejects a drop > 0.3 m, or 1 m when Raiden's state 8), then casts 100 m down from 2 m ahead | documented |
 | `0x00B342F0` | Em0010: wall ray `Em0010PhotoFrameRouteWallCheck` | 535 |  | reads the last result (a hit on an object of a listed kind counts), then casts toward the given point with filter `0x3FF001B` | documented |
 | `0x00B345B0` | Em0010: die | 278 |  | unless already: with `+0xDD4` 0x10000000 and not silent, effect 2 + `em0010_se_dmg_spark_death`; unless 0x100, vanish timer (argument s, or 240..360 frames); dying flag; held item released; effects off; effect `0x20` unless `+0x1748` | partial |
-| `0x00B34920` | Em0010 think 0x120001..0x120004: Zandatsu-able | 339 |  | alive, no damage bits, not stunned / held, a step in progress, not in 0x100001: registers a Zandatsu target (`0x00C59410`: 1.5 m, 180°, 45°, 0x1001) | documented |
+| `0x00B34920` | Em0010 think 0x120001..0x120004: Zandatsu-able | 339 |  | alive, no damage bits, not stunned / held, a step in progress, not in 0x100001: registers a Zandatsu target (`0x00C59410`: 1.5 m, 180°, 45°, 0x1001) | translated |
 | `0x00B34A80` | Em0010 vt+0x13C: can be targeted | 142 | Em0010[13c] | alive, not dying, no damage bits, step > 0, no group event | documented |
-| `0x00B34B10` | Em0010: stun Zandatsu target | 233 |  | in 0xA0015 (alive, no global 0x2000000): registers a target (`0x00C593A0`: 2.5 / 1.5, 0x24, 8) | documented |
+| `0x00B34B10` | Em0010: stun Zandatsu target | 233 |  | in 0xA0015 (alive, no global 0x2000000): registers a target (`0x00C593A0`: 2.5 / 1.5, 0x24, 8) | translated |
 | `0x00B34C00` | weapon: drop as a pick-up | 249 |  | kind 0x14; from kind 8 an item object (`0x00D7DEA0`) placed with the arguments, `0x00D771D0(0xB)`; else collision group 2 / 0xB | documented |
 
 ### Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
@@ -2094,11 +2094,11 @@ The parkour checker (`+0xD58` its constants, `+0xD60` the origin, `+0xD70` up, `
 | `0x00D83770` | parkour constants serialise | 5909 |  | `kThresholdBase`, ground / wall thickness, special landing height, front / up lengths, sliding / dive roll turn and distance, horizontal bar, cliff distances / heights (short / middle / long) and the rest of the block | documented |
 | `0x00D85060` | serialise the flags block (one type id) | 112 |  |  | documented |
 | `0x00D850D0` | parkour flag set constructor | 143 |  | reads `freeRunFlag` | documented |
-| `0x00D85790` | parkour probe: avoid | 586 |  | a ray ahead (length +1 m) then down; on an `0x800` surface within the constant's reach requests the avoid move (`+0x3F4` distance, 3.0) | documented |
-| `0x00D859E0` | parkour probe: wall avoid | 401 |  | 0.2 m ahead, back 1 m; an `0x2000000` surface requests it (3.0 / 3.0) | documented |
+| `0x00D85790` | parkour probe: avoid | 586 |  | ray `kFrontMaxLenght` ahead from half radius + 1 m up; an `0x800` body with nothing between (`kThresholdBase` short) sets record 9 `+0x20`; within `kMaxDistanceOfHighObstacle` horizontal also `+0x4` valid, `+0x8` dist, `+0xC` height 3.0 | translated |
+| `0x00D859E0` | parkour probe: wall avoid | 401 |  | ray 1 m down from 0.2 m up; an `0x2000000` body underfoot sets record 9 `+0x20`, `+0x4`, dist 3.0, height 3.0 and `+0x2C` (the avoid flag `0x00B8B610` reads with record 12 to jump straight to kind 5) | translated |
 | `0x00D85B80` | parkour probe: dive roll | 649 |  | a ray from half the radius + 1 m up `kFrontMaxLenght` forward; a body with `FlagValue` `0x40000` and nothing between marks record 15 seen (`+0x6B0`); within `kDistanceOfDiveRoll` horizontally (and under the limit `+0xE10` when set) it requests the dive roll (`+0x694`, distance `+0x698`) | documented |
 | `0x00D85E10` | parkour probe: sliding | 1475 |  | room (`+0x10`): no hit at half the radius up within radius + 1 m + keep ahead, nor behind (each falling back to a diagonal down to the keep height at the feet); then a ray at half the radius up `kFrontMaxLenght` forward: a `FlagValue` `0x20000` body with nothing between marks record 14 seen (`+0x640`), within `kDistanceOfSliding` it requests the slide (`+0x624`, distance `+0x628`) | documented |
-| `0x00D87970` | parkour probe: forced long cliff | 556 |  | an `0x800000` surface within 1 m requests the long cliff jump (6.0 / 2.0) | documented |
+| `0x00D87970` | parkour probe: forced long cliff | 556 |  | an `0x800000` surface within 1 m requests the long cliff jump (6.0 / 2.0); `player/freerun.rs` `force_long_cliff` | translated |
 | `0x00D89A90` | listener list: notify all (0) | 87 |  | under the lock | documented |
 | `0x00D89AF0` | listener list: notify all (value) | 100 |  |  | documented |
 | `0x00D89E60` | listener manager: notify (0) | 34 |  |  | documented |

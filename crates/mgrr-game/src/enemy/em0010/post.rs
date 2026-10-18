@@ -69,8 +69,12 @@ impl Soldier {
     }
 
     /// `Em0010 exec 0x1F / 0x23` (`0x00B452E0`): the draw. Unit by weapon (blade
-    /// `0x4AE` with the blade cue 49 frames, 26 for `0x23`; rifle `0x4BA` /
-    /// `0x31`; RPG `0x4B1`), `+0xFA4` = 0, `SetWait` at the unit's end.
+    /// `0x4AE` with the blade cue 49 frames, `0x240` with 26 for `0x23`; rifle
+    /// `0x4BA` / `0x31`; RPG `0x4B1`), `+0xFA4` = 0, `SetWait` at the unit's end.
+    /// Not ported: the entry flags (`+0x168C`, `+0xDD4` |= 0x1000000), `+0x19D0`
+    /// (parameter `0x71`), the range weapon swap `0x00B2E2D0`, the RPG's
+    /// `0x00B3A3A0` / `0x00B3A5D0`, the `+0xDDC` bit 0x8000 unit `0x453` and the
+    /// kind-6 / shield / armoured units.
     /// Original: 0x00B452E0
     pub(super) fn exec_draw(&mut self) {
         match self.step {
@@ -78,7 +82,12 @@ impl Soldier {
                 let gun_variant = self.action == action::DRAW_GUN;
                 let mut id = 0x4AE;
                 match self.weapons[0] {
-                    1 => self.cue_blade(if gun_variant { DRAW_CUE_GUN } else { DRAW_CUE }, true),
+                    1 => {
+                        if gun_variant {
+                            id = 0x240;
+                        }
+                        self.cue_blade(if gun_variant { DRAW_CUE_GUN } else { DRAW_CUE }, true)
+                    }
                     2 => id = if gun_variant { 0x31 } else { 0x4BA },
                     3 => id = 0x4B1,
                     _ => {}
@@ -98,6 +107,9 @@ impl Soldier {
     /// `Em0010 exec 0x20` (`0x00B45640`): sheathe. Unit `0x4AF` (rifle `0x33`, RPG
     /// `0x4B2`), the blade cue (100 frames) takes the blade to the back, `+0xFA4`
     /// = 1; at the unit's end the walk point is the post and the walk `7` starts.
+    /// Not ported: the kind-6 / `+0xDDC` bit 0x8000 / shield / armoured units,
+    /// the RPG cue `+0xF78` and `0x00B3A5D0`, and the area-link point
+    /// (`0x00A8D790` when `+0xB08` != -1).
     /// Original: 0x00B45640
     pub(super) fn exec_sheathe(&mut self) {
         if self.step == 0 {
@@ -105,7 +117,8 @@ impl Soldier {
             if self.weapons[0] == 1 {
                 self.cue_blade(SHEATHE_CUE, false);
             }
-            self.play(id, 1.0 / 6.0, 1.0);
+            // The exe starts this unit with no blend (0), unlike its siblings.
+            self.play(id, 0.0, 1.0);
             self.step = 1;
             self.sheathed = true;
         }
@@ -118,7 +131,8 @@ impl Soldier {
     /// `Em0010 exec 0x21` (`0x00B45960`): hold after the callback. Unit `0x508`
     /// (rifle `0x509`, RPG `0x50A`); at its end the walk point is the target's
     /// position (when it has one) and `0x22` follows (`SetWait` instead with
-    /// `+0xDD8` bit 0x10000, which nothing here sets).
+    /// `+0xDD8` bit 0x10000, which nothing here sets). Not ported: the kind-6 /
+    /// bit 0x8000 / armoured units and the `+0xDB0` reset (2 or -1 → 1).
     /// Original: 0x00B45960
     pub(super) fn exec_hold_lost(&mut self, target: &TargetInfo) {
         if self.step == 0 {
@@ -143,14 +157,14 @@ impl Soldier {
             let id = self.by_weapon(0x504, 0x505, 0x503);
             self.play(id, 1.0 / 6.0, 1.0);
             self.step = 1;
-        } else {
-            let d = self.walk_to - self.body.pos;
-            if d.length_squared() < 2.25 {
-                self.request(action::HOLD_LOST);
-            }
-            if self.visible() {
-                self.set_wait();
-            }
+        }
+        // The exe falls through from step 0 into the checks on the same frame.
+        let d = self.walk_to - self.body.pos;
+        if d.length_squared() < 2.25 {
+            self.request(action::HOLD_LOST);
+        }
+        if self.visible() {
+            self.set_wait();
         }
         self.turn_to(self.walk_to, 2.0);
     }
@@ -159,7 +173,12 @@ impl Soldier {
     /// `0x3D`, drawn RPG `0x119`, drawn kind 5 `0x524`); within 1 m of the point step 2: turn to the post's
     /// heading (0.1, 0.01 deg, 15 deg) and, within 3 deg of it, `SetWait` (the
     /// draw `0x23` instead for a sheathed gun soldier of `SetRtn` 0xB). The
-    /// walk turns (0.1, 0.01 deg, 2 deg) toward the point.
+    /// walk turns (0.1, 0.01 deg, 2 deg) toward the point. Arrival is the
+    /// squared distance at or below 1. Not ported: the unit `0x468` override
+    /// for `+0xDDC` bit 0x8000 (no such flag on the soldier), the arrival
+    /// latch `+0x1718`, the `+0xDD8` |= 0x400000 mark before the draw, and the
+    /// area-link branch (`+0xB08` != -1: `SetRtn` 0xB gun soldier → `0x23`,
+    /// else `SetWait`); R-00 posts have no area link, so step 2 always follows.
     /// Original: 0x00B41CB0
     pub(super) fn exec_walk_post(&mut self) {
         if self.step == 0 {
@@ -174,7 +193,7 @@ impl Soldier {
         }
         if self.step == 1 {
             let d = self.walk_to - self.body.pos;
-            if d.length_squared() < 1.0 {
+            if d.length_squared() <= 1.0 {
                 // `+0xB08` = -1 (no area link): on to the heading.
                 self.step = 2;
             }
@@ -215,7 +234,10 @@ impl Soldier {
             let sp = self.rng.float(0.8, 1.2);
             self.play(0x4D, 1.0 / 6.0, sp);
             self.step = 1;
-        } else if (self.walk_to - self.body.pos).length_squared() < 2.25 {
+        }
+        // The exe falls through from step 0 and tests the 3D distance with `<=`.
+        // `+0x1718` (which also forces 0xC0005) is never set on this path here.
+        if self.step == 1 && (self.walk_to - self.body.pos).length_squared() <= 2.25 {
             self.set_wait();
         }
         self.face = Some(self.walk_to);
@@ -256,8 +278,8 @@ mod tests {
 
     #[test]
     fn walk_post_distance_is_one_metre() {
-        // The arrival test of `0x00B41CB0` is the squared distance below 1.
-        assert!(Vec3::new(0.99, 0.0, 0.0).length_squared() < 1.0);
-        assert!(!(Vec3::new(1.0, 0.0, 0.0).length_squared() < 1.0));
+        // The arrival test of `0x00B41CB0` is the squared distance at or below 1.
+        assert!(Vec3::new(1.0, 0.0, 0.0).length_squared() <= 1.0);
+        assert!(!(Vec3::new(1.01, 0.0, 0.0).length_squared() <= 1.0));
     }
 }

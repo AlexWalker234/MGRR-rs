@@ -27,6 +27,10 @@ use mgrr_stage::{PlayerStart, Stage, StageDesc};
 #[derive(Component)]
 pub struct StageEntity;
 
+/// The room a stage model instance was placed by (`room_visibility`).
+#[derive(Component)]
+pub struct StageRoom(pub String);
+
 /// The loaded stage.
 #[derive(Resource)]
 pub struct StageInfo {
@@ -46,6 +50,8 @@ pub struct StageInfo {
     pub albedo_resolved: (usize, usize),
     /// Placed objects (`bm`/`ba`/`bh` id, world transform): their collision.
     pub objects: Vec<(String, Mat4)>,
+    /// The room of each placed object, in the order of `objects`.
+    pub object_rooms: Vec<String>,
     /// The placed objects' entities and models, in the order of `objects`
     /// (Blade Mode cuts them, `blade::cuttable`).
     pub object_instances: Vec<ObjectInstance>,
@@ -208,7 +214,7 @@ pub fn spawn_stage(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, id:
         let model = &models[inst.model];
         triangles += model.triangles();
         let e = commands
-            .spawn((Transform::from_matrix(inst.transform), Visibility::Visible, StageEntity, DespawnOnExit(AppState::InGame), Name::new(model.name.clone())))
+            .spawn((Transform::from_matrix(inst.transform), Visibility::Visible, StageEntity, StageRoom(inst.room.clone()), DespawnOnExit(AppState::InGame), Name::new(model.name.clone())))
             .id();
         spawn_model_draws(commands, e, model, None);
         let sm = &stage.models[inst.model];
@@ -239,12 +245,9 @@ pub fn spawn_stage(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, id:
         stage.areas.clone(),
         common_room,
     )));
-    let objects = stage
-        .instances
-        .iter()
-        .filter(|i| stage.models[i.model].kind == mgrr_stage::ModelKind::Object)
-        .map(|i| (stage.models[i.model].name.clone(), i.transform))
-        .collect();
+    let placed: Vec<_> = stage.instances.iter().filter(|i| stage.models[i.model].kind == mgrr_stage::ModelKind::Object).collect();
+    let objects = placed.iter().map(|i| (stage.models[i.model].name.clone(), i.transform)).collect();
+    let object_rooms = placed.iter().map(|i| i.room.clone()).collect();
     Ok(StageInfo {
         desc: stage.desc.clone(),
         start,
@@ -257,6 +260,7 @@ pub fn spawn_stage(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, id:
         triangles,
         albedo_resolved: albedo,
         objects,
+        object_rooms,
         object_instances,
         object_models,
     })
@@ -305,10 +309,40 @@ pub struct StagePlugin;
 impl Plugin for StagePlugin {
     fn build(&self, app: &mut App) {
         // Before the asset events so the material change reaches this frame.
-        app.add_systems(PostUpdate, (water_time.before(bevy::asset::AssetEventSystems), background).run_if(in_state(AppState::InGame)))
+        app.add_systems(PostUpdate, (water_time.before(bevy::asset::AssetEventSystems), background, room_visibility).run_if(in_state(AppState::InGame)))
             .add_systems(OnExit(AppState::InGame), unload_stage)
             .add_systems(OnEnter(AppState::Title), clear_background);
     }
+}
+
+/// Shows the common room and the running sub-phase's rooms (its `RoomNo`
+/// in `paXX_sub.bxm`) and hides the other loaded rooms, models and
+/// collision, whenever the sub-phase changes: the game streams rooms per
+/// sub-phase, so a phase's later rooms (pa15's `ra1d`/`ra1e` houses) are
+/// not there during an earlier fight.
+fn room_visibility(
+    stage: Option<Res<StageInfo>>,
+    radio: Option<Res<crate::radio::Radio>>,
+    mut collision: Option<ResMut<crate::collision::CollisionWorld>>,
+    mut rooms: Query<(&StageRoom, &mut Visibility)>,
+    mut last: Local<Option<String>>,
+) {
+    let Some(stage) = stage else { return };
+    let sub = radio.as_ref().and_then(|r| r.triggers.as_ref()).map(|t| t.subphase().to_string()).or_else(|| stage.desc.subphase.clone()).unwrap_or_default();
+    let reloaded = stage.is_added() || collision.as_ref().is_some_and(|c| c.is_added());
+    if !reloaded && last.as_deref() == Some(sub.as_str()) {
+        return;
+    }
+    let shown = stage.desc.rooms_of(&sub);
+    let visible = |r: &str| stage.desc.common_room.as_deref() == Some(r) || shown.iter().any(|s| s == r);
+    for (room, mut vis) in &mut rooms {
+        *vis = if visible(&room.0) { Visibility::Visible } else { Visibility::Hidden };
+    }
+    if let Some(c) = collision.as_mut() {
+        c.set_shown_rooms(&stage.object_rooms, visible);
+    }
+    info!("rooms shown for sub-phase {sub:?}: {shown:?}");
+    *last = Some(sub);
 }
 
 /// The water shader animates with the stage time of the frame (viewer:
