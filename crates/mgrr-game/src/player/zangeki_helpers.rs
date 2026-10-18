@@ -252,9 +252,198 @@ pub fn sub_weapon2_fields() -> SubWeapon2Fields {
     }
 }
 
+// ---- Zangeki states `0x00BB60B0`..`0x00BB98C0` ----
+
+/// The motion object the Zangeki enters play their units from.
+#[allow(dead_code)] // tested pure port; the port's Zangeki has no per-direction enter states
+pub const ZANGEKI_MOTION_OBJECT: u32 = 0x20600;
+
+/// One Zangeki enter: the unit played and the cut angle (degrees) written to
+/// work `+0x3F8`.
+#[allow(dead_code)] // tested pure port; the port's Zangeki has no per-direction enter states
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ZangekiEnter {
+    pub unit: u32,
+    pub cut_angle: f32,
+}
+
+/// Original: 0x00BB60B0, 0x00BB6260, 0x00BB6420, 0x00BB65E0, 0x00BB67A0
+/// (Zangeki state enters, gated by `0x00D82210`)
+///
+/// In address order. Each also sets work `+0x2F8` = 1 and plays its unit with
+/// `ZANGEKI_ENTER_PLAY` and `zangeki_play_speed`.
+#[allow(dead_code)] // tested pure port; the port's Zangeki has no per-direction enter states
+pub const ZANGEKI_ENTERS: [ZangekiEnter; 5] = [
+    ZangekiEnter { unit: 0xF2, cut_angle: 0.0 },
+    ZangekiEnter { unit: 0xF4, cut_angle: 315.0 },
+    ZangekiEnter { unit: 0xF6, cut_angle: 270.0 },
+    ZangekiEnter { unit: 0xF3, cut_angle: 45.0 },
+    ZangekiEnter { unit: 0xF5, cut_angle: 90.0 },
+];
+
+/// The play arguments shared by the five enters: blend (`_DAT_0163BB98`),
+/// rate, flags and start frame (`DAT_0163B73C`).
+#[allow(dead_code)] // tested pure port; the port's Zangeki has no per-direction enter states
+pub const ZANGEKI_ENTER_PLAY: (f32, f32, u32, f32) = (1.0 / 60.0, 1.0, 0x0800_0000, -1.0);
+
+/// Original: 0x00BB60B0 (enter play speed)
+///
+/// `0x0059FA90()` for an owner of class `DAT_01B351A0`, else 1.
+#[allow(dead_code)] // tested pure port; the port's Zangeki has no per-direction enter states
+pub fn zangeki_play_speed(owner_speed: Option<f32>) -> f32 {
+    owner_speed.unwrap_or(1.0)
+}
+
+/// Original: 0x00BB6A70 (Zangeki idle exit, gated by `0x00D82360`)
+///
+/// With a motion player and Raiden's event kind `+0x40C8` = 8, slot `+0x34`
+/// is stopped with fade 10 and set to -1; the fade is returned. Always returns 1
+/// to the state machine.
+#[allow(dead_code)] // tested pure port; the port's Zangeki has no idle exit state
+pub fn zangeki_idle_exit(has_player: bool, event_kind: i32, slot_34: &mut i32) -> Option<f32> {
+    if has_player && event_kind == 8 {
+        *slot_34 = -1;
+        Some(10.0)
+    } else {
+        None
+    }
+}
+
+/// Which slash exit (`0x00BB8640` Tate / `0x00BB88D0` Yoko).
+#[allow(dead_code)] // tested pure port; Blade Mode's slashes end in blade.rs without exit states
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SlashKind {
+    Tate,
+    Yoko,
+}
+
+/// The work fields a slash exit touches.
+#[allow(dead_code)] // tested pure port; Blade Mode's slashes end in blade.rs without exit states
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SlashExitWork {
+    pub f3c0: u32,
+    pub f2f8: u32,
+    pub f30c: u32,
+    pub f314: u32,
+    pub f3e4: u32,
+}
+
+/// The fade both motion slots (`+0x30`, `+0x34`) stop with (`DAT_0163D194`).
+#[allow(dead_code)] // tested pure port; Blade Mode's slashes end in blade.rs without exit states
+pub const SLASH_EXIT_FADE: f32 = 0.05;
+
+/// Original: 0x00BB8640 (Tate exit), 0x00BB88D0 (Yoko exit)
+///
+/// Writes the work fields (`+0x3C0`, `+0x2F8`, `+0x3E4` = 0; `+0x314` (Tate)
+/// or `+0x30C` (Yoko) = 1) and returns whether the hit stop is restored
+/// (`0x00B8BD70`: ctx `+0x78` and work `+0x3C8` both set). The listener
+/// offsets freed are `slash_exit_listeners`; then `0x00A8CAF0(0, 0, 0, 0)`
+/// twice. Returns 1 to the state machine.
+#[allow(dead_code)] // tested pure port; Blade Mode's slashes end in blade.rs without exit states
+pub fn slash_exit(kind: SlashKind, w: &mut SlashExitWork, ctx_78: u32, work_3c8: u32) -> bool {
+    w.f3c0 = 0;
+    match kind {
+        SlashKind::Tate => w.f314 = 1,
+        SlashKind::Yoko => w.f30c = 1,
+    }
+    w.f2f8 = 0;
+    let restore = ctx_78 != 0 && work_3c8 != 0;
+    w.f3e4 = 0;
+    restore
+}
+
+/// Original: 0x00BB8640 / 0x00BB88D0 (listeners freed)
+///
+/// The ctx offsets of the listeners for events 0x13, 0x14, 0x1D, 0x12, in order.
+#[allow(dead_code)] // tested pure port; Blade Mode's slashes end in blade.rs without exit states
+pub fn slash_exit_listeners(kind: SlashKind) -> [(u32, u32); 4] {
+    let base = match kind {
+        SlashKind::Tate => 0x94,
+        SlashKind::Yoko => 0x9C,
+    };
+    [(base, 0x13), (base + 4, 0x14), (base + 8, 0x1D), (base + 0xC, 0x12)]
+}
+
+/// Original: 0x00BB91F0 (HighJump early end)
+///
+/// Clears the collision-off flag (Raiden `+0x764 -> +0x104`); lands
+/// (state 0x13) when the ground probe (`+0x41E0` hit, `+0x41E4` distance) is
+/// within 0.36 m or the proxy is grounded (`0x008E2740`), else FreeFall (0xE)
+/// with the current velocity copied to work `+0x20` and work `+0x14` = 1.
+pub fn early_end_lands(probe: Option<f32>, grounded: bool) -> bool {
+    probe.is_some_and(|d| d <= 0.36) || grounded
+}
+
+/// Original: 0x00BB9840 (ring list: drop the oldest)
+///
+/// Shifts the 16-byte entries of the list at work `+0x178` down by one and
+/// lowers the count. The exe's loop underflows on an empty list; here that is
+/// a no-op.
+#[allow(dead_code)] // tested pure port; the port keeps no Zangeki ring list
+pub fn ring_drop_oldest<T>(list: &mut Vec<T>) {
+    if !list.is_empty() {
+        list.remove(0);
+    }
+}
+
+/// Original: 0x00BB98C0 (ring list: push, dropping the oldest when full)
+#[allow(dead_code)] // tested pure port; the port keeps no Zangeki ring list
+pub fn ring_push_capped<T>(list: &mut Vec<T>, cap: usize, item: T) {
+    if cap <= list.len() {
+        ring_drop_oldest(list);
+    }
+    list.push(item);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zangeki_states() {
+        let angles: Vec<f32> = ZANGEKI_ENTERS.iter().map(|e| e.cut_angle).collect();
+        assert_eq!(angles, [0.0, 315.0, 270.0, 45.0, 90.0]);
+        let units: Vec<u32> = ZANGEKI_ENTERS.iter().map(|e| e.unit).collect();
+        assert_eq!(units, [0xF2, 0xF4, 0xF6, 0xF3, 0xF5]);
+        assert_eq!(ZANGEKI_MOTION_OBJECT, 0x20600);
+        assert_eq!(ZANGEKI_ENTER_PLAY, (0.016_666_668, 1.0, 0x0800_0000, -1.0));
+        assert_eq!(zangeki_play_speed(None), 1.0);
+        assert_eq!(zangeki_play_speed(Some(0.5)), 0.5);
+        let mut s = 3;
+        assert_eq!(zangeki_idle_exit(true, 7, &mut s), None);
+        assert_eq!(s, 3);
+        assert_eq!(zangeki_idle_exit(true, 8, &mut s), Some(10.0));
+        assert_eq!(s, -1);
+    }
+
+    #[test]
+    fn slash_exits() {
+        let mut w = SlashExitWork { f3c0: 5, f2f8: 1, f3e4: 2, ..Default::default() };
+        assert!(slash_exit(SlashKind::Tate, &mut w, 1, 1));
+        assert_eq!(w, SlashExitWork { f314: 1, ..Default::default() });
+        let mut w = SlashExitWork::default();
+        assert!(!slash_exit(SlashKind::Yoko, &mut w, 1, 0));
+        assert_eq!(w.f30c, 1);
+        assert_eq!(SLASH_EXIT_FADE, 0.05);
+        assert_eq!(slash_exit_listeners(SlashKind::Tate)[0], (0x94, 0x13));
+        assert_eq!(slash_exit_listeners(SlashKind::Yoko)[3], (0xA8, 0x12));
+    }
+
+    #[test]
+    fn early_end_and_ring() {
+        assert!(early_end_lands(Some(0.36), false));
+        assert!(!early_end_lands(Some(0.37), false));
+        assert!(!early_end_lands(None, false));
+        assert!(early_end_lands(None, true));
+        let mut l = vec![1, 2, 3];
+        ring_push_capped(&mut l, 3, 4);
+        assert_eq!(l, [2, 3, 4]);
+        ring_push_capped(&mut l, 5, 5);
+        assert_eq!(l, [2, 3, 4, 5]);
+        let mut e: Vec<i32> = Vec::new();
+        ring_drop_oldest(&mut e);
+        assert!(e.is_empty());
+    }
 
     #[test]
     fn plane_matches_tate_line() {

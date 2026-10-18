@@ -517,7 +517,7 @@ impl Controller {
                         // ground within 0.36 m, else Landing.
                         self.vault.collide = true;
                         let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
-                        if ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded {
+                        if crate::player::zangeki_helpers::early_end_lands(ground, self.body.grounded) {
                             self.enter(Act::Land, pad, cam_yaw);
                         } else {
                             self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw);
