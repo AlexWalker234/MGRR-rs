@@ -1776,16 +1776,16 @@ Blade Mode energy: cells at `+0x3820` (0x18 bytes: `+0` / `+4` energy, `+8` / `+
 
 | Address | What | Notes |
 |---|---|---|
-| `0x00BBED70` | input of action 1 | forced event → `0x21`; Blade Mode; a light press (or its buffer) → `0x78`; else the jump input, then the stick: run (`3`) past 900 unless `0x00416D50(7 / 0x1B)`, else walk (`2`) |
-| `0x00BC0180` | input of action 10 | `vtable +0x3F0`; Blade Mode; parry; `0x00B86B00(1,1,1,1)`; the wall action `0x00B95E80` = 5 with `+0x4194` ≤ 0 → free run |
-| `0x00BC15F0` | input `0xC5` | after phase 0: button 0 → jump input, else parry |
-| `0x00BC1D10` | input `0xDC` | no held handle → `vtable +0x388(0)`; button 0 → jump input |
-| `0x00BC2BD0` | energy HUD (`0x00AA2060`, `0x00BF2740`, `0x00D426F0`) | with `+0x3B98`: each cell to the HUD (`0x00CB7A60`), count `0x00CB7A40`, `_DAT_01DC088C` = `+0x33E0`; the single-gauge mode sends life / energy (`0x00CB8BF0`) |
+| `0x00BBED70` | input of action 1 | forced event → `0x21`; Blade Mode; a light press (or its buffer) → `0x78`; else the jump input, then the stick: run (`3`) past 900 unless `0x00416D50(7 / 0x1B)`, else walk (`2`) Port: `player/raiden_bm_inputs.rs` `action1_input` (engine trait). Stick thresholds are squared lengths 300² / 900² (walk past 300, run past 900); `0x00416D50(7)` / `(0x1B)` keep the walk. |
+| `0x00BC0180` | input of action 10 | `vtable +0x3F0`; Blade Mode; parry; `0x00B86B00(1,1,1,1)`; the wall action `0x00B95E80` = 5 with `+0x4194` ≤ 0 → free run Port: `player/raiden_bm_inputs.rs` `action10_input`. |
+| `0x00BC15F0` | input `0xC5` | after phase 0: button 0 → jump input, else parry Port: `player/raiden_bm_inputs.rs` `input_c5`. |
+| `0x00BC1D10` | input `0xDC` | no held handle → `vtable +0x388(0)`; button 0 → jump input Port: `player/raiden_bm_inputs.rs` `input_dc` (a lost handle falls through to the button test, so `+0x388` can run twice, as in the exe). |
+| `0x00BC2BD0` | energy HUD (`0x00AA2060`, `0x00BF2740`, `0x00D426F0`) | with `+0x3B98`: each cell to the HUD (`0x00CB7A60`), count `0x00CB7A40`, `_DAT_01DC088C` = `+0x33E0`; the single-gauge mode sends life / energy (`0x00CB8BF0`) Port: `player/raiden_bm_helpers.rs` `energy_hud` (returns the HUD feed; the `0x00CB..` record writes are the caller's). |
 | `0x00BC2E10` | refill energy | every cell's energy = its capacity (with the flag also unlocked); life `+0x870` = base `+0x874` + manager `vtable +0x98` × `+0x1E40` (max-life upgrades); `+0x3830` = `+0x3834` |
 | `0x00BC2F00` | total capacity | (or only unlocked cells) |
 | `0x00BC3000` | drain energy by x | not with `DAT_01BEA090 & 2`, `+0x13E4` bit 2 or `DAT_01BEA010 % 4` = 2; `+0x383C` = `+0x3398`; from the last unlocked non-empty cell backwards; regen delay `+0x3838` = 600 |
 | `0x00BC3100` | set energy to x | fills the unlocked cells in order |
-| `0x00BC31D0` | drain unless `DAT_01BEA090 & 2` or `+0x3854` > 0 | |
+| `0x00BC31D0` | drain unless `DAT_01BEA090 & 2` or `+0x3854` > 0 | Port: `player/raiden_bm_helpers.rs` `gated_consume`. |
 | `0x00BC3230` | energy full | sum ≥ capacity |
 | `0x00BC32B0` | at most one cell in use and cell 0 partly filled | false in the single-gauge mode |
 | `0x00BC3370` | `Pl0000` slot 209: special allowed | none of `DAT_01BEA060` `0x2000000` / `0x40000000` / `0x8000000` / `0x20000000`, `DAT_01BEA070 & 0x200000`; not mode 2 in Blade Mode; energy full |
@@ -1795,15 +1795,15 @@ Blade Mode energy: cells at `+0x3820` (0x18 bytes: `+0` / `+4` energy, `+8` / `+
 | `0x00BC39F0`, `0x00BC3B00` | add an effect zone of kind 0 / 1 (enemy / weapon code) | under the `+0xBC0` lock; capacity `+0x2980` |
 | `0x00BC3C20` | point inside the zones (radius + margin) → kind 0 / kind 1 flags | |
 | `0x00BC3DC0` | glow sphere machine (`0x00AA2060`, `0x00BF2740`) | phase byte `+0x39E8`: 0 → fader `+0x39F0` vtable `+0xC`, 1; 2 value `+0x39EC` = 1 + effect 7 at Raiden (colour = the fader), 3 += 3.2 × frames until > 300 → 4 = 30, 5 −= frames (no exit); 6 / 7 the same to 100 or out of Blade Mode (`+0x32C`) → 4, writing `+0x3A4C` / `+0x3A50` = value, `+0x3A54` = 0, `+0x3A58 \|= 0x10`; no writer of 6 found. Start `0x00B7D9E0` (+0x1E8, phase 2) / stop `0x00B7DA00` (+0x1EC, phase 0, fader `+8(30,0,0)`) from the AR toggle `0x00C2C1B0` and the Zangeki exit `0x00BD2F70`; inside test `0x00B89380` (phase 3 / 7, radius value / 2) read by every behaviour's `0x00A8E350`. Port: `player::glow` (not wired: no AR Mode) |
-| `0x00BC3FA0` | input `0x46` | with work `+0x32C`: cleared, `0x00B95140` |
+| `0x00BC3FA0` | input `0x46` | with work `+0x32C`: cleared, `0x00B95140` Port: `player/raiden_bm_inputs.rs` `input_46`. |
 | `0x00BC44D0` | `Pl0000` slot 245: deflect window | hit list `+0x2BE0` (0x150 records); while `+0x2C04` > 0 (counted down, layer 3 on at start / off at the end): every record not of kind 0, 1, 2, 0x1B0, 0x147 is deflected via `vtable +0x198(attacker, record, 0x2000)`; not with `DAT_01BEA060 & 0x2000000`. Timer `+0x2C04` = 10 frames (`DAT_0163B618`) from the slash enters `0x00BE5280` / `0x00BE5C40` / `0x00BE1500` (and the DLC classes' `0x00894820` / `0x00895240` Pl1400, `0x008C97A0` / `0x008CA270` Pl1500: not R-00); flag `+0x2C08`; runs down by `+0x910` only above 0. Port: `controller::cut_deflect` (the rifle rounds read it) |
-| `0x00BC4610` | handle in the list `+0x1044` | |
+| `0x00BC4610` | handle in the list `+0x1044` | Port: `player/raiden_bm_helpers.rs` `list_holds`. |
 | `0x00BC4C20` | `Pl0000` slot 236: Blade Mode drain factor (`0x00BF24F0`) | weapon upgrade byte 2 (table `+0x1438`, weapon 8 `+0x17F8`), × `+0x3410` unless energy cell 0 is full, × the difficulty / mode tables `+0x1CA8` / `+0x1DFC`; the records are `0x00B7EF20`'s column f3 (weapon `0x10E` + upgrade, costume `0x179`.., mode `0x188`..), `+0x3410` = `0x18D` (0.24 Normal). Port: `player::energy::drain_factor` |
 | `0x00BC6E00` | arc path between two points (jumps onto targets) | 7 points: start, ⅙ steps, apex at the middle lifted by min(distance / 3, 2) m over the start (end not higher) or the end (the halving for an end > 5 m lower sits in the end-higher branch: dead), end; `0x00A5E090`; two cubic Bézier segments. Port: `player::arc_path` (RAY hops) |
-| `0x00BC89D0` | effect helper | id at the handle, colour, kind `+0x4B0` |
-| `0x00BC8A30` | blade contact (`0x00BDC0F0`) | the cast `+0xDD4`'s first hit body (`+0xDD8` = 1): material `0x00915990(9)`; in action 1 before phase 4 sparks `0x14B` (`0x14C` on materials 8 / 0x10); then a 0.05 m cast "`DAT_016A2684`" (mask `0x3FF001B`) from Raiden to the model root |
-| `0x00BC8C50` | pick-up prompt / effect by kind (`0x00C05D50`) | when free (`0x00B80840`) and `0x00C15520`: kind 1 → HUD `0x4000000`, 2 / 6 / 7 → 2, 3 → `0x102`, 4 / 5 with `+0xF54` → hit stop (`+0x33B8` or 90 frames, scales `+0x33B0` / `+0x33B4`), 8 (energy full, unless `0x00416D50(0x20)`) / 9 → 10, else `0x2800000` (`0x00CBC8F0`) |
-| `0x00BC8DE0` | `Pl0000` slot 228: nearby marked enemy | when free: the nearest (`0x00C4E230`, 10 m) whose `+0x814` < 4 gets effect `0xF2` (`+0x12C0`) and is kept 30 frames (`+0x12B4` / `+0x12B8`); `+0xBB4` = 3 while one is kept; else cleared, `0x00EAA6E0(10)` |
+| `0x00BC89D0` | effect helper | id at the handle, colour, kind `+0x4B0` Port: `player/raiden_bm_helpers.rs` `attached_fx` (missing: the `0x00A8C8B0` send to `+0x4B0`; no effect-attach caller in Rust yet). |
+| `0x00BC8A30` | blade contact (`0x00BDC0F0`) | the cast `+0xDD4`'s first hit body (`+0xDD8` = 1): material `0x00915990(9)`; in action 1 before phase 4 sparks `0x14B` (`0x14C` on materials 8 / 0x10); then a 0.05 m cast "`DAT_016A2684`" (mask `0x3FF001B`) from Raiden to the model root Port: `player/raiden_bm_helpers.rs` `blade_contact` / `contact_cast` (missing: the physics query `0x00907640` and cast `0x0090FB00`; no shape cast in Rust, so hits come in and the cast goes out as values). |
+| `0x00BC8C50` | pick-up prompt / effect by kind (`0x00C05D50`) | when free (`0x00B80840`) and `0x00C15520`: kind 1 → HUD `0x4000000`, 2 / 6 / 7 → 2, 3 → `0x102`, 4 / 5 with `+0xF54` → hit stop (`+0x33B8` or 90 frames, scales `+0x33B0` / `+0x33B4`), 8 (energy full, unless `0x00416D50(0x20)`) / 9 → 10, else `0x2800000` (`0x00CBC8F0`) Port: `player/raiden_bm_helpers.rs` `area_prompt` (`0x00B85350` here is the Chance slow request: time, `+0x33B0`, `+0x33B4`, 1, 1, 0.1). Kind 8 also passes in single-gauge mode. |
+| `0x00BC8DE0` | `Pl0000` slot 228: nearby marked enemy | when free: the nearest (`0x00C4E230`, 10 m) whose `+0x814` < 4 gets effect `0xF2` (`+0x12C0`) and is kept 30 frames (`+0x12B4` / `+0x12B8`); `+0xBB4` = 3 while one is kept; else cleared, `0x00EAA6E0(10)` Port: `player/raiden_bm_helpers.rs` `dive_mark`. A kept target that is dropped (candidate gone or different) clears `+0x12B4..+0x12BC` with no new mark that frame; blocked when `DAT_01BEA094 & 0x20000000` or the `0x00B80840`-style flags/vtable gates. |
 
 ### `0x00BC93E0`–`0x00BCCDC0`: parkour post-executes (`[5]`)
 

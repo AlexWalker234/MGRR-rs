@@ -45,6 +45,8 @@ pub mod state_slots;
 pub mod raiden_helpers_85c;
 pub mod parkour_enters;
 pub mod raiden_action_inputs;
+pub mod raiden_bm_helpers;
+pub mod raiden_bm_inputs;
 pub mod raiden_inputs;
 pub mod raiden_resets;
 pub mod raiden_small_slots;
