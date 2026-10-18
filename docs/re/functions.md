@@ -3934,18 +3934,18 @@ list, `+0x50` model list. The whole manager is guarded by the `0x00EAABC0` lock 
 
 | Address | What | Notes |
 |---|---|---|
-| `0x00F4C130` | `SetEffectResource(id, name, data, size)`: aliases remapped; fixed packs → `0x00F4BE20`; a new id → take a record, load it (`0x00F4B9A0`), insert into the sorted table (`0x00F4E660`); an id already loaded must come from the same data / size (then +1 reference), else a warning (with the name when given) | `docs/fx.md` (`EffectResourceManager`) |
-| `0x00F4C3A0` | release the queued packs under the manager's critical section | |
-| `0x00F4C4A0`, `0x00F4C520` | append a texture / model resource to a pack's list | |
+| `0x00F4C130` | `SetEffectResource(id, name, data, size)`: aliases remapped; fixed packs → `0x00F4BE20`; a new id → take a record, load it (`0x00F4B9A0`), insert into the sorted table (`0x00F4E660`); an id already loaded must come from the same data / size (then +1 reference), else a warning (with the name when given) | `docs/fx.md` (`EffectResourceManager`); Port (partial): `set_effect_resource` in `mgrr-game` `fx/resources.rs`; the loader `0x00F4B9A0` and the record pool (`0x00F4A970` / `0x00F4CF80`) are `ResourceEngine` hooks, and the equal-key branch of the insert search `0x00F4D6C0` is not decompiled (modelled as overwrite) |
+| `0x00F4C3A0` | release the queued packs under the manager's critical section | Port: `release_queued` in `mgrr-game` `fx/resources.rs` (wraps `release_pending`) |
+| `0x00F4C4A0`, `0x00F4C520` | append a texture / model resource to a pack's list | Port: `texture_pack_append` / `model_pack_append` in `mgrr-game` `fx/resources.rs` |
 | `0x00F4C880`, `0x00F4C8D0`, `0x00F4CA90`, `0x00F4CAE0`, `0x00F4CB30`, `0x00F4CBD0`, `0x00F4CC20`, `0x00F4CD70` | lock-free free-list push / pop of the pack records (0x58), table nodes (0xC), textures (0x3C), models (0xB8) | replaced |
 | `0x00F4CF80`, `0x00F4E050` | return a pack record / a texture resource to its pool (warning when outside) | replaced |
-| `0x00F4CFD0`, `0x00F4D040`, `0x00F4D0D0`, `0x00F4D130` | per-index resource chains of the texture table (index < 1000 or 0xF000..0xF01F) / model table (< 0x1000 or the same range): link / unlink (warnings on bad indices) | |
+| `0x00F4CFD0`, `0x00F4D040`, `0x00F4D0D0`, `0x00F4D130` | per-index resource chains of the texture table (index < 1000 or 0xF000..0xF01F) / model table (< 0x1000 or the same range): link / unlink (warnings on bad indices) | Port: `texture_link` / `texture_unlink` / `model_link` / `model_unlink` on `ResourceTable` in `mgrr-game` `fx/resources.rs`; negative indices refused (DEVIATION) |
 | `0x00F4D6C0` | binary search with a compare callback | replaced |
 | `0x00F4DF70`, `0x00F4E490`, `0x00F4E5E0`, `0x00F4E660` | sorted pack table erase / append / insert-at-position / insert-or-find | replaced |
-| `0x00F5A480`, `0x00F5A5C0` | relocate an EST file's tables: each record's offsets → pointers (warning on a null block) | `mgrr-formats` `est` reader |
-| `0x00F5B4B0` | free the effect data heap block (`0x00DE3580(0)`) | |
+| `0x00F5A480`, `0x00F5A5C0` | relocate an EST file's tables: each record's offsets → pointers (warning on a null block) | `mgrr-formats` `est` reader; Port: `relocate_record` / `relocate_est` in `mgrr-game` `fx/resources.rs` (file offsets instead of pointers) |
+| `0x00F5B4B0` | free the effect data heap block (`0x00DE3580(0)`) | Port: `free_data_block` in `mgrr-game` `fx/resources.rs` |
 | `0x00F5C430`, `0x00F80F10` | `cEspShaderLine` / generic effect shader (`Shimmer_DAF`, `Mosaic`, `OutlineExtraction`, …) reset: handles −1 | replaced |
-| `0x00F90060` | store two render settings (`DAT_01EEE948` / `94C`) | from `0x00A30E20` (graphics start-up) |
+| `0x00F90060` | store two render settings (`DAT_01EEE948` / `94C`) | from `0x00A30E20` (graphics start-up); Port: `set_render_pair` in `mgrr-game` `fx/resources.rs` |
 | `0x00F90120`, `0x00F90150`, `0x00F901C0` | `cModelShaderEventFixed` / `_I` / `EventWeight` reset | replaced |
 | `0x00F908F0` | model shader table start-up: 49 model shader objects initialised and their pointers stored by kind (`+0x24C..+0x30C`) | replaced |
 | `0x00F90ED0` | free 49 model shader descriptors | replaced |
