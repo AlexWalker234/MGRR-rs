@@ -3886,7 +3886,7 @@ post chain does this with wgpu (`docs/re/shaders.md` "Post chain"), so these are
 | `0x00EC75E0`, `0x00EC7600` | effect pack resource ctor / dtor (two file slots, id 0xFFF, a `cXmlBinary`) | |
 | `0x00EC7630` | pointer inside either of the pack's two files | |
 | `0x00EC7680`, `0x00EC77E0`, `0x00EC78F0`, `0x00EC7A30` | pack sub-file lookups through its `header.bxm` (element by index, then an attribute): an EST table `NNN.est` / `NNN.sst` (number % 1000 as three decimal digits from `DAT_016CACF0`, number / 1000 picks the extension from `DAT_016D4768`; `0x00FDDCCC` is `ldiv`); a texture `NNN.wtb` (file 1); a texture pair `NNN.wta` (file 0) / `NNN.wtp` (file 1); a model pair `<hex×4>.dat` / `.dtt` | from `0x00F498F0`, `0x00F4B160`, `0x00F4B330` |
-| `0x00EC7DB0` | fill an effect request record (ids, pack, bone, owner, position block, optional 0x40-byte matrix + flags) | |
+| `0x00EC7DB0` | fill an effect request record (ids, pack, bone, owner, position block, optional 0x40-byte matrix + flags) | Port: `fx::frame::fill_instance_request` (partial: `0x00E08600(p8)` and `0x00A7C960(&p12)` not modelled) |
 | `0x00EC8050` | texture LOD estimate for effect textures waiting (`+0x78` = −1, list `DAT_01EDE1B0`): screen size from the distance to the camera (or the extent) and the FOV tangent, × the MSAA factor (`0x00F99150`: 2 / 4 / 8); ratio = loaded / needed clamped to 0..1 into `+0x78` (inferred purpose) | |
 | `0x00ED4CA0` | effect object: flag 0x40000 and the controller's five override values `+0x384..+0x394` | from `0x00EAA7B0` |
 | `0x00EDBE30` | effect object stop (delay, fade; the `MOVE` bytes `+0x40E` / `+0x40F` override; keeps the shortest pending values; skipped when flag 0x20 of `+0x6C` and 0x4000000 of `+0x30`) | `docs/fx.md` (`Esp::stop`) |
@@ -4677,19 +4677,20 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009D18F0` | documented | effect controller flag bit set / clear (bitset `+0x30`) |
 | `0x009D4730` | documented | `cEspControler` +4: stop all and release |
 | `0x009D4750` | translated | `cEspControler` +8: flag → stop every (`0x00EAA750`) else stop all but 0x8000 (`0x00EAA6E0`); `Effects::controller_stop` |
-| `0x009D4780` | documented | `cEspControler` +0xC: `+0x68` = 0 |
-| `0x009D5EA0` | documented | effect pools per-frame step (6 lists × slots) |
-| `0x009D5F00` | documented | effect system frame start: flag 0x40000 / 0x200 of `DAT_01BEA084`, light areas |
-| `0x009D5F80` | documented | effect system frame end |
-| `0x009D6140` | documented | `EspControllerBullet` destructor |
-| `0x009E02A0` | documented | effect debug hook when `DAT_01B7A738` bit 0 |
+| `0x009D4780` | translated | `cEspControler` +0xC: `+0x68` = 0; Port: `fx::frame::EspControlerWords::clear_68` |
+| `0x009D5EA0` | partial | effect pools per-frame step (12 pools, 0x7C apart, vtable `+0x10` each); Port: `fx::frame::pools_step` (order only; the 12 pools' slot `+0x10` and `0x00F80F10` behind `FrameHooks`, not modelled) |
+| `0x009D5F00` | partial | effect system frame start: flag 0x40000 / 0x200 of `DAT_01BEA084`, light areas; Port: `fx::frame::frame_start` (flag logic and call order; `0x00EC8050`, `0x00F40EF0`, `0x00F416F0`, `0x00F40F60`, `0x00EC6FF0` behind `FrameHooks`, not modelled) |
+| `0x009D5F80` | partial | effect system frame end; Port: `fx::frame::frame_end` (`0x00F40F20` behind `FrameHooks`, not modelled) |
+| `0x009D6140` | partial | `EspControllerBullet` destructor; Port: `fx::frame::bullet_delete` (base body `0x00EAAB00` behind `BulletDtor`, not modelled) |
+| `0x009E02A0` | translated | effect debug hook when `DAT_01B7A738` bit 0; Port: `fx::frame::pack_kill_hook` (bit 0 → `object_ops::kill_matching`) |
 | `0x009E85D0` | translated | end an object's effects (~7 callers incl. the bullet ends): every live object of the controller except PART type 0x65 and movement flag 0x8000 faded (`0x00EDBE30(0, fade)`); `Effects::end_owner` |
-| `0x00DFFAD0` | documented | effect request record: `+0x84` = id tag (object `+0x78`) |
-| `0x00DFFB20` | documented | effect request record: controller `+0x94` (object `+0x84`; ~160 callers) |
-| `0x00DFFB30` | documented | effect request record: controller `+0x94` (second copy; ~70 callers) |
-| `0x00DFFBA0` | documented | effect request record: `+0xA4` value (object request copy `+0x88`; no reader found) |
-| `0x00DFFBC0` | documented | effect request record: bone id `+0xF0` |
-| `0x00DFFBD0` | documented | effect request record: offset `+0xE0` |
+| `0x00DFFAD0` | translated | effect request record: `+0x84` = id tag (object `+0x78`); Port: `EffectRequest::with_id_tag` |
+| `0x00DFFB20` | translated | effect request record: controller `+0x94` (object `+0x84`; ~160 callers); Port: `EffectRequest::with_controller` |
+| `0x00DFFB30` | translated | effect request record: controller `+0x94` (second copy; ~70 callers); Port: `EffectRequest::with_controller` |
+| `0x00DFFBA0` | translated | effect request record: `+0xA4` value (object request copy `+0x88`; no reader found); Port: `EffectRequest::with_value` |
+| `0x00DFFBC0` | translated | effect request record: bone id `+0xF0`; Port: `EffectRequest::with_bone` |
+| `0x00DFFBD0` | translated | effect request record: offset `+0xE0`; Port: `EffectRequest::with_offset` |
+| `0x008DCE10` | partial | scene setup: `0x00D81E90(0x109,4,1)`, EST 10 stopped (`0x00DFFCD0(0,10)`), `DAT_01BEA090` gets bits 0x680000, camera calls, objects 0xF0033..36 `+0x364` bit 1 cleared; Port: `Effects::scene_setup_effects` (only the EST stop and the flag bits; `0x00D81E90`, `0x00D89E60(0x24)`, `0x00A00A60(0x40002,0)`, the `0x00C1BD10` vtable calls, the object bit clears and `+0x304` calls not modelled) |
 | `0x00DFFCD0` | translated | script stop (delay, EST id): `0x00F430B0` on the manager (getter `0x009CF0E0`), fade 0 → 0.01, any pack; `Effects::script_stop` |
 | `0x00DFFD60` | translated | script stop (fade, delay, EST id): `0x00F430B0`, any pack; `Effects::script_stop_fade` |
 

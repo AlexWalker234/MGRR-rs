@@ -62,7 +62,7 @@ impl Soldier {
     /// in the port so far: `combat` applies the piece kind of a Zandatsu cut
     /// at once (`cut_reaction_for`, `cut_whole`) and never leaves
     /// `cut_kind` = 0x10, so no reaction step calls this yet.
-    #[cfg_attr(not(test), allow(dead_code))]
+    #[allow(dead_code)] // no reaction step calls it yet (see above)
     pub(super) fn datsu_followup(&mut self) -> bool {
         if self.cut_kind != 0x10 {
             return false;

@@ -1124,7 +1124,7 @@
 0x008D90B0	replaced	Engine: Math and containers
 0x008D93A0	documented	Engine: Loaders and resources
 0x008D9490	replaced	Engine: Math and containers
-0x008DCE10	documented	Engine: Effect controller / effect start-stop
+0x008DCE10	partial	Engine: Effect controller / effect start-stop
 0x008E0A30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AA0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -2483,19 +2483,19 @@
 0x009D3240	translated	Engine: Math and containers
 0x009D4730	translated	Engine: Effect controller / effect start-stop
 0x009D4750	translated	Engine: Effect controller / effect start-stop
-0x009D4780	documented	Engine: Effect controller / effect start-stop
+0x009D4780	translated	Engine: Effect controller / effect start-stop
 0x009D5B00	partial	Engine: effect object enable test (AR bits ported: esp::ar_hides)
-0x009D5EA0	documented	Engine: Effect controller / effect start-stop
-0x009D5F00	documented	Engine: Effect controller / effect start-stop
-0x009D5F80	documented	Engine: Effect controller / effect start-stop
-0x009D6140	documented	Engine: Effect controller / effect start-stop
+0x009D5EA0	partial	Engine: Effect controller / effect start-stop
+0x009D5F00	partial	Engine: Effect controller / effect start-stop
+0x009D5F80	partial	Engine: Effect controller / effect start-stop
+0x009D6140	partial	Engine: Effect controller / effect start-stop
 0x009DBCF0	documented	Engine: Hit / attack volumes and collision queries
 0x009DBD40	documented	Engine: Hit / attack volumes and collision queries
 0x009DBF90	documented	Engine: Hit / attack volumes and collision queries
 0x009DC560	documented	Engine: Hit / attack volumes and collision queries
 0x009DF6D0	replaced	Engine: Math and containers
 0x009DF740	replaced	Engine: Math and containers
-0x009E02A0	documented	Engine: Effect controller / effect start-stop
+0x009E02A0	translated	Engine: Effect controller / effect start-stop
 0x009E5D90	partial	attr effect matrix: hit frame + position, scale 1 (enemy/gun.rs hit_matrix; record frame inferred)
 0x009E5E80	documented	Engine: Hit / attack volumes and collision queries
 0x009E5FD0	partial	Effects: EffectAttr requests (FrameCallBan, call entry)
@@ -7934,13 +7934,13 @@
 0x00DFE7C0	replaced	Engine: Other functions in these ranges
 0x00DFE820	replaced	Engine: Other functions in these ranges
 0x00DFE890	replaced	Engine: Other functions in these ranges
-0x00DFFAD0	documented	Engine: Effect controller / effect start-stop
-0x00DFFB20	documented	Engine: Effect controller / effect start-stop
-0x00DFFB30	documented	Engine: Effect controller / effect start-stop
+0x00DFFAD0	translated	Engine: Effect controller / effect start-stop
+0x00DFFB20	translated	Engine: Effect controller / effect start-stop
+0x00DFFB30	translated	Engine: Effect controller / effect start-stop
 0x00DFFB90	translated	
-0x00DFFBA0	documented	Engine: Effect controller / effect start-stop
-0x00DFFBC0	documented	Engine: Effect controller / effect start-stop
-0x00DFFBD0	documented	Engine: Effect controller / effect start-stop
+0x00DFFBA0	translated	Engine: Effect controller / effect start-stop
+0x00DFFBC0	translated	Engine: Effect controller / effect start-stop
+0x00DFFBD0	translated	Engine: Effect controller / effect start-stop
 0x00DFFCD0	translated	Engine: Effect controller / effect start-stop
 0x00DFFD60	translated	Engine: Effect controller / effect start-stop
 0x00E001B0	translated	Engine: effect requests / speed channels (functions.md motion pass)
@@ -8870,7 +8870,7 @@
 0x00EC77E0	translated	Engine: effect system (functions.md engine pass)
 0x00EC78F0	translated	Engine: effect system (functions.md engine pass)
 0x00EC7A30	translated	Engine: effect system (functions.md engine pass)
-0x00EC7DB0	documented	Engine: Effect controller / effect start-stop
+0x00EC7DB0	partial	Engine: Effect controller / effect start-stop
 0x00EC8050	documented	Engine: effect system (functions.md engine pass)
 0x00EC9740	translated	Engine: effect system (functions.md engine pass)
 0x00ED4CA0	translated	Engine: effect system (functions.md engine pass)
