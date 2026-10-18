@@ -423,9 +423,338 @@ impl FrameRatio {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Start wrappers, pack loads and EST table checks. Engine calls come back as
+// values or go through the caller's closures.
+// ---------------------------------------------------------------------------
+
+/// The request fields `0x00E002F0` reads before a start (request
+/// `+0x84..+0xAC`, `+0x100`). The matrix block `+0xB0` is passed by
+/// address and stays the caller's.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct StartFields {
+    pub f84: u32,
+    pub f88: u32,
+    pub f8c: u32,
+    pub f90: u32,
+    pub f94: u32,
+    pub f98: u32,
+    pub f9c: u32,
+    pub fa0: u32,
+    pub fa4: u32,
+    /// `+0xA8`: the uniform scale.
+    pub fa8: f32,
+    pub fac: u32,
+    /// `+0x100`: zero means `0x009CF0E0` is called first.
+    pub f100: u32,
+}
+
+/// The value arguments of `0x00F41B10` as `0x00E002F0` passes them, in
+/// order (the request's matrix pointer goes between `fac` and `last` and
+/// is not held here).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct F41B10Args {
+    pub f94: u32,
+    pub p1: u32,
+    pub p2: u32,
+    pub p5: u32,
+    pub slot_key: u32,
+    pub p3: u32,
+    pub zero: u32,
+    pub f84: u32,
+    pub f88: u32,
+    pub f8c: u32,
+    pub f98: u32,
+    pub f9c: u32,
+    pub fa0: u32,
+    pub p7: u32,
+    pub fa8: f32,
+    pub fa4: u32,
+    pub f90: u32,
+    pub fac: u32,
+    pub last: u32,
+}
+
+/// What `0x00E002F0` does for one slot.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EntryStartPlan {
+    /// `0x009CF0E0` is called first (request `+0x100` == 0).
+    pub pre_call: bool,
+    /// The start to make (`0x00F41B10`), or `None` when the slot already
+    /// holds a handle (warning `DAT_016CA620` instead).
+    pub start: Option<F41B10Args>,
+}
+
+/// The calls `0x00E002F0` makes once `0x00F41B10` returned non-zero:
+/// `0x009CE390(p1, p2, key, p3)`, `0x009335E0()`, then the speed record
+/// `{p1, p2, key}` goes to `0x00932C20` while speed handle `p5` is held
+/// (`0x00E08600` / `0x00E085E0`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EntryStarted {
+    pub register: [u32; 4],
+    pub speed_handle: u32,
+    pub speed_record: [u32; 3],
+}
+
+/// Original: 0x00E002F0 (start one effect for a slot `{key, handle}`):
+/// the plan up to the engine start.
+#[allow(clippy::too_many_arguments)]
+pub fn plan_entry_start(p1: u32, p2: u32, p3: u32, f: &StartFields, p5: u32, slot: [u32; 2], p7: u32) -> EntryStartPlan {
+    let start = (slot[1] == u32::MAX).then_some(F41B10Args {
+        f94: f.f94,
+        p1,
+        p2,
+        p5,
+        slot_key: slot[0],
+        p3,
+        zero: 0,
+        f84: f.f84,
+        f88: f.f88,
+        f8c: f.f8c,
+        f98: f.f98,
+        f9c: f.f9c,
+        fa0: f.fa0,
+        p7,
+        fa8: f.fa8,
+        fa4: f.fa4,
+        f90: f.f90,
+        fac: f.fac,
+        last: 0,
+    });
+    EntryStartPlan { pre_call: f.f100 == 0, start }
+}
+
+/// Original: 0x00E002F0 (the branch after `0x00F41B10` succeeded).
+pub fn entry_started(p1: u32, p2: u32, p3: u32, p5: u32, slot: [u32; 2]) -> EntryStarted {
+    EntryStarted { register: [p1, p2, slot[0], p3], speed_handle: p5, speed_record: [p1, p2, slot[0]] }
+}
+
+/// Original: 0x009F9420 (as `0x00E00C50` uses it): ids of class `0x5xxxx`
+/// load no effect pack.
+pub fn pack_load_excluded(id: u32) -> bool {
+    id & 0xF0000 == 0x50000
+}
+
+/// The outcome of an object's effect-pack load.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PackLoad {
+    /// Warning `DAT_0163E20C` raised for the id.
+    pub warn: bool,
+    /// `0x00F4C130(pack, name, eff, eft)` is called with this pack id.
+    pub register: Option<u32>,
+}
+
+/// Original: 0x00E00C50 / 0x00E01AB0 (load an object's effect pack).
+/// `eff_present` is `0x00DE3D30(0, "eff")` non-null (the `"eft"` lookup
+/// `0x00DE3D30(1, ..)` follows and is passed on as is); `name_found(id)`
+/// is `0x009F8EA0(buf, 0x10, id, 1)` (the object's name).
+pub fn object_pack_load(id: u32, eff_present: bool, name_found: impl FnOnce(u32) -> bool) -> PackLoad {
+    if pack_load_excluded(id) || !eff_present {
+        return PackLoad { warn: false, register: None };
+    }
+    let p = normalise_pack(id);
+    if id == PACK_NONE {
+        return PackLoad { warn: p.warn, register: None };
+    }
+    PackLoad { warn: p.warn, register: name_found(id).then_some(p.id) }
+}
+
+/// Original: 0x00E00F00 (the table name): `id / 1000` picks the extension
+/// (`0x016D4768`: "est", "sst"), `id % 1000` the three digits
+/// (`0x016CACF0`: "000".."999").
+// DEVIATION: ids of 2000 and up read past the two-entry extension table in
+// the exe; here they have no name (no such table).
+pub fn est_table_name(id: u32) -> Option<String> {
+    let ext = match id / 1000 {
+        0 => "est",
+        1 => "sst",
+        _ => return None,
+    };
+    Some(format!("{:03}.{ext}", id % 1000))
+}
+
+/// Original: 0x00E00F00 / 0x00E01BB0 (whether pack `pack` holds EST table
+/// `id`). The exe holds the manager lock (`0x009DF6D0` / `0x009DF740`)
+/// around it; `find_pack` is `0x00F4B0B0`, `has_file` is `0x00DE3D80` on
+/// the pack's archive.
+pub fn est_table_exists<P>(pack: u32, id: u32, find_pack: impl FnOnce(u32) -> Option<P>, has_file: impl FnOnce(&P, &str) -> bool) -> bool {
+    let Some(p) = find_pack(pack) else { return false };
+    est_table_name(id).is_some_and(|name| has_file(&p, &name))
+}
+
+/// Original: 0x00E01C40 (EST table check on a model's pack: `0x00E01B50`
+/// then `0x00E00F00`).
+pub fn model_est_table_exists<P>(
+    model: u32,
+    model_owner_present: bool,
+    object_pack: Option<u32>,
+    id: u32,
+    find_pack: impl FnOnce(u32) -> Option<P>,
+    has_file: impl FnOnce(&P, &str) -> bool,
+) -> bool {
+    est_table_exists(model_pack(model, model_owner_present, object_pack), id, find_pack, has_file)
+}
+
+/// A start handed to `0x00E00B80` (pack and matrix; the effect id and the
+/// request go through unchanged).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PackStart {
+    pub pack: u32,
+    /// The pack-id warning was raised (`DAT_016CA5BC` for rooms,
+    /// `DAT_0163E20C` for models).
+    pub warn: bool,
+    pub matrix: Mat,
+}
+
+/// Original: 0x00E01540 (room-pack start: room id + 0x1000, scale matrix
+/// from the request's `+0xA8`, then `0x00E00B80`).
+pub fn room_start(room_id: u32, scale: f32) -> PackStart {
+    let (pack, warn) = room_pack(room_id);
+    PackStart { pack, warn, matrix: scale_matrix(scale) }
+}
+
+/// Original: 0x00E015D0 (room-pack start at a position, through
+/// `0x00E01020`).
+pub fn room_start_at(room_id: u32, scale: f32, pos: [f32; 3]) -> PackStart {
+    let (pack, warn) = room_pack(room_id);
+    PackStart { pack, warn, matrix: scale_pos_matrix(scale, pos) }
+}
+
+/// Original: 0x00E01F10 (`0x00E01540` on a room object; `room_obj_id` is
+/// the object's `+8`).
+pub fn room_object_start(room_obj_id: u32, scale: f32) -> PackStart {
+    room_start(room_obj_id, scale)
+}
+
+/// The pack of a start on a model (`0x00E02240` family): 0xFFF for a null
+/// model or when `0x00A7C800` finds no object, else the object's `+0x4B0`
+/// normalised. Unlike `0x00E01B50` the model's `+0x4F0` is not checked.
+pub fn start_model_pack(model: u32, object_pack: Option<u32>) -> PackId {
+    match (model, object_pack) {
+        (0, _) | (_, None) => PackId { id: PACK_NONE, warn: false },
+        (_, Some(p)) => normalise_pack(p),
+    }
+}
+
+/// The caller's request gets the model as its whole-request owner when it
+/// has no entries (`0x00E028C0` / `0x00E029D0`).
+fn own_if_empty(entries: &mut OwnerEntries, model: u32) {
+    if entries.count == 0 {
+        entries.set_owner(model);
+    }
+}
+
+/// Original: 0x00E02240 (start on a model with a fresh request: defaults
+/// `0x00E00990`, owner = the model, scale 1). Returns the start and the
+/// request's entries.
+pub fn model_start(model: u32, object_pack: Option<u32>) -> (PackStart, OwnerEntries) {
+    let p = start_model_pack(model, object_pack);
+    let mut e = OwnerEntries::default();
+    e.set_owner(model);
+    (PackStart { pack: p.id, warn: p.warn, matrix: scale_matrix(1.0) }, e)
+}
+
+/// Original: 0x00E023A0 (as `0x00E02240` at a position, `0x00E01020`).
+pub fn model_start_at(model: u32, object_pack: Option<u32>, pos: [f32; 3]) -> (PackStart, OwnerEntries) {
+    let p = start_model_pack(model, object_pack);
+    let mut e = OwnerEntries::default();
+    e.set_owner(model);
+    (PackStart { pack: p.id, warn: p.warn, matrix: scale_pos_matrix(1.0, pos) }, e)
+}
+
+/// Original: 0x00E028C0 (start on a model with the caller's request;
+/// `entries` / `scale` are its `+4..+0x7C` and `+0xA8`).
+pub fn model_start_req(model: u32, object_pack: Option<u32>, entries: &mut OwnerEntries, scale: f32) -> PackStart {
+    let p = start_model_pack(model, object_pack);
+    own_if_empty(entries, model);
+    PackStart { pack: p.id, warn: p.warn, matrix: scale_matrix(scale) }
+}
+
+/// Original: 0x00E029D0 (as `0x00E028C0` at a position, `0x00E01020`).
+pub fn model_start_req_at(model: u32, object_pack: Option<u32>, pos: [f32; 3], entries: &mut OwnerEntries, scale: f32) -> PackStart {
+    let p = start_model_pack(model, object_pack);
+    own_if_empty(entries, model);
+    PackStart { pack: p.id, warn: p.warn, matrix: scale_pos_matrix(scale, pos) }
+}
+
+/// Original: 0x00E02CD0 (`0x00E02240` on the object's `+0x4F0` model).
+pub fn owner_model_start(model_4f0: u32, object_pack: Option<u32>) -> (PackStart, OwnerEntries) {
+    model_start(model_4f0, object_pack)
+}
+
+/// Original: 0x00E02CF0 (`0x00E023A0` on the object's `+0x4F0` model).
+pub fn owner_model_start_at(model_4f0: u32, object_pack: Option<u32>, pos: [f32; 3]) -> (PackStart, OwnerEntries) {
+    model_start_at(model_4f0, object_pack, pos)
+}
+
+/// Original: 0x00E02D50 (`0x00E028C0` on the object's `+0x4F0` model).
+pub fn owner_model_start_req(model_4f0: u32, object_pack: Option<u32>, entries: &mut OwnerEntries, scale: f32) -> PackStart {
+    model_start_req(model_4f0, object_pack, entries, scale)
+}
+
+/// Original: 0x00E02D70 (`0x00E029D0` on the object's `+0x4F0` model).
+pub fn owner_model_start_req_at(model_4f0: u32, object_pack: Option<u32>, pos: [f32; 3], entries: &mut OwnerEntries, scale: f32) -> PackStart {
+    model_start_req_at(model_4f0, object_pack, pos, entries, scale)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn entry_start() {
+        let f = StartFields { f84: 1, f94: 2, fa8: 1.5, f100: 0, ..Default::default() };
+        let p = plan_entry_start(10, 11, 12, &f, 13, [7, u32::MAX], 14);
+        assert!(p.pre_call);
+        let a = p.start.unwrap();
+        assert_eq!((a.f94, a.p1, a.slot_key, a.p3, a.f84, a.p7, a.fa8), (2, 10, 7, 12, 1, 14, 1.5));
+        let held = plan_entry_start(10, 11, 12, &StartFields { f100: 1, ..f }, 13, [7, 3], 14);
+        assert_eq!(held, EntryStartPlan { pre_call: false, start: None });
+        let s = entry_started(10, 11, 12, 13, [7, u32::MAX]);
+        assert_eq!((s.register, s.speed_handle, s.speed_record), ([10, 11, 7, 12], 13, [10, 11, 7]));
+    }
+
+    #[test]
+    fn pack_load_and_tables() {
+        assert_eq!(object_pack_load(0x50010, true, |_| true).register, None);
+        assert_eq!(object_pack_load(0x20010, false, |_| true).register, None);
+        assert_eq!(object_pack_load(0x20010, true, |_| true), PackLoad { warn: false, register: Some(0x20010) });
+        assert_eq!(object_pack_load(PACK_CORE_RAW, true, |_| true).register, Some(0));
+        assert_eq!(object_pack_load(PACK_NONE, true, |_| true), PackLoad { warn: true, register: None });
+        assert_eq!(object_pack_load(0x20010, true, |_| false).register, None);
+        assert_eq!(est_table_name(7).as_deref(), Some("007.est"));
+        assert_eq!(est_table_name(1042).as_deref(), Some("042.sst"));
+        assert_eq!(est_table_name(2000), None);
+        assert!(est_table_exists(5, 3, Some, |_, n| n == "003.est"));
+        assert!(!est_table_exists(5, 3, |_| None::<u32>, |_, _| true));
+        assert!(!model_est_table_exists(0, true, Some(0x20000), 3, |p| (p != PACK_NONE).then_some(p), |_, _| true));
+        assert!(model_est_table_exists(1, true, Some(0x20000), 3, |p| (p == 0x20000).then_some(p), |_, _| true));
+    }
+
+    #[test]
+    fn room_and_model_starts() {
+        let r = room_start(0x20, 2.0);
+        assert_eq!((r.pack, r.warn, r.matrix[0]), (0x1020, false, 2.0));
+        assert!(room_object_start(0x3000, 1.0).warn);
+        assert_eq!(room_start_at(1, 1.0, [4.0, 5.0, 6.0]).matrix[13], 5.0);
+        let (s, e) = model_start(0, Some(0x20000));
+        assert_eq!((s.pack, e.count, e.entries[0].owner, e.entries[0].part), (PACK_NONE, 1, 0, PART_ALL));
+        let (s, e) = owner_model_start_at(9, Some(PACK_CORE_RAW), [1.0, 2.0, 3.0]);
+        assert_eq!((s.pack, s.matrix[0], s.matrix[14], e.entries[0].owner), (0, 1.0, 3.0, 9));
+        let mut e = OwnerEntries::default();
+        e.add_part(4, 2, 3);
+        let s = model_start_req(9, Some(0x100), &mut e, 2.0);
+        assert!(s.warn);
+        assert_eq!((e.count, e.entries[0].owner, s.matrix[5]), (1, 4, 2.0));
+        let mut e = OwnerEntries::default();
+        let s = owner_model_start_req_at(9, None, [0.0, 0.0, 7.0], &mut e, 1.0);
+        assert_eq!((s.pack, e.entries[0].owner, e.entries[0].bone, s.matrix[14]), (PACK_NONE, 9, u32::MAX, 7.0));
+        let mut e = OwnerEntries::default();
+        owner_model_start_req(9, None, &mut e, 1.0);
+        assert_eq!(e.count, 1);
+        assert_eq!(owner_model_start(3, None).1.entries[0].owner, 3);
+        assert_eq!(model_start_req_at(0, Some(1), [0.0; 3], &mut OwnerEntries::default(), 1.0).pack, PACK_NONE);
+    }
 
     #[test]
     fn entries_add_remove() {

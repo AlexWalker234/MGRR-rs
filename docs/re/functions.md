@@ -5777,12 +5777,15 @@ Ported in `crates/mgrr-game/src/blade/datsu_table.rs` and `datsu_gut.rs`.
 - Gekko/Raiden helpers 0x00B6CDB0..0x00B7B440, left `documented` (engine-bound or not yet decoded into inputs/outputs): Em0030 exec bodies 0x00B6D2B0, 0x00B6DFE0, 0x00B6E2F0, 0x00B6EC10, 0x00B6EF70, 0x00B6F2B0, 0x00B6F5F0, 0x00B6FDE0, 0x00B70070, 0x00B70150, 0x00B70DD0, 0x00B70EA0, 0x00B712A0, 0x00B71740, 0x00B741F0 (hit/death/grab/startup bodies full of engine calls); 0x00B6F890 (ray cast), 0x00B7A260 (matrix build, decompile garbled), 0x00B7A760 and 0x00B7B270 (vtable call sequences), 0x00B7B440 (damage meshes). Ported helpers: enemy/em0030/gekko_helpers.rs, player/helpers_b7a.rs.
 - Model drawing helpers, partial ports (crates/mgrr-game/src/model_draw.rs): 0x00A11250 only the alpha fade-step tail is ported (rest touches engine state); 0x00A12750 only the shadow-record sizing is ported (allocation is engine); 0x00A15BC0 only the palette flip is ported (remainder uses engine/D3D calls).
 
-### Engine effect requests: partial rows (fx/request.rs)
-Ported in `crates/mgrr-game/src/fx/request.rs`: owner entries, pack ids, start planner, matrix builders, constructors, frame ratio. Gaps:
-- 0x00E002F0 (and thunks): engine start (0x00F41B10), registration (0x009CE390) and sound/motion bindings; engine-bound.
-- 0x00E00C50 / 0x00E01AB0, 0x00E00F00 / 0x00E01BB0 / 0x00E01C40: pack file lookups (EST/SST existence, resource register); need the engine file system.
-- 0x00E01540 / 0x00E015D0 / 0x00E01F10: room-pack start wrappers; matrix argument layout garbled in the decompile (room id and scale matrix pieces are ported).
-- 0x00E02240 / 0x00E023A0 / 0x00E028C0 / 0x00E029D0 / 0x00E02CD0 / 0x00E02CF0 / 0x00E02D50 / 0x00E02D70: start-on-model compositions of ported pieces; need engine-built stack requests.
+### Engine effect requests (fx/request.rs), all 17 translated 2026-10-15
+Ported in `crates/mgrr-game/src/fx/request.rs`: owner entries, pack ids, start planner, matrix builders, constructors, frame ratio, plus the start wrappers below. Engine callees are returned as values or passed in as closures (each is its own row):
+- 0x00E002F0: `plan_entry_start` gives the 0x009CF0E0 pre-call flag (+0x100 == 0) and the 0x00F41B10 argument list, or None when slot handle != -1 (warn DAT_016CA620). `entry_started` gives the follow-up calls: 0x009CE390(p1,p2,key,p3), then the speed record {p1,p2,key} for 0x00932C20 under handle p5. 0x009CF0E0's own effect is not decompiled here.
+- 0x00E00C50 / 0x00E01AB0: `object_pack_load`. Class 0x5xxxx ids are skipped (0x009F9420). "eff" missing means no load. 0xFFF warns only. Otherwise 0x00F4C130 runs if the name lookup 0x009F8EA0 succeeds.
+- 0x00E00F00 / 0x00E01BB0 / 0x00E01C40: `est_table_name` ("NNN.est" / "NNN.sst" from id/1000, id%1000) with `est_table_exists` / `model_est_table_exists`. The exe's lock is left to the caller. DEVIATION: ids >= 2000 have no name, whereas the exe reads past the 2-entry table.
+- 0x00E01540 / 0x00E015D0 / 0x00E01F10: `room_start`, `room_start_at` and `room_object_start` (object +8). Pack = room + 0x1000. The matrix is scale (+0xA8), plus a position through 0x00E01020.
+- 0x00E02240 / 0x00E023A0: fresh default request owned by the model (bone -1), scale 1.
+- 0x00E028C0 / 0x00E029D0: the caller's request, which gets the model as owner only when it has 0 entries.
+- 0x00E02CD0..0x00E02D70: the same four calls on the object's +0x4F0 model. The pack is 0xFFF for a null model or no 0x00A7C800 object; there is no +0x4F0 check, unlike 0x00E01B50.
 
 Engine: effect resource manager, port notes (fx/pack_manager.rs). Left documented: 0xF4AA90, 0xF4AB60, 0xF4AC40 (pool and device resource creation), 0xF498F0, 0xF4B160, 0xF4B330 (archive vtable / file iteration and register functions), 0xF4B9A0 (archive open and loaders). F49A20 / F49D20 (clear event files) are bookkeeping folded into EventFiles::default(). Negative ids in find() are treated as not found (the exe indexes out of range).
 - 0x00B901D0 (Raiden pair setup, partial): only the +0xA71 byte and +0xAEC bit 17 selection by +0xA40 is ported (raiden_inputs::pair_flag_setup); the garbled iStack_20 written to +0x58C/+0x57C and the engine spawn calls are not ported.
