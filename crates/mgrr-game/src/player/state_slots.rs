@@ -210,6 +210,7 @@ mod tests {
     }
 
     #[derive(Default)]
+    #[allow(dead_code)] // test stub; field 1 is only set
     struct NC(Vec<&'static str>, &'static str);
     impl LeaveChild for NC {
         fn leave(&mut self, _arg: u32) {}

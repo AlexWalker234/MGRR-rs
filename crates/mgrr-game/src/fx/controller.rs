@@ -83,15 +83,47 @@ impl EffectRequest {
         EffectRequest { id_tag: id, controller: owner, ..Default::default() }
     }
 
-    /// `0x00DFFB20` / `0x00DFFB30`: the controller.
+    /// The id tag `+0x84`.
+    ///
+    /// Original: 0x00DFFAD0
+    #[allow(dead_code)] // tested pure port; callers build the request literally
+    pub fn with_id_tag(mut self, id: u32) -> Self {
+        self.id_tag = id;
+        self
+    }
+
+    /// The controller `+0x94` (two identical copies in the exe).
+    ///
+    /// Original: 0x00DFFB20
+    /// Original: 0x00DFFB30
     pub fn with_controller(mut self, controller: Option<u64>) -> Self {
         self.controller = controller;
         self
     }
 
-    /// `0x00DFFBA0`: the value `+0xA4`.
+    /// The value `+0xA4`.
+    ///
+    /// Original: 0x00DFFBA0
     pub fn with_value(mut self, value: u32) -> Self {
         self.value = value;
+        self
+    }
+
+    /// The u16 bone `+0xF0` (0xFFFF = none).
+    ///
+    /// Original: 0x00DFFBC0
+    #[allow(dead_code)] // tested pure port; callers build the request literally
+    pub fn with_bone(mut self, bone: u16) -> Self {
+        self.bone = if bone == 0xFFFF { None } else { Some(bone as i16) };
+        self
+    }
+
+    /// The offset `+0xE0..+0xE8`.
+    ///
+    /// Original: 0x00DFFBD0
+    #[allow(dead_code)] // tested pure port; callers build the request literally
+    pub fn with_offset(mut self, offset: Vec3) -> Self {
+        self.offset = offset;
         self
     }
 }
