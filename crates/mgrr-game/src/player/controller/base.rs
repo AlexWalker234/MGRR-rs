@@ -271,7 +271,7 @@ impl Controller {
         if to.length_squared() < 1e-6 {
             return false;
         }
-        wrap_angle(to.x.atan2(to.z) - self.parry_dir).abs() <= PARRY_ANGLE
+        crate::player::gates_b86::within_yaw(to.x, to.z, self.parry_dir, PARRY_ANGLE)
     }
 
     /// Yaw toward the auto-target if it is near (attacks home in on it).

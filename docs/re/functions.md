@@ -1474,7 +1474,7 @@ Entity base vtable defaults (`Em0010`, `Em0020`, `Em0030`, `Em0200`, `Em020a`, `
 
 | Address | What | Notes |
 |---|---|---|
-| `0x00B865A0` | target off to the side | `0x00B85BE0` search (mode 1 when the arg is 0); the target counts only when ≥ 60.8° off the facing (angle² ≥ 0.7615) |
+| `0x00B865A0` | target off to the side | `0x00B85BE0` search (mode 1 when the arg is 0); the target counts only when ≥ 50.0° off the facing (angle² ≥ 0.7615436) |
 | `0x00B866C0`, `0x00B866E0` | `Pl0000` slots 8 / 7 (shared with the DLC bodies) | `0x00A92550` / `0x00A92520`, then with `+0x7C4` the entry list's `vtable +0x20` / `+0x1C` (`0x00B849E0` / `0x00B84980`) |
 | `0x00B868A0`, `0x00B868E0`, `0x00B86920`, `0x00B86980`, `0x00B86A20` | skill gates of the attack chooser `0x00C070A0` | not in mode 5 with `+0x1400`; skill bits 1 / 2; 4 (0x40 in mode 2) / 8 (0x80 in mode 2) / 0x20 (0x100 in mode 2) |
 | `0x00B86A90` | skill 0x2000 gate (free run `0x00C07A90`, `0x00B86B00`) | only in modes 0 and 5 (+`0x1400`) |
@@ -1500,7 +1500,9 @@ Entity base vtable defaults (`Em0010`, `Em0020`, `Em0030`, `Em0200`, `Em020a`, `
 | `0x00B88B90` | timed effect `0x6F` | `+0x10C8` = 1 → spawn (`0x00A82090(&DAT_016A2250, 0x40501)`), 52.5 s (`+0x10CC`) counted by dt, then removed |
 | `0x00B88C50`, `0x00B88D30` | array reserves at boot | 16 × 0x120 (`+0x2970`, `+0x2974` 0); 16 × 0x20 (`+0x2BAC` = −1, `+0x2BA0..+0x2BA8` 0) |
 | `0x00B88C90` | copy constructor (`+0x100` handle, `+0x104..+0x11C`) | |
-| `0x00B88E20` | the attached body's pad-driven motions (`0x00AA24B0`, `0x00BF2CC0`; purpose not identified) | phase `+0xB9C`: plays motion `+0xBA0` = the first held of buttons `0x30..0x37` (1..8) on the attached body (`0x00A9F3C0`, blend 1/30), follows changes, 10 s idle `+0xBA8`; a second machine `+0xBAC` waits 60..120 s (random; 3 s on a 1-in-4) then plays 9 unless button `0xB`; the attached body's `vtable +0x64` while active |
+| `0x00B88E20` | the attached body's pad-driven motions (`0x00AA24B0`, `0x00BF2CC0`; purpose not identified) | phase `+0xB9C`: plays motion `+0xBA0` = the last held of buttons `0x30..0x37` (1..8) on the attached body (`0x00A9F3C0`, blend 1/30), follows changes, 10 s idle `+0xBA8`; a second machine `+0xBAC` waits 60..120 s (random; 3 s on a 1-in-4) then plays 9 unless button `0xB`; the attached body's `vtable +0x64` while active |
+
+Port (`player/gates_b86.rs`): `0x00B865A0`, `0x00B87F20`, `0x00B88A80`, `0x00B88B90`, `0x00B88E20` are translated (engine calls come back as requests). Partial, with the parts not modelled: `0x00B866C0` / `0x00B866E0` only the `+0x7C4` test (`0x00A92550` / `0x00A92520`, `0x00B849E0` / `0x00B84980` not modelled); `0x00B87120` / `0x00B87260` return the `(b, a)` sets, `0x00E04A00` on the model and attachments not modelled; `0x00B87BD0` only the action list (`0x00B7FA30`, vt+0x39C not modelled); `0x00B87DF0` ported with the `+0xF0` matrix, but the parry caller has no such matrix and calls the angle part `within_yaw` on world deltas; `0x00B87FF0` the `+0x5C` w-term and the per-bone `0x00A12310` call not modelled; `0x00B88400` only the condition (`0x00A9E290` not modelled); `0x00B88480` the type test (`0x00DD6D80`) is an input; `0x00B88960` only the call order (`0x00E00900` / `0x00E03080` not modelled); `0x00B88C50` / `0x00B88D30` only the field clears (`0x00B84230` / `0x00B842F0` reserves not modelled); `0x00B88C90` the `0x0043E160` base and `0x00A7C960` handle copy not modelled.
 
 ### `0x00B893E0`–`0x00B8C730`: up vector, QTE safety casts, Blade Mode work accessors, wall-grab tests
 
