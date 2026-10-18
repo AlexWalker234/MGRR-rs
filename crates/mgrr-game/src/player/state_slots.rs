@@ -210,7 +210,7 @@ mod tests {
     }
 
     #[derive(Default)]
-    struct NC(Vec<&'static str>, &'static str);
+    struct NC(Vec<&'static str>);
     impl LeaveChild for NC {
         fn leave(&mut self, _arg: u32) {}
     }

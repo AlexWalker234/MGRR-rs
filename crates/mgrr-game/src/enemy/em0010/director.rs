@@ -104,7 +104,7 @@ pub struct DropIn {
 
 /// `+0xDD4` after the level-3 drop callback: bit 0x40 cleared, 0x20 set.
 /// Original: 0x00B2BB20
-#[cfg_attr(not(test), allow(dead_code))]
+#[allow(dead_code)] // tested pure port; caller (drop-3 callback) not wired yet
 pub fn drop3_dd4_b2bb20(w_dd4: u32) -> u32 {
     (w_dd4 & !0x40) | 0x20
 }
