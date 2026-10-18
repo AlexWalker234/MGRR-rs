@@ -150,6 +150,10 @@ pub enum PackAction {
 /// One pack record (fixed stride 0x54 / pooled 0x58).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PackRecord {
+    /// `+0x00` pack data (set by 0xEC4720; checked by 0xF4C130)
+    pub data: u32,
+    /// `+0x04` pack data size (set by 0xEC4720; checked by 0xF4C130)
+    pub size: u32,
     /// `+0x08` pack id (0xFFF = none)
     pub id: u32,
     /// `+0x2C` name, 16 bytes (empty = unloaded)
@@ -171,6 +175,8 @@ pub struct PackRecord {
 impl Default for PackRecord {
     fn default() -> Self {
         Self {
+            data: 0,
+            size: 0,
             id: PACK_NONE,
             name: String::new(),
             refs: 0,

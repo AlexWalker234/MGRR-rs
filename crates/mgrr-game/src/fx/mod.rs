@@ -18,6 +18,7 @@ pub mod pack_files;
 pub mod pack_manager;
 pub mod render;
 pub mod request;
+pub mod resources;
 
 use crate::cli::{parse_fx_spec, Cli};
 use crate::game::{AppState, GameClock, GameSet, GameVfs};
