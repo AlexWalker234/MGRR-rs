@@ -16,6 +16,7 @@
 
 pub mod cut_gate;
 pub mod datsu_gut;
+pub mod datsu_gut_ops;
 pub mod datsu_table;
 pub mod debris;
 pub mod debris_objects;
