@@ -57,6 +57,8 @@ pub mod motion_tracks;
 pub mod motion_runtime;
 pub mod motion_events;
 pub mod motion_tree;
+pub mod motion_play;
+pub mod motion_expr;
 pub mod movie;
 pub mod phase_order;
 pub mod player;

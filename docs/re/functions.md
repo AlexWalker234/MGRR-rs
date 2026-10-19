@@ -4347,7 +4347,7 @@ previous / current play time (`0x00E25F70` / `0x00E260C0`, loop- and direction-a
 |---|---|---|
 | `0x00E2D0E0`, `0x00E2D3C0`, `0x00E2D400` | motion effect bindings: stop (fade 15) the main controller and kill the two side ones, the extension's slot 3; free a binding; stop all four of a model | |
 | `0x00E2D750` | node fader step (fade in / out by dt; states 1 / 4 warn) | |
-| `0x00E2D7E0` | seconds → frames (× 60); with motion flag 0x100000 snapped to whole frames (floor(t × 60 × k + 0.5) × k′, constants not decoded) | |
+| `0x00E2D7E0` | seconds → frames (× 60, `DAT_016ccd90`); with motion flag 0x100000: `floor(floor(f × 512 + 0.5) × 1/512)` (`DAT_016ccf90` = 512.0, `DAT_01646bc0` = 0.5, `DAT_016ccb78` = 0.001953125), each step stored as f32. `0x00FDDCE0` is confirmed MSVC SSE2 `floor` (`_floor_pentium4`: MXCSR check with x87 fallback, mantissa bits cleared by exponent via PSRLQ/PSLLQ, negatives minus 1.0 from `0x016f46e0` when truncation moved up, \|x\| ≥ 2^52 / NaN returned as is). `0x00E2D850` is a byte-identical copy | `motion_events::seconds_to_frames` |
 | `0x00E2D8E0` | snap a play delta to the frame grid in the play direction (keeps it when within 0.001) | |
 | `0x00E2DAA0`, `0x00E2DBC0` | collect the crossed point events (≤ 8 per step, at most 64 records; their indices in a bitmask `+0x3C`), and list the events active at a frame (range records) plus the crossed ones | effect / sound keys |
 | `0x00E2DCC0`, `0x00E2DD80` | OR the two flag words of crossed range records (`+0x18` / `+0x1C`); the flag word n of records active at a frame | motion flags (e.g. cancel / hit windows) |
@@ -4393,7 +4393,7 @@ expression, 1 `(`, 2 `)`, 3 bone value, 4 inline float, 5 operator (short), 6 fu
 | `0x00E33780`, `0x00E33870` | the motion flag word of all 24 layers at their current frames (`0x00E2DD80`); the active events of all layers (`0x00E2DBC0`) | `0x00A96270`, `0x00A8AAE0` — the action-window flags Raiden's states read (inferred) |
 | `0x00E338F0` | apply the crossed bone-toggle events of a layer | |
 | `0x00E339B0` | node init: owner, name (64 chars), weights 1, flags, user data | |
-| `0x00E33A10` | add a child with blend coordinates (x, y, z) to a grid / ring blend node (array grows; warning when the child already has a parent) | |
+| `0x00E33A10` | add a child with blend coordinates (x, y, z) to a grid / ring blend node (array grows; warning when the child already has a parent) | partial: `motion_play::grid_add_child` keeps the capacity / parent checks and the (x,y,z) entry; the sibling links (+8/+0xC/+0x10/+0x14) and child +4 / +0x60 = self are left to the caller |
 | `0x00E33B60` | `NodePlay` ctor | |
 | `0x00E33C00` | `NodeSequence` / `NodePlay` slot 21: set slot values, forward | |
 | `0x00E33CF0` | free a node under the tree lock (detach, release its id, delete) | |

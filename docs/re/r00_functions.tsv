@@ -8237,7 +8237,7 @@
 0x00E2D3C0	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2D400	partial	Engine: motion runtime (functions.md motion pass)
 0x00E2D750	translated	Engine: motion runtime (functions.md motion pass)
-0x00E2D7E0	partial	Engine: motion runtime (functions.md motion pass)
+0x00E2D7E0	translated	Engine: motion runtime
 0x00E2D850	partial	animation: seconds -> frames (x60); the 1/512 snap flag 0x100000 not ported
 0x00E2D8E0	partial	Engine: motion runtime (functions.md motion pass)
 0x00E2DAA0	translated	Engine: motion runtime (functions.md motion pass)
@@ -8281,54 +8281,54 @@
 0x00E2F370	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2F4F0	partial	Engine: motion runtime (functions.md motion pass)
 0x00E2F510	partial	Engine: motion runtime (functions.md motion pass)
-0x00E2F580	documented	Engine: motion runtime (functions.md motion pass)
-0x00E2F5D0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E2F650	documented	Engine: motion runtime (functions.md motion pass)
-0x00E2F6E0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E2F720	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2F580	translated	Engine: motion runtime
+0x00E2F5D0	translated	Engine: motion runtime
+0x00E2F650	translated	Engine: motion runtime
+0x00E2F6E0	translated	Engine: motion runtime
+0x00E2F720	translated	Engine: motion runtime
 0x00E2F750	translated	animation: NodeRingBlend weights (ring_blend_weights)
 0x00E2FC30	documented	Engine: motion runtime (functions.md motion pass)
-0x00E2FD20	documented	Engine: motion runtime (functions.md motion pass)
-0x00E30000	documented	Engine: motion runtime (functions.md motion pass)
-0x00E30070	documented	Engine: motion runtime (functions.md motion pass)
-0x00E30140	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2FD20	translated	Engine: motion runtime
+0x00E30000	translated	Engine: motion runtime
+0x00E30070	translated	Engine: motion runtime
+0x00E30140	translated	Engine: motion runtime
 0x00E30220	documented	Engine: motion runtime (functions.md motion pass)
 0x00E30480	documented	Engine: motion runtime (functions.md motion pass)
 0x00E30490	documented	Engine: motion runtime (functions.md motion pass)
 0x00E304B0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E30580	documented	Engine: Animation::HandIk (player::hand_ik)
-0x00E307A0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E307A0	translated	Engine: motion runtime
 0x00E308C0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E30950	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30950	translated	Engine: motion runtime
 0x00E30A10	translated	Engine: motion camera tracks (motion_cam.rs)
-0x00E30C80	documented	Engine: motion runtime (functions.md motion pass)
-0x00E30D90	documented	Engine: motion runtime (functions.md motion pass)
-0x00E30DE0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30C80	translated	Engine: motion runtime
+0x00E30D90	translated	Engine: motion runtime
+0x00E30DE0	translated	Engine: motion runtime
 0x00E32520	translated	Engine: Animation::HandIk (player::hand_ik)
-0x00E33270	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33270	translated	Engine: motion runtime
 0x00E332B0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E33350	documented	Engine: motion runtime (functions.md motion pass)
-0x00E333A0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E33580	documented	Engine: motion runtime (functions.md motion pass)
-0x00E33780	documented	Engine: motion runtime (functions.md motion pass)
-0x00E33870	documented	Engine: motion runtime (functions.md motion pass)
-0x00E338F0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E339B0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E33A10	documented	Engine: motion runtime (functions.md motion pass)
+0x00E333A0	translated	Engine: motion runtime
+0x00E33580	translated	Engine: motion runtime
+0x00E33780	translated	Engine: motion runtime
+0x00E33870	translated	Engine: motion runtime
+0x00E338F0	translated	Engine: motion runtime
+0x00E339B0	translated	Engine: motion runtime
+0x00E33A10	partial	Engine: motion runtime
 0x00E33B60	documented	Engine: motion runtime (functions.md motion pass)
 0x00E33C00	documented	Engine: motion runtime (functions.md motion pass)
 0x00E33CF0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E33D50	documented	Engine: motion runtime (functions.md motion pass)
-0x00E33DB0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E33DF0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E33E50	documented	Engine: motion runtime (functions.md motion pass)
-0x00E33EB0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E33F30	documented	Engine: motion runtime (functions.md motion pass)
-0x00E33FB0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E34030	documented	Engine: motion runtime (functions.md motion pass)
-0x00E340C0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E34180	documented	Engine: motion runtime (functions.md motion pass)
-0x00E34230	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33D50	translated	Engine: motion runtime
+0x00E33DB0	translated	Engine: motion runtime
+0x00E33DF0	translated	Engine: motion runtime
+0x00E33E50	translated	Engine: motion runtime
+0x00E33EB0	translated	Engine: motion runtime
+0x00E33F30	translated	Engine: motion runtime
+0x00E33FB0	translated	Engine: motion runtime
+0x00E34030	translated	Engine: motion runtime
+0x00E340C0	translated	Engine: motion runtime
+0x00E34180	translated	Engine: motion runtime
+0x00E34230	translated	Engine: motion runtime
 0x00E342F0	translated	Engine: motion camera tracks (motion_cam.rs)
 0x00E34620	documented	Engine: motion camera tracks (motion_cam.rs)
 0x00E34A80	documented	Engine: motion camera tracks (motion_cam.rs)

@@ -97,3 +97,5 @@
 - **Live record lookup is bounds-checked** (`collision_object.rs` `Collision::live_record`, `0x00D77EC0`): the exe indexes the history without a bound check; the port returns `None` past the count.
 - **Hit push depth from the caller** (`collision_object.rs` `push_contact` / `push_hit` / `push_hit_segment`, `0x00D79B40` / `0x00D79CD0` / `0x00D79F30`): the exe calls the source's vfunc `+0x1C` for the record depth; the port takes the value as an argument.
 - **Override pick returns its result** (`hit_volume.rs` `override_or_pick`, `0x009E5E80`): the exe function is void and leaves the result in a register; the port returns it.
+- **Expression token stream is bounded** (`motion_expr.rs` `Expr::tok`, `0x00E30C80` / `0x00E30D90` / `0x00E30DE0`): the exe reads tokens past the stream without a bound; the port reads a missing token as tag 0 (end).
+- **Slot field write skips empty slots** (`motion_play.rs` `set_slot_fields`, `0x00E33580`): the exe writes through a null slot pointer (crash) for an index outside 0..24 or an unbound slot; the port skips it.
