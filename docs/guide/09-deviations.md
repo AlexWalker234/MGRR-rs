@@ -117,3 +117,4 @@
 - **Layer step skips bad layers** (`motion_pose.rs` `update_layers`, `0x00E3ED40`): the exe reads the header of a layer index outside 0..0x18 or an empty slot and crashes; the port skips it.
 - **Handle table lock dropped, full scan fails** (`motion_pool.rs` `HandleTable`, `0x00E434D0` / `0x00E42EE0`): the exe guards the table with a critical section and, when the slot scan finds nothing free, writes the entry past the scan; the port relies on `&mut` exclusivity and returns -1.
 - **Sequence record arrays cannot fail to grow** (`motion_seq.rs` `read_track`, `0x00E456F0..0x00E45E70`): the exe resizes through a heap call that can fail (warning `0x016CDBA0`); the port uses a `Vec`.
+- **UI prim batch buffers on the CPU** (`ui/prim_work.rs` `PrimBatch::alloc_buffers` / `init`, `0x00CAEF00` / `0x00CAEFD0`): the D3D9 vertex and index buffers are plain `Vec`s; no device creation or failure path. Rows marked partial.
