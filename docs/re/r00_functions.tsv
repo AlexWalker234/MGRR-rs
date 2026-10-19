@@ -3963,74 +3963,74 @@
 0x00AC9CF0	documented	Blade engine: Object base
 0x00AC9D90	documented	Blade engine: Object base
 0x00ACA490	documented	Blade engine: Object base
-0x00ACA650	documented	Blade engine: Object base
+0x00ACA650	partial	Blade engine: Object base
 0x00ACA6B0	partial	Blade engine: Object base
-0x00ACA930	documented	Blade engine: Object base
+0x00ACA930	partial	Blade engine: Object base
 0x00ACA990	partial	
-0x00ACABD0	documented	Blade engine: Object base
-0x00ACAD60	documented	Blade engine: Object base
-0x00ACADB0	documented	Blade engine: Object base
-0x00ACAE60	documented	Blade engine: Object base
-0x00ACAE80	documented	Blade engine: Object base
+0x00ACABD0	partial	Blade engine: Object base
+0x00ACAD60	partial	Blade engine: Object base
+0x00ACADB0	partial	Blade engine: Object base
+0x00ACAE60	translated	Blade engine: Object base
+0x00ACAE80	translated	Blade engine: Object base
 0x00ACAF30	documented	Blade engine: Object base
 0x00ACB020	translated	Bullet hit capsule (enemy::gun::hit_capsule_ends)
-0x00ACB110	documented	Blade engine: Object base
-0x00ACB190	documented	Blade engine: Object base
+0x00ACB110	partial	Blade engine: Object base
+0x00ACB190	partial	Blade engine: Object base
 0x00ACB220	translated	Rocket blast impactWave (enemy::impact_wave)
 0x00ACB320	partial	RAY
-0x00ACB360	documented	Blade engine: Object base
+0x00ACB360	partial	Blade engine: Object base
 0x00ACB3A0	documented	Blade engine: Object base
 0x00ACB5C0	translated	Bullet hit capsule (enemy::gun::hit_capsule_ends)
-0x00ACB750	documented	Blade engine: Object base
+0x00ACB750	translated	Blade engine: Object base
 0x00ACB780	partial	RAY carried laser setup: capsule group 0xE attack collision (combat.md)
 0x00ACB910	documented	Blade engine: Object base
 0x00ACBBE0	partial	RAY
-0x00ACBC40	documented	Blade engine: Object base
-0x00ACBD90	documented	Blade engine: Object base
+0x00ACBC40	partial	Blade engine: Object base
+0x00ACBD90	partial	Blade engine: Object base
 0x00ACBE80	partial	RAY pod setup: hit capsule ported (gun::POD_HIT); set-0 DefenseCol not
-0x00ACBFC0	documented	Blade engine: Object base
-0x00ACC070	documented	Blade engine: Object base
-0x00ACC0A0	documented	Blade engine: Object base
-0x00ACC200	documented	Blade engine: Object base
-0x00ACC2F0	documented	Blade engine: Object base
+0x00ACBFC0	partial	Blade engine: Object base
+0x00ACC070	translated	Blade engine: Object base
+0x00ACC0A0	partial	Blade engine: Object base
+0x00ACC200	partial	Blade engine: Object base
+0x00ACC2F0	partial	Blade engine: Object base
 0x00ACC460	translated	
 0x00ACC6E0	partial	Blade engine: Object base
 0x00ACCB40	partial	Blade engine: Items
 0x00ACCBC0	documented	Blade engine: Object base
 0x00ACCCC0	documented	Blade engine: Object base
-0x00ACCEF0	documented	Blade engine: Object base
-0x00ACCF00	documented	Blade engine: Object base
+0x00ACCEF0	translated	Blade engine: Object base
+0x00ACCF00	partial	Blade engine: Object base
 0x00ACCF70	documented	Blade engine: Object base
-0x00ACD060	documented	Blade engine: Object base
+0x00ACD060	partial	Blade engine: Object base
 0x00ACD0D0	documented	Blade engine: Object base
-0x00ACD520	documented	Blade engine: Object base
-0x00ACDC90	documented	Blade engine: Object base
-0x00ACDEA0	documented	Blade engine: Object base
+0x00ACD520	translated	Blade engine: Object base
+0x00ACDC90	partial	Blade engine: Object base
+0x00ACDEA0	partial	Blade engine: Object base
 0x00ACDF10	left	Blade engine: DatsuSetTable
 0x00ACE260	left	Blade engine: DatsuSetTable
 0x00ACE2A0	translated	Blade engine: DatsuSetTable
-0x00ACE300	documented	Blade engine: Object base
-0x00ACE350	documented	Blade engine: Object base
-0x00ACE3A0	documented	Blade engine: Object base
-0x00ACE3F0	documented	Blade engine: Object base
+0x00ACE300	partial	Blade engine: Object base
+0x00ACE350	partial	Blade engine: Object base
+0x00ACE3A0	partial	Blade engine: Object base
+0x00ACE3F0	partial	Blade engine: Object base
 0x00ACE440	translated	Blade engine: DatsuSetTable
 0x00ACE4A0	left	Blade engine: DatsuSetTable
-0x00ACE6C0	documented	Blade engine: Object base
-0x00ACE700	documented	Blade engine: Object base
+0x00ACE6C0	partial	Blade engine: Object base
+0x00ACE700	partial	Blade engine: Object base
 0x00ACE740	documented	Blade engine: Object base
 0x00ACEB90	partial	Blade engine: Debris manager
-0x00ACEC90	documented	Blade engine: Object base
-0x00ACED80	documented	Blade engine: Object base
+0x00ACEC90	partial	Blade engine: Object base
+0x00ACED80	partial	Blade engine: Object base
 0x00ACEE90	documented	Blade engine: Object base
-0x00ACF0B0	documented	Blade engine: Object base
-0x00ACF150	documented	Blade engine: Object base
-0x00ACF190	documented	Blade engine: Object base
+0x00ACF0B0	partial	Blade engine: Object base
+0x00ACF150	partial	Blade engine: Object base
+0x00ACF190	partial	Blade engine: Object base
 0x00ACF1D0	partial	Enemy cutting: pieces → main piece
-0x00ACF600	documented	Blade engine: Object base
+0x00ACF600	partial	Blade engine: Object base
 0x00ACF6E0	partial	items (enemy drops)
 0x00ACF8B0	partial	
-0x00ACFB40	documented	Blade engine: Object base
-0x00ACFCB0	documented	Blade engine: Object base
+0x00ACFB40	partial	Blade engine: Object base
+0x00ACFCB0	partial	Blade engine: Object base
 0x00ACFE20	documented	Blade engine: Object base
 0x00AD0020	documented	Blade engine: Object base
 0x00AD00B0	partial	
