@@ -25,6 +25,12 @@
 //! `+0x34(0)`), the enemies' kill registration (vtable, `0x00AC8710`:
 //! `+0x44` once per enemy).
 
+pub mod flag_set;
+pub mod route_cursor;
+pub mod set_slots;
+pub mod sound_table;
+pub mod ui_helpers;
+
 use bevy::prelude::*;
 
 /// Seconds a chain lasts after its last hit (`0x00C2C2D0`).
