@@ -16,9 +16,17 @@ impl Controller {
         self.blade = Some(Blade::enter(&self.slow, &self.energy));
         info!("Blade Mode entered: {:?} (slow {:.0} frames left)", self.blade.as_ref().map(|b| b.mode), self.slow.timer);
         // `Zangeki` root enter (`0x00BE5120`, first entry): with a slow mode
-        // (`+0x528`) `Et0006` takes mode 0 (core EST `0xF0`).
-        if self.blade.as_ref().is_some_and(|b| b.mode != blade::SlowMode::Off) {
+        // (`+0x528`) `Et0006` takes mode 0 (core EST `0xF0`); Raiden's velocity
+        // is cleared. Its context fields have no Rust home yet (local), and the
+        // stick only feeds a flag the exe overwrites with 1, so it is passed as 0.
+        let slow = self.blade.as_ref().is_some_and(|b| b.mode != blade::SlowMode::Off);
+        let (mut node_f48, mut ctx) = (0.0, crate::player::zangeki_root::ZangekiRootCtx::default());
+        let root = crate::player::zangeki_root::zangeki_root_enter(true, (0.0, 0.0), slow, true, &mut node_f48, &mut ctx);
+        if root.camera_mode0 {
             self.et0006.set_mode(0);
+        }
+        if root.clear_velocity {
+            self.air.vel = Vec3::ZERO;
         }
         // `ZangekiChance` enter (`0x00BCD270`): the Blade Mode slow at once
         // (ease 0.1), its timer kept as the one to hold (`0x00BBC2A0`).
