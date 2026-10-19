@@ -6158,7 +6158,7 @@
 0x00BCFEC0	translated	raiden: ZangekiNormal exit
 0x00BCFF40	partial	RAY armour and part QTEs
 0x00BD0590	partial	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
-0x00BD1D40	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BD1D40	translated	Raiden: part-QTE aim (player/event_aim.rs)
 0x00BD2460	translated	Blade Mode
 0x00BD2570	partial	Blade Mode: zangeki execute (controller/blade_mode.rs blade_pre + aim feed); missing: lock-on camera c26530 calls, player height +0x378 via vtable 0x84/0x88, +0x5d8/+0x504 timers, a93060 local[0x1031] timer, DAT_01bea090 bit 0x40 clear, debug menu/stick-history drawing
 0x00BD2F70	partial	Blade Mode: exit_blade (controller/blade_mode.rs); missing: effect-handle clears +0x170..17c/+0x318/+0x31c, d89e60(0x22/0x15), player-field resets [0x4a4..0x4ac]/[0x2ee]/[0x2ef]/[0x102f]/[0xf89..f97], +0x528/52c/530/520/5cc/5d8 resets, c2ddc0, bgm_Ripper_Exit3 condition, vtable 400+8

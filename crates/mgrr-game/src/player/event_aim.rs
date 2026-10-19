@@ -48,6 +48,11 @@ const QUARTER: f32 = -1.570_796_4;
 /// stores 30 / 30 into the context's `+0x104` (`+0x60`) / `+0x108` (`+0x64`).
 pub const ARM_LIMITS: (f32, f32) = (30.0, 30.0);
 
+/// `ZangekiOnParts`' limits for `0x00BD1D40` (`0x0163CF78`: 30° both).
+pub const PART_LIMITS: (f32, f32) = (30.0, 30.0);
+/// The same when the context's `+0x38` is 0xC (`0x0163BB08`: 50° both).
+pub const PART_LIMITS_C: (f32, f32) = (50.0, 50.0);
+
 /// The event state's angles and its target's bone 0.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EventAim {
@@ -72,6 +77,19 @@ impl EventAim {
     /// `+0x60` limit, the `+0x64` limit) in degrees (≤ 0: none).
     /// Original: 0x00BCF3E0 (event aim, stick)
     pub fn steer(&mut self, stick: Vec2, limits: (f32, f32)) {
+        self.steer_axes(stick, (true, true), limits);
+    }
+
+    /// The stick part of `0x00BCF3E0` / `0x00BD1D40` with its axis
+    /// arguments: an axis that is off zeroes its angle (after the clamps),
+    /// and an angle of exactly 0 then becomes 1e-4. `0x00BD1D40` is the
+    /// same on the part-QTE angles `+0xF4` (turn) / `+0xF8` (swing), run
+    /// only while the context's `+0x1D0` is set; its one caller,
+    /// `ZangekiOnParts` (`0x00BFFF20`), passes axes 1 / 1 and limits of
+    /// [`PART_LIMITS_C`] when the context's `+0x38` is 0xC, else
+    /// [`PART_LIMITS`].
+    /// Original: 0x00BCF3E0 (event aim, stick), 0x00BD1D40 (part aim, stick)
+    pub fn steer_axes(&mut self, stick: Vec2, axes: (bool, bool), limits: (f32, f32)) {
         self.turn -= stick.x * RATE;
         self.swing -= stick.y * RATE;
         let (lt, ls) = limits;
@@ -92,6 +110,12 @@ impl EventAim {
             if self.turn < -l {
                 self.turn = -l;
             }
+        }
+        if !axes.0 {
+            self.turn = 0.0;
+        }
+        if !axes.1 {
+            self.swing = 0.0;
         }
         if self.turn == 0.0 {
             self.turn = NONZERO;
@@ -143,6 +167,17 @@ mod tests {
         assert!((a.swing + 30.0 * DEG).abs() < 1e-6, "{}", a.swing);
         a.steer(Vec2::new(500.0, 0.0), ARM_LIMITS);
         assert!((a.turn - (30.0 * DEG - 0.01)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn steer_axes_off_gives_nonzero() {
+        let mut a = EventAim::new(Vec3::ZERO, 0.0);
+        a.steer_axes(Vec2::new(-1000.0, 1000.0), (false, true), PART_LIMITS_C);
+        assert_eq!(a.turn, NONZERO);
+        assert!((a.swing + 0.02).abs() < 1e-6, "{}", a.swing);
+        a.steer_axes(Vec2::new(-1000.0, 1000.0), (true, false), PART_LIMITS_C);
+        assert!((a.turn - (NONZERO + 0.02)).abs() < 1e-6);
+        assert_eq!(a.swing, NONZERO);
     }
 
     #[test]
