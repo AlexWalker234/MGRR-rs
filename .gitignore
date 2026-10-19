@@ -6,3 +6,4 @@
 *.wem
 *.usm
 *.cpk
+.claude/worktrees/
