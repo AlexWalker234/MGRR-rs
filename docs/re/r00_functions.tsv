@@ -5796,7 +5796,7 @@
 0x00B99330	partial	raiden: aerial light 0x5B (string 2400..2404, lift, damping; lock-on homing 0x00B8CED0 not)
 0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing not)
 0x00B99960	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
-0x00B99D60	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B99D60	translated	player/aerial_attack_5e.rs
 0x00B9BFD0	partial	Raiden: duel attack 0x7B (player/controller.rs Chain::Duel)
 0x00B9D240	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
 0x00B9D430	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
