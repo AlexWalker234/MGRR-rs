@@ -42,6 +42,57 @@ fn class_prefix(class: u32) -> Option<&'static str> {
     CLASS_PREFIXES.iter().find(|(c, _)| *c == class).map(|(_, p)| *p)
 }
 
+fn hex_lower(c: u8) -> Option<u32> {
+    match c {
+        b'0'..=b'9' => Some((c - b'0') as u32),
+        b'a'..=b'f' => Some((c - b'a' + 10) as u32),
+        _ => None,
+    }
+}
+
+/// Class prefix (first two characters, case-insensitive) plus four
+/// lower-case hex digits; `None` on any mismatch.
+fn parse_class_hex(s: &str) -> Option<u32> {
+    let b = s.as_bytes();
+    let pre = b.get(..2)?;
+    let class = CLASS_PREFIXES.iter().find(|(_, p)| p.as_bytes().eq_ignore_ascii_case(pre))?.0;
+    let mut v = 0;
+    for i in 2..6 {
+        v = v * 16 + hex_lower(*b.get(i)?)?;
+    }
+    Some(class + v)
+}
+
+/// Original: 0x009FDE60 (object name to id; -1 on failure). A name with `_`
+/// whose first token is a DLC pack name (case-insensitive) is read as pack +
+/// class + id from the second token; any other name is parsed whole as class
+/// prefix + four lower-case hex digits.
+pub fn name_to_id(name: &str) -> i32 {
+    if name.contains('_') {
+        let mut toks = name.split('_').filter(|t| !t.is_empty());
+        let Some(first) = toks.next() else { return -1 };
+        if let Some(dlc) = DLC_PREFIXES.iter().find(|(_, p)| p.eq_ignore_ascii_case(first)) {
+            // The exe dereferences a missing second token; -1 here.
+            return toks.next().and_then(parse_class_hex).map_or(-1, |v| dlc.0.wrapping_add(v) as i32);
+        }
+    }
+    parse_class_hex(name).map_or(-1, |v| v as i32)
+}
+
+#[cfg(test)]
+#[test]
+fn name_to_id_parses() {
+    assert_eq!(name_to_id("pl0010"), 0x10010);
+    assert_eq!(name_to_id("EM00a0"), 0x200A0);
+    assert_eq!(name_to_id("pl00A0"), -1);
+    assert_eq!(name_to_id("pl01"), -1);
+    assert_eq!(name_to_id("hako_wp1234"), 0x1103_1234);
+    assert_eq!(name_to_id("__ASSET__bm0001"), 0x120D_0001);
+    assert_eq!(name_to_id("HAKO"), -1);
+    assert_eq!(name_to_id("HAKO_"), -1);
+    assert_eq!(name_to_id("zz0000"), -1);
+}
+
 /// Original: 0x009F8EA0 (object id to name). Returns the name and the exe's
 /// success flag (`true` only when a prefix was found). `underscore` picks `_`
 /// over `\` between a DLC pack prefix and the class name. The exe's

@@ -109,3 +109,7 @@
 - **Root-pose w multiplier zeroed** (`motion_owner.rs` `root_poses`, `0x00E37790`): the exe leaves the w multiplier uninitialised when no loop cycle was crossed; the port uses 0.
 - **Slot value list skips bad ids** (`motion_owner.rs` `first_slot_value`, `0x00E37E30`): the exe reads through a null node for an id outside 0..24; the port skips the id.
 - **Node-tree lock dropped** (`motion_owner.rs` `reap_children` / `delete_tree`, `0x00E35B70` / `0x00E38620`): the exe walks the children under lock `DAT_01DD9458`; the port relies on `&mut` exclusivity.
+- **Cloth triangle normal w zeroed** (`cloth_wind.rs` `push_triangle`, `0x009FB210`): the exe leaves the w component of the pushed normal uninitialised; the port uses 0.
+- **Data wind relative words zeroed** (`cloth_wind.rs` `setup_data_winds`, `0x009FBB20`): the exe does not fill source words 0x17 / 0x1B from the record; the port writes 0.
+- **Cloth node / sphere arrays owned** (`cloth_wind.rs` `ClothArrays`, `0x009FC5E0` / `0x009FF9B0` / `0x009FFA00` / `0x009FFA70` / `0x00A01300`): owned `Vec`s instead of heap pointers in the work block; no allocation-failure path, and the pointer words are not mirrored.
+- **Object name with a DLC prefix and no id** (`obj_id.rs` `name_to_id`, `0x009FDE60`): the exe dereferences a missing second token; the port returns -1.
