@@ -6720,7 +6720,7 @@
 0x00C63390	translated	Attack-coming areas (player::warning)
 0x00C63470	translated	Attack-coming areas (player::warning)
 0x00C641C0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C64410	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C64410	partial	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C64890	translated	Attack-coming areas (player::warning)
 0x00C66140	partial	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C67810	replaced	Rust std collections / allocators

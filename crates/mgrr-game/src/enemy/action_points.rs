@@ -27,6 +27,8 @@ pub struct ActionPoint {
     pub facing: f32,
     /// `+0x38`.
     pub half: f32,
+    /// `+0x3C`: a box's yaw.
+    pub box_yaw: f32,
     /// `+0x40`: the line-of-sight target's height above the base.
     pub ray_height: f32,
     /// `+0x44`: ignored by the line-of-sight ray.
@@ -45,7 +47,7 @@ impl ActionPoint {
     /// A cylinder record (shape 0); the ray fields stay clear.
     #[allow(clippy::too_many_arguments)]
     pub fn new(owner: Option<Entity>, bone: i32, offset: Vec3, radius: f32, height: f32, facing: f32, half: f32, value: f32, kind: u32) -> Self {
-        Self { owner, bone, shape: 0, radius, offset, height, facing, half, ray_height: 0.0, ray_ignore: None, ray: false, value, kind }
+        Self { owner, bone, shape: 0, radius, offset, height, facing, half, box_yaw: 0.0, ray_height: 0.0, ray_ignore: None, ray: false, value, kind }
     }
 
     /// Original: 0x00C15370
@@ -108,6 +110,55 @@ impl ActionPoint {
         if self.kind == 8 || self.kind == 10 {
             let b = wrap((base.x - to.x).atan2(base.z - to.z) - yaw);
             if b * b > 0.616_850_3 {
+                return None;
+            }
+        }
+        if self.ray && ray(from, Vec3::new(base.x, base.y + self.ray_height, base.z), self.ray_ignore, self.owner) {
+            return None;
+        }
+        Some(d2)
+    }
+
+    /// Original: 0x00C64410
+    ///
+    /// The box form of [`Self::contains`]: the box turns by `+0x3C` and starts
+    /// `+0x14` along its own z from the base; `to` must lie in front of that
+    /// start (local z > 0), no deeper than 2 × `+0x38`, and within ±`+0x34`
+    /// sideways. Then the same height band, a dying owner fails (`0x005F4370`,
+    /// `+0x4E4`), kind 8 alone must face the base within 0.6168503 rad², and the
+    /// line-of-sight ray (`0x00C61BC0`, given the record's `+0x44` and the
+    /// owner) must be clear. Returns the ground distance².
+    #[allow(clippy::too_many_arguments)]
+    pub fn contains_box(
+        &self,
+        from: Vec3,
+        to: Vec3,
+        yaw: f32,
+        h_extra: f32,
+        frame: &dyn Fn(Entity, i32) -> Option<(Quat, Vec3)>,
+        owner: &dyn Fn(Entity) -> Option<(f32, bool)>,
+        ray: &mut dyn FnMut(Vec3, Vec3, Option<Entity>, Option<Entity>) -> bool,
+    ) -> Option<f32> {
+        let base = self.world_point(frame).unwrap_or(Vec3::ZERO);
+        let top = base.y + self.height;
+        let d2 = Vec2::new(base.x - to.x, base.z - to.z).length_squared();
+        let rot = Quat::from_rotation_y(self.box_yaw);
+        let origin = base + rot * Vec3::new(0.0, 0.0, self.radius);
+        let local = rot.inverse() * (to - origin);
+        if local.z <= 0.0 || local.z > 2.0 * self.half || local.x <= -self.facing || local.x >= self.facing {
+            return None;
+        }
+        let h = to.y + h_extra;
+        let band = (base.y < to.y && to.y <= top) || (base.y <= h && h < top) || (to.y < base.y && top <= h);
+        if !band {
+            return None;
+        }
+        if let Some((_, true)) = self.owner.and_then(owner) {
+            return None;
+        }
+        if self.kind == 8 {
+            let a = wrap((base.x - to.x).atan2(base.z - to.z) - yaw);
+            if a * a >= 0.616_850_3 {
                 return None;
             }
         }
@@ -184,7 +235,7 @@ impl ActionPoints {
     ///
     /// The records an actor at `pos` is inside (probe 0.8 m up), nearest
     /// first, with their distance². Cylinders use [`ActionPoint::contains`];
-    /// boxes go to `box_test` (`0x00C64410`, the caller's).
+    /// boxes go to `box_test` ([`ActionPoint::contains_box`] with the caller's closures).
     #[allow(clippy::too_many_arguments)]
     pub fn inside(
         &self,
@@ -258,5 +309,32 @@ mod tests {
         let l = ActionPoints { points: vec![p], cap: 4 };
         let got = l.inside(Vec3::new(6.5, 0.5, 0.0), 0.0, 0.0, 1.0, &frame, &owner, &mut ray, &mut |_, _, _, _, _, _| None);
         assert_eq!(got.len(), 1);
+    }
+
+    #[test]
+    fn box_bounds_and_cone() {
+        let mut p = ActionPoint::new(None, -1, Vec3::ZERO, 1.0, 2.0, 0.5, 1.0, 0.0, 0);
+        p.shape = 1;
+        let frame = |_: Entity, _: i32| None;
+        let owner = |_: Entity| None;
+        let mut ray = |_: Vec3, _: Vec3, _: Option<Entity>, _: Option<Entity>| false;
+        let t = |p: &ActionPoint, at: Vec3, yaw: f32, ray: &mut dyn FnMut(Vec3, Vec3, Option<Entity>, Option<Entity>) -> bool| {
+            p.contains_box(at, at, yaw, 1.0, &frame, &owner, ray)
+        };
+        // Box runs z 1..3, x −0.5..0.5.
+        let d = t(&p, Vec3::new(0.0, 0.5, 2.0), 0.0, &mut ray).unwrap();
+        assert!((d - 4.0).abs() < 1e-5);
+        assert!(t(&p, Vec3::new(0.0, 0.5, 0.9), 0.0, &mut ray).is_none());
+        assert!(t(&p, Vec3::new(0.0, 0.5, 3.1), 0.0, &mut ray).is_none());
+        assert!(t(&p, Vec3::new(0.6, 0.5, 2.0), 0.0, &mut ray).is_none());
+        // Turned a quarter: the box runs along +x.
+        p.box_yaw = std::f32::consts::FRAC_PI_2;
+        assert!(t(&p, Vec3::new(2.0, 0.5, 0.0), 0.0, &mut ray).is_some());
+        // Kind 8: facing back toward the base (−x is yaw −π/2).
+        p.kind = 8;
+        assert!(t(&p, Vec3::new(2.0, 0.5, 0.0), 0.0, &mut ray).is_none());
+        assert!(t(&p, Vec3::new(2.0, 0.5, 0.0), -std::f32::consts::FRAC_PI_2, &mut ray).is_some());
+        p.ray = true;
+        assert!(t(&p, Vec3::new(2.0, 0.5, 0.0), -std::f32::consts::FRAC_PI_2, &mut |_, _, _, _| true).is_none());
     }
 }
