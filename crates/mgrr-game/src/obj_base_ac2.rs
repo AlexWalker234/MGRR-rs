@@ -207,6 +207,29 @@ pub trait Ac2Engine {
     fn obj_u32(&mut self, obj: Handle, off: u32) -> u32;
     /// 0x0090FA30(this+0x1124, 0, a, b, c, flags, "Bullet").
     fn bullet_ray(&mut self, a: u32, b: u32, c: u32, flags: u32);
+    /// 0x00EA9EC0 / 0x00EA9F00: the effect controller's beam start / end (`None` = unset).
+    fn beam_start(&mut self) -> Option<[f32; 4]>;
+    fn beam_end(&mut self) -> Option<[f32; 4]>;
+    /// 0x00445D40(start, end, flags, 0, 2, 0, "esp103", 0) + 0x0090B130: the beam ray.
+    /// A hit gives its position, normal and the object hit (0 = none).
+    fn beam_ray(&mut self, start: [f32; 4], end: [f32; 4], flags: u32) -> Option<BeamHit>;
+    /// 0x00EA9FC0: clear the beam end.
+    fn beam_clear(&mut self);
+    /// 0x00EA9E60(pos): beam end at the hit.
+    fn beam_hit(&mut self, pos: [f32; 4]);
+    /// EffectAttr record (0x00C76F00 init, +0x54 = `sound_id`, pos, normal,
+    /// 0x00C76F30(obj)) handed to vfunc +0x318.
+    fn beam_attr(&mut self, hit: &BeamHit, sound_id: u32);
+    /// 0x00A6B620(start, end) on the `+0x870` volume.
+    fn beam_volume(&mut self, vol: Handle, start: [f32; 4], end: [f32; 4]);
+}
+
+/// A beam ray hit (0x0090B130 outputs).
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct BeamHit {
+    pub pos: [f32; 4],
+    pub normal: [f32; 4],
+    pub obj: Handle,
 }
 
 /// Bullet fields of `BehaviorBulletBase` touched here.
@@ -264,6 +287,17 @@ pub struct Bullet {
     pub w1120: i32,
     pub w1200: u32,
     pub w120c: u32,
+    /// Hit-effect cooldown (`+0xD80`, 0x00ACC6E0).
+    pub d80: f32,
+    /// Carry bone of the parent (`+0x1208`).
+    pub bone_1208: i32,
+    /// Object matrix words (`+0x10`, 0x40 bytes).
+    pub matrix_10: [u32; 16],
+    /// Beam direction (`+0x960`).
+    pub dir_960: [f32; 4],
+    /// Beam yaw (`+0x970`).
+    pub yaw_970: f32,
+    pub f1c: u32,
     /// Mesh entries at `+0x320` (0x70 bytes, alpha at +0x1C), count `+0x324`.
     pub mesh_alpha: Vec<f32>,
 }
@@ -317,9 +351,36 @@ impl Default for Bullet {
             w1120: 0,
             w1200: 0,
             w120c: 0,
+            d80: 0.0,
+            bone_1208: 0,
+            matrix_10: [0; 16],
+            dir_960: [0.0; 4],
+            yaw_970: 0.0,
+            f1c: 0,
             mesh_alpha: Vec::new(),
         }
     }
+}
+
+/// `DAT_0163b75c`: beam hit-effect cooldown (0x00ACC6E0).
+const BEAM_HIT_COOLDOWN: f32 = 3.0;
+/// `DAT_0163b740`: shortest beam span, also the raise when shorter (0x00ACC6E0).
+const BEAM_MIN_SPAN: f32 = 2.0;
+/// `DAT_0163b568`: beam volume reach past the end (0x00ACC6E0).
+const BEAM_REACH: f32 = 1.2;
+/// `DAT_0163d0ac`: the degenerate-direction warning passed to 0x00DD5650.
+const WARN_DEGENERATE: u32 = 0x0163_D0AC;
+
+/// Squared xyz distance in extended precision.
+fn sq3(a: [f32; 4], b: [f32; 4]) -> f64 {
+    let d = |i: usize| a[i] as f64 - b[i] as f64;
+    d(1) * d(1) + d(0) * d(0) + d(2) * d(2)
+}
+
+/// 0x00DDF460 on xyz; w is carried through.
+fn normalise_xyz(v: [f32; 4]) -> [f32; 4] {
+    let n = crate::engine_math::normalize_or_copy(bevy::prelude::Vec3::new(v[0], v[1], v[2]));
+    [n.x, n.y, n.z, v[3]]
 }
 
 /// `+0x940` kind of the long carried laser (0x00ACB780).
@@ -671,11 +732,25 @@ impl Bullet {
         e.vol_enable(vol);
     }
 
-    /// Original: 0x00ACBC40 (bullet setup unless kind 3)
-    pub fn setup_capsule_attr(&mut self, e: &mut impl Ac2Engine) {
-        if self.kind_930 == 3 {
-            return;
+    /// Original: 0x00ACBBE0 (bullet setup: hit capsule kind 0xC, 1.0 x 0.1)
+    pub fn setup_capsule_1(&mut self, e: &mut impl Ac2Engine) {
+        let m = e.matrix_id();
+        let vol = e.create_volume(0xC, self.room_b9c, m);
+        if vol != 0 {
+            e.hit_mode(2, 1);
+            e.capsule_volume(vol, 1.0, 0.1, -1);
         }
+    }
+
+    /// Original: 0x00ACBE80 (RAY pod setup: hit capsule, effect-attr volume, marker 400)
+    pub fn setup_pod(&mut self, e: &mut impl Ac2Engine) {
+        e.hit_mode(0, 1);
+        self.capsule_attr(e);
+    }
+
+    /// The kind-0xC 2.0 x 0.3 capsule, effect-attr volume and marker 400 shared
+    /// by 0x00ACBC40 and 0x00ACBE80.
+    fn capsule_attr(&mut self, e: &mut impl Ac2Engine) {
         let m = e.matrix_id();
         let vol = e.create_volume(0xC, self.room_b9c, m);
         if vol == 0 {
@@ -687,6 +762,14 @@ impl Bullet {
         let attr = e.effect_attr();
         self.effect_attr_volume(e, attr);
         self.marker(e, 400.0, 1.0, -1);
+    }
+
+    /// Original: 0x00ACBC40 (bullet setup unless kind 3)
+    pub fn setup_capsule_attr(&mut self, e: &mut impl Ac2Engine) {
+        if self.kind_930 == 3 {
+            return;
+        }
+        self.capsule_attr(e);
     }
 
     /// Original: 0x00ACBD90 (bullet setup: effect-attr volume, marker 400)
@@ -808,12 +891,87 @@ impl Bullet {
 
     /// Original: 0x00ACD060 (bullet kind setup: random `+0xA34`, effect-attr kind 0xE)
     pub fn setup_kind_e(&mut self, e: &mut impl Ac2Engine) {
-        self.a34 = e.rand_range(0, 0x7FFF);
+        // The exe stores the result as a short and reads it back sign-extended.
+        self.a34 = e.rand_range(0, 0x7FFF) as i16 as i32;
         let m = e.matrix_id();
         let vol = e.create_volume(0xE, self.room_b9c, m);
         if vol != 0 {
             e.hit_mode(2, 0);
             e.capsule_volume(vol, self.size_b90, 0.1, -1);
+        }
+    }
+
+    /// Original: 0x00ACC6E0 (carried beam follow: ray to the beam end, hit effect,
+    /// carrier bone matrix, `+0x870` volume ends, yaw and direction)
+    pub fn follow_carrier(&mut self, e: &mut impl Ac2Engine) {
+        if self.w1200 == 0 {
+            return;
+        }
+        let Some(start) = e.beam_start() else { return };
+        let Some(mut end) = e.beam_end() else { return };
+        match e.beam_ray(start, end, (self.room_b9c << 16) | 3) {
+            None => e.beam_clear(),
+            Some(hit) => {
+                e.beam_hit(hit.pos);
+                end = hit.pos;
+                if self.d80 <= 0.0 {
+                    e.beam_attr(&hit, self.sound_id_8e4);
+                    self.d80 = BEAM_HIT_COOLDOWN;
+                }
+            }
+        }
+        let parent = e.parent_process();
+        if parent != 0 {
+            let obj = e.process_object(parent);
+            if let Some(f) = e.bone_frame(obj, self.bone_1208) {
+                self.matrix_10.copy_from_slice(&f.w[4..20]);
+            }
+        }
+        if self.volume_870 != 0 {
+            let span = sq3(start, end).sqrt();
+            if span < BEAM_MIN_SPAN as f64 {
+                end[1] += BEAM_MIN_SPAN;
+            }
+            let mut d = [end[0] - start[0], end[1] - start[1], end[2] - start[2], end[3] - start[3]];
+            let l2 = d[2] * d[2] + d[0] * d[0] + d[1] * d[1];
+            // x87: normalised only when l2 > 0 (also on NaN); else warn and (0,1,0).
+            if !(l2 < 0.0 || l2 == 0.0) {
+                d = normalise_xyz(d);
+            } else {
+                e.warn(WARN_DEGENERATE);
+                d[0] = 0.0;
+                d[1] = 1.0;
+                d[2] = 0.0;
+            }
+            let p = [
+                d[0] * BEAM_REACH + end[0],
+                d[1] * BEAM_REACH + end[1],
+                d[2] * BEAM_REACH + end[2],
+                d[3] * BEAM_REACH + end[3],
+            ];
+            if self.w111c == 0 {
+                e.beam_volume(self.volume_870, start, p);
+            }
+        }
+        let dx = end[0] as f64 - start[0] as f64;
+        let dy = end[1] as f64 - start[1] as f64;
+        let dz = end[2] as f64 - start[2] as f64;
+        self.yaw_970 = dx.atan2(dz) as f32;
+        let v = [dx as f32, dy as f32, dz as f32, end[3] - start[3]];
+        let l2 = dz * dz + dy * dy + dx * dx;
+        if !(l2 < 0.0 || l2 == 0.0) {
+            self.dir_960 = normalise_xyz(v);
+        } else {
+            e.warn(WARN_DEGENERATE);
+            // +0x96C is left as it was.
+            self.dir_960[0] = 0.0;
+            self.dir_960[1] = 1.0;
+            self.dir_960[2] = 0.0;
+        }
+        self.f1c = 1;
+        let dt = e.frame_time();
+        if self.d80 > 0.0 {
+            self.d80 = (self.d80 as f64 - dt as f64) as f32;
         }
     }
 
@@ -1203,6 +1361,10 @@ mod tests {
         class24: u32,
         vol: Handle,
         vols: Vec<(u32, u32)>,
+        beam_s: Option<[f32; 4]>,
+        beam_e: Option<[f32; 4]>,
+        hit: Option<BeamHit>,
+        parent_p: Handle,
     }
 
     impl Ac2Engine for Rec {
@@ -1212,7 +1374,7 @@ mod tests {
         fn proxy_remove(&mut self, _: Handle) { self.log.push("proxy_remove".into()); }
         fn base_parts_cleanup(&mut self) { self.log.push("parts".into()); }
         fn base_cleanup(&mut self) { self.log.push("base".into()); }
-        fn parent_process(&mut self) -> Handle { 0 }
+        fn parent_process(&mut self) -> Handle { self.parent_p }
         fn process_object(&mut self, _: Handle) -> Handle { 0 }
         fn process_alive(&mut self, _: Handle) -> bool { false }
         fn is_class(&mut self, _: Handle, _: u32) -> bool { false }
@@ -1302,6 +1464,73 @@ mod tests {
         fn bullet_ray(&mut self, _: u32, _: u32, _: u32, f: u32) {
             self.log.push(format!("bray {f:#x}"));
         }
+        fn beam_start(&mut self) -> Option<[f32; 4]> { self.beam_s }
+        fn beam_end(&mut self) -> Option<[f32; 4]> { self.beam_e }
+        fn beam_ray(&mut self, _: [f32; 4], _: [f32; 4], f: u32) -> Option<BeamHit> {
+            self.log.push(format!("bmray {f:#x}"));
+            self.hit
+        }
+        fn beam_clear(&mut self) { self.log.push("bmclear".into()); }
+        fn beam_hit(&mut self, p: [f32; 4]) { self.log.push(format!("bmhit {:?}", p)); }
+        fn beam_attr(&mut self, h: &BeamHit, id: u32) {
+            self.log.push(format!("bmattr {} {id:#x}", h.obj));
+        }
+        fn beam_volume(&mut self, v: Handle, _: [f32; 4], p: [f32; 4]) {
+            self.log.push(format!("bmvol {v} {:?}", p));
+        }
+    }
+
+    #[test]
+    fn capsule_1_and_pod_setup() {
+        let mut e = Rec { vol: 7, ..Default::default() };
+        let mut b = Bullet::default();
+        b.setup_capsule_1(&mut e);
+        assert_eq!(b.volume_f14, 0);
+        let mut e = Rec { vol: 7, ..Default::default() };
+        b.setup_pod(&mut e);
+        assert_eq!(b.volume_f14, 7);
+        let mut e = Rec { vol: 0, ..Default::default() };
+        let mut b = Bullet::default();
+        b.setup_pod(&mut e);
+        assert_eq!(b.volume_f14, 0);
+        assert_eq!(b.marker_f30, 0);
+    }
+
+    #[test]
+    fn kind_e_sign_extends() {
+        let mut e = Rec::default();
+        let mut b = Bullet::default();
+        b.setup_kind_e(&mut e);
+        assert!(b.a34 >= -0x8000 && b.a34 <= 0x7FFF);
+    }
+
+    #[test]
+    fn follow_carrier_hit_and_miss() {
+        let mut b = Bullet { w1200: 1, volume_870: 5, room_b9c: 2, sound_id_8e4: 0x12, ..Default::default() };
+        let mut e = Rec { beam_s: Some([0.0; 4]), beam_e: Some([0.0, 0.0, 10.0, 0.0]), frame: 1.0, ..Default::default() };
+        b.follow_carrier(&mut e);
+        assert!(e.log.contains(&"bmray 0x20003".to_string()));
+        assert!(e.log.contains(&"bmclear".to_string()));
+        assert!(e.log.iter().any(|l| l.starts_with("bmvol 5 [0.0, 0.0, 11.2")));
+        assert_eq!(b.dir_960[..3], [0.0, 0.0, 1.0]);
+        assert_eq!(b.yaw_970, 0.0);
+        assert_eq!(b.f1c, 1);
+        // A short hit span is raised by 2 and gets the hit effect once.
+        let hit = BeamHit { pos: [1.0, 0.0, 0.0, 0.0], normal: [0.0; 4], obj: 9 };
+        let mut e = Rec { beam_s: Some([0.0; 4]), beam_e: Some([0.0, 0.0, 10.0, 0.0]), hit: Some(hit), frame: 1.0, ..Default::default() };
+        b.follow_carrier(&mut e);
+        assert!(e.log.contains(&"bmattr 9 0x12".to_string()));
+        assert_eq!(b.d80, 2.0);
+        assert!((b.yaw_970 - std::f32::consts::FRAC_PI_2).abs() < 1e-6);
+        let mut e2 = Rec { beam_s: Some([0.0; 4]), beam_e: Some([0.0; 4]), hit: Some(hit), frame: 1.0, ..Default::default() };
+        b.follow_carrier(&mut e2);
+        assert!(!e2.log.iter().any(|l| l.starts_with("bmattr")));
+        assert_eq!(b.d80, 1.0);
+        // Missing end: nothing happens.
+        let mut b = Bullet { w1200: 1, ..Default::default() };
+        let mut e = Rec { beam_s: Some([0.0; 4]), ..Default::default() };
+        b.follow_carrier(&mut e);
+        assert_eq!(b.f1c, 0);
     }
 
     #[test]

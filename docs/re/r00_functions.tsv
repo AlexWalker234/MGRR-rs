@@ -3984,24 +3984,24 @@
 0x00ACB750	translated	Blade engine: Object base
 0x00ACB780	translated	RAY carried laser setup: capsule group 0xE attack collision (combat.md)
 0x00ACB910	documented	Blade engine: Object base
-0x00ACBBE0	partial	RAY
-0x00ACBC40	partial	Blade engine: Object base
-0x00ACBD90	partial	Blade engine: Object base
-0x00ACBE80	partial	RAY pod setup: hit capsule ported (gun::POD_HIT); set-0 DefenseCol not
-0x00ACBFC0	partial	Blade engine: Object base
+0x00ACBBE0	translated	RAY
+0x00ACBC40	translated	Blade engine: Object base
+0x00ACBD90	translated	Blade engine: Object base
+0x00ACBE80	translated	RAY pod setup: hit capsule ported (gun::POD_HIT); set-0 DefenseCol not
+0x00ACBFC0	translated	Blade engine: Object base
 0x00ACC070	translated	Blade engine: Object base
-0x00ACC0A0	partial	Blade engine: Object base
-0x00ACC200	partial	Blade engine: Object base
-0x00ACC2F0	partial	Blade engine: Object base
+0x00ACC0A0	translated	Blade engine: Object base
+0x00ACC200	translated	Blade engine: Object base
+0x00ACC2F0	translated	Blade engine: Object base
 0x00ACC460	translated	
-0x00ACC6E0	partial	Blade engine: Object base
-0x00ACCB40	partial	Blade engine: Items
+0x00ACC6E0	translated	Blade engine: Object base
+0x00ACCB40	translated	Blade engine: Items
 0x00ACCBC0	documented	Blade engine: Object base
 0x00ACCCC0	documented	Blade engine: Object base
 0x00ACCEF0	translated	Blade engine: Object base
-0x00ACCF00	partial	Blade engine: Object base
+0x00ACCF00	translated	Blade engine: Object base
 0x00ACCF70	documented	Blade engine: Object base
-0x00ACD060	partial	Blade engine: Object base
+0x00ACD060	translated	Blade engine: Object base
 0x00ACD0D0	documented	Blade engine: Object base
 0x00ACD520	translated	Blade engine: Object base
 0x00ACDC90	partial	Blade engine: Object base

@@ -2933,22 +2933,22 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00ACB750` | documented | bullet kinds 0x11 / 0x29 second step: action 2 when alive and `+0xC00` |
 | `0x00ACB780` | translated | bullet kind setup: random `+0xA34`, effect-attr kind 0xE, size 20 (kind 0xBD, `+0x111C` = 1) or 2.2, scale 3 for parent class 0x20600 else 1 (caller `0x00AD1950`) → `obj_base_ac2::Bullet::setup_carried_laser` |
 | `0x00ACB910` | documented | rocket setup: capsule 2.0 / 0.3, effect-attr volume (2.0, 0.5), `_col.hkx` proxy (layer 7, filter bits 0x20 / 8), marker 400, attack power 2 / 0.1, a 0.7 m phantom from −2.3 to 2.3 m (caller `0x00AE5AD0`) |
-| `0x00ACBBE0` | documented | bullet setup: capsule 1.0 / 0.1 (caller `0x00AD8570`) |
-| `0x00ACBC40` | documented | bullet setup unless kind 3: capsule 2.0 / 0.3, effect-attr volume, marker 400 |
-| `0x00ACBD90` | documented | bullet setup: effect-attr volume (2.0, 0.5), marker 400 (callers `0x00ADA800`, `0x00AD97E0` kind 4) |
-| `0x00ACBE80` | documented | bullet setup: capsule 2.0 / 0.3, effect-attr volume, marker 400 (caller `0x00ADAA00` pod bullet) |
-| `0x00ACBFC0` | documented | bullet setup: hit volume kind 1 with 0.1 (caller `0x00AD1980`) |
+| `0x00ACBBE0` | translated | bullet setup: capsule 1.0 / 0.1 (caller `0x00AD8570`) → `obj_base_ac2::Bullet::setup_capsule_1` |
+| `0x00ACBC40` | translated | bullet setup unless kind 3: capsule 2.0 / 0.3, effect-attr volume, marker 400 → `obj_base_ac2::Bullet::setup_capsule_attr` |
+| `0x00ACBD90` | translated | bullet setup: effect-attr volume (2.0, 0.5), marker 400 (callers `0x00ADA800`, `0x00AD97E0` kind 4) → `obj_base_ac2::Bullet::setup_attr` |
+| `0x00ACBE80` | translated | bullet setup: capsule 2.0 / 0.3, effect-attr volume, marker 400 (caller `0x00ADAA00` pod bullet) → `obj_base_ac2::Bullet::setup_pod` |
+| `0x00ACBFC0` | translated | bullet setup: hit volume kind 1 with 0.1 (caller `0x00AD1980`) → `obj_base_ac2::Bullet::setup_kind1` |
 | `0x00ACC070` | documented | bullet kinds 0x2D / 0x2E / 0x31 / 0x32 second step: action 2 when `+0xC00`, alive |
-| `0x00ACC0A0` | documented | bullet end (~40 callers): HUD off, off-screen ray released, effects stopped (`0x00EAA6E0`), its two loop sounds stopped with their fade (3.0 default), hit lists, proxy, body, phantom, marker |
-| `0x00ACC200` | documented | bullet silence: `+0xF24` = 0, HUD off, effects and loop sounds stopped, marker |
-| `0x00ACC2F0` | documented | bullet fade out: effects and the sound stopped, hit lists freed, `+0xD98` frames with step 1/n (≥ 0.01), hidden unless kept; proxy / body / phantom freed |
-| `0x00ACC6E0` | partial | (port: the hit's `EffectAttr` call 1283 every 3 frames at the drawn beam's ray hit, `boss::boss_tick`) bullet attached to its carrier (`+0x1200`): an "esp103" ray from the carrier's bone; a hit makes an effect-attr call (every 3 frames); the matrix from the carrier bone; aims the yaw / direction at the target (`+0x870`, 1.2 × beyond, 2 m lift when close), vfunc +0x24 counts down `+0xD80` |
+| `0x00ACC0A0` | translated | bullet end (~40 callers): HUD off, off-screen ray released, effects stopped (`0x00EAA6E0`), its two loop sounds stopped with their fade (3.0 default), hit lists, proxy, body, phantom, marker → `obj_base_ac2::Bullet::end` |
+| `0x00ACC200` | translated | bullet silence: `+0xF24` = 0, HUD off, effects and loop sounds stopped, marker → `obj_base_ac2::Bullet::silence` |
+| `0x00ACC2F0` | translated | bullet fade out: effects and the sound stopped, hit lists freed, `+0xD98` frames with step 1/n (≥ 0.01), hidden unless kept; proxy / body / phantom freed → `obj_base_ac2::Bullet::fade_out` |
+| `0x00ACC6E0` | translated | bullet attached to its carrier (`+0x1200`): an "esp103" ray from the carrier's bone; a hit makes an effect-attr call (every 3 frames); the matrix from the carrier bone; aims the yaw / direction at the target (`+0x870`, 1.2 × beyond, 2 m lift when close), vfunc +0x24 counts down `+0xD80` → `obj_base_ac2::Bullet::follow_carrier` |
 | `0x00ACCBC0` | documented | bullet +0xD8 physics on / off: proxy dynamic, filter bit 0x20, the body handle |
 | `0x00ACCCC0` | documented | bullet physics on / off with the `_hvk_hontai` / `_hvk_smoke` bodies (layer 0x18) |
 | `0x00ACCEF0` | documented | `BehaviorBulletBase` +4: class info `DAT_01BE9C94` |
-| `0x00ACCF00` | documented | `BehaviorBulletBase` destructor |
+| `0x00ACCF00` | translated | `BehaviorBulletBase` destructor → `obj_base_ac2::bullet_destroy` |
 | `0x00ACCF70` | documented | bullet explosion attack volume: 1.25 × 1.25, 0.5, flags 0x400000 / 0x1000C0, ids 0x141, 100 / 100, 0x14, 0x500 (`0x00A94010`) |
-| `0x00ACD060` | documented | bullet kind setup: random `+0xA34`, effect-attr kind 0xE capsule of the model scale (caller `0x00AD23E0`) |
+| `0x00ACD060` | translated | bullet kind setup: random `+0xA34`, effect-attr kind 0xE capsule of the model scale (caller `0x00AD23E0`) → `obj_base_ac2::Bullet::setup_kind_e` |
 | `0x00ACD0D0` | documented | bullet kind 0x3D second step: contact: the pending hit (`+0xC00`) or a ray from the last to the current position (`0x00907560`): an effect at the point, the hit record (yaw / pitch of the normal), vfunc +0x318, effect 0x65, bullet end |
 | `0x00ACD520` | documented | copy a bullet launch record (description, matrices, attack record `0x00ACAE80`) |
 | `0x00ACDC90` | documented | create a `BehaviorEmBody` (class `0x01BE9CA0`) for a process: owner handle, room, collision flags `+0x840` / `+0x844` copied (caller `0x00ACF600`) |
@@ -3657,7 +3657,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00957930` | documented | drop viscera at a point (callers `0x00AC9650`, `0x00AC5D00`): "VisceraCheck" ground; kind 1 → 0x5E77DF51, else 0x36F036E1; SE, the drop, the object's splash vfunc +0x30C |
 | `0x00957BD0` | documented | drop a collectable (caller `0x00ACF6E0`) unless its bit is taken: "CollectableCheck", SE, the drop with its variant |
 | `0x00AC5D00` | documented | drop items by kind 0..5: viscera, item `0x7F9878C5` ×1, ×1–2, ×1–5, ×10–20 (caller `0x00ACCB40`) |
-| `0x00ACCB40` | documented | `Wpb004` / `Wpb005` / `BehaviorBalkan` / `Pl1500Knife` +0x30: base, model scale `+0xB90`, the drop items (`0x00AC5D00`) unless phase 0xF14 / 0xF10, HUD vfunc +0x3C |
+| `0x00ACCB40` | translated | `Wpb004` / `Wpb005` / `BehaviorBalkan` / `Pl1500Knife` +0x30: base, model scale `+0xB90`, the drop items (`0x00AC5D00`) unless phase 0xF14 / 0xF10, HUD vfunc +0x3C → `enemy::item_manager::enemy_death` |
 
 ### Other functions in these ranges
 
