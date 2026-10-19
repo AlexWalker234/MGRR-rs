@@ -5636,7 +5636,7 @@
 0x00B8FF70	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B90050	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B901D0	partial	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B90310	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B90310	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B90770	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B90920	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B90990	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
@@ -5754,7 +5754,7 @@
 0x00B930D0	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B93110	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B932B0	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B93330	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B93330	translated	Raiden VR wall check
 0x00B93680	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B93700	partial	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B93790	partial	Raiden pad update: target handles (player/targeting.rs), AR press (ar_mode)
@@ -7590,7 +7590,7 @@
 0x00DE21A0	partial	Anim: rotation sampling (mgrr-anim motion.rs)
 0x00DE2760	documented	Engine: Motion player / animation
 0x00DE2850	documented	Engine: Motion player / animation
-0x00DE28E0	partial	Engine: Math and containers
+0x00DE28E0	translated	Engine: Math and containers
 0x00DE2BC0	translated	
 0x00DE34C0	translated	Engine: Math and containers
 0x00DE3530	replaced	Engine: Other functions in these ranges

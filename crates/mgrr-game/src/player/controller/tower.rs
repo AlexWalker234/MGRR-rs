@@ -182,8 +182,8 @@ impl Controller {
         let n = n.try_normalize().unwrap_or(Vec3::Y);
         let axis = u.cross(n);
         if axis.length_squared() > 0.001 {
-            let angle = (u.dot(n).clamp(-1.0, 1.0).acos() * rate.powf(dt)).min(dt * 0.017_453_292);
-            self.set_up(Quat::from_axis_angle(axis.normalize(), angle) * u);
+            let m = crate::engine_math::turn_toward_matrix(u, n, axis, rate.powf(dt), dt * 0.017_453_292);
+            self.set_up(crate::camera_core::transform_normal(u, &m));
         }
     }
 }

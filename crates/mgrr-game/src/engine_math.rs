@@ -8,6 +8,8 @@ use crate::camera_core::{mul, rot_x, rot_y, rot_z, Mat, IDENTITY};
 use crate::follow_cam::wrap;
 use bevy::prelude::Vec3;
 use std::f32::consts::{FRAC_PI_2, PI};
+#[cfg(test)]
+use std::f32::consts::FRAC_PI_4;
 
 /// Original: 0x00DDB590 (Euler to quaternion): half angles; returns (x, y, z, w).
 pub fn euler_to_quat(e: Vec3) -> [f32; 4] {
@@ -158,6 +160,90 @@ pub fn equivalent_euler(e: Vec3) -> Vec3 {
     Vec3::new(wrap(e.x + PI), wrap(PI - e.y), wrap(e.z + PI))
 }
 
+/// Original: 0x00DE28E0 (re-orthonormalise a matrix through its Euler angles).
+/// The row lengths are sx = |row 0|, sy = |row 1|, sz = |row 2|; the angles are
+/// x = atan2(m6 / sz, m10 / sz), y = asin(-m2 / sz) clamped, z = atan2(m1 / sy,
+/// m0 / sx), rebuilt as Z, Y, X (`euler_matrix` order 5) with the translation
+/// kept and m15 = 1. The exe divides m6 by sz (not sy); kept.
+pub fn rebuild_matrix_euler(m: &Mat) -> Mat {
+    let len = |i: usize| (m[i] * m[i] + m[i + 1] * m[i + 1] + m[i + 2] * m[i + 2]).sqrt();
+    let (sx, sy, sz) = (len(0), len(4), len(8));
+    let ax = (m[6] / sz).atan2(m[10] / sz);
+    let ay = asin_clamped(-m[2] / sz);
+    let az = (m[1] / sy).atan2(m[0] / sx);
+    let mut o = euler_matrix(Vec3::new(ax, ay, az), 5);
+    o[12] = m[12];
+    o[13] = m[13];
+    o[14] = m[14];
+    o[15] = 1.0;
+    o
+}
+
+/// The normalise step of 0x00DE2BC0: a zero or NaN vector asserts (string
+/// 0x0163D0AC) and falls back to (0, 1, 0).
+fn unit_or_up(v: Vec3) -> Vec3 {
+    let l2 = v.length_squared();
+    if l2 > 0.0 && !v.is_nan() {
+        v / l2.sqrt()
+    } else {
+        Vec3::Y
+    }
+}
+
+/// Original: 0x00DE2BC0 (turn matrix from `a` toward `b`). The angle is acos of
+/// the unit dot product (pi below -0.99999988), times `rate`, capped at `max`;
+/// identity when the dot is at least 0.99999988 or the angle is under 0.0009.
+/// The axis is a x b, or `reference` x b when the raw angle is past 3.1315927
+/// (near antiparallel); a zero axis gives identity. The matrix is the D3DX
+/// quaternion rotation about the (normalised) axis, applied as `v * M`.
+pub fn turn_toward_matrix(a: Vec3, b: Vec3, reference: Vec3, rate: f32, max: f32) -> Mat {
+    let na = unit_or_up(a);
+    let nb = unit_or_up(b);
+    let d = na.dot(nb);
+    if !((d as f64) < 0.999_999_880_790_710_4) {
+        return IDENTITY;
+    }
+    let raw = if (d as f64) < -0.999_999_880_790_710_4 { PI } else { (d as f64).acos() as f32 };
+    let mut ang = raw * rate;
+    if max < ang {
+        ang = max;
+    }
+    if (ang as f64) < 0.000_899_999_984_540_045_3 {
+        return IDENTITY;
+    }
+    let axis = if raw <= 3.131_592_75 { na.cross(nb) } else { unit_or_up(reference).cross(nb) };
+    if axis.x.abs() + axis.y.abs() + axis.z.abs() == 0.0 {
+        return IDENTITY;
+    }
+    bevy::prelude::Mat4::from_quat(bevy::prelude::Quat::from_axis_angle(axis.normalize(), ang)).to_cols_array()
+}
+
+/// Original: 0x00B90310 (turn the root matrix toward a point). `root` is the
+/// bone-0 matrix (`0x00A12210(0) + 0x10`); `d` = target - its position. None
+/// (no change) when |d|^2 <= 0 or |up x d|^2 <= 0.001. Otherwise the turn from
+/// `up` toward unit d (reference up x d, `0x00DE2BC0`) is post-multiplied into
+/// the root, the position restored and the result re-orthonormalised
+/// (`0x00DE28E0`). With its flag set the exe scales `rate` and `max` by the
+/// object's `vtable +0x24` value; the caller passes them already scaled.
+pub fn turn_root_toward(root: &Mat, target: Vec3, up: Vec3, rate: f32, max: f32) -> Option<Mat> {
+    let pos = Vec3::new(root[12], root[13], root[14]);
+    let d = target - pos;
+    if !(d.length_squared() > 0.0) {
+        return None;
+    }
+    let dn = unit_or_up(d);
+    let u = unit_or_up(up);
+    let c = u.cross(dn);
+    if !(c.length_squared() > 0.001) {
+        return None;
+    }
+    let mut m = mul(root, &turn_toward_matrix(u, dn, c, rate, max));
+    m[12] = pos.x;
+    m[13] = pos.y;
+    m[14] = pos.z;
+    Some(rebuild_matrix_euler(&m))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -211,5 +297,56 @@ mod tests {
         assert_eq!(scale_matrix(Vec3::new(2.0, 3.0, 4.0))[10], 4.0);
         let s = sub_angles(Vec3::new(3.0, 0.0, 0.0), Vec3::new(-3.0, 0.0, 0.0));
         assert!(near(s.x, 6.0 - 2.0 * PI));
+    }
+    #[test]
+    fn rebuild_keeps_rotation_drops_scale() {
+        let mut m = euler_matrix(Vec3::new(0.3, -0.4, 1.1), 5);
+        for i in 0..3 {
+            // Uniform: the exe mixes row lengths (m6 / sz, m1 / sy), so only a
+            // uniform scale rebuilds exactly.
+            m[i] *= 2.0;
+            m[4 + i] *= 2.0;
+            m[8 + i] *= 2.0;
+        }
+        m[12] = 5.0;
+        m[15] = 7.0;
+        let r = rebuild_matrix_euler(&m);
+        let want = euler_matrix(Vec3::new(0.3, -0.4, 1.1), 5);
+        for i in 0..12 {
+            assert!((r[i] - want[i]).abs() < 1e-4, "{i}: {} {}", r[i], want[i]);
+        }
+        assert_eq!((r[12], r[15]), (5.0, 1.0));
+    }
+
+    #[test]
+    fn turn_toward_rate_and_cap() {
+        let v = |m: &Mat| crate::camera_core::transform_normal(Vec3::X, m);
+        // Half of 90 degrees toward +Z.
+        let r = v(&turn_toward_matrix(Vec3::X, Vec3::Z, Vec3::Y, 0.5, 10.0));
+        assert!((r - Vec3::new(FRAC_PI_4.cos(), 0.0, FRAC_PI_4.sin())).length() < 1e-5, "{r:?}");
+        // Capped at 0.1 rad.
+        let r = v(&turn_toward_matrix(Vec3::X, Vec3::Z, Vec3::Y, 1.0, 0.1));
+        assert!((r.z.atan2(r.x) - 0.1).abs() < 1e-5);
+        assert_eq!(turn_toward_matrix(Vec3::X, Vec3::X * 2.0, Vec3::Y, 1.0, 1.0), IDENTITY);
+        assert_eq!(turn_toward_matrix(Vec3::X, Vec3::Z, Vec3::Y, 0.0005, 1.0), IDENTITY);
+        // Antiparallel turns about reference x b.
+        let r = v(&turn_toward_matrix(Vec3::X, -Vec3::X, Vec3::Z, 0.5, 10.0));
+        assert!(r.z.abs() > 0.99 && r.y.abs() < 1e-5, "{r:?}");
+    }
+
+    #[test]
+    fn turn_root_keeps_position() {
+        let mut root = IDENTITY;
+        root[12] = 1.0;
+        root[13] = 2.0;
+        root[14] = 3.0;
+        // Target straight along up: up x d is zero, no turn.
+        assert!(turn_root_toward(&root, Vec3::new(1.0, 5.0, 3.0), Vec3::Y, 0.5, 1.0).is_none());
+        assert!(turn_root_toward(&root, Vec3::new(1.0, 2.0, 3.0), Vec3::Y, 0.5, 1.0).is_none());
+        let m = turn_root_toward(&root, Vec3::new(5.0, 2.0, 3.0), Vec3::Y, 1.0, 10.0).unwrap();
+        assert_eq!((m[12], m[13], m[14]), (1.0, 2.0, 3.0));
+        // Full turn maps up onto the target direction (+X).
+        let r = crate::camera_core::transform_normal(Vec3::Y, &m);
+        assert!((r - Vec3::X).length() < 1e-4, "{r:?}");
     }
 }

@@ -204,16 +204,12 @@ impl Projectile {
     }
 }
 
-/// `0x00DE2BC0`: turns `dir` toward `to` by min(angle × `rate`, `max`)
-/// about their common normal.
+/// `0x00DE2BC0` applied to `dir`: see `engine_math::turn_toward_matrix`. The
+/// reference axis the callers pass for the antiparallel case is not traced;
+/// (0, 1, 0) is used.
 pub fn turn_toward(dir: Vec3, to: Vec3, rate: f32, max: f32) -> Vec3 {
-    let c = dir.dot(to).clamp(-1.0, 1.0);
-    let ang = (c.acos() * rate).min(max);
-    let axis = dir.cross(to);
-    if ang <= 1e-6 || axis.length_squared() < 1e-12 {
-        return dir;
-    }
-    (Quat::from_axis_angle(axis.normalize(), ang) * dir).normalize()
+    let m = crate::engine_math::turn_toward_matrix(dir, to, Vec3::Y, rate, max);
+    crate::camera_core::transform_normal(dir, &m)
 }
 
 /// The two random spread rotations of a description (`0x00AD00B0`): `a`
