@@ -5343,7 +5343,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009F9C30` | documented | object factory shutdown |
 | `0x009F9D10` | documented | object id alias table (`DAT_0189E8A0` pairs) for enemy / 0xF0000 ids |
 | `0x009F9D60` | documented | object heap by memory group (`0x009F9A00`), main or sub heap, plus a "shared" flag |
-| `0x009F9ED0` | documented | object creation table entry by id and variant (records of 0xC8 bytes from `DAT_01890208`) |
+| `0x009F9ED0` | partial | object creation table entry by id and variant (records of 0xC8 bytes from `DAT_01890208`). Lookup ported generically in `obj_id::find_keyed_entry`; the static 0xC8-byte table at 0x01890208 is not extracted yet |
 | `0x009F9F80` | documented | packed flag table: read a 1-bit flag by key |
 | `0x009FA070` | documented | packed flag table: read a 2-bit value by key |
 | `0x009FAB30` | documented | `cObj` +4: class info `DAT_01B7B380` |
