@@ -40,16 +40,25 @@ pub struct DofState {
     /// `+0x25C..`: the chosen parameters (FocusOffset, EffectiveFocus,
     /// OpenRate, ShadingRate, EffectiveFocus2, ..).
     pub out: DofSet,
+    /// `+0x2AC`.
+    pub w_2ac: u32,
 }
 
 impl Default for DofState {
     fn default() -> Self {
         let d = DofBlock::default();
-        DofState { cur: d.sets, prev: d, target: d, step: d, frames: 0.0, rate: 0.0, probe: [0.0; 2], out: d.sets[0] }
+        DofState { cur: d.sets, prev: d, target: d, step: d, frames: 0.0, rate: 0.0, probe: [0.0; 2], out: d.sets[0], w_2ac: 0 }
     }
 }
 
 impl DofState {
+    /// Clears the word at `+0x2AC` (its readers are not traced yet).
+    /// Original: 0x00EB0450
+    #[allow(dead_code)] // tested pure port
+    pub fn clear_2ac(&mut self) {
+        self.w_2ac = 0;
+    }
+
     /// Steps toward the target over `frames` (the step block reset to the
     /// defaults first; values `[0..7]` of each set).
     /// Original: 0x00EAB260
@@ -170,6 +179,13 @@ impl DofState {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn clear_2ac_zeroes_word() {
+        let mut d = super::DofState { w_2ac: 5, ..Default::default() };
+        d.clear_2ac();
+        assert_eq!(d.w_2ac, 0);
+    }
+
     use super::*;
 
     fn block(id: i32, focus: f32) -> DofBlock {
