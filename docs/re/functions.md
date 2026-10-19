@@ -5696,7 +5696,7 @@ override.
 | `0x00A08C10` | material per frame: copy flags, resolve textures, shadow / light flags (`0x00A4A2D0`), material parameters (doubled when lit), shader slot 8 call (`+0x470`) | from the model draw update `0x00A13040` |
 | `0x00A08D50`, `0x00A08DE0` | set a texture override on a material (8 slots, dirty flag) | ~5 callers |
 | `0x00A08F20`, `0x00A08F70` | mesh group visibility block: reset (8 colour factors 1) / build the material pointer list of a mesh group | |
-| `0x00A09090` | mesh group colour: two RGBA multipliers (× the model's colour, alpha × fade) packed to ARGB; flags 2 (translucent) / 4 (visible) from the alphas (≤ 0.01 hidden, < 1 translucent) | |
+| `0x00A09090` | mesh group colour: two RGBA multipliers (× the model's colour, alpha × fade) packed to ARGB; flags 2 (translucent) / 4 (visible) from the alphas (≤ 0.01 hidden, < 1 translucent) | `model_draw/batches.rs` `group_color` |
 | `0x00A09750` | toggle flag 0x800000 on a mesh group's materials with setting bit 8 | |
 | `0x00A09C00` | read `meshPattern.bxm` of the object | |
 | `0x00A0A680` | build the model's bones from the WMB bone records (parent pointer, bind local position, id; id table) | `docs/formats/wmb4.md` |
@@ -5704,7 +5704,7 @@ override.
 | `0x00A0AAD0` | release the occlusion queries of a model's draw batches | |
 | `0x00A0AB30` | model draw flags at draw start (0x40000, 0x20000 with shadow, 0x200 while textures load, 0x80000 when any material is translucent) | |
 | `0x00A0ABF0` | model fully opaque (model alpha `+0x45C` and every mesh group's alphas ≥ 1, no translucent material) | |
-| `0x00A0ACC0`, `0x00A0AD80`, `0x00A0AE50` | build a draw batch record (mesh, material, vertex / index buffers, bone palette, light slot, LOD, pass kind: 0 none, 1 opaque, 2 translucent / alpha) and append it (0x44 bytes, warning when full); occlusion query allocated per batch when used | |
+| `0x00A0ACC0`, `0x00A0AD80`, `0x00A0AE50` | build a draw batch record (mesh, material, vertex / index buffers, bone palette, light slot, LOD, pass kind: 0 none, 1 opaque, 2 translucent / alpha) and append it (0x44 bytes, warning when full); occlusion query allocated per batch when used | `model_draw/batches.rs` |
 
 ### `0x00A0AF60`–`0x00A0E470`: draw batch building, bone palettes, mesh buffers, render frame globals
 

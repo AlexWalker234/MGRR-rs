@@ -2972,7 +2972,7 @@ The game's sound manager (`0x00E5DA00` in the frame): sound objects posting Wwis
 | `0x00E66380` | sound groups C: release |  |  |  | replaced |
 | `0x00E66870` | sound groups B: release |  |  |  | replaced |
 | `0x00E678D0` | event key: kind, id, phase / room |  |  | −1 phase → the current phase (kind 2) or room (kind 1) | documented |
-| `0x00E6B900` | event pause mode |  |  | 3 when `DAT_01DD9ED4`, else 1 | documented |
+| `0x00E6B900` | event pause mode |  |  | 3 when `DAT_01DD9ED4`, else 1 (`model_draw/batches.rs` `e6b900`) | translated |
 | `0x00E6B910` | empty |  |  |  | documented |
 | `0x00E6C310` | event slots: count playing |  |  | state 3 of the 8 slots | documented |
 | `0x00E6C380` | event slots: the n-th playing event's work |  |  |  | documented |
@@ -3012,7 +3012,7 @@ The D3D9 graphics layer: `Graphic::Startup` (`0x00A30E20`: resolution presets 80
 | `0x00A28680` | render settings copy |  |  |  | replaced |
 | `0x00A28820` | frame begin: swap targets |  |  |  | replaced |
 | `0x00A28830` | frame begin: per-frame graphic flags |  |  | event pause mode, the event clock, slow-motion / chapter flags (phases 0x36x / 0x47x set `0x10000`) | documented |
-| `0x00A289A0` | any screen effect active |  |  |  | documented |
+| `0x00A289A0` | any screen effect active |  |  | `+0x35F0` / `+0x35F4` / `+0x35F8` or `DAT_01B84368` set (`model_draw/batches.rs` `a289a0`) | translated |
 | `0x00A28B40` | empty |  |  |  | documented |
 | `0x00A28B50` | filter enabled |  |  | not with `0x20000` | documented |
 | `0x00A28BD0` | 17-word copy |  |  |  | middleware |

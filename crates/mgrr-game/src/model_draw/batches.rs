@@ -3,9 +3,10 @@
 //!
 //! The model object is modelled by [`ModelBatches`]: only the fields these
 //! functions read or write. Pointers into the exe heap become indices; calls
-//! into unported or replaced subsystems (draw-record body `0x00A0AD80`, GPU
-//! queries `0x00F9A310`, render queue `0x00A212C0`, D3D9 textures, group
-//! colour set-up `0x00A09090`) are passed in as closures / traits.
+//! into replaced subsystems (D3D9 occlusion queries `0x00F9F540` /
+//! `0x00F9A1D0` / `0x00F9A310`, render queue `0x00A212C0`, D3D9 textures,
+//! resource release `0x00A06520`, bone-set lookup `0x00DD3580`, error report
+//! `0x00DD5650`) are passed in as closures / traits.
 
 #![allow(dead_code)]
 
@@ -36,13 +37,18 @@ pub struct MeshRecord {
 /// The fields of a 0x70-byte mesh group these functions read.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct GroupView {
-    /// +0x38 flag byte (bit 2: drawn, bit 1: second pass, bit 3: alt colour table).
-    pub flags: u8,
+    /// +0x10..+0x2C two source colours (RGBA, RGBA).
+    pub color: [f32; 8],
+    /// +0x38 flags (bit 0: coloured, bit 1: second pass, bit 2: drawn,
+    /// bit 3: alt colour table, bit 4: keep second pass when opaque).
+    pub flags: u32,
+    /// +0x40..+0x5C the colours after alpha / table-row scaling.
+    pub color_out: [f32; 8],
     /// +0x64.
     pub w64: i32,
-    /// +0x68.
+    /// +0x68 first colour packed by `0x00A09090`.
     pub w68: i32,
-    /// +0x6C.
+    /// +0x6C second colour packed by `0x00A09090`.
     pub w6c: i32,
 }
 
@@ -136,16 +142,35 @@ pub struct BatchBuilder {
     pub w514: i32,
 }
 
+/// D3D9 occlusion queries used by the record body fill (`0x00A0AD80`).
+// DEVIATION: D3D9 query objects (0x00F9F540 create / 0x00F9A1D0 release) sit
+// behind this trait; the wgpu backend supplies its own query ids.
+pub trait QueryBackend {
+    /// `FUN_00F9F540`: create a query, returning its id.
+    fn create(&mut self) -> i32;
+    /// `FUN_00F9A1D0(id)`: release a query.
+    fn release(&mut self, id: i32);
+}
+
 /// Engine state and callees for one batch build (`0x00A0AF60`).
 pub struct BuildEnv<'a> {
-    /// `FUN_00E6B900` (sound manager getter, compared with 3).
-    pub e6b900: &'a mut dyn FnMut() -> i32,
+    /// `DAT_01DD9ED4`, read through [`e6b900`].
+    pub dat_01dd9ed4: u32,
     pub dat_01b83d3c: u32,
     pub dat_01bea084: u32,
-    /// `FUN_00A0AD80(record + 0xC, builder, flag)`: fills the record body.
-    pub a0ad80: &'a mut dyn FnMut(&mut [u32; 14], &BatchBuilder, bool),
+    /// Query create / release for [`record_body`].
+    pub queries: &'a mut dyn QueryBackend,
     /// `FUN_00DD5650(&DAT_0165C710)`: table-full report.
     pub dd5650: &'a mut dyn FnMut(),
+}
+
+/// Original: 0x00E6B900 (returns 3 when `DAT_01DD9ED4` is set, else 1).
+pub fn e6b900(dat_01dd9ed4: u32) -> i32 {
+    if dat_01dd9ed4 != 0 {
+        3
+    } else {
+        1
+    }
 }
 
 /// The model fields the batch / palette functions use.
@@ -163,14 +188,24 @@ pub struct ModelBatches {
     pub color_row: i32,
     /// +0x364 flags.
     pub flags: u32,
+    /// Handle of the model's `+0x250` block (record body word 0).
+    pub h250: u32,
+    /// +0x450.
+    pub w450: i32,
+    /// +0x454 (upper bound for the record byte +0xC).
+    pub w454: i32,
     /// +0x45C alpha.
     pub alpha: f32,
     /// byte +0x470.
     pub b470: u8,
     /// byte +0x472.
     pub b472: u8,
-    /// +0x474 records (count +0x478 = len).
+    /// +0x474 record table. The exe keeps the table between frames (only the
+    /// count is reset), so slots, and the query ids in them, persist; the
+    /// table must hold at least `capacity` slots, new slots with query -1.
     pub records: Vec<DrawRecord>,
+    /// +0x478 records in use this frame.
+    pub count: usize,
     /// +0x47C record capacity.
     pub capacity: i32,
     /// +0x484.
@@ -213,14 +248,56 @@ fn builder_start(
     }
 }
 
+impl ModelBatches {
+    /// The records written this frame (`+0x474`, count `+0x478`).
+    pub fn live(&self) -> &[DrawRecord] {
+        &self.records[..self.count]
+    }
+}
+
+/// Original: 0x00A0AD80 (fill a draw record body from the builder). With
+/// `query` set the record keeps / creates an occlusion query and the model
+/// gets [`MF_QUERIES`]; without it any query is released.
+pub fn record_body(m: &mut ModelBatches, body: &mut [u32; 14], b: &BatchBuilder, query: bool, q: &mut dyn QueryBackend) {
+    body[13] = m.flags & 0x800;
+    body[0] = m.h250;
+    body[1] = b.group as u32;
+    body[2] = b.material as u32;
+    body[3] = b.material as u32;
+    body[4] = b.w64 as u32;
+    body[5] = b.w514 as u32;
+    let bc = b.bc as i32;
+    body[9] = if bc < 0 || m.w454 < bc { u32::MAX } else { (bc - 1) as u32 };
+    body[8] = (body[8] & 0xFFFF_0000) | b.wa as u32;
+    body[6] = b.w0;
+    body[7] = b.count as u32;
+    body[11] = m.w450 as u32;
+    body[12] = m.w454 as u32;
+    if !query {
+        if body[10] as i32 != -1 {
+            q.release(body[10] as i32);
+            body[10] = u32::MAX;
+        }
+        return;
+    }
+    if body[10] as i32 == -1 {
+        body[10] = q.create() as u32;
+    }
+    m.flags |= MF_QUERIES;
+}
+
 /// Original: 0x00A0AE50 (batch builder flush). Ported here for the same
 /// reason as [`builder_start`].
 fn builder_flush(m: &mut ModelBatches, b: &mut BatchBuilder, emit: bool, env: &mut BuildEnv) {
     if b.count <= 0 {
         return;
     }
-    if (m.records.len() as i32) < m.capacity {
-        let mut rec = DrawRecord { material: b.mat_id as u32, pass: b.pass, lit: b.lit, body: [0; 14] };
+    if (m.count as i32) < m.capacity {
+        let i = m.count;
+        let mut rec = m.records[i];
+        rec.material = b.mat_id as u32;
+        rec.pass = b.pass;
+        rec.lit = b.lit;
         let mut flag = false;
         if emit {
             flag = b.pass == 1;
@@ -231,8 +308,9 @@ fn builder_flush(m: &mut ModelBatches, b: &mut BatchBuilder, emit: bool, env: &m
                 flag = false;
             }
         }
-        (env.a0ad80)(&mut rec.body, b, flag);
-        m.records.push(rec);
+        record_body(m, &mut rec.body, b, flag, env.queries);
+        m.records[i] = rec;
+        m.count += 1;
         b.count = 0;
         return;
     }
@@ -257,7 +335,7 @@ pub fn build_batches(m: &mut ModelBatches, lod: i32, pass_on: bool, lit_req: i32
         let mut lit = lit_req;
         if mat.w47c == 0
             || mat.flags & 0x80_0000 == 0
-            || (mat.shader.w10 != 0 && (env.e6b900)() == 3 && env.dat_01b83d3c & 0x40 == 0)
+            || (mat.shader.w10 != 0 && e6b900(env.dat_01dd9ed4) == 3 && env.dat_01b83d3c & 0x40 == 0)
         {
             lit = 0;
         }
@@ -292,7 +370,7 @@ pub fn read_queries(m: &mut ModelBatches, mut p2: u32, mut f9a310: impl FnMut(&m
     }
     m.w484 = 0;
     m.w488 = 0;
-    for r in &m.records {
+    for r in &m.records[..m.count] {
         let id = r.query_id();
         if r.pass != 1 || id == -1 {
             continue;
@@ -320,7 +398,7 @@ pub fn frame_batches(
     read_queries(m, p2, f9a310);
     m.flags &= !MF_QUERIES;
     let shadow = m.flags & MF_SHADOW != 0 && dat_01be1f48 == 0;
-    m.records.clear();
+    m.count = 0;
     let pass_on = m.b470 == 0;
     let lit = (!(m.b472 >> 7) & 1) as i32;
     let lod = m.lod;
@@ -342,7 +420,7 @@ pub fn submit_batches<Q: Copy, A: Copy, B: Copy>(
     p5: B,
     mut a212c0: impl FnMut(Q, A, B, &DrawRecord, i32),
 ) {
-    for r in &m.records {
+    for r in m.live() {
         let q = match r.pass {
             1 => q1,
             2 => q2,
@@ -410,22 +488,66 @@ pub fn set_setting_flag(m: &mut ModelBatches, which: bool, on: bool) {
     }
 }
 
-/// Original: 0x00A0BFF0 (per-group colour set-up). `table` is the address of
-/// the colour table (0 = none); `a09090(group, table_addr, alpha)` is
-/// `FUN_00A09090` called on each group of `groups` (count model `+0x324`).
-pub fn group_colors(m: &ModelBatches, groups: &[GroupView], table: u32, mut a09090: impl FnMut(usize, u32, f32)) {
+/// `x87 FISTP` (round half to even) of `v * 255`, kept as the low 32 bits.
+fn color_byte(v: f32) -> u32 {
+    ((v as f64 * 255.0).round_ties_even() as i64) as u32
+}
+
+/// `(((c1 | c0 << 8) << 8 | c2) << 8) | c3`; the bytes are not masked.
+fn pack_color(c: &[f32]) -> u32 {
+    (((color_byte(c[1]) | color_byte(c[0]) << 8) << 8 | color_byte(c[2])) << 8) | color_byte(c[3])
+}
+
+/// Original: 0x00A09090 (group colour set-up). `row` is the colour table
+/// row (12 floats; +0x20..+0x2C scale the first colour), `alpha` scales the
+/// second colour's alpha. Sets / clears the second-pass bit from the alphas.
+pub fn group_color(g: &mut GroupView, row: Option<&[f32; 12]>, alpha: f32) {
+    if g.flags & 1 == 0 {
+        g.flags &= !6;
+        return;
+    }
+    g.color_out = g.color;
+    g.color_out[7] *= alpha;
+    if let Some(r) = row {
+        for k in 0..4 {
+            g.color_out[k] *= r[8 + k];
+        }
+    }
+    g.w68 = pack_color(&g.color_out[0..4]) as i32;
+    g.w6c = pack_color(&g.color_out[4..8]) as i32;
+    let (a1, a2) = (g.color_out[3], g.color_out[7]);
+    if 0.01 < a1 && 0.01 < a2 {
+        if 1.0 <= a1 && 1.0 <= a2 {
+            if g.flags & 0x10 == 0 {
+                g.flags = (g.flags & !2) | 4;
+            } else {
+                g.flags |= 2 | 4;
+            }
+        } else {
+            g.flags |= 2 | 4;
+        }
+    } else {
+        g.flags &= !6;
+    }
+}
+
+/// Original: 0x00A0BFF0 (per-group colour set-up). `table` is the 0x30-byte
+/// row colour table (`None` = null): groups with bit 3 use row 14 (+0x2A0),
+/// the others the model's row (`+0x338`) unless [`MF_NO_COLOR_ROW`].
+pub fn group_colors(m: &mut ModelBatches, table: Option<&[[f32; 12]]>) {
     let alpha = m.alpha;
-    let (mut t1, mut t2) = (0u32, 0u32);
-    if table != 0 {
-        t1 = table.wrapping_add((m.color_row as u32).wrapping_mul(0x30));
-        t2 = table.wrapping_add(0x2A0);
+    let (mut t1, mut t2) = (None, None);
+    if let Some(t) = table {
+        // The exe indexes the table without a bounds check.
+        t1 = t.get(m.color_row as usize);
+        t2 = t.get(0x2A0 / 0x30);
     }
     if m.flags & MF_NO_COLOR_ROW != 0 {
-        t1 = 0;
+        t1 = None;
     }
-    let n = m.groups.len().min(groups.len());
-    for (i, g) in groups.iter().take(n).enumerate() {
-        a09090(i, if g.flags & 8 != 0 { t2 } else { t1 }, alpha);
+    for g in &mut m.groups {
+        let row = if g.flags & 8 != 0 { t2 } else { t1 };
+        group_color(g, row, alpha);
     }
 }
 
@@ -685,6 +807,12 @@ pub fn frame_inputs(cam: u32, cam2: u32, dat_01b83ce4: u32) -> FrameInputs {
     }
 }
 
+/// Original: 0x00A289A0 (any of the graphics object's `+0x35F0` /
+/// `+0x35F4` / `+0x35F8` words or `DAT_01B84368` set).
+pub fn a289a0(w35f0: u32, w35f4: u32, w35f8: u32, dat_01b84368: u32) -> bool {
+    !(w35f4 == 0 && w35f0 == 0 && w35f8 == 0 && dat_01b84368 == 0)
+}
+
 /// Original: 0x00A0DE70 (frame flag word `DAT_01B7B39C`). `a289a0` is the
 /// result of `FUN_00A289A0`.
 pub fn frame_flags(a289a0: bool, dat_01be5550: u32, dat_01bea084: u32, dat_01bea060: u32) -> u32 {
@@ -750,19 +878,44 @@ mod tests {
             lods: vec![recs],
             groups: vec![GroupView { flags: 4, ..Default::default() }, GroupView { flags: 4 | 2, w64: 7, ..Default::default() }],
             materials: vec![mat(), MaterialView { w514: 9, ..mat() }],
+            records: vec![empty_slot(); 16],
             capacity: 16,
             ..Default::default()
         }
     }
 
-    fn run(m: &mut ModelBatches, lod: i32, pass_on: bool, lit: i32) -> Vec<bool> {
-        let mut flags = Vec::new();
-        let mut e6 = || 0;
-        let mut ad = |_: &mut [u32; 14], _: &BatchBuilder, f: bool| flags.push(f);
+    fn empty_slot() -> DrawRecord {
+        let mut r = DrawRecord::default();
+        r.body[10] = u32::MAX;
+        r
+    }
+
+    #[derive(Default)]
+    struct Queries {
+        next: i32,
+        released: Vec<i32>,
+    }
+
+    impl QueryBackend for Queries {
+        fn create(&mut self) -> i32 {
+            self.next += 1;
+            self.next
+        }
+        fn release(&mut self, id: i32) {
+            self.released.push(id);
+        }
+    }
+
+    fn run_q(m: &mut ModelBatches, lod: i32, pass_on: bool, lit: i32, q: &mut Queries) {
         let mut full = || {};
-        let mut env = BuildEnv { e6b900: &mut e6, dat_01b83d3c: 0, dat_01bea084: 0, a0ad80: &mut ad, dd5650: &mut full };
+        let mut env = BuildEnv { dat_01dd9ed4: 0, dat_01b83d3c: 0, dat_01bea084: 0, queries: q, dd5650: &mut full };
         build_batches(m, lod, pass_on, lit, true, &mut env);
-        flags
+    }
+
+    /// Per-record query flag, read back as "has a query id".
+    fn run(m: &mut ModelBatches, lod: i32, pass_on: bool, lit: i32) -> Vec<bool> {
+        run_q(m, lod, pass_on, lit, &mut Queries::default());
+        m.live().iter().map(|r| r.query_id() != -1).collect()
     }
 
     #[test]
@@ -771,7 +924,7 @@ mod tests {
         let r2 = MeshRecord { enabled: 1, group: 1, material: 1, ..Default::default() };
         let mut m = model(vec![r, r, r2, MeshRecord { enabled: 0, ..r }, r]);
         let f = run(&mut m, 0, true, 1);
-        assert_eq!(m.records.len(), 3);
+        assert_eq!(m.count, 3);
         assert_eq!((m.records[0].pass, m.records[0].lit), (1, 1));
         // group bit 1 -> second pass, which also takes material +0x514
         assert_eq!(m.records[1].pass, 2);
@@ -785,7 +938,7 @@ mod tests {
         let mut m = model(vec![r]);
         m.materials[0].flags = 0;
         run(&mut m, 0, false, 1);
-        assert!(m.records.is_empty());
+        assert_eq!(m.count, 0);
     }
 
     #[test]
@@ -794,10 +947,9 @@ mod tests {
         let mut m = model(vec![r]);
         m.capacity = 0;
         let mut hits = 0;
-        let mut e6 = || 0;
-        let mut ad = |_: &mut [u32; 14], _: &BatchBuilder, _: bool| {};
+        let mut q = Queries::default();
         let mut full = || hits += 1;
-        let mut env = BuildEnv { e6b900: &mut e6, dat_01b83d3c: 0, dat_01bea084: 0, a0ad80: &mut ad, dd5650: &mut full };
+        let mut env = BuildEnv { dat_01dd9ed4: 0, dat_01b83d3c: 0, dat_01bea084: 0, queries: &mut q, dd5650: &mut full };
         build_batches(&mut m, 0, true, 0, false, &mut env);
         drop(env);
         assert_eq!(hits, 1);
@@ -809,6 +961,7 @@ mod tests {
         let mut r = DrawRecord { pass: 1, ..Default::default() };
         r.body[10] = 5;
         m.records.push(r);
+        m.count = 1;
         read_queries(&mut m, 1, |v, _| {
             *v = 30;
             true
@@ -829,6 +982,8 @@ mod tests {
         for p in [1, 2, 0] {
             m.records.push(DrawRecord { pass: p, ..Default::default() });
         }
+        m.records.push(DrawRecord { pass: 1, ..Default::default() });
+        m.count = 3;
         let mut qs = Vec::new();
         submit_batches(&m, 10u32, 20u32, 0u32, 0u32, |q, _, _, _, one| qs.push((q, one)));
         assert_eq!(qs, vec![(10, 1), (20, 1)]);
@@ -852,10 +1007,79 @@ mod tests {
     fn group_colour_tables() {
         let mut m = model(vec![]);
         m.color_row = 2;
-        let mut got = Vec::new();
-        let gs = [GroupView { flags: 0, ..Default::default() }, GroupView { flags: 8, ..Default::default() }];
-        group_colors(&m, &gs, 0x1000, |i, t, _| got.push((i, t)));
-        assert_eq!(got, vec![(0, 0x1060), (1, 0x12A0)]);
+        m.alpha = 0.5;
+        let c = [1.0, 1.0, 1.0, 1.0, 0.5, 0.25, 1.0, 1.0];
+        m.groups = vec![
+            GroupView { flags: 1 | 2, color: c, ..Default::default() },
+            GroupView { flags: 1 | 8, color: c, ..Default::default() },
+            GroupView { flags: 2 | 4, color: c, ..Default::default() },
+        ];
+        let mut table = vec![[1.0f32; 12]; 15];
+        table[2][8] = 0.5;
+        table[14][9] = 0.0;
+        group_colors(&mut m, Some(&table));
+        // row 2 halves component 0 (127.5 rounds to even 0x80); second alpha 0.5
+        assert_eq!(m.groups[0].w68 as u32, 0x80FF_FFFF);
+        assert_eq!(m.groups[0].w6c as u32, 0x8040_FF80);
+        assert_eq!(m.groups[0].flags, 1 | 2 | 4);
+        // row 14 zeroes component 1
+        assert_eq!(m.groups[1].w68 as u32, 0xFF00_FFFF);
+        // not coloured: bits 1, 2 cleared, colours untouched
+        assert_eq!((m.groups[2].flags, m.groups[2].w68), (0, 0));
+    }
+
+    #[test]
+    fn group_colour_opaque_and_clear() {
+        let mut g = GroupView { flags: 1 | 2, color: [1.0; 8], ..Default::default() };
+        group_color(&mut g, None, 1.0);
+        assert_eq!(g.flags, 1 | 4);
+        g.flags |= 0x10;
+        group_color(&mut g, None, 1.0);
+        assert_eq!(g.flags, 0x10 | 1 | 2 | 4);
+        group_color(&mut g, None, 0.0);
+        assert_eq!(g.flags, 0x10 | 1);
+        // unmasked OR: a value above 1 spills into the next byte
+        let mut h = GroupView { flags: 1, color: [0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0], ..Default::default() };
+        group_color(&mut h, None, 1.0);
+        assert_eq!(h.w68, 0x1FE);
+    }
+
+    #[test]
+    fn record_body_and_query_reuse() {
+        let r = MeshRecord { enabled: 1, wa: 3, bc: 2, w0: 11, ..Default::default() };
+        let mut m = model(vec![r, r]);
+        m.w450 = 4;
+        m.w454 = 5;
+        m.flags = 0x800;
+        let mut q = Queries::default();
+        run_q(&mut m, 0, true, 1, &mut q);
+        let b = m.live()[0].body;
+        assert_eq!((b[7], b[8], b[9], b[6]), (2, 3, 1, 11));
+        assert_eq!((b[11], b[12], b[13], b[10]), (4, 5, 0x800, 1));
+        assert_ne!(m.flags & MF_QUERIES, 0);
+        // second frame: the slot keeps its query id instead of creating one
+        m.count = 0;
+        run_q(&mut m, 0, true, 1, &mut q);
+        assert_eq!((q.next, m.live()[0].query_id()), (1, 1));
+        // without a query the id is released
+        m.count = 0;
+        m.materials[0].flags |= 4;
+        m.groups[0].flags |= 2;
+        run_q(&mut m, 0, true, 1, &mut q);
+        assert_eq!((q.released.clone(), m.live()[0].query_id()), (vec![1], -1));
+        // record byte above +0x454 -> -1
+        m.lods[0][0].bc = 6;
+        m.lods[0][1].bc = 6;
+        m.count = 0;
+        run_q(&mut m, 0, true, 1, &mut q);
+        assert_eq!(m.live()[0].body[9], u32::MAX);
+    }
+
+    #[test]
+    fn small_getters() {
+        assert_eq!((e6b900(0), e6b900(7)), (1, 3));
+        assert!(!a289a0(0, 0, 0, 0));
+        assert!(a289a0(0, 0, 0, 1) && a289a0(0, 1, 0, 0));
     }
 
     fn palette() -> PaletteBlock {
