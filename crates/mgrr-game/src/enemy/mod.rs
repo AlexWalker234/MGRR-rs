@@ -49,6 +49,7 @@ pub mod manager_lists;
 pub mod path_graph;
 pub mod path_walker;
 pub mod path_load;
+pub mod path_archive;
 pub mod set;
 pub mod zan_query;
 

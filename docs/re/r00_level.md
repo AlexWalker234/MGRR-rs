@@ -1823,6 +1823,7 @@ The path graph (`+0x30` nodes of 6 words, mask `+0x118` by layer, node radius `+
 | `0x00C72F00` | path manager: release a search | 262 |  |  | translated |
 | `0x00C73010` | path manager: cancel a walker | 163 |  |  | translated |
 | `0x00C730C0` | path walker: reset | 150 |  |  | translated |
+| `0x00C74490` | path graph: serialize | 1480 |  | archive fields `version` (0x20111216, not checked), `id` (node count), `dataType`, `linkBufferSize`, `append`; nodes, links, `hasParent`, `extendData`, `roomNum` + `room`s. Load reserves count + append nodes (spares id -1) and links + append·8 (spares target -1), files nodes by id unless already there, relinks (`0x00C681D0`) when `+0x90` is set | partial (`enemy/path_archive.rs`; the `+0x40` byte passed to the lower bound `0x00C6D850` and the room count ≤ 0 case unconfirmed) |
 | `0x00C73380` | path walker: end probe | 719 |  | the `waypoint2` ray from the goal (0.25 m up); steep hits (normal y < 0.86) drop the node; then starts the search | partial |
 | `0x00C76330` | sound table: event of an object (A) | 95 |  | the current table (`DAT_01DBD1A0`) entry's first event when enabled | translated |
 | `0x00C76390` | sound table: event of an object (B) | 95 |  | the second event | translated |
