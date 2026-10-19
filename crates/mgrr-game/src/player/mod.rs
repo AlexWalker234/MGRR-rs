@@ -46,6 +46,7 @@ pub mod raiden_helpers_85c;
 pub mod parkour_enters;
 pub mod parkour_executes;
 pub mod overcome_executes;
+pub mod blade_aim;
 pub mod zangeki_root;
 pub mod context_buffer;
 pub mod thrown_weapon;

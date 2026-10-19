@@ -6184,7 +6184,7 @@
 0x00BD6EB0	translated	Blade Mode
 0x00BD6F70	partial	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD7600	translated	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
-0x00BD7640	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
+0x00BD7640	partial	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD9220	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BD9360	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BD9460	partial	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)

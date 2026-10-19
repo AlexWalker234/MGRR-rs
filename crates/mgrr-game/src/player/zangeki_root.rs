@@ -19,7 +19,7 @@ pub struct ZangekiRootCtx {
 /// What the root enter asks for.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ZangekiRootOut {
-    /// Run the Blade Mode aim `0x00BD7640` (not ported here).
+    /// Run the Blade Mode aim `0x00BD7640` ([`super::blade_aim::blade_aim`]).
     pub aim: bool,
     /// Raiden's velocity `+0x890..+0x898` cleared.
     pub clear_velocity: bool,
