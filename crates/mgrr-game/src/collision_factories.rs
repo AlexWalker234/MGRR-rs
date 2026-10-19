@@ -11,6 +11,10 @@ pub enum ShapeKind {
     Sphere,
     /// `CollisionMesh` vtable, object size 0x520, setup `0x00A6B960`.
     Mesh,
+    /// `CollisionCylinder` vtable, object size 0x580, setup `0x00A6B3C0`.
+    Cylinder,
+    /// `CollisionBox` vtable, object size 0x560, setup `0x00A6B870`.
+    Box,
 }
 
 impl ShapeKind {
@@ -19,6 +23,8 @@ impl ShapeKind {
         match self {
             ShapeKind::Sphere => 0x530,
             ShapeKind::Mesh => 0x520,
+            ShapeKind::Cylinder => 0x580,
+            ShapeKind::Box => 0x560,
         }
     }
 }
@@ -49,6 +55,16 @@ pub fn create_sphere<H: CollisionHost>(host: &mut H, p1: u32, p2: u32, p3: u32) 
 /// Original: 0x00D7E080
 pub fn create_mesh<H: CollisionHost>(host: &mut H, p1: u32, p2: u32, p3: u32) -> Option<H::Handle> {
     create(host, ShapeKind::Mesh, p1, p2, p3)
+}
+
+/// Original: 0x00D7DEF0
+pub fn create_cylinder<H: CollisionHost>(host: &mut H, p1: u32, p2: u32, p3: u32) -> Option<H::Handle> {
+    create(host, ShapeKind::Cylinder, p1, p2, p3)
+}
+
+/// Original: 0x00D7DF40
+pub fn create_box<H: CollisionHost>(host: &mut H, p1: u32, p2: u32, p3: u32) -> Option<H::Handle> {
+    create(host, ShapeKind::Box, p1, p2, p3)
 }
 
 /// Highest slot index the original accepts (`slot > 0x3F` logs `DAT_016c1b60`).
@@ -138,6 +154,15 @@ mod tests {
         assert_eq!(h.log[1], (2, 0x520, Some(ShapeKind::Mesh), (4, 5, 6)));
         h.full = true;
         assert_eq!(create_sphere(&mut h, 0, 0, 0), None);
+    }
+
+    #[test]
+    fn cylinder_and_box_factories() {
+        let mut h = Host::default();
+        assert_eq!(create_cylinder(&mut h, 7, 8, 9), Some(1));
+        assert_eq!(create_box(&mut h, 1, 1, 1), Some(2));
+        assert_eq!(h.log[0], (1, 0x580, Some(ShapeKind::Cylinder), (7, 8, 9)));
+        assert_eq!(h.log[1], (2, 0x560, Some(ShapeKind::Box), (1, 1, 1)));
     }
 
     #[test]
