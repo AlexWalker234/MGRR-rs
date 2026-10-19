@@ -1,7 +1,7 @@
 //! Raiden (`Pl0000`) per-frame wrappers and the Zangeki state's start-up / pre-update:
 //! the QTE start (`0x00BEE830`), the partner push-apart capsule (`0x00BEE8D0`), the
 //! Zangeki pre-update (`0x00BF0C10`), the Zangeki context defaults (`0x00BF1BA0`), the
-//! Zangeki camera exit (`0x00BF26F0`) and Raiden's pre / post update (`0x00BF2740` /
+//! instant death (`0x00BF26F0`, slot 190) and Raiden's pre / post update (`0x00BF2740` /
 //! `0x00BF2CC0`).
 //!
 //! The fields each routine touches are plain structs named after their offsets; every
