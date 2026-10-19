@@ -1013,8 +1013,8 @@
 0x00870E40	not R-00	class not created in R-00 (other chapters / DLC)
 0x00870F80	not R-00	class not created in R-00 (other chapters / DLC)
 0x008712F0	not R-00	class not created in R-00 (other chapters / DLC)
-0x008714A0	documented	Engine: Physics wrappers
-0x00871630	documented	Engine: Physics wrappers
+0x008714A0	translated	Engine: Physics wrappers
+0x00871630	translated	Engine: Physics wrappers
 0x00876530	translated	Engine: Raiden-side helpers
 0x00877430	replaced	Engine: Raiden-side helpers
 0x008774A0	partial	Engine: Raiden-side helpers
@@ -1131,18 +1131,18 @@
 0x008E0AB0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AC0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008E0AE0	documented	Engine: Physics wrappers
+0x008E0AE0	translated	Engine: Physics wrappers
 0x008E0AF0	partial	character proxy: gravity flag +0x104 (physics::move_free)
-0x008E0B70	documented	Engine: Physics wrappers
-0x008E0B80	documented	Engine: Physics wrappers
-0x008E0BA0	documented	Engine: Physics wrappers
-0x008E0BB0	documented	Engine: Physics wrappers
-0x008E0BE0	documented	Engine: Physics wrappers
-0x008E0C00	documented	Engine: Physics wrappers
-0x008E0C30	documented	Engine: Physics wrappers
-0x008E0CE0	documented	Engine: Physics wrappers
-0x008E0DC0	documented	Engine: Physics wrappers
-0x008E0E30	documented	Engine: Physics wrappers
+0x008E0B70	translated	Engine: Physics wrappers
+0x008E0B80	translated	Engine: Physics wrappers
+0x008E0BA0	translated	Engine: Physics wrappers
+0x008E0BB0	translated	Engine: Physics wrappers
+0x008E0BE0	translated	Engine: Physics wrappers
+0x008E0C00	translated	Engine: Physics wrappers
+0x008E0C30	translated	Engine: Physics wrappers
+0x008E0CE0	translated	Engine: Physics wrappers
+0x008E0DC0	translated	Engine: Physics wrappers
+0x008E0E30	translated	Engine: Physics wrappers
 0x008E10D0	documented	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008E10F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1110	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1163,25 +1163,25 @@
 0x008E1810	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1820	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1830	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008E1970	documented	Engine: Physics wrappers
+0x008E1970	translated	Engine: Physics wrappers
 0x008E19A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1A30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008E1B90	documented	Engine: Physics wrappers
-0x008E1C60	documented	Engine: Physics wrappers
-0x008E1C70	documented	Engine: Physics wrappers
-0x008E1CC0	documented	Engine: Physics wrappers
-0x008E1D30	documented	Engine: Physics wrappers
-0x008E1D50	documented	Engine: Physics wrappers
-0x008E1E10	documented	Engine: Physics wrappers
-0x008E24A0	documented	Engine: Physics wrappers
-0x008E2520	documented	Engine: Physics wrappers
-0x008E2620	documented	Engine: Physics wrappers
-0x008E26E0	documented	Engine: Physics wrappers
+0x008E1B90	translated	Engine: Physics wrappers
+0x008E1C60	translated	Engine: Physics wrappers
+0x008E1C70	translated	Engine: Physics wrappers
+0x008E1CC0	translated	Engine: Physics wrappers
+0x008E1D30	translated	Engine: Physics wrappers
+0x008E1D50	translated	Engine: Physics wrappers
+0x008E1E10	translated	Engine: Physics wrappers
+0x008E24A0	translated	Engine: Physics wrappers
+0x008E2520	translated	Engine: Physics wrappers
+0x008E2620	translated	Engine: Physics wrappers
+0x008E26E0	translated	Engine: Physics wrappers
 0x008E2740	translated	
-0x008E2760	documented	Engine: Physics wrappers
+0x008E2760	translated	Engine: Physics wrappers
 0x008E28A0	replaced	Engine: Physics wrappers
 0x008E29C0	documented	Engine: Physics wrappers
-0x008E29F0	documented	Engine: Physics wrappers
+0x008E29F0	translated	Engine: Physics wrappers
 0x008E2F40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E2FB0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E2FE0	replaced	Engine: Physics wrappers
@@ -1192,29 +1192,29 @@
 0x008E3A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E3AF0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E3BA0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008E3C10	documented	Engine: Physics wrappers
-0x008E3CF0	documented	Engine: Physics wrappers
-0x008E4020	documented	Engine: Physics wrappers
-0x008E43F0	documented	Engine: Physics wrappers
-0x008E4580	documented	Engine: Physics wrappers
-0x008E4780	documented	Engine: Physics wrappers
-0x008E49E0	documented	Engine: Physics wrappers
-0x008E4F60	documented	Engine: Physics wrappers
-0x008E5270	documented	Engine: Physics wrappers
-0x008E5370	documented	Engine: Physics wrappers
-0x008E5610	documented	Engine: Physics wrappers
-0x008E5720	documented	Engine: Physics wrappers
-0x008E59C0	documented	Engine: Physics wrappers
-0x008E5AC0	documented	Engine: Physics wrappers
-0x008E5C50	documented	Engine: Physics wrappers
-0x008E5E20	documented	Engine: Physics wrappers
-0x008E6C60	documented	Engine: Physics wrappers
-0x008E6D00	documented	Engine: Physics wrappers
-0x008E6FE0	documented	Engine: Physics wrappers
-0x008E7400	documented	Engine: Physics wrappers
-0x008E8420	documented	Engine: Physics wrappers
-0x008E90C0	documented	Engine: Physics wrappers
-0x008EA0B0	documented	Engine: Physics wrappers
+0x008E3C10	translated	Engine: Physics wrappers
+0x008E3CF0	translated	Engine: Physics wrappers
+0x008E4020	translated	Engine: Physics wrappers
+0x008E43F0	translated	Engine: Physics wrappers
+0x008E4580	translated	Engine: Physics wrappers
+0x008E4780	translated	Engine: Physics wrappers
+0x008E49E0	translated	Engine: Physics wrappers
+0x008E4F60	translated	Engine: Physics wrappers
+0x008E5270	translated	Engine: Physics wrappers
+0x008E5370	translated	Engine: Physics wrappers
+0x008E5610	translated	Engine: Physics wrappers
+0x008E5720	translated	Engine: Physics wrappers
+0x008E59C0	translated	Engine: Physics wrappers
+0x008E5AC0	translated	Engine: Physics wrappers
+0x008E5C50	translated	Engine: Physics wrappers
+0x008E5E20	translated	Engine: Physics wrappers
+0x008E6C60	translated	Engine: Physics wrappers
+0x008E6D00	partial	Engine: Physics wrappers
+0x008E6FE0	translated	Engine: Physics wrappers
+0x008E7400	translated	Engine: Physics wrappers
+0x008E8420	partial	Engine: Physics wrappers
+0x008E90C0	translated	Engine: Physics wrappers
+0x008EA0B0	translated	Engine: Physics wrappers
 0x008EA110	replaced	Engine: Physics wrappers
 0x008EAC10	documented	Engine: Physics wrappers
 0x008EAF70	documented	Engine: Physics wrappers
@@ -1352,40 +1352,40 @@
 0x008F46B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F46C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F46D0	documented	Engine: Physics wrappers
-0x008F4760	documented	Engine: Physics wrappers
-0x008F4FE0	documented	Engine: Physics wrappers
-0x008F5990	documented	Engine: Physics wrappers
-0x008F5CD0	documented	Engine: Physics wrappers
+0x008F4760	partial	Engine: Physics wrappers
+0x008F4FE0	partial	Engine: Physics wrappers
+0x008F5990	partial	Engine: Physics wrappers
+0x008F5CD0	partial	Engine: Physics wrappers
 0x008F63F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F6410	documented	Engine: Physics wrappers
+0x008F6410	partial	Engine: Physics wrappers
 0x008F71E0	documented	Engine: Physics wrappers
 0x008F7700	documented	Engine: Physics wrappers
-0x008F7780	documented	Engine: Physics wrappers
+0x008F7780	translated	Engine: Physics wrappers
 0x008F7CD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F7CE0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F7D50	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F7D60	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F7DA0	replaced	Rust std collections / allocators
 0x008F7DB0	replaced	Rust std collections / allocators
-0x008F7F00	documented	Engine: Physics wrappers
-0x008F7F80	documented	Engine: Physics wrappers
-0x008F80D0	documented	Engine: Physics wrappers
-0x008F8280	documented	Engine: Physics wrappers
-0x008F8320	documented	Engine: Physics wrappers
-0x008F84A0	documented	Engine: Physics wrappers
+0x008F7F00	translated	Engine: Physics wrappers
+0x008F7F80	translated	Engine: Physics wrappers
+0x008F80D0	translated	Engine: Physics wrappers
+0x008F8280	translated	Engine: Physics wrappers
+0x008F8320	translated	Engine: Physics wrappers
+0x008F84A0	translated	Engine: Physics wrappers
 0x008F88A0	replaced	Rust std collections / allocators
 0x008F88D0	replaced	Rust std collections / allocators
-0x008F8AC0	documented	Engine: Physics wrappers
-0x008F8C00	documented	Engine: Physics wrappers
-0x008F8C50	documented	Engine: Physics wrappers
-0x008F8CF0	documented	Engine: Physics wrappers
-0x008F8D20	documented	Engine: Physics wrappers
-0x008F8E50	documented	Engine: Physics wrappers
-0x008F9010	documented	Engine: Physics wrappers
+0x008F8AC0	translated	Engine: Physics wrappers
+0x008F8C00	translated	Engine: Physics wrappers
+0x008F8C50	translated	Engine: Physics wrappers
+0x008F8CF0	translated	Engine: Physics wrappers
+0x008F8D20	translated	Engine: Physics wrappers
+0x008F8E50	translated	Engine: Physics wrappers
+0x008F9010	translated	Engine: Physics wrappers
 0x008F9230	replaced	Rust std collections / allocators
 0x008F92A0	partial	hkAttr read: MainAttrValue / FlagValue (collision.rs)
-0x008F95B0	documented	Engine: Physics wrappers
-0x008F9610	documented	Engine: Physics wrappers
+0x008F95B0	translated	Engine: Physics wrappers
+0x008F9610	translated	Engine: Physics wrappers
 0x008F97B0	replaced	Rust std collections / allocators
 0x008F9810	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x008F9A20	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
@@ -2589,8 +2589,8 @@
 0x009FD6A0	documented	Engine: Object base
 0x009FD6C0	documented	Engine: Object base
 0x009FD700	translated	
-0x009FDB60	documented	Engine: Physics wrappers
-0x009FDD80	documented	Engine: Physics wrappers
+0x009FDB60	translated	Engine: Physics wrappers
+0x009FDD80	translated	Engine: Physics wrappers
 0x009FDDE0	documented	Engine: Object base
 0x009FDE20	documented	Engine: Object base
 0x009FDE60	documented	Engine: Object base

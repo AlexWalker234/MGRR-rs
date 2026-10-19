@@ -97,3 +97,8 @@
 - **Live record lookup is bounds-checked** (`collision_object.rs` `Collision::live_record`, `0x00D77EC0`): the exe indexes the history without a bound check; the port returns `None` past the count.
 - **Hit push depth from the caller** (`collision_object.rs` `push_contact` / `push_hit` / `push_hit_segment`, `0x00D79B40` / `0x00D79CD0` / `0x00D79F30`): the exe calls the source's vfunc `+0x1C` for the record depth; the port takes the value as an argument.
 - **Override pick returns its result** (`hit_volume.rs` `override_or_pick`, `0x009E5E80`): the exe function is void and leaves the result in a register; the port returns it.
+- **Flag word write without user data is a no-op** (`body_user_data.rs` `set_flag_word`, `0x008F8C00`): the exe writes through a null user-data pointer; the port returns.
+- **Extreme-point probe directions** (`body_bounds.rs` `extreme_dirs`, `0x008F80D0`): the exe's direction sign table is garbled in the decompile; the port uses the eight normalised cube corners.
+- **User word 5 write guarded** (`char_control.rs` `set_user_word5`, `0x008E7400`): the exe dereferences the user data unchecked; the port skips a missing one.
+- **CharacterControl Havok state is modelled** (`char_control.rs` `CharBody`, `0x008E0AE0..0x008EA0B0`): proxy / rigid-body position, filter, shape and user data are plain fields; world refreshes are counted, not issued.
+- **External calls passed in** (`thrown_object.rs`, `0x008714A0` / `0x00871630`; `hit_shape_bodies.rs`, `0x009FDB60`): bone matrix, group id, step function and mesh creation are parameters / returned requests instead of exe calls.
