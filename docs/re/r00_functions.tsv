@@ -6671,7 +6671,7 @@
 0x00C52850	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C529C0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C52AB0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C52BB0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C52BB0	partial	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C54210	documented	HUD radar / ALERT (cRadarMap)
 0x00C54720	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C54F40	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)

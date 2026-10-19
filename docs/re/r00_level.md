@@ -1735,7 +1735,7 @@ The lock-target list holds 0x70-byte records (`+8` bit 0 active, bit 2 off, `+0x
 | `0x00C52850` | Zan list: set `+0x48` | 98 |  |  | translated |
 | `0x00C529C0` | Zan list: set `+0x50` | 102 |  |  | translated |
 | `0x00C52AB0` | Zan list: set `+0x54` | 102 |  |  | translated |
-| `0x00C52BB0` | weak point: marker position by enemy | 1605 |  | unless global 0x40: for kinds 2 / 4 / 8 and by the owner's id (DLC ids mapped back): Gekko `0x20030` view ray; `0x20060` two plane tests; `0x20070` / `0x20080` / `0x20100` / `0x20120` / `0x20140` / `0x20150` / `0x20160` / `0x20170` / `0x20220` the plane test (`0x00C44940`) with their offsets / widths | documented |
+| `0x00C52BB0` | weak point: marker position by enemy | 1605 |  | unless global 0x40: for kinds 2 / 4 / 8 and by the owner's id (DLC ids mapped back): Gekko `0x20030` view ray; `0x20060` two plane tests; `0x20070` / `0x20080` / `0x20100` / `0x20120` / `0x20140` / `0x20150` / `0x20160` / `0x20170` / `0x20220` the plane test (`0x00C44940`) with their offsets / widths | partial (`enemy/zan_marker.rs`; 0x00C44940 behind the host; on 0x20060 with test A missing the A distance is taken as 0) |
 | `0x00C54720` | free-list push | 70 |  |  | middleware |
 | `0x00C54F40` | list insert unique (under lock) | 141 |  |  | translated |
 | `0x00C55960` | `std::string::assign` (substring) | 230 |  |  | middleware |
