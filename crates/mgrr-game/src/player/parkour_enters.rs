@@ -251,7 +251,7 @@ pub struct GroundIn {
 
 impl GroundIn {
     /// "Not grounded and no ground within `kNeedHeightFreeFall`" (the FreeFall test).
-    fn falling(&self) -> bool {
+    pub(super) fn falling(&self) -> bool {
         !self.grounded && (!self.ground_found || self.need_height <= self.ground_dist)
     }
 
