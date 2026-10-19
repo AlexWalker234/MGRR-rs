@@ -12,6 +12,14 @@
 //! wgpu (DX12 / Vulkan), reversed-Z infinite projection, MSAA.
 
 pub mod d3d;
+#[allow(dead_code)]
+pub mod event_light;
+#[allow(dead_code)]
+pub mod filter_shaders;
+#[allow(dead_code)]
+pub mod motion_blur;
+#[allow(dead_code)]
+pub mod render_constants;
 pub mod dof;
 pub mod exposure;
 pub mod fade;

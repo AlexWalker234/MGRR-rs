@@ -17,6 +17,8 @@ pub mod esp_render;
 pub mod frame;
 pub mod object_ops;
 pub mod pack_files;
+#[allow(dead_code)]
+pub mod pack_loader;
 pub mod pack_manager;
 pub mod render;
 pub mod request;
