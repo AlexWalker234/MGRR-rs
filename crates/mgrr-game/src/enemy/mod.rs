@@ -33,6 +33,9 @@ pub mod gekko_wire;
 pub mod sam_grab;
 pub mod hits;
 pub mod item;
+pub mod item_collect;
+pub mod item_possession;
+pub mod item_stage_drop;
 pub mod lockon;
 pub mod set;
 
