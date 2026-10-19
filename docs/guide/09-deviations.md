@@ -104,3 +104,8 @@
 - **User word 5 write guarded** (`char_control.rs` `set_user_word5`, `0x008E7400`): the exe dereferences the user data unchecked; the port skips a missing one.
 - **CharacterControl Havok state is modelled** (`char_control.rs` `CharBody`, `0x008E0AE0..0x008EA0B0`): proxy / rigid-body position, filter, shape and user data are plain fields; world refreshes are counted, not issued.
 - **External calls passed in** (`thrown_object.rs`, `0x008714A0` / `0x00871630`; `hit_shape_bodies.rs`, `0x009FDB60`): bone matrix, group id, step function and mesh creation are parameters / returned requests instead of exe calls.
+- **Root-motion loop wrap needs a positive length** (`motion_owner.rs` `start_time`, `0x00E37190` / `0x00E37790`): the exe wraps the start time by the loop length in an unbounded loop, which never ends for a length of 0 or less; the port skips the wrap then.
+- **Root-motion start w zeroed** (`motion_owner.rs` `sample_span`, `0x00E37190` / `0x00E37790`): the exe leaves the start position / rotation w components uninitialised when there is no start sample; the port uses 0.
+- **Root-pose w multiplier zeroed** (`motion_owner.rs` `root_poses`, `0x00E37790`): the exe leaves the w multiplier uninitialised when no loop cycle was crossed; the port uses 0.
+- **Slot value list skips bad ids** (`motion_owner.rs` `first_slot_value`, `0x00E37E30`): the exe reads through a null node for an id outside 0..24; the port skips the id.
+- **Node-tree lock dropped** (`motion_owner.rs` `reap_children` / `delete_tree`, `0x00E35B70` / `0x00E38620`): the exe walks the children under lock `DAT_01DD9458`; the port relies on `&mut` exclusivity.

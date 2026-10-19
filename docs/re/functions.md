@@ -4448,6 +4448,15 @@ are S32 (kind 0 / 2) or F32 (kind 1).
 | `0x00E37E30` | first active value event of the layers in a list (1 when none) | |
 | `0x00E37EF0` | motion effect event: the pack by kind (0 the event's pack, 1 `core`, 2 room pack id + 0x1000, 3 the owner's pack); a once-only event (flag 1) is remembered per index (< 64); creates the node's effect binding on demand; starts the effect (`0x00931400`) with the event's id, slot, bone, offset and flags | the motion `effect` keys |
 
+**Port status (`motion_owner.rs`):** translated: list unlink `0x00E34D10`, rewinds `0x00E34DF0` / `0x00E34E60`,
+name loaders `0x00E355E0` / `0x00E356A0`, expression channels `0x00E35750`, child reap `0x00E35B70`, the handle API
+`0x00E35DE0`–`0x00E36C20`, root motion `0x00E37190` / `0x00E37790` / `0x00E37D80`, `0x00E37E30`, record teardown
+`0x00E38160` / `0x00E381E0` / `0x00E38260` / `0x00E38390`, tree deletion `0x00E38620` / `0x00E38730`, flag switch
+`0x00E38770`. Partial: `0x00E36390` / `0x00E36450` (`spawn_node`: the step order and failure path; the node
+creators `0x00E44DB0` / `0x00E44E80` and setup callees are caller closures). Left documented: ctor / dtor
+`0x00E35080` / `0x00E35190`, `0x00E352E0`, `0x00E35340`, `0x00E35AB0`, `0x00E35AE0`, `0x00E35C60`, `0x00E36D20`,
+`0x00E36F60`, `0x00E37EF0`.
+
 ### `0x00E38160`–`0x00E3B160`: event list teardown, node deletion, bone blending, post-control constraints
 
 **Bone blending:** each bone's pose is accumulated additively from the playing `NodePlay`s weighted by their
