@@ -99,3 +99,8 @@
 - **Override pick returns its result** (`hit_volume.rs` `override_or_pick`, `0x009E5E80`): the exe function is void and leaves the result in a register; the port returns it.
 - **Expression token stream is bounded** (`motion_expr.rs` `Expr::tok`, `0x00E30C80` / `0x00E30D90` / `0x00E30DE0`): the exe reads tokens past the stream without a bound; the port reads a missing token as tag 0 (end).
 - **Slot field write skips empty slots** (`motion_play.rs` `set_slot_fields`, `0x00E33580`): the exe writes through a null slot pointer (crash) for an index outside 0..24 or an unbound slot; the port skips it.
+- **Flag word write without user data is a no-op** (`body_user_data.rs` `set_flag_word`, `0x008F8C00`): the exe writes through a null user-data pointer; the port returns.
+- **Extreme-point probe directions** (`body_bounds.rs` `extreme_dirs`, `0x008F80D0`): the exe's direction sign table is garbled in the decompile; the port uses the eight normalised cube corners.
+- **User word 5 write guarded** (`char_control.rs` `set_user_word5`, `0x008E7400`): the exe dereferences the user data unchecked; the port skips a missing one.
+- **CharacterControl Havok state is modelled** (`char_control.rs` `CharBody`, `0x008E0AE0..0x008EA0B0`): proxy / rigid-body position, filter, shape and user data are plain fields; world refreshes are counted, not issued.
+- **External calls passed in** (`thrown_object.rs`, `0x008714A0` / `0x00871630`; `hit_shape_bodies.rs`, `0x009FDB60`): bone matrix, group id, step function and mesh creation are parameters / returned requests instead of exe calls.
