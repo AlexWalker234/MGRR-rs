@@ -128,6 +128,23 @@ pub fn typed_read<T: Default>(
     v
 }
 
+/// Original: 0x00BF2680 (typed read, byte variant)
+///
+/// The same shape as [`typed_read`] with its own id cell (`DAT_01BE9F00`, flag
+/// `DAT_01BE9F04`, registered from the same counter) and the body `0x00BC9930`,
+/// whose byte it returns (0 when `begin` refuses).
+#[allow(dead_code)] // tested pure port; the port has no typed stream reader
+pub fn typed_read_byte(
+    cell: &mut TypeIdCell,
+    counter: &mut u32,
+    begin: impl FnOnce(u32) -> bool,
+    body: impl FnOnce() -> u8,
+    end: impl FnOnce(u32),
+) -> u8 {
+    let id = cell.get(counter);
+    typed_read(id, begin, body, end)
+}
+
 /// What the `Pl0000` tear-down (`0x00BBCEE0`, slot 17) changes in the port's state.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Teardown {
@@ -200,5 +217,15 @@ mod tests {
         let mut cell = TypeIdCell::default();
         let mut ctr = 7;
         assert_eq!((cell.get(&mut ctr), cell.get(&mut ctr), ctr), (7, 7, 8));
+    }
+
+    #[test]
+    fn byte_read_registers_its_id_once() {
+        let (mut cell, mut ctr) = (TypeIdCell::default(), 3);
+        let mut ended = None;
+        assert_eq!(typed_read_byte(&mut cell, &mut ctr, |id| id == 3, || 9, |id| ended = Some(id)), 9);
+        assert_eq!((ended, ctr), (Some(3), 4));
+        assert_eq!(typed_read_byte(&mut cell, &mut ctr, |_| false, || 9, |_| panic!()), 0);
+        assert_eq!(ctr, 4);
     }
 }

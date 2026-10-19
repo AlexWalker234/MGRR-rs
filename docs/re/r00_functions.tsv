@@ -5955,35 +5955,35 @@
 0x00BB3420	partial	Raiden: Zandatsu exits (controller/datsu_exit.rs: reward + R3 reset; proxy / flags / camera presets not)
 0x00BB35C0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB3640	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
-0x00BB3700	partial	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB3700	translated	Raiden: event-QTE set-ups
 0x00BB37C0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB38D0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB39D0	translated	Raiden: event QTE 9 (vault Zangeki; zangeki_vault.rs)
-0x00BB3A90	partial	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB3A90	translated	Raiden: event-QTE set-ups
 0x00BB3B50	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB3CA0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB3E30	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB3F80	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB40F0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB4240	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
-0x00BB43B0	partial	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB43B0	translated	Raiden: event-QTE set-ups
 0x00BB4470	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
-0x00BB4560	partial	Raiden: event-QTE set-ups (functions.md raiden pass)
-0x00BB4630	partial	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB4560	translated	Raiden: event-QTE set-ups
+0x00BB4630	translated	Raiden: event-QTE set-ups
 0x00BB4700	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB4850	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
-0x00BB49C0	partial	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB49C0	translated	Raiden: event-QTE set-ups
 0x00BB4A90	partial	event `0x24` set-up
-0x00BB4BA0	partial	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB4BA0	translated	Raiden: event-QTE set-ups
 0x00BB4C70	translated	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB4D80	translated	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB4F80	translated	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB50E0	translated	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
-0x00BB5240	partial	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB5240	translated	Raiden: event-QTE set-ups
 0x00BB5300	not R-00	Raiden: action 0x43 / event-QTE 0x16 (em0120 object chain)
 0x00BB53D0	translated	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB5510	translated	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
-0x00BB55E0	partial	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB55E0	translated	Raiden: event-QTE set-ups
 0x00BB56A0	translated	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB5830	partial	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB5E40	partial	Raiden/Zangeki: Hold exit (fade_angle_pose)
@@ -6286,11 +6286,11 @@
 0x00BEC070	partial	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BEC5A0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BEE830	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
-0x00BEE8D0	partial	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
+0x00BEE8D0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates
 0x00BEF020	partial	Raiden: jump Zandatsu (datsu_jump.rs)
 0x00BEF4C0	partial	Raiden: jump Zandatsu (datsu_jump.rs)
 0x00BF0530	partial	
-0x00BF0C10	partial	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
+0x00BF0C10	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates
 0x00BF1190	partial	raiden: ZangekiNormal execute (aim; no slow / drain / forced exit)
 0x00BF1210	partial	raiden: Zangeki enter (slow mode, child Chance / Normal / EventQte; Intercept / OnParts not)
 0x00BF1BA0	partial	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
@@ -6300,8 +6300,8 @@
 0x00BF2660	replaced	Rust std collections / allocators
 0x00BF2680	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF26F0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
-0x00BF2740	partial	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
-0x00BF2CC0	partial	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
+0x00BF2740	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates
+0x00BF2CC0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates
 0x00BF4070	partial	Raiden: knock-flying reactions 0xD1..0xD4 (player/controller.rs; +0x890 integration inferred)
 0x00BF4280	partial	Raiden: knock-flying reactions 0xD1..0xD4 (player/controller.rs; +0x890 integration inferred)
 0x00BF4480	partial	Raiden: knock-flying reactions 0xD1..0xD4 (player/controller.rs; +0x890 integration inferred)
