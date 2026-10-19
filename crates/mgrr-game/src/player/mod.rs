@@ -65,6 +65,11 @@ pub mod targeting;
 pub mod vitals;
 pub mod warning;
 pub mod weapons_targeting;
+// Tested pure ports (0x00BE86F0..0x00BEA700); the controller has no
+// neutral-reset / fade / parry-list call sites yet.
+pub mod neutral_reset;
+pub mod parry_targets;
+pub mod weapon_fades;
 
 use crate::anim::{AnimClock, Animator};
 use crate::game::{AppState, GameClock, GameSet, GameVfs};
@@ -175,7 +180,8 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
         // Its vault motion (event 9, Raiden's MiddleOverJump `0xAB`).
         c.et000d_vault = et000d::EtMotion::load(vfs, et000d::VAULT_MOTION).map(std::sync::Arc::new);
         c.difficulty = cli.difficulty_index() as u8;
-        c.energy = blade::Energy::new(prologue, &params, cli.fuel_cells);
+        // `0x00BE8060`: the fuel cells (the manager's extra-cell count is `--fuel-cells`).
+        c.energy = energy::setup(prologue, params.cell_first, params.cell_other, Some(cli.fuel_cells as i32)).0;
         c.energy_params = energy_params;
         // `DAT_01BEA090` bit 31 (player category 1) for the motions.
         c.prologue = loadout.category == 1;

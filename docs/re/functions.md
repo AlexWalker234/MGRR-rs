@@ -1924,7 +1924,17 @@ What earlier rows call "the Blade Mode work" (`Pl0000 +0x7D0`, class id `DAT_01B
 | `0x00BE9580` | `Pl0000` slot 77 | thunk to `0x00BDA8A0` |
 | `0x00BE9E40` | parry / deflect target list (`0x00ABB300`, `0x00C064C0`) | under the `+0xBC0` lock, the list `+0x1044` rebuilt: with the parry buffer `+0x2570`, the nearest cuttable within 60° / 40 m of the parry yaw `+0x1070` and every entity within 80° / 40 m; with `+0x2598` also the lock-on parts and entities within 180° / 40 m |
 | `0x00BEA700` | `Pl0000` slot 161: "Pl0000 ViewRay" sphere | a 0.3 m sphere cast (layer 6, all hits) between two points; blocked unless the hit body belongs to the given object |
-| `0x00BEC070` | RAY missile run: next missile (`0x00BF6B80`, `0x00BF6DA0`, `0x00BF6FB0`, the dispatcher) | lock-on parts of `+0x3EFC` within 60° / 12 m (`0x00C58840`), at least 3 m away horizontally and less than 15 m up, alive (`0x00C15090`), not the current one, with a clear 0.3 m cast "Ray Missile Run" (layer 0x1D): an arc path to it (`0x00BC6E00`) and its handle kept; with the flag and none found, 88° / 45 m (≥ 2 m, < 30 m up) without the cast |
+| `0x00BEC070` | RAY missile run: next missile (`0x00BF6B80`, `0x00BF6DA0`, `0x00BF6FB0`, the dispatcher) | lock-on parts of `+0x3EFC` within 60° / 12 m (`0x00C58840`), at least 3 m away horizontally (dist² ≥ 9) and a raw height difference `p.y − (y + 1)` ≤ 225 (the exe compares the unsquared difference against 225, not 15 m), alive (`0x00C15090`), not the current one, with a clear 0.3 m cast "Ray Missile Run" (layer 0x1D): the FIRST such candidate in collector order gets an arc path from the position (`0x00BC6E00`) and its handle kept; with the flag and none found, 88° / 45 m (dist² ≥ 4, raw height difference ≤ 900) without the cast |
+
+Port (2026-10-18): `player::vitals` (`quick_item`, `initial_life`), `player::energy` (`setup`, wired in
+`player/mod.rs`; `regen`), `player::neutral_reset` (`0x00BE86F0`, `0x00BE8AA0`, `0x00BE8E60`,
+`0x00BE8F50`, `0x00BDA8A0`), `player::weapon_fades` (`0x00BE9130`), `player::parry_targets`
+(`0x00BE9E40`, `0x00BEA700`), `boss::missile::missile_run_pick` (`0x00BEC070`). Partial rows, what is
+missing: `0x00BE9E40` — the cone pick `0x00C25110`, the collectors `0x00A93220` / `0x00C4D5F0` and
+`0x00BC4610` are inputs, not ported, and which field the pick's handle is stored in (`0x00A7C960` after
+`0x00A7C930`) is not resolved; `0x00BEA700` — the Havok sphere cast `0x0090EEA0` and the body-owner
+lookup `0x008F7780` are inputs; `0x00BEC070` — the collector `0x00C58840` order and the ray cast
+`0x0090E820` are inputs, and the boss run still uses the older `pick_target` (nearest the goal).
 
 ### `0x00BEC5A0`–`0x00BF2CC0`: the thrown weapon's update, QTE start / push-apart, the Blade Mode context set-up, Pl0000 pre / post updates
 

@@ -330,9 +330,65 @@ pub fn pick_target(at: Vec3, dir: Vec3, goal: Vec3, candidates: &[(Entity, Vec3)
         .copied()
 }
 
+/// One candidate of the missile run's collector `0x00C58840`, in its order.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RunCandidate {
+    pub entity: Entity,
+    pub pos: Vec3,
+    /// `0x00C15090` non-zero.
+    pub alive: bool,
+    /// It is the run's current target already.
+    pub current: bool,
+    /// The "Ray Missile Run" sphere cast (radius 0.3, filter low byte 0x1D)
+    /// from the origin to `pos` found no hit (only the first pass casts).
+    pub ray_clear: bool,
+}
+
+/// The first pass's collector: half-angle (60°) and range.
+pub const RUN_CONE: (f32, f32) = (1.047_197_6, 12.0);
+/// The fallback pass's collector (88°, 45 m).
+pub const RUN_FALLBACK_CONE: (f32, f32) = (1.535_889_7, 45.0);
+/// Minimum horizontal distance², the limit on the raw height difference
+/// `p.y − origin.y` (not squared in the exe) of each pass.
+pub const RUN_LIMITS: [(f32, f32); 2] = [(9.0, 225.0), (4.0, 900.0)];
+/// The ray origin is the position 1 m up.
+pub const RUN_ORIGIN_UP: f32 = 1.0;
+
+/// Original: 0x00BEC070 (Raiden: missile run target) -- the first candidate
+/// of the 60°/12 m collector passing [`RUN_LIMITS`]`[0]`, alive, not the
+/// current one and with a clear ray; failing that, with `fallback` set, the
+/// first of the 88°/45 m collector passing `[1]` (no ray). The hop then runs
+/// the arc `0x00BC6E00` from the position (not the origin) to it.
+#[allow(dead_code)] // tested pure port; the boss run feeds pick_target, which has no collector order or ray cast
+pub fn missile_run_pick(at: Vec3, first: &[RunCandidate], fallback: Option<&[RunCandidate]>) -> Option<RunCandidate> {
+    let origin_y = at.y + RUN_ORIGIN_UP;
+    let ok = |c: &RunCandidate, (h2, dy): (f32, f32)| {
+        let d = c.pos - at;
+        d.x * d.x + d.z * d.z >= h2 && c.pos.y - origin_y <= dy && c.alive && !c.current
+    };
+    if let Some(c) = first.iter().find(|c| ok(c, RUN_LIMITS[0]) && c.ray_clear) {
+        return Some(*c);
+    }
+    fallback?.iter().find(|c| ok(c, RUN_LIMITS[1])).copied()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn missile_run_first_found() {
+        let c = |i, pos: Vec3| RunCandidate { entity: Entity::from_raw_u32(i).unwrap(), pos, alive: true, current: false, ray_clear: true };
+        // Too near horizontally (2.9 m), then 226 m over the origin, then OK.
+        let a = [c(1, Vec3::new(2.9, 0.0, 0.0)), c(2, Vec3::new(0.0, 227.0, 3.0)), c(3, Vec3::new(0.0, 226.0, 3.0)), c(4, Vec3::new(5.0, 0.0, 0.0))];
+        assert_eq!(missile_run_pick(Vec3::ZERO, &a, None).map(|x| x.entity), Some(a[2].entity));
+        let b = [RunCandidate { ray_clear: false, ..a[2] }, RunCandidate { alive: false, ..a[3] }];
+        assert_eq!(missile_run_pick(Vec3::ZERO, &b, None), None);
+        // The fallback ignores the ray and takes 2 m horizontally.
+        let f = [RunCandidate { current: true, ..a[3] }, c(5, Vec3::new(2.0, 900.0, 0.0)), c(6, Vec3::new(1.9, 0.0, 0.0))];
+        assert_eq!(missile_run_pick(Vec3::ZERO, &b, Some(&f)).map(|x| x.entity), Some(f[1].entity));
+        assert_eq!((RUN_CONE.0.to_degrees().round(), RUN_FALLBACK_CONE.0.to_degrees().round()), (60.0, 88.0));
+    }
 
     #[test]
     fn hop_curve() {

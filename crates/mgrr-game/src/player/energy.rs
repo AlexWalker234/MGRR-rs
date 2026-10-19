@@ -362,6 +362,44 @@ pub fn add_fuel_cell(e: &mut Energy, mode_ok: bool, max_cells: usize, cell_max: 
     Some(e.cells.len())
 }
 
+/// The cell array's capacity `0x00BE8060` reserves (`0x00B84400(8)`).
+pub const SETUP_CELL_CAPACITY: usize = 8;
+/// The prologue gauge's value and maximum after `0x00BE8060`.
+pub const PROLOGUE_GAUGE: f32 = 500.0;
+
+/// Original: 0x00BE8060 (Raiden: life / energy set-up, the energy half) --
+/// `manager_cells` is the player manager's vt+0x9C (`None`: no manager, one
+/// cell). The cells: the first holds `first_cap` (`+0x33D8`) full, the others
+/// `other_cap` (`+0x33D4`) empty, never more than [`SETUP_CELL_CAPACITY`]; the
+/// prologue gauge is [`PROLOGUE_GAUGE`] / [`PROLOGUE_GAUGE`]. Also returned:
+/// the `+0x3850` total (the cells' current sum before the refill, or the
+/// prologue gauge). The exe ends with `0x00BC3100(capacity)`, so every cell
+/// is full. (The per-cell HUD refresh `0x00CB7A40`, `+0xAB0` = `+0xB70` = 0
+/// and the `0x00EAA6E0(10, 0)` effect stop are the caller's.)
+pub fn setup(prologue: bool, first_cap: f32, other_cap: f32, manager_cells: Option<i32>) -> (Energy, f32) {
+    let n = manager_cells.map_or(1, |c| c + 1).max(0) as usize;
+    let mut cells = Vec::with_capacity(SETUP_CELL_CAPACITY);
+    for i in 0..n {
+        if cells.len() < SETUP_CELL_CAPACITY {
+            cells.push(if i == 0 { (first_cap, first_cap) } else { (0.0, other_cap) });
+        }
+    }
+    let mut e = Energy { prologue, cells, prologue_value: PROLOGUE_GAUGE, prologue_max: PROLOGUE_GAUGE };
+    let last_total = if prologue { e.prologue_value } else { e.cells.iter().map(|c| c.0).sum() };
+    let cap = e.capacity();
+    e.set(cap);
+    (e, last_total)
+}
+
+/// Original: 0x00BE8310 (Raiden: energy regain) -- `0x00BDA060` unless
+/// `+0x4E4` is set.
+#[allow(dead_code)] // tested pure port; the item pickup calls `add_energy` directly (the port has no `+0x4E4` there)
+pub fn regen(e: &mut Energy, amount: f32, busy_4e4: bool) {
+    if !busy_4e4 {
+        crate::enemy::item::add_energy(e, amount);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -380,6 +418,30 @@ mod tests {
         assert_eq!(add_fuel_cell(&mut e, true, n + 1, 200.0), Some(n + 1));
         assert_eq!(add_fuel_cell(&mut e, false, 9, 200.0), None);
         assert_eq!(current_energy(&e), e.total());
+    }
+
+    #[test]
+    fn setup_fills_every_cell() {
+        let (e, last) = setup(false, 400.0, 280.0, Some(2));
+        assert_eq!(e.cells, vec![(400.0, 400.0), (280.0, 280.0), (280.0, 280.0)]);
+        assert_eq!(last, 400.0);
+        assert_eq!(e, cells());
+        let (e, _) = setup(false, 400.0, 280.0, None);
+        assert_eq!(e.cells.len(), 1);
+        let (e, _) = setup(false, 400.0, 280.0, Some(20));
+        assert_eq!(e.cells.len(), SETUP_CELL_CAPACITY);
+        let (e, last) = setup(true, 400.0, 280.0, Some(2));
+        assert_eq!((e.prologue_value, e.prologue_max, last), (500.0, 500.0, 500.0));
+    }
+
+    #[test]
+    fn regen_waits_on_4e4() {
+        let mut e = cells();
+        e.set(100.0);
+        regen(&mut e, 50.0, true);
+        assert_eq!(e.total(), 100.0);
+        regen(&mut e, 350.0, false);
+        assert_eq!(e.cells[..2], [(400.0, 400.0), (50.0, 280.0)]);
     }
 
     #[test]
