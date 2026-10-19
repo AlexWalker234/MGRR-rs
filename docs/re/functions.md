@@ -5926,3 +5926,10 @@ effect id and `%4` gate are ported; the effect spawn is engine-bound), 0xBDA8A0 
 | `0x00D8C550` | `physics_jobs.rs` `request_cut` (partial) | builds the request behind `CutHost`; the `+0x4F0` fallback is a host call |
 | `0x00D8CBF0` | `physics_jobs.rs` `submit_job` (partial) | −1 without a job array / free slot; the success return is EBX, lost in the decompile; the port returns the allocator handle |
 | `0x00D8D620`..`0x00D908F0` (18) | `area_shape.rs` | area shape reader and point-in-shape test (`0x00D90100`); kind 3 segment distance and kinds 6 / 7 go through `AreaShapeHost` |
+| `0x00B89800`, `0x00B8A1D0`, `0x00B8A620`, `0x00B8C170`, `0x00B8C2B0`, `0x00B8C600`, `0x00B8C630` | `player/controller/blade_resets.rs` | engine calls through `RaidenHost` in exe order; the work's reset block is `WorkBlock` (words 0x62..0x127); `0x00B8C170` takes no lock (deviation) |
+| `0x00B94C10`, `0x00B94D20` | `controller/blade_resets.rs` `hard_reset`, `slot64` | share the Blade Mode / free-run parts with `0x00B8C170` / `0x00B8A620` |
+| `0x00B8DAA0` | `controller/blade_resets.rs` `viewray_filter` (partial) | the hit filter after the cast; the cast itself (layer 4, mask `layer<<16 \| 6`) is the caller's |
+| `0x00B8DE70` | `controller/blade_resets.rs` `weapon_mesh_bits` (partial) | the nine `0x00E26E90` results are inputs (arguments not resolved) |
+| `0x00BF6DA0` | `controller/blade_resets.rs` `missile_run_step` (partial) | `+0x948` blocked counter, retarget after 5 blocked frames; the first retarget test's two handle reads are host calls |
+| `0x00C1CEE0`, `0x00C1D9B0` | `controller/blade_resets.rs` `set_e8`, `Record3C::assign` | |
+| `0x00B2F240`, `0x00B79DF0`, `0x00B79E00`, `0x00DA4FF0` | `controller/blade_resets.rs` `empty_slot_event`, `clear_view_slot` | three empty slash-slot virtuals; the direct-view slot clear |

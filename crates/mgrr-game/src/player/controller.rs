@@ -74,6 +74,7 @@ mod datsu_short;
 pub mod blade_work;
 mod raiden_msgs;
 mod raiden_stance;
+pub mod blade_resets;
 pub use datsu_chain::{CHAIN_BELOW, CHAIN_RADIUS};
 
 /// Animation map ids used by the controller.
