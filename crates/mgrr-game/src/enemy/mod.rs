@@ -47,6 +47,7 @@ pub mod manager_lists;
 pub mod path_graph;
 pub mod path_walker;
 pub mod set;
+pub mod zan_query;
 
 use crate::anim::Animator;
 use crate::game::{AppState, GameClock, GameSet, GameVfs};

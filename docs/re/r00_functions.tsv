@@ -6580,7 +6580,7 @@
 0x00C2DDC0	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2DE00	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2DE50	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C2DFF0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C2DFF0	partial	cut_reach.rs ray_to_bone; missing: the w lane of the 4-lane result
 0x00C2E2D0	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2E6A0	partial	HUD radar map
 0x00C2EAF0	partial	HUD radar / ALERT (cRadarMap)
@@ -6617,7 +6617,7 @@
 0x00C42AA0	translated	Game work: chain counters
 0x00C42AB0	translated	Game work: chain counters
 0x00C44940	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C450D0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C450D0	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C45FD0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C46540	documented	HUD radar map
 0x00C46690	partial	HUD radar / ALERT (cRadarMap)
@@ -6657,8 +6657,8 @@
 0x00C4EC80	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C4EDD0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C4F070	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C4FD00	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C50000	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C4FD00	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C50000	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C51830	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C518C0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C519C0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
@@ -6693,8 +6693,8 @@
 0x00C593A0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C59410	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C594F0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C595E0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C59850	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C595E0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C59850	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5A1D0	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5A280	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5ABE0	partial	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
@@ -6713,10 +6713,10 @@
 0x00C601E0	translated	Enemy noise list
 0x00C60300	translated	Attack-coming areas (player::warning)
 0x00C61BC0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C62510	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C62C50	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C62FE0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C630C0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C62510	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C62C50	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C62FE0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C630C0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C63390	translated	Attack-coming areas (player::warning)
 0x00C63470	translated	Attack-coming areas (player::warning)
 0x00C641C0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
@@ -6749,7 +6749,7 @@
 0x00C688A0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C68A70	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C68AA0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C68B80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C68B80	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C69C60	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C6A830	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C6A860	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
@@ -8871,7 +8871,7 @@
 0x00EC78F0	translated	Engine: effect system (functions.md engine pass)
 0x00EC7A30	translated	Engine: effect system (functions.md engine pass)
 0x00EC7DB0	partial	Engine: Effect controller / effect start-stop
-0x00EC8050	documented	Engine: effect system (functions.md engine pass)
+0x00EC8050	translated	Engine: effect system (functions.md engine pass)
 0x00EC9740	translated	Engine: effect system (functions.md engine pass)
 0x00ED4CA0	translated	Engine: effect system (functions.md engine pass)
 0x00ED8B40	translated	Effects: esp28 beam
@@ -8893,7 +8893,7 @@
 0x00F40EF0	replaced	Engine: effect system (functions.md engine pass)
 0x00F40F20	replaced	Engine: effect system (functions.md engine pass)
 0x00F40F60	replaced	Engine: effect system (functions.md engine pass)
-0x00F416F0	documented	Engine: effect system (functions.md engine pass)
+0x00F416F0	partial	fx/tex_lod.rs CameraBlock::update; missing: the merge of ten category bits into word 0 before the masks
 0x00F41B10	translated	Engine: Effect controller / effect start-stop
 0x00F422C0	replaced	Engine: effect system (functions.md engine pass)
 0x00F42450	translated	Engine: Effect controller / effect start-stop
