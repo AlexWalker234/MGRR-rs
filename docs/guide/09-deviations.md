@@ -115,3 +115,4 @@
 - **Object name with a DLC prefix and no id** (`obj_id.rs` `name_to_id`, `0x009FDE60`): the exe dereferences a missing second token; the port returns -1.
 - **Constraint table first entry out of range** (`motion_pose.rs` `run_constraints`, `0x00E3C3B0`): the exe reuses the previous entry pointer for an offset past the table, which is uninitialised for entry 0; the port skips that entry.
 - **Layer step skips bad layers** (`motion_pose.rs` `update_layers`, `0x00E3ED40`): the exe reads the header of a layer index outside 0..0x18 or an empty slot and crashes; the port skips it.
+- **UI prim batch buffers on the CPU** (`ui/prim_work.rs` `PrimBatch::alloc_buffers` / `init`, `0x00CAEF00` / `0x00CAEFD0`): the D3D9 vertex and index buffers are plain `Vec`s; no device creation or failure path. Rows marked partial.
