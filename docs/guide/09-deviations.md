@@ -119,3 +119,4 @@
 - **Sequence record arrays cannot fail to grow** (`motion_seq.rs` `read_track`, `0x00E456F0..0x00E45E70`): the exe resizes through a heap call that can fail (warning `0x016CDBA0`); the port uses a `Vec`.
 - **UI prim batch buffers on the CPU** (`ui/prim_work.rs` `PrimBatch::alloc_buffers` / `init`, `0x00CAEF00` / `0x00CAEFD0`): the D3D9 vertex and index buffers are plain `Vec`s; no device creation or failure path. Rows marked partial.
 - **Object handle table and lists without locks** (`obj_handle.rs`, `0x00A802E0` / `0x00A803A0` / `0x00A81330`, `0x00A18BE0..0x00A18D70`, `0x00A81410`, `0x00A814D0`): the exe enters a critical section when the lock word is set; `&mut self` gives the same exclusivity, so no lock is modelled.
+- **Model bounds w on the loose path** (`model_draw/bounds.rs` `update_world_bounds`, `0x00A10CF0`): without the exact flag the exe copies an uninitialised stack float into +0x1C; the port leaves the field unchanged.
