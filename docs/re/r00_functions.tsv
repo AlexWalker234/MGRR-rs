@@ -769,8 +769,8 @@
 0x005B04D0	documented	Small functions: free functions
 0x005CA030	translated	Et0006 zangekiEffect (player::et0006)
 0x005CA1A0	translated	Et0006 zangekiEffect (player::et0006)
-0x005CA1F0	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
-0x005CA220	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA1F0	translated	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA220	translated	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
 0x005CA2A0	translated	Et0006 zangekiEffect (player::et0006)
 0x005CA330	translated	Et0006 zangekiEffect (player::et0006)
 0x005CA350	ported	Et0006 zangekiEffect (player::et0006; stroke branch and 0xF9 path ported; R-00 inputs are constant: phase 0xA00, default costume, so alt is false; 0x005CA330 is the size scale)
@@ -779,8 +779,8 @@
 0x005CBF20	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
 0x005CC060	translated	Et000d: action 9 (6062; et000d.rs)
 0x005CCB80	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
-0x005D75A0	documented	Blade engine: Blade effect helpers
-0x005D7710	documented	Blade engine: Blade effect helpers
+0x005D75A0	translated	Blade engine: Blade effect helpers
+0x005D7710	partial	Blade engine: Blade effect helpers
 0x005D8170	replaced	Blade engine: Debris objects
 0x005D8180	replaced	Blade engine: Debris objects
 0x005D81C0	replaced	Blade engine: Debris objects
@@ -894,18 +894,18 @@
 0x005EC7B0	partial	items (enemy drops)
 0x005ED850	translated	items (enemy drops)
 0x005ED9F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x005EDC60	documented	Blade engine: Cutter Pl001c and the blade object
+0x005EDC60	translated	Blade engine: Cutter Pl001c and the blade object
 0x005EDD30	ported	Blade Mode cutter / debris: Pl001c startup
-0x005EE210	documented	Blade engine: Cutter Pl001c and the blade object
-0x005EE240	documented	Blade engine: Cutter Pl001c and the blade object
-0x005EE270	documented	Blade engine: Cutter Pl001c and the blade object
-0x005EE2A0	documented	Blade engine: Cutter Pl001c and the blade object
-0x005EE2D0	documented	Blade engine: Cutter Pl001c and the blade object
-0x005EE300	documented	Blade engine: Cutter Pl001c and the blade object
+0x005EE210	translated	Blade engine: Cutter Pl001c and the blade object
+0x005EE240	translated	Blade engine: Cutter Pl001c and the blade object
+0x005EE270	translated	Blade engine: Cutter Pl001c and the blade object
+0x005EE2A0	translated	Blade engine: Cutter Pl001c and the blade object
+0x005EE2D0	translated	Blade engine: Cutter Pl001c and the blade object
+0x005EE300	translated	Blade engine: Cutter Pl001c and the blade object
 0x005EE330	translated	Blade Mode cutter / debris: blade: arm the cutter
-0x005EE3D0	documented	Blade engine: Cutter Pl001c and the blade object
+0x005EE3D0	translated	Blade engine: Cutter Pl001c and the blade object
 0x005EE4D0	ported	Blade Mode cutter / debris: Pl001c action 1
-0x005EFA10	documented	Blade engine: Cutter Pl001c and the blade object
+0x005EFA10	partial	Blade engine: Cutter Pl001c and the blade object
 0x005EFB40	ported	Blade Mode cutter / debris: Pl001c update
 0x005EFBF0	ported	Blade Mode cutter / debris: Pl001c attack volumes
 0x005F1330	documented	Blade engine: Object base
@@ -2299,7 +2299,7 @@
 0x00975270	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009753E0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00975790	replaced	Blade Mode mesh cutting (mgrr-cut)
-0x00975870	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00975870	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00975960	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00975AE0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00976060	translated	Blade Mode mesh cutting (mgrr-cut)
@@ -2354,19 +2354,19 @@
 0x0097F590	translated	Blade Mode cutter / debris
 0x0097F600	translated	Blade Mode cutter / debris
 0x0097F830	translated	Blade Mode cutter / debris
-0x00980110	documented	Engine: Mesh cut work
+0x00980110	ported	Engine: Mesh cut work
 0x00980430	partial	Blade Mode mesh cutting (mgrr-cut)
-0x009804B0	documented	Engine: Mesh cut work
-0x009809A0	documented	Engine: Mesh cut work
+0x009804B0	ported	Engine: Mesh cut work
+0x009809A0	ported	Engine: Mesh cut work
 0x00980A70	partial	Blade Mode mesh cutting (mgrr-cut)
 0x00980C50	replaced	Blade Mode mesh cutting (mgrr-cut)
-0x00980DA0	documented	Engine: Mesh cut work
-0x00980EC0	documented	Engine: Mesh cut work
+0x00980DA0	ported	Engine: Mesh cut work
+0x00980EC0	ported	Engine: Mesh cut work
 0x00981360	partial	Blade Mode mesh cutting (mgrr-cut)
 0x009814C0	translated	Blade Mode mesh cutting (mgrr-cut)
-0x009817E0	documented	Engine: Mesh cut work
+0x009817E0	ported	Engine: Mesh cut work
 0x00981860	replaced	Blade Mode mesh cutting (mgrr-cut)
-0x009818F0	documented	Engine: Mesh cut work
+0x009818F0	ported	Engine: Mesh cut work
 0x00981CB0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x00981D10	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x00981D70	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
@@ -2835,36 +2835,36 @@
 0x00A19BE0	ported	Blade engine: MeshCut_* mesh cutting
 0x00A19C00	ported	Blade engine: MeshCut_* mesh cutting
 0x00A19D10	replaced	Blade Mode mesh cutting (mgrr-cut)
-0x00A1A050	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1A050	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1A1F0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00A1A330	replaced	Blade Mode mesh cutting (mgrr-cut)
-0x00A1A400	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
-0x00A1A480	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1A400	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1A480	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1A540	replaced	Blade Mode cutter / debris: ModelCutCtrl_execute
-0x00A1AA20	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00A1AA20	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00A1AB40	partial	Blade Mode mesh cutting (mgrr-cut)
-0x00A1ABE0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1ABE0	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1AC70	ported	Blade engine: MeshCut_* mesh cutting
-0x00A1AD60	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1AD60	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1AF00	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00A1B020	partial	Enemy cutting: cut permission
-0x00A1B0B0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1B0B0	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1B1F0	partial	Blade Mode mesh cutting (mgrr-cut)
 0x00A1B2B0	partial	Blade Mode mesh cutting (mgrr-cut)
 0x00A1BAF0	partial	Blade Mode cutter / debris: CutModel / CutParts creation
 0x00A1BD20	replaced	Blade Mode mesh cutting (mgrr-cut)
-0x00A1BD80	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
-0x00A1BDD0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
-0x00A1BEF0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
-0x00A1BF60	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
-0x00A1C110	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1BD80	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1BDD0	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1BEF0	partial	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1BF60	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1C110	partial	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1C2F0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1C430	translated	Blade Mode cutter / debris: cutter / cut request (CutCommand::cutter, in_cutter_boxes)
 0x00A1C5B0	translated	Blade Mode cutter / debris: cut-face effects (call 0x100, EffectAttr)
 0x00A1C790	translated	Blade Mode cutter / debris: cut-face effects (call 0x100, EffectAttr)
 0x00A1C910	ported	Blade Mode cutter / debris: ModelCutCtrl_createCutObjects
 0x00A1CD90	replaced	Blade Mode cutter / debris: ModelCutCtrl job stages
-0x00A1D230	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1D230	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1D280	documented	Blade engine: Other functions in these ranges
 0x00A1D2D0	documented	Blade engine: Other functions in these ranges
 0x00A1D370	documented	Blade engine: Other functions in these ranges

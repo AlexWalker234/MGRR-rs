@@ -539,7 +539,7 @@ impl CutData {
     /// (state 0, whatever the cutter): a group is in state 2 when it is
     /// enabled and one of its boxes' bone is found ([`CutData::fold_groups`]).
     /// `enabled`: the group's flag (1 at load; the by-name switch
-    /// `0x00A1BD80` is entity code, not ported); `bone_found`: the box's
+    /// `0x00A1BD80`, [`crate::ctrl::ModelCutCtrl::set_group_state`]); `bone_found`: the box's
     /// bone resolves (−1 = the model, always). The cut's own box states:
     /// [`CutData::box_state`].
     ///
