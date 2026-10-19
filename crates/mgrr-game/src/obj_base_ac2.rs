@@ -12,6 +12,8 @@
 /// Opaque engine handle (a pointer in the exe; 0 = none).
 pub type Handle = u32;
 
+pub use crate::enemy::em0010::magazine::Frame;
+
 /// Class info returned by `BehaviorBulletBase` +4.
 pub const BULLET_CLASS_INFO: u32 = 0x01BE_9C94;
 /// Class info `BehaviorEmBody` (checked by 0x00ACDC90).
@@ -185,6 +187,26 @@ pub trait Ac2Engine {
     fn adopt(&mut self, obj: Handle, owner: Handle);
     /// 0x0040B190: name buffer init.
     fn name_init(&mut self);
+    /// 0x00A12210(bone) on the parent object: that bone's frame (`None` = null).
+    fn bone_frame(&mut self, parent: Handle, bone: i32) -> Option<Frame>;
+    /// An object's transform block (its `+0x10` matrix and the `+0xA0` / `+0xA2` shorts).
+    fn object_frame(&mut self, obj: Handle) -> Frame;
+    /// 0x00A17A40(this): update after the pose copy.
+    fn pose_post(&mut self);
+    /// 0x008F40F0(this) on the `+0x7B0` physics proxy.
+    fn proxy_sync(&mut self, proxy: Handle);
+    /// 0x0091EA00(this) on a rigid body.
+    fn body_sync(&mut self, body: Handle);
+    /// 0x00A7C7F0 on an object: its process handle.
+    fn object_process(&mut self, obj: Handle) -> u32;
+    /// 0x00A7C960(handle) on `this+0xA00`: set the parent process.
+    fn set_parent_process(&mut self, process: u32);
+    /// Word store through a pointer.
+    fn write_u32(&mut self, ptr: Handle, v: u32);
+    /// Word load at a byte offset of an object.
+    fn obj_u32(&mut self, obj: Handle, off: u32) -> u32;
+    /// 0x0090FA30(this+0x1124, 0, a, b, c, flags, "Bullet").
+    fn bullet_ray(&mut self, a: u32, b: u32, c: u32, flags: u32);
 }
 
 /// Bullet fields of `BehaviorBulletBase` touched here.
@@ -229,6 +251,8 @@ pub struct Bullet {
     pub keep_da8: u32,
     pub ended_f10: u32,
     pub volume_f14: Handle,
+    /// Carried-laser volume (`+0x870`, 0x00ACB780).
+    pub volume_870: Handle,
     pub f18: u32,
     pub speed_f20: f32,
     pub sounding_f24: u32,
@@ -281,6 +305,7 @@ impl Default for Bullet {
             keep_da8: 0,
             ended_f10: 0,
             volume_f14: 0,
+            volume_870: 0,
             f18: 0,
             speed_f20: 0.0,
             sounding_f24: 0,
@@ -296,6 +321,11 @@ impl Default for Bullet {
         }
     }
 }
+
+/// `+0x940` kind of the long carried laser (0x00ACB780).
+const LASER_LONG_KIND: u32 = 0xBD;
+/// Class at `+0x24` of the `+0x8E8` owner that widens the carried laser (0x00ACB780).
+const LASER_WIDE_CLASS: u32 = 0x20600;
 
 /// Byte offset of the off-screen ray slot (`+0x1124`).
 const RAY_1124: u32 = 0x1124;
@@ -314,6 +344,131 @@ pub fn parts_model_cleanup(e: &mut impl Ac2Engine, bodies_a0c: &mut [Handle; 16]
     }
     e.base_parts_cleanup();
     e.base_cleanup();
+}
+
+/// Bone lanes copied by the parts-model pose copies when `+0xA54` is set, as word indices
+/// (byte offsets 0x60..0x6C, 0x90..0x9C, 0x70..0x7C, 0x50..0x5C, 0x80..0x8C in copy order).
+const BONE_LANES: [usize; 20] = [
+    0x18, 0x19, 0x1A, 0x1B, 0x24, 0x25, 0x26, 0x27, 0x1C, 0x1D, 0x1E, 0x1F, 0x14, 0x15, 0x16,
+    0x17, 0x20, 0x21, 0x22, 0x23,
+];
+/// `+0x364` bit cleared by a non-zero attach state (0x00ACA990).
+const HIDE_400000: u32 = 0x40_0000;
+
+/// The `BehaviorPartsModel` fields used by the pose follow and the attach.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PartsModel {
+    /// The object's own transform block (`+0x10` matrix, `+0xA2` flags).
+    pub frame: Frame,
+    /// Bone frames at `+0x350` (stride 0xB0, count short `+0x358`) of the `+0x360` model,
+    /// or of the object itself when `+0x360` is null.
+    pub bones: Vec<Frame>,
+    pub w364: u32,
+    /// Pointer at `+0x370` (receives the attach state).
+    pub ptr_370: Handle,
+    pub process_a04: Handle,
+    pub parent_a08: Handle,
+    /// Bit 0: follow with the bones; bit 1: skip the bones.
+    pub a4c: u8,
+    /// Parent bone followed (`-1` = the parent object).
+    pub a50: i32,
+    /// Copy the bone lanes too.
+    pub a54: u32,
+    pub proxy_7b0: Handle,
+    pub body_7b4: Handle,
+    pub bodies_a0c: [Handle; 16],
+}
+
+/// The 0x40-byte matrix copy at `+0x10`.
+fn copy_matrix(dst: &mut Frame, src: &Frame) {
+    dst.w[4..20].copy_from_slice(&src.w[4..20]);
+}
+
+impl PartsModel {
+    /// Matrix source: the `+0xA50` bone of the parent when set and found, else the parent.
+    fn source(&self, e: &mut impl Ac2Engine) -> Frame {
+        if self.a50 != -1 {
+            if let Some(b) = e.bone_frame(self.parent_a08, self.a50) {
+                return b;
+            }
+        }
+        e.object_frame(self.parent_a08)
+    }
+
+    /// Each bone takes the matrix (flag 4) of the parent bone with its `+0xA0` index, and
+    /// with `+0xA54` set also flag 2 and the [`BONE_LANES`].
+    fn copy_bones(&mut self, e: &mut impl Ac2Engine) {
+        for i in 0..self.bones.len() {
+            let Some(src) = e.bone_frame(self.parent_a08, self.bones[i].bone as i32) else {
+                // DEVIATION: 0x00ACA6B0 still copies the lanes from the null frame when
+                // `+0xA54` is set; a bone that does not resolve is skipped here.
+                continue;
+            };
+            let b = &mut self.bones[i];
+            b.flags |= 4;
+            copy_matrix(b, &src);
+            if self.a54 != 0 {
+                b.flags |= 2;
+                for &w in &BONE_LANES {
+                    b.w[w] = src.w[w];
+                }
+            }
+        }
+    }
+
+    /// Original: 0x00ACA6B0 (BehaviorPartsModel pose follow)
+    pub fn pose_follow(&mut self, e: &mut impl Ac2Engine) {
+        if self.parent_a08 != 0 {
+            self.frame.flags |= 4;
+            let src = self.source(e);
+            copy_matrix(&mut self.frame, &src);
+            if self.a4c & 1 != 0 && self.a4c & 2 == 0 {
+                self.copy_bones(e);
+            }
+        }
+        e.pose_post();
+        if self.proxy_7b0 != 0 {
+            e.proxy_sync(self.proxy_7b0);
+        }
+        if self.body_7b4 != 0 {
+            e.body_sync(self.body_7b4);
+        }
+        for &b in &self.bodies_a0c {
+            if b != 0 {
+                e.body_sync(b);
+            }
+        }
+    }
+
+    /// Original: 0x00ACA990 (BehaviorPartsModel attach to `follow` with `state`)
+    pub fn attach(&mut self, e: &mut impl Ac2Engine, follow: Handle, state: u32) {
+        if follow != 0 {
+            let process = e.object_process(follow);
+            e.set_parent_process(process);
+        }
+        if self.ptr_370 != 0 {
+            if state != 0 {
+                self.w364 &= !HIDE_400000;
+            } else {
+                self.w364 |= HIDE_400000;
+            }
+            e.write_u32(self.ptr_370, state);
+        }
+        self.parent_a08 = 0;
+        self.process_a04 = e.parent_process();
+        if self.process_a04 != 0 {
+            self.parent_a08 = e.process_object(self.process_a04);
+        }
+        if follow != 0 {
+            self.frame.flags |= 4;
+            let src = self.source(e);
+            copy_matrix(&mut self.frame, &src);
+            self.copy_bones(e);
+        }
+        if self.proxy_7b0 != 0 {
+            e.proxy_sync(self.proxy_7b0);
+        }
+    }
 }
 
 /// Original: 0x00ACA930 (BehaviorPartsModel +0x1B4: parent pose)
@@ -435,6 +590,52 @@ impl Bullet {
         if self.marker_f30 != 0 {
             e.marker_mode(self.marker_f30, 2);
         }
+    }
+
+    /// Original: 0x00ACB320 (bullet ray "Bullet")
+    pub fn sweep(&mut self, e: &mut impl Ac2Engine, a: u32, b: u32, c: u32, group: u32) {
+        e.bullet_ray(a, b, c, (group << 16) | 5);
+    }
+
+    /// Original: 0x00ACB780 (carried laser: attack volume kind 0xE)
+    ///
+    /// `w940` is the word at `+0x940` (kind 0xBD is the long beam), `pos_40` the four words
+    /// at `+0x40`.
+    pub fn setup_carried_laser(&mut self, e: &mut impl Ac2Engine, w940: u32, pos_40: [f32; 4]) {
+        self.a34 = e.rand_range(0, 0x7FFF) as i16 as i32;
+        let m = e.matrix_id();
+        let vol = e.create_volume(0xE, self.room_b9c, m);
+        if vol == 0 {
+            return;
+        }
+        e.hit_mode(2, 0);
+        self.volume_f14 = vol;
+        self.volume_870 = vol;
+        e.vol_u32(vol, 0x380, w940);
+        e.vol_u32(vol, 0x38C, 1);
+        e.vol_attach_room(vol, self.room_b9c);
+        e.vol_bind(vol, self.model_4f0, -1);
+        let axis = if w940 == LASER_LONG_KIND {
+            e.vol_f32(vol, 0x594, 20.0);
+            self.w111c = 1;
+            [0.0, 0.0, 10.0]
+        } else {
+            e.vol_f32(vol, 0x594, 2.2);
+            [0.0; 3]
+        };
+        e.vol_axis(vol, axis);
+        let wide = self.word_8e8 != 0 && e.obj_u32(self.word_8e8, 0x24) == LASER_WIDE_CLASS;
+        e.vol_f32(vol, 0x590, if wide { 3.0 } else { 1.0 });
+        for (i, v) in pos_40.iter().enumerate() {
+            e.vol_f32(vol, 0x460 + 4 * i as u32, *v);
+        }
+        e.vol_f32(vol, 0x580, -QUARTER_TURN);
+        e.vol_f32(vol, 0x584, 0.0);
+        e.vol_f32(vol, 0x588, 0.0);
+        // DEVIATION: 0x00ACB780 stores an uninitialised stack word at +0x58C; left unwritten.
+        e.vol_add_list(vol, self.list_760);
+        e.vol_commit(vol);
+        e.vol_enable(vol);
     }
 
     /// Original: 0x00ACB360 (off-screen ray "BulletOutscreen")
@@ -997,6 +1198,11 @@ mod tests {
         frame: f32,
         body: Handle,
         unlink_ok: bool,
+        bone: Option<Frame>,
+        parent: Frame,
+        class24: u32,
+        vol: Handle,
+        vols: Vec<(u32, u32)>,
     }
 
     impl Ac2Engine for Rec {
@@ -1026,10 +1232,14 @@ mod tests {
         fn volume_moved(&mut self, _: Handle) -> bool { false }
         fn room(&mut self) -> u32 { 0 }
         fn matrix_id(&mut self) -> u32 { 0 }
-        fn create_volume(&mut self, _: u32, _: u32, _: u32) -> Handle { 0 }
+        fn create_volume(&mut self, _: u32, _: u32, _: u32) -> Handle { self.vol }
         fn create_volume_b(&mut self, _: u32, _: u32, _: u32) -> Handle { 0 }
         fn vol_u32(&mut self, _: Handle, _: u32, _: u32) {}
-        fn vol_f32(&mut self, _: Handle, _: u32, _: f32) {}
+        fn vol_f32(&mut self, v: Handle, off: u32, x: f32) {
+            if v != 0 {
+                self.vols.push((off, x.to_bits()));
+            }
+        }
         fn vol_attach_room(&mut self, _: Handle, _: u32) {}
         fn hit_mode(&mut self, _: u32, _: u32) {}
         fn vol_bind(&mut self, _: Handle, _: Handle, _: i32) {}
@@ -1077,6 +1287,21 @@ mod tests {
         fn spawn(&mut self, _: u32, _: u32, _: u32) -> Handle { 0 }
         fn adopt(&mut self, _: Handle, _: Handle) {}
         fn name_init(&mut self) {}
+        fn bone_frame(&mut self, _: Handle, bone: i32) -> Option<Frame> {
+            self.log.push(format!("bone {bone}"));
+            self.bone.clone().filter(|_| bone != 9)
+        }
+        fn object_frame(&mut self, _: Handle) -> Frame { self.parent.clone() }
+        fn pose_post(&mut self) { self.log.push("post".into()); }
+        fn proxy_sync(&mut self, p: Handle) { self.log.push(format!("proxy {p}")); }
+        fn body_sync(&mut self, b: Handle) { self.log.push(format!("sync {b}")); }
+        fn object_process(&mut self, o: Handle) -> u32 { o + 100 }
+        fn set_parent_process(&mut self, p: u32) { self.log.push(format!("setp {p}")); }
+        fn write_u32(&mut self, p: Handle, v: u32) { self.log.push(format!("w {p} {v}")); }
+        fn obj_u32(&mut self, _: Handle, _: u32) -> u32 { self.class24 }
+        fn bullet_ray(&mut self, _: u32, _: u32, _: u32, f: u32) {
+            self.log.push(format!("bray {f:#x}"));
+        }
     }
 
     #[test]
@@ -1193,5 +1418,113 @@ mod tests {
         assert_eq!(process_flag_bit4(1, |_| Some(0x10)), 1);
         assert_eq!(process_flag_bit4(1, |_| Some(0x100)), 0);
         assert_eq!(process_flag_bit4(1, |_| None), 0);
+    }
+
+    fn frame(v: u32, bone: i16) -> Frame {
+        Frame { w: [v; 0x28], bone, flags: 0 }
+    }
+
+    fn parts(a4c: u8) -> PartsModel {
+        PartsModel {
+            bones: vec![frame(0, 1), frame(0, 9)],
+            parent_a08: 5,
+            a4c,
+            a50: -1,
+            a54: 1,
+            proxy_7b0: 7,
+            body_7b4: 8,
+            bodies_a0c: {
+                let mut b = [0; 16];
+                b[3] = 11;
+                b
+            },
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn pose_follow_copies_parent_and_bones() {
+        let mut e = Rec { bone: Some(frame(2, 0)), parent: frame(3, 0), ..Default::default() };
+        let mut m = parts(1);
+        m.pose_follow(&mut e);
+        assert_eq!(m.frame.flags, 4);
+        assert_eq!(m.frame.w[4], 3);
+        assert_eq!(m.frame.w[0], 0);
+        assert_eq!(m.bones[0].flags, 6);
+        assert_eq!((m.bones[0].w[4], m.bones[0].w[0x18], m.bones[0].w[0x24]), (2, 2, 2));
+        assert_eq!(m.bones[0].w[0x27], 2);
+        assert_eq!(m.bones[1], frame(0, 9));
+        assert_eq!(e.log, ["bone 1", "bone 9", "post", "proxy 7", "sync 8", "sync 11"]);
+    }
+
+    #[test]
+    fn pose_follow_bit1_and_no_parent() {
+        let mut e = Rec { bone: Some(frame(2, 0)), parent: frame(3, 0), ..Default::default() };
+        let mut m = PartsModel { a50: 4, ..parts(3) };
+        m.pose_follow(&mut e);
+        assert_eq!(m.frame.w[4], 2);
+        assert_eq!(m.bones[0].flags, 0);
+        let mut m = PartsModel { parent_a08: 0, ..parts(1) };
+        let mut e = Rec::default();
+        m.pose_follow(&mut e);
+        assert_eq!(m.frame.flags, 0);
+        assert_eq!(e.log, ["post", "proxy 7", "sync 8", "sync 11"]);
+    }
+
+    #[test]
+    fn attach_state_and_follow() {
+        let mut e = Rec { bone: Some(frame(2, 0)), parent: frame(3, 0), ..Default::default() };
+        let mut m = PartsModel { ptr_370: 40, w364: 1, a4c: 0, ..parts(0) };
+        m.attach(&mut e, 0, 0);
+        assert_eq!(m.w364, 1 | HIDE_400000);
+        assert_eq!(m.frame.flags, 0);
+        assert_eq!(e.log, ["w 40 0", "proxy 7"]);
+        e.log.clear();
+        m.attach(&mut e, 6, 2);
+        assert_eq!(m.w364, 1);
+        // Rec's parent process is 0, so the source falls back to the (null) parent frame.
+        assert_eq!(m.frame.flags, 4);
+        assert_eq!(m.frame.w[4], 3);
+        assert_eq!(m.bones[0].flags, 6);
+        assert_eq!(e.log, ["setp 106", "w 40 2", "bone 1", "bone 9", "proxy 7"]);
+    }
+
+    #[test]
+    fn sweep_flags() {
+        let mut e = Rec::default();
+        Bullet::default().sweep(&mut e, 0, 0, 0, 3);
+        assert_eq!(e.log, vec!["bray 0x30005".to_string()]);
+    }
+
+    #[test]
+    fn carried_laser_kinds() {
+        let mut e = Rec::default();
+        let mut b = Bullet::default();
+        b.setup_carried_laser(&mut e, 0xBD, [1.0; 4]);
+        assert_eq!(b.volume_870, 0);
+        let mut e = Rec { vol: 3, class24: LASER_WIDE_CLASS, ..Default::default() };
+        let mut b = Bullet { word_8e8: 1, ..Default::default() };
+        b.setup_carried_laser(&mut e, 0xBD, [1.0, 2.0, 3.0, 4.0]);
+        assert_eq!((b.volume_f14, b.volume_870, b.w111c), (3, 3, 1));
+        let f = |o: u32, v: f32| (o, v.to_bits());
+        assert_eq!(
+            e.vols,
+            [
+                f(0x594, 20.0),
+                f(0x590, 3.0),
+                f(0x460, 1.0),
+                f(0x464, 2.0),
+                f(0x468, 3.0),
+                f(0x46C, 4.0),
+                f(0x580, -QUARTER_TURN),
+                f(0x584, 0.0),
+                f(0x588, 0.0),
+            ]
+        );
+        let mut e = Rec { vol: 3, ..Default::default() };
+        let mut b = Bullet::default();
+        b.setup_carried_laser(&mut e, 0x10, [0.0; 4]);
+        assert_eq!(b.w111c, 0);
+        assert_eq!(&e.vols[..2], [f(0x594, 2.2), f(0x590, 1.0)]);
     }
 }

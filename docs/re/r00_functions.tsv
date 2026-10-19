@@ -3963,26 +3963,26 @@
 0x00AC9CF0	documented	Blade engine: Object base
 0x00AC9D90	documented	Blade engine: Object base
 0x00ACA490	documented	Blade engine: Object base
-0x00ACA650	partial	Blade engine: Object base
-0x00ACA6B0	partial	Blade engine: Object base
-0x00ACA930	partial	Blade engine: Object base
-0x00ACA990	partial	
-0x00ACABD0	partial	Blade engine: Object base
-0x00ACAD60	partial	Blade engine: Object base
-0x00ACADB0	partial	Blade engine: Object base
+0x00ACA650	translated	Blade engine: Object base
+0x00ACA6B0	translated	Blade engine: Object base
+0x00ACA930	translated	Blade engine: Object base
+0x00ACA990	translated	
+0x00ACABD0	translated	Blade engine: Object base
+0x00ACAD60	translated	Blade engine: Object base
+0x00ACADB0	translated	Blade engine: Object base
 0x00ACAE60	translated	Blade engine: Object base
 0x00ACAE80	translated	Blade engine: Object base
 0x00ACAF30	documented	Blade engine: Object base
 0x00ACB020	translated	Bullet hit capsule (enemy::gun::hit_capsule_ends)
-0x00ACB110	partial	Blade engine: Object base
-0x00ACB190	partial	Blade engine: Object base
+0x00ACB110	translated	Blade engine: Object base
+0x00ACB190	translated	Blade engine: Object base
 0x00ACB220	translated	Rocket blast impactWave (enemy::impact_wave)
-0x00ACB320	partial	RAY
-0x00ACB360	partial	Blade engine: Object base
+0x00ACB320	translated	RAY
+0x00ACB360	translated	Blade engine: Object base
 0x00ACB3A0	documented	Blade engine: Object base
 0x00ACB5C0	translated	Bullet hit capsule (enemy::gun::hit_capsule_ends)
 0x00ACB750	translated	Blade engine: Object base
-0x00ACB780	partial	RAY carried laser setup: capsule group 0xE attack collision (combat.md)
+0x00ACB780	translated	RAY carried laser setup: capsule group 0xE attack collision (combat.md)
 0x00ACB910	documented	Blade engine: Object base
 0x00ACBBE0	partial	RAY
 0x00ACBC40	partial	Blade engine: Object base

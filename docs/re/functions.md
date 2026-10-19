@@ -289,7 +289,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00B2E440` | soldier on screen (`+0x18E8`) | translated | `enemy::on_screen` (root projected inside the screen, depth > 1) |
 | `0x00B38500` | `Em0010_fireRocket` | partial | launcher bone 0 + (0, 0.01, 0.39), speed 1.2, range 300, BulletId 84, kind `0xF`, object `0x31002`, damage param `0x7D`, spread ±1° (±1.5° / ±3.5° off screen), homing point the target's bone 0 (+ (0, 0.8, 0), *inferred* for our hips point); the same aim DEVIATION |
 | `0x00AE8970` | `BehaviorBulletBase` update (vtable `+0x300` slot of `0x0169FE04`) | partial | the kind switch: 0 / 8 / 0x3E / 1 / 0xD / 0x25 / 0x26 / 0x28 / 2 / 3 inline, 4 / 0x27 `0x00AD97E0`, 5 `0x00ADA800`, 6 / 7 `0x00AE5AD0`, 9 `0x00AD8570`, 0xA / 0xB `0x00ADAA00`, 0xC `0x00AD1980`, 0xE / 0xF `0x00AD7100`, 0x10 `0x00AD7B40`, 0x11 / 0x29 `0x00AE4E70`, 0x12 / 0x13 `0x00AD8150`, 0x14..0x16 `0x00AE2DF0`, 0x17 `0x00AE32E0`, 0x18 inline, 0x1A..0x20; only 0xA / 0xB / 0xF translated |
-| `0x00AD7100`, `0x00ACC460`, `0x00DE2BC0`, `0x00ACB320` | rocket behaviour (kinds 0xE / 0xF) | translated | 2 frames at speed × 0.96^dt + 0.005·dt, then + 0.02·dt (0.01 twice for 0xF), 3° a frame roll, homing beyond 3 m ahead: turned by min(0.1·dt × angle, 3°·dt²); hit sweep 0.15 m (`"Bullet"`); at the end of its range it explodes |
+| `0x00AD7100`, `0x00ACC460`, `0x00DE2BC0`, `0x00ACB320` | rocket behaviour (kinds 0xE / 0xF) | translated | 2 frames at speed × 0.96^dt + 0.005·dt, then + 0.02·dt (0.01 twice for 0xF), 3° a frame roll, homing beyond 3 m ahead: turned by min(0.1·dt × angle, 3°·dt²); hit sweep 0.15 m (`"Bullet"`); at the end of its range it explodes; `0x00ACB320` (bullet ray "Bullet") is `obj_base_ac2::Bullet::sweep` |
 | `0x00ADAA00` | RAY's pod bullets (kinds 0xA / 0xB) | partial | `Projectile::step` (`Pod`): 15 frames speed × 0.85^dt falling 0.03 m a frame, then + 0.004 a frame, homing rate 0.06 (≤ 3°·dt²), sweep 0.5 m; its state 4 (rate 0.2, `0x0163E4D8`) and the effects not |
 
 ### Enemy item drops and the viscera pick-up — 31 / 49 translated, 18 partial
@@ -853,7 +853,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00AE8F30` | RAY's cut callback (vtable `+0x150`) | translated | `Ray::part_cut`: events 0x12–0x19 → actions 0x32–0x35 |
 | `0x00AFB7A0` | severing (actions 0x32–0x35) | partial | `Ray::sever`: reaction units `0xC2`–`0xC5`, mesh swap, the debris object; effects `0x110`–`0x113` of the other regions and the action-5 requests not |
 | `0x00AFFFF0` (part) | outcome in the think | translated | `Ray::part_done`: effect `0x36`, scar mesh, cut bits; the armour back when not cut |
-| `0x00AEF8F0`, `0x00ACF8B0`, `0x00ACA990` | `RayArmorDebris` init, attach, bone copy | partial | `boss::spawn_debris`: baked at RAY's bone (one bone per object), a fixed piece riding it; its collision parts and `+0x87C` not |
+| `0x00AEF8F0`, `0x00ACF8B0`, `0x00ACA990` | `RayArmorDebris` init, attach, bone copy | partial | `boss::spawn_debris`: baked at RAY's bone (one bone per object), a fixed piece riding it; its collision parts and `+0x87C` not; `0x00ACA990` itself is `obj_base_ac2::PartsModel::attach` (translated) |
 | `0x00BF75D0` | Raiden's QTE-area mapper | partial | LT pressed in a type-4 area → (bone, event); the `+0xF5C` ≤ 14 test not |
 | `0x00BB75F0` | `ZangekiOnParts` enter | partial | part type by bone (stand bone kept) |
 | `0x00BFFF20` | `ZangekiOnParts` execute | partial | `Stage::PartQte`: units `0x52E` / `0x52C` / `0x530` / `0x531` / `0x52D`, Blade Mode on the part, kick SE; the stand point (target root), `Et000d` camera, the `+0x87C` end, EST `0x45` and the start-pos check not |
@@ -2914,24 +2914,24 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00AC9CF0` | documented | `BridgeRun` blend node with three motions at −1 / 0 / +1 (caller `0x00BCB5B0`) |
 | `0x00AC9D90` | documented | play an event motion `%s_%04x.mot` (seq `0x0165BFBC`) at a start frame (frames / 60); the player also plays `ET0002_%04x.mot` on his event object; warning for ids ≥ 0xD00 not found (callers `0x00BCB5B0`, `0x00BEC620`, `0x00C7E8A0`) |
 | `0x00ACA490` | documented | `BehaviorPartsModel` +0x40 init: base, effect works, a `_col.hkx` proxy (keyframed), the default motion (blend 0.2), vfunc +0x64 |
-| `0x00ACA650` | documented | `BehaviorPartsModel` +0x44 cleanup: 16 bodies `+0xA0C`, the proxy, effects, base cleanup |
-| `0x00ACA6B0` | documented | `BehaviorPartsModel` / `cRayLeftHand` / `cEm0010Magazine` +0x32C pose: follow the parent (or its bone `+0xA50`) when `+0xA4C` bit 0; copy each bone's matrix from the parent's same bone (bit 1 off), with `+0xA54` also the local transforms; sync the proxy and bodies |
-| `0x00ACA930` | documented | `BehaviorPartsModel` +0x1B4: resolve the parent and call its vfunc +0x1B4 with this id |
-| `0x00ACABD0` | documented | `BehaviorBulletBase` / `Pl1500Knife` +0x40 bullet init: base init, caution work, lock-on parts, 4-entry collision list, hit pool, time group 3, effect works, kind `+0x930` = 0x3A, `+0x120C` = 100; HUD for ids 0x310A1 / 0x31011 / 0x31013 |
-| `0x00ACAD60` | documented | `BehaviorBulletBase` +0x4C update: base, the kind's vfunc +0x304 unless kind −1, a target handle copy |
-| `0x00ACADB0` | documented | `Wpc001` / `Wpb004` / `Wpb005` / `BehaviorBalkan` +0x320: hit volume kind 8 (radius 0.1, angle π/2) on the bullet |
+| `0x00ACA650` | translated | `BehaviorPartsModel` +0x44 cleanup: 16 bodies `+0xA0C`, the proxy, effects, base cleanup → `obj_base_ac2::parts_model_cleanup` |
+| `0x00ACA6B0` | translated | `BehaviorPartsModel` / `cRayLeftHand` / `cEm0010Magazine` +0x32C pose: follow the parent (or its bone `+0xA50`) when `+0xA4C` bit 0; copy each bone's matrix from the parent's same bone (bit 1 off), with `+0xA54` also the local transforms; sync the proxy and bodies → `obj_base_ac2::PartsModel::pose_follow` |
+| `0x00ACA930` | translated | `BehaviorPartsModel` +0x1B4: resolve the parent and call its vfunc +0x1B4 with this id → `obj_base_ac2::parts_model_parent_pose` |
+| `0x00ACABD0` | translated | `BehaviorBulletBase` / `Pl1500Knife` +0x40 bullet init: base init, caution work, lock-on parts, 4-entry collision list, hit pool, time group 3, effect works, kind `+0x930` = 0x3A, `+0x120C` = 100; HUD for ids 0x310A1 / 0x31011 / 0x31013 → `obj_base_ac2::Bullet::init` |
+| `0x00ACAD60` | translated | `BehaviorBulletBase` +0x4C update: base, the kind's vfunc +0x304 unless kind −1, a target handle copy → `obj_base_ac2::Bullet::update_4c` |
+| `0x00ACADB0` | translated | `Wpc001` / `Wpb004` / `Wpb005` / `BehaviorBalkan` +0x320: hit volume kind 8 (radius 0.1, angle π/2) on the bullet → `obj_base_ac2::Bullet::hit_volume_kind8` |
 | `0x00ACAE60` | documented | bullet ended (`+0xF10`, or deleted) |
 | `0x00ACAE80` | documented | copy a bullet description record |
 | `0x00ACAF30` | documented | bullet attach to a bone of a carrier: id, carrier `+0x1208`, world matrix from the bone, vfunc +0x31C, kind 0x37 |
 | `0x00ACB020` | documented | bullet hit volume: kind 0x1E on the room, length 1.5 × size, radius, a capsule along −Z of half the size (callers the bullet kinds) |
-| `0x00ACB110` | documented | bullet hit volume (sphere form) with a radius |
-| `0x00ACB190` | documented | bullet sound / tracking marker: `+0x6EC` = 1, a marker (`0x00C151F0` kind 4) at the bullet, kept in `+0xF30` (mode 2) |
+| `0x00ACB110` | translated | bullet hit volume (sphere form) with a radius → `obj_base_ac2::Bullet::sphere_volume` |
+| `0x00ACB190` | translated | bullet sound / tracking marker: `+0x6EC` = 1, a marker (`0x00C151F0` kind 4) at the bullet, kept in `+0xF30` (mode 2) → `obj_base_ac2::Bullet::marker` |
 | `0x00ACB220` | documented | bullet attack record `+0xF40`: attacker, kind, flags 0x10100000 / 0x2000000, power, scale (1 when power > 1), hit pool 10, attack id 5, room |
-| `0x00ACB360` | documented | bullet off-screen ray ("BulletOutscreen", `0x0090FA30`) |
+| `0x00ACB360` | translated | bullet off-screen ray ("BulletOutscreen", `0x0090FA30`) → `obj_base_ac2::Bullet::outscreen` |
 | `0x00ACB3A0` | documented | bullet kind setup: sphere hit 0.5, an effect-attr volume, `0x20040`'s motion played, marker 400 (caller `0x00AD0F70`) |
 | `0x00ACB5C0` | documented | bullet kind setup: capsule 0.2 / 0.05, marker 400, attack by kind (0xE: power 3, scale 0.5, flag 0x800; 0xF: power 2, 0.5, flag 0x10; else 3, 2), position 0.3 m back (caller `0x00AD7100`) |
 | `0x00ACB750` | documented | bullet kinds 0x11 / 0x29 second step: action 2 when alive and `+0xC00` |
-| `0x00ACB780` | documented | bullet kind setup: random `+0xA34`, effect-attr kind 0xE, size 20 (kind 0xBD, `+0x111C` = 1) or 2.2, scale 3 for parent class 0x20600 else 1 (caller `0x00AD1950`) |
+| `0x00ACB780` | translated | bullet kind setup: random `+0xA34`, effect-attr kind 0xE, size 20 (kind 0xBD, `+0x111C` = 1) or 2.2, scale 3 for parent class 0x20600 else 1 (caller `0x00AD1950`) → `obj_base_ac2::Bullet::setup_carried_laser` |
 | `0x00ACB910` | documented | rocket setup: capsule 2.0 / 0.3, effect-attr volume (2.0, 0.5), `_col.hkx` proxy (layer 7, filter bits 0x20 / 8), marker 400, attack power 2 / 0.1, a 0.7 m phantom from −2.3 to 2.3 m (caller `0x00AE5AD0`) |
 | `0x00ACBBE0` | documented | bullet setup: capsule 1.0 / 0.1 (caller `0x00AD8570`) |
 | `0x00ACBC40` | documented | bullet setup unless kind 3: capsule 2.0 / 0.3, effect-attr volume, marker 400 |
@@ -5894,7 +5894,7 @@ Sam set-up/thinks gaps (r00-fix2): 0x41D210 spawn pose copy and string compare a
 - Ported in `enemy/em0010/magazine.rs`: 0x00B2B6A0 (startup), 0x00B2B770 (teardown, thunk of 0x00ACA650), 0x00B2B780, 0x00B2B790 (follow the gun, bone-3 matrix and lanes copy), 0x00B2DD90 / 0x00B2DDD0 / 0x00B2DF80 (Em0010WeaponShield update, post-update with ground test, held flag), 0x00B2DE70 (drop), 0x00B2DFE0 (Em0010RPGBullet startup), 0x00B2E050 / 0x00B2E0B0 (idle and fall actions), 0x00B2E160 / 0x00B2E190 (identical end-on-group-event bodies), 0x00AB7C10 (Behavior base destructor).
 - 0x00B2DED0 (translated): vt+0xD8(1); with a live voice (`+0x7B0` non-null, vt+8 non-zero) the voice's vt+0xC8 gets the front point from 0x00A925A0, bone 0's `+0x40` block (`0x00A12210(0)`) and 0.
 - 0x00A925A0 (translated, `front_point_a925a0`): builds a point, not a matrix: the forward (0,0,1) goes through the euler-order-5 rotation of the angles at `+0x90` and then the 4x4 at `+0xB0` (both as direction transforms), and the position at `+0xE0` is added.
-- 0x00ACA6B0 (partial): matrix, flag and child-lane copies are ported with a Frame model; the voice/slot tail calls are only counted by `pose_tail_aca6b0`. The exe copies from unchecked bone pointers; the port skips unresolved bones (DEVIATION noted in code).
+- 0x00ACA6B0: matrix, flag and child-lane copies are ported with a Frame model here; the full function, tail included (`0x00A17A40`, the `+0x7B0` proxy, the `+0x7B4` / 16 `+0xA0C` bodies), is `obj_base_ac2::PartsModel::pose_follow` (translated). The exe copies from unchecked bone pointers; the port skips unresolved bones (DEVIATION noted in code).
 - Not read: the strings at 0x0163B5F4 (idle motion) and 0x0163B604 (fall motion); only their addresses are passed on.
 - 0x00B2E150 and 0x00B334C0 stay documented (engine glue, see above).
 
