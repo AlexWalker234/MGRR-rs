@@ -961,7 +961,7 @@
 0x0085C630	replaced	Engine: Raiden-side helpers
 0x0085C910	translated	Engine: Raiden-side helpers
 0x0085D910	translated	Engine: Raiden-side helpers
-0x0085DCF0	documented	Engine: Raiden-side helpers
+0x0085DCF0	translated	Engine: Raiden-side helpers
 0x0085DEF0	replaced	Engine: Math and containers
 0x0085F0D0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0085F0E0	not R-00	class not created in R-00 (other chapters / DLC)
@@ -990,9 +990,9 @@
 0x00860C00	replaced	Engine: Math and containers
 0x00860DE0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00860E40	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
-0x00860F40	documented	Engine: Raiden-side helpers
+0x00860F40	translated	Engine: Raiden-side helpers
 0x008635C0	translated	Engine: Raiden-side helpers
-0x00864400	documented	Engine: Raiden-side helpers
+0x00864400	translated	Engine: Raiden-side helpers
 0x008679A0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00867AE0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00867BB0	not R-00	class not created in R-00 (other chapters / DLC)
@@ -1009,17 +1009,17 @@
 0x00869C10	replaced	Rust std collections / allocators
 0x0086E930	translated	Engine: Raiden-side helpers
 0x0086EFB0	not R-00	DLC Pl1400/Pl1500 code (0x100000 actions): not Raiden's R-00 jump
-0x0086F370	documented	Engine: Raiden-side helpers
+0x0086F370	translated	Engine: Raiden-side helpers
 0x00870E40	not R-00	class not created in R-00 (other chapters / DLC)
 0x00870F80	not R-00	class not created in R-00 (other chapters / DLC)
 0x008712F0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008714A0	documented	Engine: Physics wrappers
 0x00871630	documented	Engine: Physics wrappers
-0x00876530	documented	Engine: Raiden-side helpers
+0x00876530	translated	Engine: Raiden-side helpers
 0x00877430	replaced	Engine: Raiden-side helpers
-0x008774A0	documented	Engine: Raiden-side helpers
+0x008774A0	partial	Engine: Raiden-side helpers
 0x008779B0	translated	Engine: Raiden-side helpers
-0x00877AD0	documented	Engine: Raiden-side helpers
+0x00877AD0	translated	Engine: Raiden-side helpers
 0x00877E00	replaced	Rust std collections / allocators
 0x00877E50	replaced	Rust std collections / allocators
 0x00877EA0	replaced	Rust std collections / allocators
@@ -1038,9 +1038,9 @@
 0x0088FAA0	partial	Engine: Raiden-side helpers
 0x00892D90	replaced	Rust std collections / allocators
 0x00892DC0	replaced	Rust std collections / allocators
-0x0089C390	documented	Engine: Raiden-side helpers
+0x0089C390	partial	Engine: Raiden-side helpers
 0x0089D170	not R-00	class not created in R-00 (other chapters / DLC)
-0x0089D610	documented	Engine: Raiden-side helpers
+0x0089D610	translated	Engine: Raiden-side helpers
 0x0089D880	not R-00	class not created in R-00 (other chapters / DLC)
 0x0089F120	not R-00	class not created in R-00 (other chapters / DLC)
 0x008A0770	documented	Engine: Game system
@@ -1068,14 +1068,14 @@
 0x008A50C0	documented	Engine: Lock-on entries and enemy caution helpers
 0x008A5FC0	partial	Engine: Raiden-side helpers
 0x008A6450	documented	Engine: Items and possessions
-0x008A66B0	documented	Engine: Raiden-side helpers
+0x008A66B0	translated	Engine: Raiden-side helpers
 0x008A9ED0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008AA000	not R-00	class not created in R-00 (other chapters / DLC)
 0x008AA0D0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008AA0F0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008AA950	translated	Engine: Raiden-side helpers
 0x008AA9E0	translated	Engine: Raiden-side helpers
-0x008AAA30	documented	Engine: Raiden-side helpers
+0x008AAA30	partial	Engine: Raiden-side helpers
 0x008ABC80	translated	Engine: Raiden-side helpers
 0x008ABE00	translated	Engine: Raiden-side helpers
 0x008ABF00	translated	Engine: Raiden-side helpers
@@ -1084,11 +1084,11 @@
 0x008B35B0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008B36F0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008B3A60	not R-00	class not created in R-00 (other chapters / DLC)
-0x008B7810	documented	Engine: Raiden-side helpers
+0x008B7810	translated	Engine: Raiden-side helpers
 0x008B8630	replaced	Engine: Raiden-side helpers
-0x008B86A0	documented	Engine: Raiden-side helpers
+0x008B86A0	partial	Engine: Raiden-side helpers
 0x008B8BB0	translated	Engine: Raiden-side helpers
-0x008B8CC0	documented	Engine: Raiden-side helpers
+0x008B8CC0	translated	Engine: Raiden-side helpers
 0x008B9050	replaced	Rust std collections / allocators
 0x008B9090	replaced	Rust std collections / allocators
 0x008B9140	replaced	Rust std collections / allocators
@@ -1097,11 +1097,11 @@
 0x008BD040	not R-00	class not created in R-00 (other chapters / DLC)
 0x008C23E0	partial	Engine: Raiden-side helpers
 0x008C8C50	translated	Engine: Raiden-side helpers
-0x008CE550	documented	Engine: Raiden-side helpers
+0x008CE550	partial	Engine: Raiden-side helpers
 0x008CEA20	replaced	Rust std collections / allocators
 0x008CF660	not R-00	class not created in R-00 (other chapters / DLC)
 0x008D0ED0	not R-00	class not created in R-00 (other chapters / DLC)
-0x008D1370	documented	Engine: Raiden-side helpers
+0x008D1370	translated	Engine: Raiden-side helpers
 0x008D3810	not R-00	class not created in R-00 (other chapters / DLC)
 0x008D4910	not R-00	class not created in R-00 (other chapters / DLC)
 0x008D7570	documented	Engine: Motion player / animation
