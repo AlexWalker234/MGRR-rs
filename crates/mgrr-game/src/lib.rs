@@ -39,6 +39,7 @@ pub mod follow_cam;
 pub mod motion_cam;
 pub mod fx;
 pub mod game;
+pub mod game_mgr;
 pub mod gamework;
 pub mod ingame;
 pub mod input;
