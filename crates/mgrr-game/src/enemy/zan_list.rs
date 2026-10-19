@@ -13,6 +13,13 @@ pub struct ZanTarget {
     pub owner: Option<Entity>,
     /// `+0x04` (2 / 4 take the owner's caution, 4 / 8 count as 2).
     pub kind: u32,
+    /// `+0x08`: the bone the target sits on.
+    pub bone: u32,
+    /// `+0x10..+0x18`: the offset from the bone, in bone space.
+    pub offset: Vec3,
+    /// `+0x20..+0x28`: rotation X / Y / Z (read by 0x00C51ED0, but it never
+    /// reaches the result).
+    pub rotation: Vec3,
     /// `+0x30`.
     pub size: f32,
     /// `+0x38`.
@@ -21,6 +28,10 @@ pub struct ZanTarget {
     pub timer: f32,
     /// `+0x40`, `+0x44`, `+0x48`, `+0x50`, `+0x54`.
     pub words: [u32; 5],
+    /// `+0x4C` (copied to marker `+0x2C`).
+    pub w4c: u32,
+    /// `+0x60..+0x6C` (copied to marker `+0x10..+0x1C` by 0x00C5FB10).
+    pub w60: [u32; 4],
     /// `+0x8C`.
     pub id: u32,
 }

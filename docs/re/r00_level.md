@@ -1727,7 +1727,7 @@ The lock-target list holds 0x70-byte records (`+8` bit 0 active, bit 2 off, `+0x
 | `0x00C519C0` | Zan list: find a record by id | 103 |  |  | translated |
 | `0x00C51A30` | Zan list: has id | 114 |  |  | translated |
 | `0x00C51AB0` | Zan list: has an equal record | 126 |  | `0x00C1C890` | translated |
-| `0x00C51ED0` | Zan list: plane within reach | 1576 |  | the record's bone frame (with its rotation offsets) against the cut plane: true when the plane passes within (size + argument) × 0.01 of the bone (the Zandatsu's 0.1 m test) | documented |
+| `0x00C51ED0` | Zan list: plane within reach | 1576 |  | the record's bone frame plus its offset (`+0x10`) against the cut plane (the `+0x20` rotations are computed but never reach the result): true when the plane passes within (size + argument) × 0.01 of the bone (the Zandatsu's 0.1 m test) | translated (`enemy/zan_cut.rs`) |
 | `0x00C52690` | Zan list: set state | 107 |  | `+0x38` = state, `+0x3C` = 20 | translated |
 | `0x00C52700` | Zan list: set `+0x40` | 102 |  |  | translated |
 | `0x00C52770` | Zan list: set `+0x44` | 98 |  |  | translated |
@@ -1763,8 +1763,8 @@ The lock-target list holds 0x70-byte records (`+8` bit 0 active, bit 2 off, `+0x
 | `0x00C5DEF0` | enemy list: add a member | 88 |  |  | translated |
 | `0x00C5E220` | enemy list: add (fixed list) | 102 |  |  | translated |
 | `0x00C5E700` | phase areas: read | 519 |  | reads the area XML (count, per entry the shape and its flags) into the area list | documented |
-| `0x00C5FB10` | Zan list: Zandatsu hit | 617 |  | for kind 0x10 of an owner: Raiden not mid-event, the plane within reach (`0x00C51ED0`): state 1, the gut record queued, the record removed | documented |
-| `0x00C5FD80` | Zan list: cut through kind 1 | 1010 |  | records whose owner is uncut, within 2 m and the plane near: state 1 and a marker for enemies / `0xF0086` / `0xF0087` / `0xF0089` | documented |
+| `0x00C5FB10` | Zan list: Zandatsu hit | 617 |  | for kind 0x10 of an owner: Raiden not mid-event, the plane within reach (`0x00C51ED0`): state 1, the gut record queued, the record removed | translated (`enemy/zan_cut.rs`) |
+| `0x00C5FD80` | Zan list: cut through kind 1 | 1010 |  | records whose owner is uncut, object within 2.6 (`0x01646BE0`) of the plane origin and the bone within manager `+0x60` × size of the plane: state 1 and a marker for enemies / `0xF0086` / `0xF0087` / `0xF0089` | translated (`enemy/zan_cut.rs`) |
 | `0x00C60300` | effect slot: queue | 243 |  |  | documented |
 | `0x00C61BC0` | ray `Xcombo Low Check` | 329 |  | a sphere sweep from Raiden; hits on the given object ignored | translated (`enemy/low_check.rs`) |
 | `0x00C62510` | phase areas: load | 98 |  | from an XML binary | documented |

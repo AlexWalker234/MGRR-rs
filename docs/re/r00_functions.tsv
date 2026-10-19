@@ -6628,7 +6628,7 @@
 0x00C49730	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49880	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49970	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C49A40	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C49A40	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4ADD0	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4B000	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4B500	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -6664,7 +6664,7 @@
 0x00C519C0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C51A30	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C51AB0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C51ED0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C51ED0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C52690	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C52700	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C52770	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
@@ -6708,8 +6708,8 @@
 0x00C5E220	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5E350	partial	enemies
 0x00C5E700	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C5FB10	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C5FD80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5FB10	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5FD80	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C601E0	translated	Enemy noise list
 0x00C60300	translated	Attack-coming areas (player::warning)
 0x00C61BC0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
