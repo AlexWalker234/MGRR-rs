@@ -4487,6 +4487,8 @@ motion onto a bone by a weight (lerp / slerp), or writes it directly when the bo
 | `0x00E3AB70` | `NodePlay` step (slot 2): dt (or `0x009313F0` with flag 0x800000) × the value-event speed, cursor step, fader | |
 | `0x00E3AC00`, `0x00E3ADE0`, `0x00E3B160` | post-control bone constraints read from the sequence's I/O and parameters (hashed names): rotate the output bone toward the input bone around an axis (0 x, 1 y, 2 z) with a weight; a two-axis version that also writes the translation along an axis (÷ 10); a single-axis twist | `Animation::PostControl` |
 
+Port status (2026-10-19): `motion_node.rs` ports 0x00E37EF0 and 0x00E38840–0x00E3AB70 (thunks, subtract/add/lerp bone passes, effect events, timed-event firing, owner flags, control/motion roots, node start/step) with unported engine calls as hooks; the quaternion helpers 0x00DE2850/0x00DE2760/0x00DE21A0 are the `QuatOps` hook. 0x00E3AC00, 0x00E3ADE0 and 0x00E3B160 are left documented: their decompiles mix up stack slots and the quaternion argument order (unaff registers), so they need a disassembly pass before porting. 0x00E38CD0 reads DAT_01DD94CC as the fourth unit-scale value; its one-time init only sets the first three to 1.0, so the port takes it as a parameter. 0x00E37EF0 is partial: the effect parameter build (0x00E257F0, 0x00E01CA0, the 0x00DFFB20..0x00DFFBC0 setters) and the start call 0x00931400 are one `EffectHooks::start` hook.
+
 ### `0x00E3B310`–`0x00E3E9D0`: more constraints, bone samplers by blend mode, motion owner per frame, play requests
 
 | Address | What | Notes |
