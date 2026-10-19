@@ -2894,9 +2894,9 @@
 0x00A200A0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A201F0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A202B0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A20440	documented	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A20440	partial	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
 0x00A205F0	documented	render HDAO draw (unreachable on PC: DAT_01BE5550 never set)
-0x00A208E0	documented	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A208E0	partial	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
 0x00A20B10	partial	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x00A21070	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A21100	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -2906,7 +2906,7 @@
 0x00A21780	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A21830	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A21920	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A22620	documented	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A22620	partial	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
 0x00A26B90	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A26BB0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A27FE0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -2921,8 +2921,8 @@
 0x00A289A0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A28B40	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A28B50	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A28BD0	documented	event light block blend (not the filter)
-0x00A28C40	documented	event light block blend (not the filter)
+0x00A28BD0	translated	event light block blend (not the filter)
+0x00A28C40	translated	event light block blend (not the filter)
 0x00A28D40	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A28F00	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A29350	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -2938,21 +2938,21 @@
 0x00A2DEE0	translated	
 0x00A2E730	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A2EAF0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A2EB50	documented	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
-0x00A2EBE0	documented	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
-0x00A2EC40	documented	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
-0x00A2F0C0	documented	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A2EB50	translated	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A2EBE0	partial	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A2EC40	partial	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A2F0C0	partial	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
 0x00A2F0D0	documented	render phase-0x340 depth filter pass (not R-00)
 0x00A2F510	translated	Engine: filter exposure luminance pass (filter03 into the 8x8 ring)
-0x00A2F820	documented	render motion blur pass (no caller on PC)
+0x00A2F820	partial	render motion blur pass (no caller on PC)
 0x00A30560	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A30620	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A30620	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A30730	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A307E0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A30800	partial	
 0x00A308F0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A30940	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A30B00	documented	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A30B00	translated	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
 0x00A30BE0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A30E20	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A33150	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -3120,7 +3120,7 @@
 0x00A6CBC0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6D060	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6DD90	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A70E20	documented	Effects: area 10 key switch (Enter/Tab)
+0x00A70E20	translated	Effects: area 10 key switch (Enter/Tab)
 0x00A7C740	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A7C7E0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A7C7F0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
@@ -7506,7 +7506,7 @@
 0x00DD8B70	replaced	Engine: Other functions in these ranges
 0x00DD8DA0	documented	Engine: Game system
 0x00DD93A0	documented	Engine: Other functions in these ranges
-0x00DD9400	documented	Effects: area 10 key switch (Enter/Tab)
+0x00DD9400	translated	Effects: area 10 key switch (Enter/Tab)
 0x00DD9670	replaced	Engine: Other functions in these ranges
 0x00DD9710	replaced	Engine: Other functions in these ranges
 0x00DD9800	documented	Engine: Other functions in these ranges
@@ -7522,7 +7522,7 @@
 0x00DDA410	documented	Engine: Other functions in these ranges
 0x00DDA450	documented	Engine: Other functions in these ranges
 0x00DDA460	documented	Engine: Other functions in these ranges
-0x00DDA500	documented	Effects: area 10 key switch (Enter/Tab)
+0x00DDA500	translated	Effects: area 10 key switch (Enter/Tab)
 0x00DDA660	replaced	Engine: Other functions in these ranges
 0x00DDA710	documented	Engine: Other functions in these ranges
 0x00DDA850	replaced	Engine: Other functions in these ranges
@@ -7532,7 +7532,7 @@
 0x00DDAFC0	documented	Engine: Other functions in these ranges
 0x00DDAFE0	documented	Engine: Other functions in these ranges
 0x00DDAFF0	documented	Engine: Other functions in these ranges
-0x00DDB010	documented	Effects: area 10 key switch (Enter/Tab)
+0x00DDB010	translated	Effects: area 10 key switch (Enter/Tab)
 0x00DDB020	documented	Engine: Other functions in these ranges
 0x00DDB140	replaced	Engine: Other functions in these ranges
 0x00DDB230	replaced	Engine: Other functions in these ranges
@@ -8784,7 +8784,7 @@
 0x00EAF5E0	replaced	Rust std / wgpu (functions.md engine pass)
 0x00EAF630	replaced	Rust std / wgpu (functions.md engine pass)
 0x00EAF660	replaced	Rust std / wgpu (functions.md engine pass)
-0x00EAF700	documented	Post chain: final pass FilterShaderGather(Noise) (render::filter)
+0x00EAF700	translated	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x00EAF7D0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0210	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0240	partial	
@@ -8902,7 +8902,7 @@
 0x00F430B0	translated	Engine: effect system (functions.md engine pass)
 0x00F44C80	replaced	Engine: effect system (functions.md engine pass)
 0x00F45840	translated	Engine: effect resource manager (functions.md engine pass)
-0x00F498F0	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F498F0	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F49A20	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F49AB0	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F49D20	translated	Engine: effect resource manager (functions.md engine pass)
@@ -8912,20 +8912,20 @@
 0x00F4A4A0	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F4A7A0	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F4A970	replaced	Engine: effect resource manager (functions.md engine pass)
-0x00F4AA90	documented	Engine: effect resource manager (functions.md engine pass)
-0x00F4AB60	documented	Engine: effect resource manager (functions.md engine pass)
-0x00F4AC40	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4AA90	partial	Engine: effect resource manager (functions.md engine pass)
+0x00F4AB60	partial	Engine: effect resource manager (functions.md engine pass)
+0x00F4AC40	partial	Engine: effect resource manager (functions.md engine pass)
 0x00F4ACE0	replaced	Engine: effect resource manager (functions.md engine pass)
 0x00F4AE70	replaced	Engine: effect resource manager (functions.md engine pass)
 0x00F4B0B0	translated	Engine: effect resource manager (functions.md engine pass)
-0x00F4B160	documented	Engine: effect resource manager (functions.md engine pass)
-0x00F4B330	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4B160	translated	Engine: effect resource manager (functions.md engine pass)
+0x00F4B330	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F4B4E0	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F4B6D0	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F4B820	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F4B860	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F4B8F0	translated	Engine: effect resource manager (functions.md engine pass)
-0x00F4B9A0	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4B9A0	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F4BC40	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F4BE20	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F4BED0	translated	Engine: effect resource manager (functions.md engine pass)
@@ -9286,25 +9286,25 @@
 0x00FAA150	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FAA380	replaced	port renderer / engine (wgpu, Bevy)
 0x00FAAB90	replaced	port renderer / engine (wgpu, Bevy)
-0x00FAB380	documented	Engine: render constants / camera sets (functions.md engine pass)
-0x00FAB3F0	documented	Engine: render constants / camera sets (functions.md engine pass)
-0x00FAB500	documented	Engine: render constants / camera sets (functions.md engine pass)
-0x00FAC700	documented	Engine: render constants / camera sets (functions.md engine pass)
+0x00FAB380	translated	Engine: render constants / camera sets (functions.md engine pass)
+0x00FAB3F0	translated	Engine: render constants / camera sets (functions.md engine pass)
+0x00FAB500	translated	Engine: render constants / camera sets (functions.md engine pass)
+0x00FAC700	translated	Engine: render constants / camera sets (functions.md engine pass)
 0x00FAC7D0	translated	
-0x00FAD610	documented	Engine: render constants / camera sets (functions.md engine pass)
+0x00FAD610	translated	Engine: render constants / camera sets (functions.md engine pass)
 0x00FB0190	partial	Model draw constants
 0x00FB10A0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FB10E0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
-0x00FB2080	documented	Engine: render constants / camera sets (functions.md engine pass)
+0x00FB2080	translated	Engine: render constants / camera sets (functions.md engine pass)
 0x00FB2A00	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FB8A40	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FB8A60	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FB8A80	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FB9120	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FB95B0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
-0x00FBA040	documented	Engine: render constants / camera sets (functions.md engine pass)
-0x00FBA2F0	documented	Engine: render constants / camera sets (functions.md engine pass)
-0x00FBA300	documented	Engine: render constants / camera sets (functions.md engine pass)
+0x00FBA040	translated	Engine: render constants / camera sets (functions.md engine pass)
+0x00FBA2F0	translated	Engine: render constants / camera sets (functions.md engine pass)
+0x00FBA300	partial	Engine: render constants / camera sets (functions.md engine pass)
 0x00FBEC80	documented	render DOF draw (unreachable on PC)
 0x00FBFB50	documented	render DOF draw (unreachable on PC)
 0x00FBFD10	documented	render DOF draw (unreachable on PC)
@@ -9354,9 +9354,9 @@
 0x00FC8290	replaced	port renderer (wgpu) (functions.md engine pass)
 0x00FC85A0	replaced	port renderer (wgpu) (functions.md engine pass)
 0x00FCCB80	documented	Engine: camera constant tables (functions.md engine pass)
-0x00FCDF50	documented	Engine: FilterScrShot / ScrShot2 / ScrShot4 constant setters (screenshot filter chain, not exposure)
-0x00FCDFC0	documented	Engine: FilterScrShot / ScrShot2 / ScrShot4 constant setters (screenshot filter chain, not exposure)
-0x00FCE0E0	documented	Engine: FilterScrShot / ScrShot2 / ScrShot4 constant setters (screenshot filter chain, not exposure)
+0x00FCDF50	translated	Engine: FilterScrShot / ScrShot2 / ScrShot4 constant setters (screenshot filter chain, not exposure)
+0x00FCDFC0	translated	Engine: FilterScrShot / ScrShot2 / ScrShot4 constant setters (screenshot filter chain, not exposure)
+0x00FCE0E0	translated	Engine: FilterScrShot / ScrShot2 / ScrShot4 constant setters (screenshot filter chain, not exposure)
 0x00FCEC10	replaced	port renderer (wgpu) (functions.md engine pass)
 0x00FCEC30	replaced	port renderer (wgpu) (functions.md engine pass)
 0x00FCEC50	replaced	port renderer (wgpu) (functions.md engine pass)
@@ -11632,8 +11632,8 @@
 0x011320A0	replaced	middleware (Havok / CRI / Wwise)
 0x011320B0	replaced	middleware (Havok / CRI / Wwise)
 0x011320F0	replaced	middleware (Havok / CRI / Wwise)
-0x01132310	documented	Engine: Havok group filter
-0x01132380	documented	Engine: Havok group filter
+0x01132310	translated	Engine: Havok group filter
+0x01132380	translated	Engine: Havok group filter
 0x01134E40	replaced	middleware (Havok / CRI / Wwise)
 0x011352A0	replaced	middleware (Havok / CRI / Wwise)
 0x01135300	replaced	middleware (Havok / CRI / Wwise)

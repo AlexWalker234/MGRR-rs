@@ -40,9 +40,13 @@ pub mod motion_cam;
 pub mod fx;
 pub mod game;
 pub mod game_mgr;
+#[allow(dead_code)]
+pub mod group_filter;
 pub mod gamework;
 pub mod ingame;
 pub mod input;
+#[allow(dead_code)]
+pub mod keyboard;
 pub mod lockon_cam;
 pub mod model_draw;
 pub mod motion_tracks;
