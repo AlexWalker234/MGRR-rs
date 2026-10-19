@@ -1664,8 +1664,8 @@ The player functions at the end of the enemies' range: small state helpers, the 
 | `0x00C2AF30` | eased value from a table | 248 |  | up to eight entries chained by id (`0x00C1AE60`): the last one's target `+0x14` and duration `+0x18` move `+0x3AC` linearly toward it | documented |
 | `0x00C2DDC0` | clear `+0x128` under the lock | 52 |  |  | documented |
 | `0x00C2DE00` | release a handle under the lock | 53 |  |  | documented |
-| `0x00C2DE50` | weak point view ray | 415 |  | a ray `weakPointViewCheck` from Raiden's up axis to the target bone of a weak point; hit point returned | documented |
-| `0x00C2DFF0` | weak point view ray (offset) | 725 |  | from 1.35 m above Raiden toward the bone, the hit pushed by a distance along the ray | documented |
+| `0x00C2DE50` | weak point view ray | 415 |  | a ray `weakPointViewCheck` from 1.35 m above Raiden (his rotated up axis) to the target bone of a weak point; hit point returned (`cut_reach.rs` `ray_hit_to_bone`) | translated |
+| `0x00C2DFF0` | weak point view ray (offset) | 725 |  | from 1.35 m above Raiden toward the bone, the hit pushed by a distance along the ray (w lane: bone.w − start.w, start.w uses uninitialised up.w) (`cut_reach.rs` `ray_to_bone`) | translated |
 | `0x00C2E2D0` | ray–sphere hit | 437 |  | distance and point where a ray from a point enters a sphere | documented |
 | `0x00C311F0` | mark entries with an id | 123 |  | sets bit n for each list entry (kind 0 / 1) containing the id | documented |
 | `0x00C31470` | mark entries and flag | 37 |  |  | documented |
@@ -1687,7 +1687,7 @@ The player functions at the end of the enemies' range: small state helpers, the 
 | `0x00C414C0` | pick-up available | 38 |  | its owner is alive and `+8` bit 2 clear | documented |
 | `0x00C420C0` | request game over | 35 |  | global `0x01BEA060` bit 0x20000000, the reason, `0x00C29A50` | documented |
 | `0x00C44940` | weak point plane test | 1924 |  | the Blade Mode plane (at Raiden + 1.35 m, its width / aim) against a weak point's bone: segment and sphere tests (`0x00C1CB90`, `0x00C2E2D0`), the nearest hit returned | documented |
-| `0x00C450D0` | plane distance test | 402 |  | a point's distance to the camera plane against a limit | documented |
+| `0x00C450D0` | plane distance test | 402 |  | a point's distance to the camera plane against a limit (`cut_reach.rs` `within_cut_reach`) | translated |
 | `0x00C45FD0` | cut piece push | 1382 |  | for a cut piece's cut faces: the average face normal; for `+0x26C` frames pushes it with (1 − t/T)² × 0.02 × `+0x270` along it, a sideways twist and a pull toward its root | documented |
 | `0x00C49590` | list remove (under lock) | 160 |  |  | documented |
 | `0x00C49730` | nearest object of a kind in an angle | 323 |  | kind by `0x00C3D300` | documented |

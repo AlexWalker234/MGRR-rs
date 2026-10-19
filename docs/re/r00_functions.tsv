@@ -6579,8 +6579,8 @@
 0x00C2D9B0	translated	HUD radar / ALERT (cRadarMap)
 0x00C2DDC0	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2DE00	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C2DE50	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C2DFF0	partial	cut_reach.rs ray_to_bone; missing: the w lane of the 4-lane result
+0x00C2DE50	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C2DFF0	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2E2D0	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2E6A0	partial	HUD radar map
 0x00C2EAF0	partial	HUD radar / ALERT (cRadarMap)
