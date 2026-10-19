@@ -870,21 +870,21 @@
 0x005E7680	documented	Blade engine: Enemy debris
 0x005E81E0	translated	items (enemy drops)
 0x005E8280	translated	items (enemy drops)
-0x005E86C0	documented	Blade engine: Items
+0x005E86C0	translated	Blade engine: Items
 0x005E86F0	translated	items (enemy drops)
-0x005E88C0	documented	Blade engine: Items
-0x005E8A00	documented	Blade engine: Items
-0x005E8A40	documented	Blade engine: Items
-0x005E8F90	documented	Blade engine: Items
+0x005E88C0	translated	Blade engine: Items
+0x005E8A00	partial	Blade engine: Items
+0x005E8A40	translated	Blade engine: Items
+0x005E8F90	partial	Blade engine: Items
 0x005E8FC0	translated	items (enemy drops)
 0x005E9110	partial	items (enemy drops)
 0x005E9430	translated	items (enemy drops)
-0x005E9460	documented	Blade engine: Items
+0x005E9460	translated	Blade engine: Items
 0x005E9580	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005E9780	partial	Blade engine: Items
-0x005E9F50	documented	Blade engine: Items
+0x005E9F50	translated	Blade engine: Items
 0x005EA150	partial	items (enemy drops)
-0x005EA350	documented	Blade engine: Items
+0x005EA350	translated	Blade engine: Items
 0x005EB6A0	partial	items (enemy drops)
 0x005EB7E0	translated	items (enemy drops)
 0x005EB860	partial	items (enemy drops)
@@ -2008,17 +2008,17 @@
 0x00941A90	partial	Blade Mode cutter / debris: debris manager (debris::DebrisManager)
 0x00942E00	partial	Blade Mode cutter / debris: debris manager (debris::DebrisManager)
 0x009432A0	partial	Blade engine: Debris manager
-0x00944D60	documented	Blade engine: Items
-0x00944DA0	documented	Blade engine: Items
-0x00944DE0	documented	Blade engine: Items
-0x009452B0	documented	Blade engine: Items
-0x00948180	documented	Blade engine: Items
-0x009484D0	documented	Blade engine: Items
+0x00944D60	partial	Blade engine: Items
+0x00944DA0	partial	Blade engine: Items
+0x00944DE0	partial	Blade engine: Items
+0x009452B0	partial	Blade engine: Items
+0x00948180	partial	Blade engine: Items
+0x009484D0	partial	Blade engine: Items
 0x009491E0	translated	Blade engine: Items
 0x009491F0	translated	Blade engine: Items
 0x00949200	translated	Blade engine: Items
 0x00949290	translated	Blade engine: Items
-0x00949590	documented	Blade engine: Items
+0x00949590	partial	Blade engine: Items
 0x00949650	translated	Blade engine: Items
 0x00949660	translated	Blade engine: Items
 0x009496E0	translated	Blade engine: Items
@@ -2075,20 +2075,20 @@
 0x0094C360	translated	Blade engine: Items
 0x0094C5A0	replaced	Rust std collections / allocators
 0x0094C600	replaced	Rust std collections / allocators
-0x0094C820	documented	Blade engine: Items
-0x0094C8B0	documented	Blade engine: Items
-0x0094C9A0	documented	Blade engine: Items
-0x0094C9D0	documented	Blade engine: Items
+0x0094C820	translated	Blade engine: Items
+0x0094C8B0	translated	Blade engine: Items
+0x0094C9A0	translated	Blade engine: Items
+0x0094C9D0	translated	Blade engine: Items
 0x0094CB90	translated	items (enemy drops)
-0x0094CD30	documented	Blade engine: Items
+0x0094CD30	partial	Blade engine: Items
 0x0094CDE0	translated	Blade engine: Items
 0x0094CDF0	translated	Blade engine: Items
-0x0094CE00	documented	Blade engine: Items
-0x0094CE10	documented	Blade engine: Items
+0x0094CE00	translated	Blade engine: Items
+0x0094CE10	translated	Blade engine: Items
 0x0094CE50	partial	Blade engine: Items
 0x0094D060	translated	Blade engine: Items
-0x0094D0D0	documented	Blade engine: Items
-0x0094D120	documented	Blade engine: Items
+0x0094D0D0	partial	Blade engine: Items
+0x0094D120	partial	Blade engine: Items
 0x0094D160	translated	Blade engine: Items
 0x0094D1B0	translated	Blade engine: Items
 0x0094D1C0	translated	Blade engine: Items
@@ -2098,35 +2098,35 @@
 0x0094D290	translated	Blade engine: Items
 0x0094D2D0	translated	Blade engine: Items
 0x0094D320	translated	Blade engine: Items
-0x0094D380	documented	Blade engine: Items
+0x0094D380	partial	Blade engine: Items
 0x0094D3C0	translated	Blade engine: Items
 0x0094D420	translated	Blade engine: Items
 0x0094D430	translated	Blade engine: Items
-0x0094D440	documented	Blade engine: Items
+0x0094D440	translated	Blade engine: Items
 0x0094D480	partial	Blade engine: Items
-0x0094D510	documented	Blade engine: Items
+0x0094D510	partial	Blade engine: Items
 0x0094D560	translated	Blade engine: Items
-0x0094D7D0	documented	Blade engine: Items
+0x0094D7D0	partial	Blade engine: Items
 0x0094D820	translated	Blade engine: Items
 0x0094D870	translated	Blade engine: Items
 0x0094D8D0	translated	Blade engine: Items
 0x0094D8F0	translated	Blade engine: Items
 0x0094D910	translated	Blade engine: Items
-0x0094D950	documented	Blade engine: Items
+0x0094D950	partial	Blade engine: Items
 0x0094D9A0	translated	Blade engine: Items
 0x0094D9B0	translated	Blade engine: Items
 0x0094DA00	translated	Blade engine: Items
-0x0094DA60	documented	Blade engine: Items
+0x0094DA60	partial	Blade engine: Items
 0x0094DAE0	translated	Blade engine: Items
 0x0094DAF0	translated	Blade engine: Items
-0x0094DB00	documented	Blade engine: Items
+0x0094DB00	partial	Blade engine: Items
 0x0094DB50	partial	Blade engine: Items
 0x0094DCB0	partial	Blade engine: Items
 0x0094DE20	partial	Blade engine: Items
 0x0094DF20	translated	items (enemy drops)
 0x0094DFD0	translated	items (enemy drops)
 0x0094E140	translated	Blade engine: Items
-0x0094E250	documented	Blade engine: Items
+0x0094E250	translated	Blade engine: Items
 0x0094E3E0	translated	Blade engine: Items
 0x0094E550	translated	Blade engine: Items
 0x0094E5E0	translated	Blade engine: Items
@@ -2141,7 +2141,7 @@
 0x0094F210	not R-00	class not created in R-00 (other chapters / DLC)
 0x0094F2A0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0094F460	translated	Blade engine: Items
-0x0094F600	documented	Blade engine: Items
+0x0094F600	partial	Blade engine: Items
 0x0094F760	replaced	Rust std collections / allocators
 0x0094F790	replaced	Rust std collections / allocators
 0x0094F820	replaced	Rust std collections / allocators
@@ -2149,62 +2149,62 @@
 0x0094FB10	translated	Blade engine: Items
 0x0094FC20	translated	Blade engine: Items
 0x0094FE80	translated	enemies
-0x00950090	documented	Blade engine: Items
+0x00950090	partial	Blade engine: Items
 0x009500F0	translated	Blade engine: Items
-0x00950190	documented	Blade engine: Items
+0x00950190	partial	Blade engine: Items
 0x009501D0	translated	Blade engine: Items
-0x00950280	documented	Blade engine: Items
+0x00950280	partial	Blade engine: Items
 0x009502C0	partial	Blade engine: Items
-0x009503E0	documented	Blade engine: Items
+0x009503E0	partial	Blade engine: Items
 0x00950420	translated	items (enemy drops)
-0x00950640	documented	Blade engine: Items
+0x00950640	translated	Blade engine: Items
 0x00950700	translated	items (enemy drops)
 0x009508B0	partial	items (enemy drops)
-0x00950A70	documented	Blade engine: Items
-0x009517C0	documented	Blade engine: Items
+0x00950A70	translated	Blade engine: Items
+0x009517C0	translated	Blade engine: Items
 0x00951970	translated	enemies
-0x00951C80	documented	Blade engine: Items
-0x00951D60	documented	Blade engine: Items
-0x00951DA0	documented	Blade engine: Items
+0x00951C80	translated	Blade engine: Items
+0x00951D60	translated	Blade engine: Items
+0x00951DA0	translated	Blade engine: Items
 0x009520F0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00952130	not R-00	class not created in R-00 (other chapters / DLC)
 0x00952510	replaced	Rust std collections / allocators
 0x00952560	replaced	Rust std collections / allocators
 0x00952810	replaced	Rust std collections / allocators
-0x00952A10	documented	Blade engine: Items
-0x00952B90	documented	Blade engine: Items
-0x00952C50	documented	Blade engine: Items
-0x00952D00	documented	Blade engine: Items
+0x00952A10	partial	Blade engine: Items
+0x00952B90	partial	Blade engine: Items
+0x00952C50	partial	Blade engine: Items
+0x00952D00	partial	Blade engine: Items
 0x00952DB0	partial	items (enemy drops)
-0x00952E60	documented	Blade engine: Items
-0x00952F10	documented	Blade engine: Items
-0x00953180	documented	Blade engine: Items
-0x00953290	documented	Blade engine: Items
-0x00953340	documented	Blade engine: Items
-0x00953350	documented	Blade engine: Items
-0x00953360	documented	Blade engine: Items
-0x00953370	documented	Blade engine: Items
+0x00952E60	partial	Blade engine: Items
+0x00952F10	partial	Blade engine: Items
+0x00953180	partial	Blade engine: Items
+0x00953290	translated	Blade engine: Items
+0x00953340	translated	Blade engine: Items
+0x00953350	translated	Blade engine: Items
+0x00953360	translated	Blade engine: Items
+0x00953370	translated	Blade engine: Items
 0x00953680	translated	items (enemy drops)
 0x00953960	translated	items (enemy drops)
-0x00953AA0	documented	Blade engine: Items
-0x00953D30	documented	Blade engine: Items
-0x00953D50	documented	Blade engine: Items
-0x00953E30	documented	Blade engine: Items
-0x009544A0	documented	Blade engine: Items
-0x009544C0	documented	Blade engine: Items
-0x009546D0	documented	Blade engine: Items
-0x00954780	documented	Blade engine: Items
-0x00954980	documented	Blade engine: Items
+0x00953AA0	partial	Blade engine: Items
+0x00953D30	translated	Blade engine: Items
+0x00953D50	partial	Blade engine: Items
+0x00953E30	partial	Blade engine: Items
+0x009544A0	translated	Blade engine: Items
+0x009544C0	partial	Blade engine: Items
+0x009546D0	partial	Blade engine: Items
+0x00954780	partial	Blade engine: Items
+0x00954980	partial	Blade engine: Items
 0x00954A90	partial	items (enemy drops)
 0x00955380	translated	items (enemy drops)
-0x00955810	documented	Blade engine: Items
+0x00955810	partial	Blade engine: Items
 0x00955CB0	translated	items (enemy drops)
 0x009568F0	partial	items (enemy drops)
-0x00957480	documented	Blade engine: Items
+0x00957480	partial	Blade engine: Items
 0x00957640	partial	items (enemy drops)
 0x009577E0	partial	items (enemy drops)
-0x00957930	documented	Blade engine: Items
-0x00957BD0	documented	Blade engine: Items
+0x00957930	partial	Blade engine: Items
+0x00957BD0	partial	Blade engine: Items
 0x0095A420	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095A430	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095A440	not R-00	class not created in R-00 (other chapters / DLC)
@@ -3892,7 +3892,7 @@
 0x00AC5C40	documented	Blade engine: Object base
 0x00AC5C60	documented	Blade engine: Object base
 0x00AC5CE0	documented	Blade engine: Object base
-0x00AC5D00	documented	Blade engine: Items
+0x00AC5D00	partial	Blade engine: Items
 0x00AC5E20	documented	Blade engine: Object base
 0x00AC5EA0	documented	Blade engine: Object base
 0x00AC66D0	documented	Blade engine: Object base
@@ -3995,7 +3995,7 @@
 0x00ACC2F0	documented	Blade engine: Object base
 0x00ACC460	translated	
 0x00ACC6E0	partial	Blade engine: Object base
-0x00ACCB40	documented	Blade engine: Items
+0x00ACCB40	partial	Blade engine: Items
 0x00ACCBC0	documented	Blade engine: Object base
 0x00ACCCC0	documented	Blade engine: Object base
 0x00ACCEF0	documented	Blade engine: Object base
