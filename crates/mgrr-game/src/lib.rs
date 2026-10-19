@@ -44,6 +44,14 @@ pub mod camera_state;
 pub mod camera_steer;
 pub mod tower_cam;
 pub mod engine_math;
+#[allow(dead_code)]
+pub mod obj_id;
+#[allow(dead_code)]
+pub mod obj_base;
+#[allow(dead_code)]
+pub mod param_block;
+#[allow(dead_code)]
+pub mod cloth_work;
 pub mod follow_cam;
 pub mod motion_cam;
 pub mod fx;
