@@ -103,7 +103,7 @@ impl Controller {
         info!("vault Zangeki: Et000d at {:?}", et.pos);
         // The enter zeroes the state's angles `+0x60` / `+0x64`.
         let aim = EventAim::new(et.pos, yaw);
-        self.zangeki_jump = Some(ZangekiJump { event: EVENT, keep_pos: et.pos, keep_yaw: yaw, et, motion, stance_due: true, held_slow: held, aim });
+        self.zangeki_jump = Some(ZangekiJump { event: EVENT, keep_pos: et.pos, keep_yaw: yaw, et, motion, stance_due: true, held_slow: held, aim, drift_count: 0.0 });
         true
     }
 

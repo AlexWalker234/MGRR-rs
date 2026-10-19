@@ -57,6 +57,7 @@ use bevy::prelude::*;
 use mgrr_formats::battle_param::BattleParams;
 
 pub mod decisions;
+pub mod exec_bodies;
 pub mod gekko_helpers;
 pub mod grab;
 pub mod requests;

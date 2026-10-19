@@ -357,9 +357,17 @@ rate 1 with max π snaps. Walk / run: 0.3, 30°, no threshold. Ninja run
   `0x00BF9C40` keeps `+0x1F0` = `Et000d`'s position every frame without Zandatsu; on `+0x87C`
   Raiden faces `+0x1C0`, stands at `+0x1F0` with the proxy 0.1 m up, the slow stops
   (`0x00B7AA80`), Blade Mode is left with the fall (`0x00D82510(0xB, 100)`), EST `0xE` stops
-  (`0x00A8CA50(0xE, 1, 0)`). Test `free_strong_zangeki_jump_trigger_to_end`. Not ported: the
-  1 % drift toward an on-screen target (box from the target's `+0x330`, not traced for
-  `Et000d`), the Zandatsu branch's placement (bone 5 x / z: no bone pose in the controller),
+  (`0x00A8CA50(0xE, 1, 0)`). Test `free_strong_zangeki_jump_trigger_to_end`. The target
+  drift: each running frame the lock target (`0x00A81330` → `0x00A7C8A0`) with `+0x330` set,
+  `(+0x330)+0xCC` clear and `+0x4B0` != `0x20110`, whose projection (`0x00D9FA80`) has w > 1 and
+  lies inside the screen, is moved (its `vt+0x70`) by 0.01 x (anchor - its `+0x40`); the anchor
+  is `Et000d`'s root translation + 1.5 x up + (1.5 - 0.005 x `+0xCC`) x forward (angles rebuilt
+  in euler order 5); `+0xCC` += 1 every running frame, target or not (`drift_anchor` /
+  `drift_step` / `drift_on_screen`, the anchor on `TickOut::zangeki_pull`; the gates, projection
+  and move are the caller's; the `+0xCC` reset was not found). The Zandatsu branch
+  (`0x00BE6620(.., 100, 0, 0)` != 0): Raiden at his own bone 5's x / z with his height, facing
+  `+0x1C0` (`zangeki_jump_zandatsu_place`; its proxy radius 1.9 / teleport / layer 6 not ported).
+  Not ported:
   `Et0006`'s Blade Mode effect (Raiden's `+0x4BC`, not `Et000d`: `0x005CA330` 0.65 / 2 / 1 is
   its effects' size scale, `0x00BBB050` its placement; see `docs/blademode.md`), `+0x10A8` (reader not found), proxy layers, `0x00DA0D70`, the prompt. Also not
   ported: game mode 5 (`0x00B80980`, the entry gate, not part of the jump), vtable `+0x314`

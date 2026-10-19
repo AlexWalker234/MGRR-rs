@@ -536,6 +536,11 @@ pub struct TickOut {
     /// The camera's R3 reset (`0x00DA0D70`) asked this tick (the jump
     /// Zandatsu's exit `0x00BB2E30`).
     pub camera_reset: bool,
+    /// The Zangeki jump's target drift this tick (`0x00BF9C40`): the anchor
+    /// in front of `Et000d` (`zangeki_jump::drift_anchor`). The caller moves
+    /// the lock target by `zangeki_jump::drift_step(anchor, target)` when
+    /// the target passes its gates and is on screen (`drift_on_screen`).
+    pub zangeki_pull: Option<Vec3>,
 }
 
 /// Raiden's controller state.

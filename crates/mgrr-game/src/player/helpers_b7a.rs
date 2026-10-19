@@ -1,4 +1,4 @@
-//! Raiden (Pl0000) small helpers in `0x00B78F70..0x00B7AD90`. Pure functions
+//! Raiden (Pl0000) small helpers in `0x00B78F70..0x00B7B440`. Pure functions
 //! over offset-named inputs; engine calls come back as values in results.
 
 /// Result of the `+0xA00` mode switchers (`0x00B78F70/B79000/B79090`).
@@ -264,6 +264,110 @@ pub fn zan_start(global_bea090: u32) -> Option<ZanStart> {
     Some(ZanStart { f3458: 1, global_08d4: 1, global_08d8: 0, play_se: true })
 }
 
+/// Extra rotation applied to the attach matrix built from the `+0x2320` object's
+/// `+0x1B0..0x1DC` basis.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AttachTurn {
+    None,
+    /// `D3DXMatrixRotationX(pi/2)` pre-multiplied
+    XHalfPi,
+    /// `D3DXMatrixRotationX(pi)` pre-multiplied
+    XPi,
+}
+
+/// Original: 0x00B7A260 (Raiden attach matrix). `up_dot` is the Y component of
+/// the matrix's transformed up axis (after the `+0xF0` normal transform),
+/// `fwd_dot` the Y component of its transformed Z axis. The matrix build
+/// (`0x00DB6410`) and the D3DX calls stay with the caller.
+pub fn attach_turn(up_dot: f32, fwd_dot: f32) -> AttachTurn {
+    if up_dot > 0.4 {
+        AttachTurn::XHalfPi
+    } else if fwd_dot > 0.7 {
+        AttachTurn::XPi
+    } else {
+        AttachTurn::None
+    }
+}
+
+/// One call or store of [`reset_calls`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ResetCall {
+    Vt(u32),
+    Set(u32, u32),
+    VtI(u32, i32),
+    VtF(u32, f32),
+}
+
+/// Original: 0x00B7A760 (Raiden reset): vt+0x3F0, `+0x2644 = 0`, vt+0x1D4(1),
+/// vt+0x220(10.0), in that order.
+pub fn reset_calls() -> [ResetCall; 4] {
+    [ResetCall::Vt(0x3F0), ResetCall::Set(0x2644, 0), ResetCall::VtI(0x1D4, 1), ResetCall::VtF(0x220, 10.0)]
+}
+
+/// Original: 0x00B7B270 (Raiden turn to lock target). `target_ok` is "the
+/// `0x00A81330` / `0x00A7C8A0` target exists and its vt+0x228 returns non-zero";
+/// then the caller reads the target point (`0x00C15010`, `0x00A8E880`) and
+/// issues vt+0x308 with the returned four arguments.
+pub fn turn_to_target(target_ok: bool, a: f32, b: f32, c: f32, d: f32) -> Option<(f32, f32, f32, f32)> {
+    target_ok.then_some((a, b, c, d))
+}
+
+/// Which model the `0x00B7B440` part edits act on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PartTarget {
+    /// Raiden's own model
+    Own,
+    /// the linked model at the costume link
+    Link,
+    /// the object from `0x0085C1B0`
+    Obj85C1B0,
+    /// the object from `0x004B5380`
+    Obj4B5380,
+}
+
+/// One mesh-part visibility edit (name, hidden) or virtual call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PartOp {
+    Edit(PartTarget, &'static str, bool),
+    Vt(PartTarget, u32),
+}
+
+fn dam_set(t: PartTarget, h0: bool, h1: bool, h2: bool, v: &mut Vec<PartOp>) {
+    v.push(PartOp::Edit(t, "_dam0", h0));
+    v.push(PartOp::Edit(t, "_dam1", h1));
+    v.push(PartOp::Edit(t, "_dam2", h2));
+}
+
+/// Original: 0x00B7B440 (Raiden costume damage parts). Only costume 0xE uses
+/// it. `cut` selects the cut-body set; `blood_side` swaps `_dam1` / `_dam2`;
+/// `has_link` adds the linked-model edits. `"<DAT_0163ef94>"` is the part name
+/// string stored at that exe address.
+pub fn damage_parts(costume: i32, cut: bool, blood_side: bool, has_link: bool) -> Vec<PartOp> {
+    let mut v = Vec::new();
+    if costume != 0xE {
+        return v;
+    }
+    if !cut {
+        dam_set(PartTarget::Own, true, false, false, &mut v);
+        if has_link {
+            dam_set(PartTarget::Link, true, false, false, &mut v);
+            v.push(PartOp::Vt(PartTarget::Link, 0x1C));
+            dam_set(PartTarget::Link, true, false, false, &mut v);
+        }
+        v.push(PartOp::Edit(PartTarget::Own, "<DAT_0163ef94>", false));
+        v.push(PartOp::Edit(PartTarget::Own, "eye_blow", false));
+    } else {
+        let (h1, h2) = if blood_side { (false, true) } else { (true, false) };
+        dam_set(PartTarget::Own, false, h1, h2, &mut v);
+        if has_link {
+            dam_set(PartTarget::Obj85C1B0, false, h1, h2, &mut v);
+            dam_set(PartTarget::Obj4B5380, false, h1, h2, &mut v);
+            v.push(PartOp::Vt(PartTarget::Obj4B5380, 0x20));
+        }
+    }
+    v
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -302,5 +406,23 @@ mod tests {
         assert_eq!(p, (3.0, 0.0));
         assert!(!motion_allows(0, 0xE9, false) && motion_allows(0, 1, false));
         assert!(zan_start(0x8000).is_none() && zan_end(1).stop_slow_se);
+    }
+
+    #[test]
+    fn b7a_tail_helpers() {
+        assert_eq!(attach_turn(0.5, 0.9), AttachTurn::XHalfPi);
+        assert_eq!(attach_turn(0.1, 0.9), AttachTurn::XPi);
+        assert_eq!(attach_turn(0.1, 0.1), AttachTurn::None);
+        assert_eq!(reset_calls()[1], ResetCall::Set(0x2644, 0));
+        assert!(turn_to_target(false, 0.0, 0.0, 0.0, 0.0).is_none());
+        assert!(damage_parts(0xD, true, false, true).is_empty());
+        let own = PartTarget::Own;
+        assert_eq!(
+            damage_parts(0xE, true, false, false),
+            vec![PartOp::Edit(own, "_dam0", false), PartOp::Edit(own, "_dam1", true), PartOp::Edit(own, "_dam2", false)]
+        );
+        let p = damage_parts(0xE, false, false, true);
+        assert_eq!(p[6], PartOp::Vt(PartTarget::Link, 0x1C));
+        assert_eq!(p.last(), Some(&PartOp::Edit(own, "eye_blow", false)));
     }
 }
