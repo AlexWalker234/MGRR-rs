@@ -16,11 +16,13 @@ pub mod dof;
 pub mod exposure;
 pub mod fade;
 pub mod filter;
+pub mod filter_pass;
 pub mod glare;
 pub mod fx_models;
 pub mod lights;
 pub mod material;
 pub mod model;
+pub mod screen_fade;
 pub mod shadow;
 pub mod texture;
 

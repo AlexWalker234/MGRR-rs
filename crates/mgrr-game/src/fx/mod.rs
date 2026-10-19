@@ -12,6 +12,7 @@
 
 pub mod call_ban;
 pub mod controller;
+pub mod esp_controller;
 pub mod esp_render;
 pub mod frame;
 pub mod object_ops;

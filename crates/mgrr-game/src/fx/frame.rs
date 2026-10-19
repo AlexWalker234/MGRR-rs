@@ -122,7 +122,10 @@ pub struct EspControlerWords {
 impl EspControlerWords {
     /// `cEspControler` vtable `+0xC` (thunk of `0x00EA9EB0`): `+0x68` = 0.
     ///
+    /// The body itself is `0x00EA9EB0` (the same single store).
+    ///
     /// Original: 0x009D4780
+    /// Original: 0x00EA9EB0
     #[allow(dead_code)] // tested pure port; no controller object carries +0x68 yet
     pub fn clear_68(&mut self) {
         self.f_68 = 0;
