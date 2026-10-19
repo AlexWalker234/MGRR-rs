@@ -46,6 +46,7 @@ pub mod raiden_helpers_85c;
 pub mod parkour_enters;
 pub mod parkour_executes;
 pub mod thrown_weapon;
+pub mod parkour_narrow;
 pub mod raiden_action_inputs;
 pub mod raiden_bm_helpers;
 pub mod raiden_bm_inputs;
