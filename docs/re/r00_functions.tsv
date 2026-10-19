@@ -6259,7 +6259,7 @@
 0x00BE4030	translated	Blade Mode
 0x00BE4C10	partial	Blade Mode: Ready enter (Blade::enter, blade.rs); missing: +0x2f8/+0x300 flags (no consumer), bd6530 motion 0xed pick via bbc780, a7c8a0 target obj[0x234] clear
 0x00BE4D00	partial	Blade Mode: Ready execute (blade_pre Ready + ready_slows; first-tick guard +0x30 ported); missing: +0x34 button latch, +0x40bc, chance-slow b85350/+0x341c details, hit-stop ease +0x4c/+0x50, LT-release timer +0x84 -> +0x300, a7c8a0 obj[0x234] clear, b8c400
-0x00BE5120	partial	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE5120	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE5280	partial	Blade Mode: Tate enter (start_slash_line, blade.rs next_tate); missing: +0x310 line-index wrap, c58e90 +0x5b8 camera, bb9f50/b92f30, four event slots, local[0xb01]=10, a7c960 calls
 0x00BE5640	partial	Blade Mode: Tate execute (blade_pre Slash, blade_cut_entered, blade_post rearm); missing: 5ca1a0(2), rumble vtable 0x214, bd5700 (+0x520), Zandatsu branch +0x78/+0xb8 (85c270, bbbef0, piVar[500]=10), +0x500 gate, b8bd70, +0x2f4 clear; hold uses stick_out, not the raw 200 threshold
 0x00BE5C40	partial	Blade Mode: Yoko enter (start_slash_line, blade.rs next_yoko); missing: +0x308 line-index wrap, c58e90 +0x5b8 camera, bb9f50/b92f30, four event slots, local[0xb01]=10, a7c960 calls
