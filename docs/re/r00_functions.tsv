@@ -1046,7 +1046,7 @@
 0x008A0770	documented	Engine: Game system
 0x008A07C0	documented	Engine: Lock-on entries and enemy caution helpers
 0x008A20E0	translated	Engine: Raiden-side helpers
-0x008A23D0	documented	Engine: Items and possessions
+0x008A23D0	translated	Engine: Items and possessions
 0x008A2740	translated	Engine: Raiden-side helpers
 0x008A2760	translated	Engine: Raiden-side helpers
 0x008A40A0	not R-00	class not created in R-00 (other chapters / DLC)
@@ -1067,7 +1067,7 @@
 0x008A4F80	documented	Engine: Lock-on entries and enemy caution helpers
 0x008A50C0	documented	Engine: Lock-on entries and enemy caution helpers
 0x008A5FC0	partial	Engine: Raiden-side helpers
-0x008A6450	documented	Engine: Items and possessions
+0x008A6450	translated	Engine: Items and possessions
 0x008A66B0	translated	Engine: Raiden-side helpers
 0x008A9ED0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008AA000	not R-00	class not created in R-00 (other chapters / DLC)
@@ -2489,20 +2489,20 @@
 0x009D5F00	partial	Engine: Effect controller / effect start-stop
 0x009D5F80	partial	Engine: Effect controller / effect start-stop
 0x009D6140	partial	Engine: Effect controller / effect start-stop
-0x009DBCF0	documented	Engine: Hit / attack volumes and collision queries
-0x009DBD40	documented	Engine: Hit / attack volumes and collision queries
-0x009DBF90	documented	Engine: Hit / attack volumes and collision queries
-0x009DC560	documented	Engine: Hit / attack volumes and collision queries
+0x009DBCF0	translated	Engine: Hit / attack volumes and collision queries
+0x009DBD40	translated	Engine: Hit / attack volumes and collision queries
+0x009DBF90	translated	Engine: Hit / attack volumes and collision queries
+0x009DC560	translated	Engine: Hit / attack volumes and collision queries
 0x009DF6D0	replaced	Engine: Math and containers
 0x009DF740	replaced	Engine: Math and containers
 0x009E02A0	translated	Engine: Effect controller / effect start-stop
 0x009E5D90	partial	attr effect matrix: hit frame + position, scale 1 (enemy/gun.rs hit_matrix; record frame inferred)
-0x009E5E80	documented	Engine: Hit / attack volumes and collision queries
+0x009E5E80	partial	Engine: Hit / attack volumes and collision queries
 0x009E5FD0	partial	Effects: EffectAttr requests (FrameCallBan, call entry)
 0x009E7B70	replaced	Engine: Math and containers
 0x009E85D0	translated	Engine: Effect controller / effect start-stop
 0x009EC4B0	partial	Effects: EffectAttr requests (FrameCallBan, call entry)
-0x009EC6B0	documented	Engine: Hit / attack volumes and collision queries
+0x009EC6B0	translated	Engine: Hit / attack volumes and collision queries
 0x009F26B0	partial	Effects: EffectAttr requests (FrameCallBan, call entry)
 0x009F79C0	documented	Engine: Object base
 0x009F7A90	documented	Engine: Object base
@@ -3982,7 +3982,7 @@
 0x00ACB3A0	documented	Blade engine: Object base
 0x00ACB5C0	translated	Bullet hit capsule (enemy::gun::hit_capsule_ends)
 0x00ACB750	documented	Blade engine: Object base
-0x00ACB780	documented	RAY carried laser setup: capsule group 0xE attack collision (combat.md)
+0x00ACB780	partial	RAY carried laser setup: capsule group 0xE attack collision (combat.md)
 0x00ACB910	documented	Blade engine: Object base
 0x00ACBBE0	partial	RAY
 0x00ACBC40	documented	Blade engine: Object base
@@ -7070,7 +7070,7 @@
 0x00D45910	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
 0x00D45980	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
 0x00D45A70	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
-0x00D46690	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D46690	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D466F0	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
 0x00D46710	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
 0x00D46780	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
@@ -7084,74 +7084,74 @@
 0x00D59E90	partial	pa15 btl_ray02_3_start script: Raiden's side (Controller::start_tower_run / tower_face_up); the rest for crate::boss
 0x00D60590	partial	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00D66830	partial	pa15 sub-phase entry script: effect areas 20 / 8 only (fx/mod.rs pa15_entry_areas)
-0x00D72650	documented	Small functions: CollisionUserData
+0x00D72650	translated	Small functions: CollisionUserData
 0x00D72670	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D72970	documented	Small functions: free functions
 0x00D73030	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D73050	documented	Small functions: CollisionAttackData
+0x00D73050	translated	Small functions: CollisionAttackData
 0x00D73060	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D730E0	documented	Small functions: CollisionAttackDataProxy
+0x00D730E0	translated	Small functions: CollisionAttackDataProxy
 0x00D73100	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D73120	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D73BD0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D771D0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D771D0	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D771E0	documented	Small functions: free functions
 0x00D77200	documented	Small functions: free functions
-0x00D77210	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D77250	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D77270	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D77290	documented	Small functions: Collision
+0x00D77210	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77250	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77270	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77290	translated	Small functions: Collision
 0x00D773C0	documented	Small functions: free functions
-0x00D773D0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D77400	documented	Small functions: CollisionSphere
-0x00D77410	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D774A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D77500	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D77540	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D77570	documented	Small functions: CollisionImpactWave
+0x00D773D0	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77400	translated	Small functions: CollisionSphere
+0x00D77410	partial	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D774A0	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77500	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77540	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77570	translated	Small functions: CollisionImpactWave
 0x00D77580	translated	Rocket blast impactWave (enemy::impact_wave)
-0x00D775B0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D776B0	documented	Small functions: CollisionMesh
-0x00D776C0	documented	Small functions: CollisionMesh
-0x00D776E0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D775B0	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D776B0	translated	Small functions: CollisionMesh
+0x00D776C0	translated	Small functions: CollisionMesh
+0x00D776E0	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D778A0	replaced	Rust std collections / allocators
 0x00D778B0	replaced	Rust std collections / allocators
 0x00D77900	replaced	Rust std collections / allocators
 0x00D77910	replaced	Rust std collections / allocators
-0x00D77BF0	documented	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
-0x00D77C50	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D77C90	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D77CC0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D77D20	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D77E40	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D77EC0	documented	Collision hit record (combat.md: +0xC reader not found)
-0x00D77EF0	documented	Collision hit record (combat.md: +0xC reader not found)
-0x00D77F50	documented	Collision hit record (combat.md: +0xC reader not found)
-0x00D77FD0	documented	Collision hit record (combat.md: +0xC reader not found)
+0x00D77BF0	translated	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
+0x00D77C50	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77C90	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77CC0	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77D20	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77E40	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77EC0	translated	Collision hit record (combat.md: +0xC reader not found)
+0x00D77EF0	translated	Collision hit record (combat.md: +0xC reader not found)
+0x00D77F50	translated	Collision hit record (combat.md: +0xC reader not found)
+0x00D77FD0	translated	Collision hit record (combat.md: +0xC reader not found)
 0x00D78120	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78380	translated	Collision detectionForPenetration +0x38C sweep (combat::Volume::sweep)
-0x00D78490	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D78680	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78490	partial	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78680	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D786C0	partial	Collision detectionForPenetration: +0x38C sweep (combat::Volume::sweep)
-0x00D78790	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78790	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D787D0	partial	Collision detectionForPenetration: +0x38C sweep (combat::Volume::sweep)
 0x00D788E0	translated	Collision detectionForPenetration +0x38C sweep (combat::Volume::sweep)
-0x00D78B10	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78B10	partial	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78D00	translated	Rocket blast impactWave (enemy::impact_wave)
 0x00D78DA0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D78E50	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D78E90	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78E50	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78E90	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78FC0	replaced	Rust std collections / allocators
 0x00D79000	replaced	Rust std collections / allocators
-0x00D790A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D791E0	documented	Collision group pair table (combat.md)
-0x00D79790	documented	Collision hit record (combat.md: +0xC reader not found)
-0x00D79810	documented	Collision hit record (combat.md: +0xC reader not found)
-0x00D79B40	documented	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
-0x00D79CD0	documented	Collision hit record (combat.md: +0xC reader not found)
-0x00D79F30	documented	Collision hit record (combat.md: +0xC reader not found)
+0x00D790A0	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D791E0	translated	Collision group pair table (combat.md)
+0x00D79790	translated	Collision hit record (combat.md: +0xC reader not found)
+0x00D79810	translated	Collision hit record (combat.md: +0xC reader not found)
+0x00D79B40	translated	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
+0x00D79CD0	translated	Collision hit record (combat.md: +0xC reader not found)
+0x00D79F30	translated	Collision hit record (combat.md: +0xC reader not found)
 0x00D7A140	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D7A3A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7A3A0	partial	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7A5C0	translated	Rocket blast impactWave (enemy::impact_wave)
 0x00D7A8D0	replaced	Rust std collections / allocators
 0x00D7A920	replaced	Rust std collections / allocators
@@ -7159,43 +7159,43 @@
 0x00D7AAB0	replaced	Rust std collections / allocators
 0x00D7AAE0	replaced	Rust std collections / allocators
 0x00D7AB10	replaced	Rust std collections / allocators
-0x00D7ACC0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D7AD10	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7ACC0	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7AD10	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7AD60	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D7B0F0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D7B650	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D7B890	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7B0F0	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7B650	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7B890	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7BF60	replaced	Rust std collections / allocators
 0x00D7BFA0	replaced	Rust std collections / allocators
-0x00D7C050	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D7C2A0	documented	Small functions: Collision
+0x00D7C050	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7C2A0	translated	Small functions: Collision
 0x00D7C2B0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7CFC0	middleware	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D7D040	documented	Small functions: CollisionCapsule
-0x00D7D050	documented	Small functions: CollisionCapsule
+0x00D7D040	translated	Small functions: CollisionCapsule
+0x00D7D050	translated	Small functions: CollisionCapsule
 0x00D7D060	middleware	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D0C0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D7D140	documented	Small functions: CollisionSphere
+0x00D7D140	translated	Small functions: CollisionSphere
 0x00D7D150	middleware	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D1B0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D7D230	documented	Small functions: CollisionBox
+0x00D7D230	translated	Small functions: CollisionBox
 0x00D7D240	middleware	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D2A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D7D320	documented	Small functions: CollisionCylinder
-0x00D7D330	documented	Small functions: CollisionCylinder
+0x00D7D320	translated	Small functions: CollisionCylinder
+0x00D7D330	translated	Small functions: CollisionCylinder
 0x00D7D340	middleware	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D3A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D7D420	documented	Small functions: CollisionImpactWave
+0x00D7D420	translated	Small functions: CollisionImpactWave
 0x00D7D430	middleware	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D490	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D7D600	documented	Small functions: CollisionMesh
+0x00D7D600	translated	Small functions: CollisionMesh
 0x00D7D610	middleware	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D670	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D950	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7DC80	partial	Collision manager pair pass: +0x384 gate (attack_collision::pair_gate)
 0x00D7DEA0	partial	
-0x00D7DEF0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D7DF40	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7DEF0	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7DF40	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7DF90	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D7DFE0	translated	Rocket blast impactWave (enemy::impact_wave)
 0x00D7E080	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
