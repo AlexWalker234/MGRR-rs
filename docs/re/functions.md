@@ -3537,7 +3537,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00949BE0` | documented | `DAT_01DC08B0` = not `DAT_01BEA094` bit 18 (caller `0x0094DB50`) |
 | `0x00949C40` | documented | `cItemPossessionCure` +0x14: max (`+0x60` when `DAT_01BEA024` = 10) |
 | `0x00949C60` | documented | `cItemPossessionCure` +8: max `+0x58` (`+0x10`), cure `+0x5C` (`+0x38`), hard max `+0x60` (`+0x44`) |
-| `0x0094A8E0` | documented | kind 8 → 11, 9 → 0, else 20 |
+| `0x0094A8E0` | documented | kind 8 → 11, 9 → 20, else 0 |
 | `0x0094AA20` | documented | item hash → message id for the get display (0x3855170F 0x7D, 0x4CBFDA41 0x7E, 0x0D92BB0F 0x73, 0x23A6F56D 0x74, 0x5E77DF51 0x78, 0x6F2396E8 0x7F, 0x2A5686E6 0x70, 0x4B211EB7 0x71, 0x3800CB76..0x2250063D 0x69..0x6F, 0x1E2EEB96 0x96, 0x18BA9938 0x97, 0x53E64A9D 0x98, 0x154B4AAB 0x99, 0x6929DB00 0x9A, 0x36F036E1 / 0x75D75FE5 / 0x2C88CE8D / 0x49096F56 / 0x263B6DAE / 0x513C5D38 0x90, else 0x76) |
 | `0x0094BB80` | documented | is the id in the 11-entry table `DAT_0164FA8C` |
 | `0x0094BBD0` | documented | collectible bit n set: hashes 0x15E901D6 (`DAT_01B6F3A0`), 0x6F2396E8 (`DAT_01B6F3B4`), 0x75D75FE5 (`DAT_01B6F3B0`), 0xDEADBEEF (`DAT_01B6F3B8`), 0x3855170F (`DAT_01B758A8`) |
