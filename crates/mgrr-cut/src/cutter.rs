@@ -206,7 +206,9 @@ impl Cutter {
 
     // Original: 0x0096FD00, 0x00971230, 0x009712C0, 0x00972E10, 0x00973FF0,
     // 0x009745B0, 0x00974720, 0x009749E0, 0x00974A40, 0x00974AE0, 0x009793A0,
-    // 0x00979550, 0x00979970, 0x0097CFE0, 0x00A19BE0, 0x00A19C00, 0x00A1AC70:
+    // 0x00979550, 0x00979970, 0x0097CFE0, 0x00A19BE0, 0x00A19C00, 0x00A1AC70,
+    // 0x00980110, 0x009804B0, 0x009809A0, 0x00980DA0, 0x00980EC0, 0x009817E0,
+    // 0x009818F0 (mesh cut work: piece, cluster and cap work records):
     // the MeshCut work records' clear / free / reset routines (buffers on the
     // CUT WORK heap, bone 0xFFF, id -1). Rust owns those buffers (Vec, Drop)
     // and `CutMesh` pieces are rebuilt per cut, so no port is needed.

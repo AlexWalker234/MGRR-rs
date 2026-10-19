@@ -147,6 +147,20 @@ impl Et0006 {
         self.pending.push(Et0006Op::Size(s));
     }
 
+    /// Set the `+0x8E0` vector (its `.y` is added to the 1.35 m height).
+    ///
+    /// Original: 0x005CA1F0 (Et0006: set extra offset)
+    pub fn set_extra(&mut self, v: Vec4) {
+        self.extra = v;
+    }
+
+    /// Set the `+0x8F0` vector (its `.x` is added to the pitch).
+    ///
+    /// Original: 0x005CA220 (Et0006: set pitch add)
+    pub fn set_add(&mut self, v: Vec4) {
+        self.add = v;
+    }
+
     /// Original: 0x00BBB050
     ///
     /// Raiden's refresh (Blade Mode's executes unless context `+0x2F4`):
