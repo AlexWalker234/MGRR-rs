@@ -6712,7 +6712,7 @@
 0x00C5FD80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C601E0	translated	Enemy noise list
 0x00C60300	translated	Attack-coming areas (player::warning)
-0x00C61BC0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C61BC0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C62510	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C62C50	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C62FE0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)

@@ -1766,7 +1766,7 @@ The lock-target list holds 0x70-byte records (`+8` bit 0 active, bit 2 off, `+0x
 | `0x00C5FB10` | Zan list: Zandatsu hit | 617 |  | for kind 0x10 of an owner: Raiden not mid-event, the plane within reach (`0x00C51ED0`): state 1, the gut record queued, the record removed | documented |
 | `0x00C5FD80` | Zan list: cut through kind 1 | 1010 |  | records whose owner is uncut, within 2 m and the plane near: state 1 and a marker for enemies / `0xF0086` / `0xF0087` / `0xF0089` | documented |
 | `0x00C60300` | effect slot: queue | 243 |  |  | documented |
-| `0x00C61BC0` | ray `Xcombo Low Check` | 329 |  | a sphere sweep from Raiden; hits on the given object ignored | documented |
+| `0x00C61BC0` | ray `Xcombo Low Check` | 329 |  | a sphere sweep from Raiden; hits on the given object ignored | translated (`enemy/low_check.rs`) |
 | `0x00C62510` | phase areas: load | 98 |  | from an XML binary | documented |
 | `0x00C62C50` | effect list: add (world) | 209 |  |  | documented |
 | `0x00C62FE0` | effect list: add (bone) | 211 |  |  | documented |
