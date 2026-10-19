@@ -6355,10 +6355,10 @@
 0x00C04430	translated	
 0x00C05000	partial	
 0x00C059E0	translated	
-0x00C05D50	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C05D50	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C05F10	partial	`ZangekiEventQte` execute
-0x00C063C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C064C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C063C0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C064C0	partial	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C070A0	partial	
 0x00C07980	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C07A90	partial	Raiden: free-run input (jump 4/5, strong 0x7A, 0xAB event 9 ported; light 0x5B, skills, QTE areas, Zandatsu grab, em0140 chance slow (unreachable: 6062 has no Flag1 bits) not here)
