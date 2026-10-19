@@ -46,6 +46,7 @@ pub mod low_check;
 pub mod zan_list;
 pub mod zan_cut;
 pub mod zan_marker;
+pub mod zan_marker_update;
 pub mod manager_lists;
 pub mod path_graph;
 pub mod path_walker;
