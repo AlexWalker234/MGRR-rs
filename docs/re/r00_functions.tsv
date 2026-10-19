@@ -53,107 +53,107 @@
 0x00407B40	documented	Engine helpers (0x0040xxxx)
 0x0040AC60	documented	Engine helpers (0x0040xxxx)
 0x0040B190	documented	Engine helpers (0x0040xxxx)
-0x0040D840	documented	Small functions: shared default virtuals
-0x0040D850	documented	Small functions: shared default virtuals
-0x0040D860	documented	Small functions: shared default virtuals
-0x0040D870	documented	Small functions: shared default virtuals
-0x0040D880	documented	Small functions: shared default virtuals
-0x0040D890	documented	Small functions: shared default virtuals
-0x0040D8A0	documented	Small functions: shared default virtuals
-0x0040D8B0	documented	Small functions: shared default virtuals
-0x0040D8C0	documented	Small functions: shared default virtuals
-0x0040D8D0	documented	Small functions: shared default virtuals
-0x0040D8E0	documented	Small functions: shared default virtuals
-0x0040D8F0	documented	Small functions: shared default virtuals
-0x0040D900	documented	Small functions: shared default virtuals
-0x0040D910	documented	Small functions: shared default virtuals
-0x0040D920	documented	Small functions: shared default virtuals
-0x0040D930	documented	Small functions: shared default virtuals
-0x0040D940	documented	Small functions: shared default virtuals
-0x0040D950	documented	Small functions: shared default virtuals
-0x0040D960	documented	Small functions: shared default virtuals
-0x0040D970	documented	Small functions: shared default virtuals
-0x0040D980	documented	Small functions: shared default virtuals
-0x0040D990	documented	Small functions: shared default virtuals
-0x0040D9A0	documented	Small functions: shared default virtuals
-0x0040D9B0	documented	Small functions: shared default virtuals
-0x0040D9C0	documented	Small functions: shared default virtuals
-0x0040D9D0	documented	Small functions: shared default virtuals
-0x0040D9E0	documented	Small functions: shared default virtuals
-0x0040D9F0	documented	Small functions: shared default virtuals
-0x0040DA00	documented	Small functions: shared default virtuals
-0x0040DA10	documented	Small functions: shared default virtuals
+0x0040D840	translated	Small functions: shared default virtuals
+0x0040D850	translated	Small functions: shared default virtuals
+0x0040D860	translated	Small functions: shared default virtuals
+0x0040D870	translated	Small functions: shared default virtuals
+0x0040D880	translated	Small functions: shared default virtuals
+0x0040D890	translated	Small functions: shared default virtuals
+0x0040D8A0	translated	Small functions: shared default virtuals
+0x0040D8B0	translated	Small functions: shared default virtuals
+0x0040D8C0	translated	Small functions: shared default virtuals
+0x0040D8D0	translated	Small functions: shared default virtuals
+0x0040D8E0	translated	Small functions: shared default virtuals
+0x0040D8F0	translated	Small functions: shared default virtuals
+0x0040D900	translated	Small functions: shared default virtuals
+0x0040D910	translated	Small functions: shared default virtuals
+0x0040D920	translated	Small functions: shared default virtuals
+0x0040D930	translated	Small functions: shared default virtuals
+0x0040D940	translated	Small functions: shared default virtuals
+0x0040D950	translated	Small functions: shared default virtuals
+0x0040D960	translated	Small functions: shared default virtuals
+0x0040D970	translated	Small functions: shared default virtuals
+0x0040D980	translated	Small functions: shared default virtuals
+0x0040D990	translated	Small functions: shared default virtuals
+0x0040D9A0	translated	Small functions: shared default virtuals
+0x0040D9B0	translated	Small functions: shared default virtuals
+0x0040D9C0	translated	Small functions: shared default virtuals
+0x0040D9D0	translated	Small functions: shared default virtuals
+0x0040D9E0	translated	Small functions: shared default virtuals
+0x0040D9F0	translated	Small functions: shared default virtuals
+0x0040DA00	translated	Small functions: shared default virtuals
+0x0040DA10	translated	Small functions: shared default virtuals
 0x0040DA20	translated	Entity base vtable defaults (+0x1D4 / +0x1D8 / +0x1F0 / +0x1F4 / +0x210)
 0x0040DA30	translated	Entity base vtable defaults (+0x1D4 / +0x1D8 / +0x1F0 / +0x1F4 / +0x210)
-0x0040DA40	documented	Small functions: shared default virtuals
-0x0040DA50	documented	Small functions: shared default virtuals
-0x0040DA60	documented	Small functions: shared default virtuals
-0x0040DA70	documented	Small functions: shared default virtuals
-0x0040DA80	documented	Small functions: shared default virtuals
+0x0040DA40	translated	Small functions: shared default virtuals
+0x0040DA50	translated	Small functions: shared default virtuals
+0x0040DA60	translated	Small functions: shared default virtuals
+0x0040DA70	translated	Small functions: shared default virtuals
+0x0040DA80	translated	Small functions: shared default virtuals
 0x0040DA90	translated	Entity base vtable defaults (+0x1D4 / +0x1D8 / +0x1F0 / +0x1F4 / +0x210)
 0x0040DAA0	translated	Entity base vtable defaults (+0x1D4 / +0x1D8 / +0x1F0 / +0x1F4 / +0x210)
 0x0040DAB0	documented	Shared object base (BehaviorAppBase family): small accessors
-0x0040DAC0	documented	Small functions: shared default virtuals
-0x0040DAD0	documented	Small functions: shared default virtuals
-0x0040DAE0	documented	Small functions: shared default virtuals
+0x0040DAC0	translated	Small functions: shared default virtuals
+0x0040DAD0	translated	Small functions: shared default virtuals
+0x0040DAE0	translated	Small functions: shared default virtuals
 0x0040DAF0	translated	Entity base vtable defaults (+0x1D4 / +0x1D8 / +0x1F0 / +0x1F4 / +0x210)
-0x0040DB00	documented	Small functions: shared default virtuals
-0x0040DB10	documented	Small functions: shared default virtuals
-0x0040DB20	documented	Small functions: shared default virtuals
-0x0040DB30	documented	Small functions: shared default virtuals
-0x0040DB40	documented	Small functions: shared default virtuals
-0x0040DB50	documented	Small functions: shared default virtuals
-0x0040DB60	documented	Small functions: shared default virtuals
-0x0040DB70	documented	Small functions: shared default virtuals
-0x0040DB80	documented	Small functions: shared default virtuals
-0x0040DB90	documented	Small functions: shared default virtuals
-0x0040DBA0	documented	Small functions: shared default virtuals
-0x0040DBB0	documented	Small functions: shared default virtuals
-0x0040DBC0	documented	Small functions: shared default virtuals
-0x0040DBD0	documented	Small functions: shared default virtuals
-0x0040DBE0	documented	Small functions: shared default virtuals
-0x0040DBF0	documented	Small functions: shared default virtuals
-0x0040DC00	documented	Small functions: shared default virtuals
-0x0040DC10	documented	Small functions: shared default virtuals
-0x0040DC20	documented	Small functions: shared default virtuals
-0x0040DC30	documented	Small functions: shared default virtuals
-0x0040DC40	documented	Small functions: shared default virtuals
-0x0040DC50	documented	Small functions: shared default virtuals
-0x0040DC60	documented	Small functions: shared default virtuals
-0x0040DC70	documented	Small functions: shared default virtuals
-0x0040DC80	documented	Small functions: shared default virtuals
-0x0040DC90	documented	Small functions: shared default virtuals
-0x0040DCA0	documented	Small functions: shared default virtuals
-0x0040DCB0	documented	Small functions: shared default virtuals
-0x0040DCC0	documented	Small functions: shared default virtuals
-0x0040DCD0	documented	Small functions: shared default virtuals
-0x0040DCE0	documented	Small functions: shared default virtuals
-0x0040DCF0	documented	Small functions: shared default virtuals
-0x0040DD00	documented	Small functions: shared default virtuals
-0x0040DD10	documented	Small functions: shared default virtuals
-0x0040DD20	documented	Small functions: shared default virtuals
-0x0040DD30	documented	Small functions: shared default virtuals
-0x0040DD40	documented	Small functions: shared default virtuals
-0x0040DD50	documented	Small functions: shared default virtuals
-0x0040DD60	documented	Small functions: shared default virtuals
-0x0040DD70	documented	Small functions: shared default virtuals
-0x0040DD80	documented	Small functions: shared default virtuals
-0x0040DD90	documented	Small functions: shared default virtuals
-0x0040DDA0	documented	Small functions: shared default virtuals
-0x0040DDB0	documented	Small functions: shared default virtuals
+0x0040DB00	translated	Small functions: shared default virtuals
+0x0040DB10	translated	Small functions: shared default virtuals
+0x0040DB20	translated	Small functions: shared default virtuals
+0x0040DB30	translated	Small functions: shared default virtuals
+0x0040DB40	translated	Small functions: shared default virtuals
+0x0040DB50	translated	Small functions: shared default virtuals
+0x0040DB60	translated	Small functions: shared default virtuals
+0x0040DB70	translated	Small functions: shared default virtuals
+0x0040DB80	translated	Small functions: shared default virtuals
+0x0040DB90	translated	Small functions: shared default virtuals
+0x0040DBA0	translated	Small functions: shared default virtuals
+0x0040DBB0	translated	Small functions: shared default virtuals
+0x0040DBC0	translated	Small functions: shared default virtuals
+0x0040DBD0	translated	Small functions: shared default virtuals
+0x0040DBE0	translated	Small functions: shared default virtuals
+0x0040DBF0	translated	Small functions: shared default virtuals
+0x0040DC00	translated	Small functions: shared default virtuals
+0x0040DC10	translated	Small functions: shared default virtuals
+0x0040DC20	translated	Small functions: shared default virtuals
+0x0040DC30	translated	Small functions: shared default virtuals
+0x0040DC40	translated	Small functions: shared default virtuals
+0x0040DC50	translated	Small functions: shared default virtuals
+0x0040DC60	translated	Small functions: shared default virtuals
+0x0040DC70	translated	Small functions: shared default virtuals
+0x0040DC80	translated	Small functions: shared default virtuals
+0x0040DC90	translated	Small functions: shared default virtuals
+0x0040DCA0	translated	Small functions: shared default virtuals
+0x0040DCB0	translated	Small functions: shared default virtuals
+0x0040DCC0	translated	Small functions: shared default virtuals
+0x0040DCD0	translated	Small functions: shared default virtuals
+0x0040DCE0	translated	Small functions: shared default virtuals
+0x0040DCF0	translated	Small functions: shared default virtuals
+0x0040DD00	translated	Small functions: shared default virtuals
+0x0040DD10	translated	Small functions: shared default virtuals
+0x0040DD20	translated	Small functions: shared default virtuals
+0x0040DD30	translated	Small functions: shared default virtuals
+0x0040DD40	translated	Small functions: shared default virtuals
+0x0040DD50	translated	Small functions: shared default virtuals
+0x0040DD60	translated	Small functions: shared default virtuals
+0x0040DD70	translated	Small functions: shared default virtuals
+0x0040DD80	translated	Small functions: shared default virtuals
+0x0040DD90	translated	Small functions: shared default virtuals
+0x0040DDA0	translated	Small functions: shared default virtuals
+0x0040DDB0	translated	Small functions: shared default virtuals
 0x0040DDC0	documented	Shared object base (BehaviorAppBase family): small accessors
-0x0040DDD0	documented	Small functions: shared default virtuals
-0x0040DDE0	documented	Small functions: shared default virtuals
-0x0040DE00	documented	Small functions: shared default virtuals
-0x0040DE20	documented	Small functions: shared default virtuals
+0x0040DDD0	translated	Small functions: shared default virtuals
+0x0040DDE0	translated	Small functions: shared default virtuals
+0x0040DE00	translated	Small functions: shared default virtuals
+0x0040DE20	translated	Small functions: shared default virtuals
 0x0040DE30	documented	Shared object base (BehaviorAppBase family): small accessors
 0x0040DE70	documented	Shared object base (BehaviorAppBase family): small accessors
-0x0040E5E0	documented	Small functions: shared default virtuals
-0x0040E5F0	documented	Small functions: shared default virtuals
-0x0040E600	documented	Small functions: shared default virtuals
-0x0040E610	documented	Small functions: shared default virtuals
-0x0040E620	documented	Small functions: shared default virtuals
-0x0040E630	documented	Small functions: shared default virtuals
+0x0040E5E0	translated	Small functions: shared default virtuals
+0x0040E5F0	translated	Small functions: shared default virtuals
+0x0040E600	translated	Small functions: shared default virtuals
+0x0040E610	translated	Small functions: shared default virtuals
+0x0040E620	translated	Small functions: shared default virtuals
+0x0040E630	translated	Small functions: shared default virtuals
 0x0040E660	documented	Shared object base (BehaviorAppBase family): small accessors
 0x0040E950	documented	Shared object base (BehaviorAppBase family): small accessors
 0x0040EA80	middleware	Shared object base (BehaviorAppBase family): small accessors
@@ -602,7 +602,7 @@
 0x004B6770	documented	Small functions: free functions
 0x004B7AC0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x004B7B70	replaced	Rust std collections / allocators
-0x004B7B80	documented	Small functions: shared default virtuals
+0x004B7B80	translated	Small functions: shared default virtuals
 0x004B7C50	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x004BDDD0	replaced	Rust std collections / allocators
 0x004BDE00	replaced	Rust std collections / allocators
@@ -623,14 +623,14 @@
 0x004EC010	middleware	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x004EC3A0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x004EC3B0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004EC3C0	documented	Small functions: shared default virtuals
+0x004EC3C0	translated	Small functions: shared default virtuals
 0x004EC3D0	replaced	trivial field getter (engine glue: the port has no vtable slot for it)
 0x004ECE70	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x004ED830	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x004ED840	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x004ED850	replaced	trivial field getter (engine glue: the port has no vtable slot for it)
 0x004ED860	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004ED870	documented	Small functions: shared default virtuals
+0x004ED870	translated	Small functions: shared default virtuals
 0x004ED880	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x004ED890	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x004ED8C0	replaced	trivial field getter (engine glue: the port has no vtable slot for it)
@@ -5022,7 +5022,7 @@
 0x00B79E00	documented	Small functions: SlashStartSlotPl0010
 0x00B79E20	translated	
 0x00B79F30	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B7A080	documented	Small functions: shared default virtuals
+0x00B7A080	translated	Small functions: shared default virtuals
 0x00B7A090	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7A1F0	translated	
 0x00B7A260	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
@@ -5043,7 +5043,7 @@
 0x00B7AC20	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7AD00	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7AD20	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B7AD80	documented	Small functions: shared default virtuals
+0x00B7AD80	translated	Small functions: shared default virtuals
 0x00B7AD90	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7ADE0	partial	raiden: Pl0000 velocity integrator (apex hang not)
 0x00B7B180	translated	Raiden target handles (player/targeting.rs)
@@ -5113,7 +5113,7 @@
 0x00B7E950	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E9B0	translated	
 0x00B7EBA0	translated	Raiden target handles (player/targeting.rs)
-0x00B7EC70	documented	Small functions: shared default virtuals
+0x00B7EC70	translated	Small functions: shared default virtuals
 0x00B7EC80	documented	Small functions: free functions
 0x00B7ED30	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7EDD0	translated	Raiden vitals / air helpers (player/vitals.rs; formats battle_param)
@@ -6727,21 +6727,21 @@
 0x00C67820	replaced	Rust std collections / allocators
 0x00C67830	replaced	Rust std collections / allocators
 0x00C67840	replaced	Rust std collections / allocators
-0x00C67850	documented	Small functions: shared default virtuals
-0x00C67860	documented	Small functions: shared default virtuals
-0x00C67870	documented	Small functions: shared default virtuals
-0x00C67880	documented	Small functions: shared default virtuals
-0x00C67890	documented	Small functions: shared default virtuals
-0x00C678A0	documented	Small functions: shared default virtuals
-0x00C678B0	documented	Small functions: shared default virtuals
-0x00C678C0	documented	Small functions: shared default virtuals
-0x00C678D0	documented	Small functions: shared default virtuals
-0x00C678E0	documented	Small functions: shared default virtuals
-0x00C678F0	documented	Small functions: shared default virtuals
+0x00C67850	translated	Small functions: shared default virtuals
+0x00C67860	translated	Small functions: shared default virtuals
+0x00C67870	translated	Small functions: shared default virtuals
+0x00C67880	translated	Small functions: shared default virtuals
+0x00C67890	translated	Small functions: shared default virtuals
+0x00C678A0	translated	Small functions: shared default virtuals
+0x00C678B0	translated	Small functions: shared default virtuals
+0x00C678C0	translated	Small functions: shared default virtuals
+0x00C678D0	translated	Small functions: shared default virtuals
+0x00C678E0	translated	Small functions: shared default virtuals
+0x00C678F0	translated	Small functions: shared default virtuals
 0x00C67900	replaced	Rust std collections / allocators
 0x00C67910	replaced	Rust std collections / allocators
 0x00C67930	replaced	Rust std collections / allocators
-0x00C67970	documented	Small functions: shared default virtuals
+0x00C67970	translated	Small functions: shared default virtuals
 0x00C68660	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C68720	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C68780	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
@@ -6881,7 +6881,7 @@
 0x00CAF060	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CB2250	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CB3870	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
-0x00CB3880	documented	Small functions: shared default virtuals
+0x00CB3880	translated	Small functions: shared default virtuals
 0x00CB3890	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CB3C20	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CB5C60	partial	Combat log: cChainCombo / hud0039
@@ -6931,7 +6931,7 @@
 0x00CCA770	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CCA790	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CCAA70	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
-0x00CCAB60	documented	Small functions: shared default virtuals
+0x00CCAB60	translated	Small functions: shared default virtuals
 0x00CCAB70	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CCABB0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CCACA0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
@@ -7261,9 +7261,9 @@
 0x00D883A0	partial	raiden: free-run cliffs: gap jumps, uneven / high / cat-leap records (record +0x28 flag not read)
 0x00D89130	translated	free-run analyzer: obstacles (records 5, 6, 8, 9, 10)
 0x00D89720	partial	free-run analyzer entry (wall, edge, cliffs, obstacles, slide, roll, avoid probes, forced long cliff; wall-ahead and cliff records still partial)
-0x00D89870	documented	Small functions: shared default virtuals
-0x00D89880	documented	Small functions: shared default virtuals
-0x00D89890	documented	Small functions: shared default virtuals
+0x00D89870	translated	Small functions: shared default virtuals
+0x00D89880	translated	Small functions: shared default virtuals
+0x00D89890	translated	Small functions: shared default virtuals
 0x00D89A90	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D89AF0	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D89E60	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)

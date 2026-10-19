@@ -19,6 +19,7 @@ pub mod camera;
 pub mod camera_blend;
 pub mod capture;
 pub mod cli;
+pub mod default_virtuals;
 pub mod area_shape;
 pub mod collision;
 pub mod collision_factories;
