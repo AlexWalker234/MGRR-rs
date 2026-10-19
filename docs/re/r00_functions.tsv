@@ -6784,15 +6784,15 @@
 0x00C73010	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C730C0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C73380	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C73E90	documented	Small functions: free functions
+0x00C73E90	partial	Small functions: free functions
 0x00C74490	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C75F70	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C75F70	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C76330	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C76390	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C763F0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C76440	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C765B0	documented	Small functions: free functions
-0x00C76620	documented	Small functions: free functions
+0x00C765B0	translated	Small functions: free functions
+0x00C76620	translated	Small functions: free functions
 0x00C76DB0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C76E20	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C76E60	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
@@ -6818,7 +6818,7 @@
 0x00C7FA10	translated	Raiden camera (docs/re/camera_raiden.md)
 0x00C7FF20	translated	trigger: ForceBattleFlag
 0x00C80390	translated	trigger: ObjectivePosSet (radar objective markers)
-0x00C804E0	documented	HUD radar / ALERT (cRadarMap)
+0x00C804E0	translated	HUD radar / ALERT (cRadarMap)
 0x00C806C0	partial	trigger: SetUIAnimStartNone
 0x00C807E0	translated	results: ResultRecStart
 0x00C80840	translated	results: ResultRecEnd
@@ -6840,7 +6840,7 @@
 0x00C88350	partial	trigger: EmMsgDirectByNumber (logged)
 0x00C97190	partial	results: ResultSetDisp (the delay task not ported)
 0x00C9DA40	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C9DA60	documented	Small functions: free functions
+0x00C9DA60	translated	Small functions: free functions
 0x00C9DA70	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C9DB20	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C9DB60	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
@@ -6863,7 +6863,7 @@
 0x00CA84A0	translated	Combat log: cChainCombo / hud0039
 0x00CAC330	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00CAC9D0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00CACFB0	documented	Small functions: free functions
+0x00CACFB0	translated	Small functions: free functions
 0x00CAD030	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00CAD2A0	partial	
 0x00CAD390	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
