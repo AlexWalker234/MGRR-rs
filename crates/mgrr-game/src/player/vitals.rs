@@ -57,6 +57,72 @@ impl Life {
     }
 }
 
+/// The quick-item gate's inputs (`0x00BE7F50`).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct QuickItemInput {
+    /// `DAT_01BEA060`: no item while any of [`QUICK_ITEM_BLOCK_060`] is set.
+    pub flags_060: u32,
+    /// `DAT_01BEA070`: no item while [`QUICK_ITEM_BLOCK_070`] is set.
+    pub flags_070: u32,
+    /// `0x00416D50(1)` non-zero.
+    pub check_416d50: bool,
+    /// `+0x4E4` non-zero.
+    pub busy_4e4: bool,
+    /// The item button (`+0xCFC & +0xE58`).
+    pub pressed: bool,
+    /// The item manager's selection (vt+0x78).
+    pub selected: u32,
+    /// The energy total (`0x00BDA020`).
+    pub energy: f32,
+    /// The energy capacity (`0x00BC2F00`).
+    pub energy_capacity: f32,
+}
+
+/// `DAT_01BEA060` bits that block the quick item.
+pub const QUICK_ITEM_BLOCK_060: u32 = 0x6A00_0000;
+/// `DAT_01BEA070` bit that blocks the quick item.
+pub const QUICK_ITEM_BLOCK_070: u32 = 0x20_0000;
+/// The item that refills life.
+pub const ITEM_LIFE: u32 = 1;
+/// The item that refills energy.
+pub const ITEM_ENERGY: u32 = 2;
+/// The HUD message (vt+0x14) shown when the item was used.
+#[allow(dead_code)] // tested pure port; R-00 has no item manager / item button yet
+pub const HUD_ITEM_USED: u32 = 0xF;
+
+/// Original: 0x00BE7F50 (Raiden: quick item) -- the item to use (the item
+/// manager's `0x00B7C7B0`; the caller shows [`HUD_ITEM_USED`] when that
+/// reports a use): the life item only below the maximum, the energy item only
+/// below the capacity.
+#[allow(dead_code)] // tested pure port; R-00 has no item manager / item button yet
+pub fn quick_item(i: &QuickItemInput, life: &Life) -> Option<u32> {
+    if i.flags_060 & QUICK_ITEM_BLOCK_060 != 0
+        || i.flags_070 & QUICK_ITEM_BLOCK_070 != 0
+        || i.check_416d50
+        || i.busy_4e4
+        || !i.pressed
+    {
+        return None;
+    }
+    match i.selected {
+        ITEM_LIFE if life.current < life.max() => Some(ITEM_LIFE),
+        ITEM_ENERGY if i.energy < i.energy_capacity => Some(ITEM_ENERGY),
+        _ => None,
+    }
+}
+
+/// Original: 0x00BE8060 (Raiden: life / energy set-up, the life half) --
+/// `+0x874` = `base_max` (the value `0x00FDBC60` returns), and the life
+/// starts at the maximum: plus the manager's items (vt+0x98) × `+0x1E40`
+/// outside the prologue when there is a manager. The energy half is
+/// `energy::setup`.
+#[allow(dead_code)] // tested pure port; the controller keeps hit points (`hp` / `MAX_HP`), not `Life`
+pub fn initial_life(base_max: i32, per_item: i32, items: Option<i32>, prologue: bool) -> Life {
+    let mut l = Life { current: 0, base_max, per_item, items, prologue };
+    l.current = l.max();
+    l
+}
+
 /// The damage `0x00B7CE20` deals (vt+0x30C).
 pub const KILL_DAMAGE: i32 = 30000;
 /// The action `0x00B7CE20` starts (death).
@@ -207,6 +273,35 @@ mod tests {
 
     fn life(items: Option<i32>, prologue: bool) -> Life {
         Life { current: 500, base_max: 500, per_item: 100, items, prologue }
+    }
+
+    #[test]
+    fn quick_item_gate() {
+        let mut l = life(Some(0), false);
+        let mut i = QuickItemInput { pressed: true, selected: ITEM_LIFE, energy: 960.0, energy_capacity: 960.0, ..Default::default() };
+        assert_eq!(quick_item(&i, &l), None);
+        l.current = 499;
+        assert_eq!(quick_item(&i, &l), Some(ITEM_LIFE));
+        i.selected = ITEM_ENERGY;
+        assert_eq!(quick_item(&i, &l), None);
+        i.energy = 959.0;
+        assert_eq!(quick_item(&i, &l), Some(ITEM_ENERGY));
+        for m in [0x0200_0000, 0x0800_0000, 0x2000_0000, 0x4000_0000] {
+            assert_eq!(quick_item(&QuickItemInput { flags_060: m, ..i }, &l), None);
+        }
+        assert_eq!(quick_item(&QuickItemInput { flags_060: 0x0400_0000, ..i }, &l), Some(ITEM_ENERGY));
+        assert_eq!(quick_item(&QuickItemInput { flags_070: 0x20_0000, ..i }, &l), None);
+        assert_eq!(quick_item(&QuickItemInput { busy_4e4: true, ..i }, &l), None);
+        assert_eq!(quick_item(&QuickItemInput { check_416d50: true, ..i }, &l), None);
+        assert_eq!(quick_item(&QuickItemInput { pressed: false, ..i }, &l), None);
+        assert_eq!(quick_item(&QuickItemInput { selected: 3, ..i }, &l), None);
+    }
+
+    #[test]
+    fn initial_life_is_the_maximum() {
+        assert_eq!(initial_life(500, 100, Some(3), false).current, 800);
+        assert_eq!(initial_life(500, 100, Some(3), true).current, 500);
+        assert_eq!(initial_life(500, 100, None, false).current, 500);
     }
 
     #[test]
