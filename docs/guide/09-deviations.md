@@ -115,3 +115,5 @@
 - **Object name with a DLC prefix and no id** (`obj_id.rs` `name_to_id`, `0x009FDE60`): the exe dereferences a missing second token; the port returns -1.
 - **Constraint table first entry out of range** (`motion_pose.rs` `run_constraints`, `0x00E3C3B0`): the exe reuses the previous entry pointer for an offset past the table, which is uninitialised for entry 0; the port skips that entry.
 - **Layer step skips bad layers** (`motion_pose.rs` `update_layers`, `0x00E3ED40`): the exe reads the header of a layer index outside 0..0x18 or an empty slot and crashes; the port skips it.
+- **Handle table lock dropped, full scan fails** (`motion_pool.rs` `HandleTable`, `0x00E434D0` / `0x00E42EE0`): the exe guards the table with a critical section and, when the slot scan finds nothing free, writes the entry past the scan; the port relies on `&mut` exclusivity and returns -1.
+- **Sequence record arrays cannot fail to grow** (`motion_seq.rs` `read_track`, `0x00E456F0..0x00E45E70`): the exe resizes through a heap call that can fail (warning `0x016CDBA0`); the port uses a `Vec`.

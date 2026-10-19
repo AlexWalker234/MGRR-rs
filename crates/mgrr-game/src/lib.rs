@@ -80,6 +80,10 @@ pub mod motion_expr;
 pub mod motion_owner;
 pub mod motion_node;
 pub mod motion_pose;
+#[allow(dead_code)]
+pub mod motion_seq;
+#[allow(dead_code)]
+pub mod motion_pool;
 pub mod movie;
 pub mod phase_order;
 pub mod player;
