@@ -64,9 +64,10 @@ pub fn calls_default_tail(c2f4: i32) -> bool {
 // ---- Set-ups (`0x00BB4C70`..`0x00BB5510`) ----
 //
 // Every set-up starts with the same prologue as `0x00BB4A90` (event 0x24):
-// state `+0x30` = the target handle when it resolves, the target's velocity
-// zeroed, the proxy cleared (`0x008E0B70(0)`, `0x008E3C10`) and sub-layer
-// 0x1F. The values below are what each one sets after that.
+// state `+0x30` = the target handle when it resolves (refreshed when set), the
+// proxy unpinned (`0x008E0B70(0)`), cleared (`0x008E3C10`) and sub-layer 0x1F.
+// The values below are what each one sets after that. The set-ups that do only
+// the prologue (`0x00BB3700`..`0x00BB55E0`) are [`setup_plain`] / [`setup_keep_yaw`].
 
 /// The sub-layer every set-up's prologue selects.
 #[allow(dead_code)] // tested pure port; events 0x1B..0x22 are not raised in R-00
@@ -200,9 +201,140 @@ pub fn event_cam_distance(work_374: f32, event_type: i32) -> f32 {
     }
 }
 
+/// The engine calls of the prologue-only event set-ups (`0x00BB3700`..`0x00BB55E0`).
+#[allow(dead_code)] // tested pure port; these event types are not raised in R-00
+pub trait EventSetupEngine {
+    /// The event's owner object (`param+0xC`) is present.
+    fn has_owner(&self) -> bool;
+    /// Owner `vtable +4` with the type key `DAT_01BE9DB8`, then `0x00DD6D80`
+    /// (the cast result is unused).
+    fn owner_type_query(&mut self);
+    /// `0x00A81330` + `0x00A7C8A0`: the target handle, when it resolves.
+    fn resolve_target(&mut self) -> Option<u32>;
+    /// `0x00A7C7F0` + `0x00A7C960`: refresh the stored handle.
+    fn refresh(&mut self, handle: u32);
+    /// `0x008E0B70(v)` (proxy `+0x1C0`).
+    fn proxy_1c0(&mut self, v: u32);
+    /// `0x008E3C10`.
+    fn proxy_clear(&mut self);
+    /// `0x008E5C50(layer)`.
+    fn sub_layer(&mut self, layer: u32);
+    /// The owner's `vtable +0x84` vector, its `y`.
+    fn owner_yaw(&mut self) -> f32;
+}
+
+/// The set-up state fields these set-ups write.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[allow(dead_code)] // tested pure port; these event types are not raised in R-00
+pub struct EventSetupState {
+    /// `+0x30` the target handle (0 = none).
+    pub target: u32,
+    /// `+0x1B4` the yaw kept from the owner.
+    pub yaw_1b4: f32,
+}
+
+#[allow(dead_code)] // tested pure port
+fn setup_target(s: &mut EventSetupState, e: &mut impl EventSetupEngine) {
+    if let Some(h) = e.resolve_target() {
+        s.target = h;
+    }
+    if s.target != 0 {
+        e.refresh(s.target);
+    }
+}
+
+/// Original: 0x00BB3700 (event 0x23 set-up)
+/// Original: 0x00BB3A90 (event 0xA set-up)
+/// Original: 0x00BB43B0 (event 0x12 set-up)
+/// Original: 0x00BB5240 (event 0x20 set-up)
+/// Original: 0x00BB55E0 (default event set-up)
+///
+/// The five have identical bodies: the owner type query when an owner is
+/// present, the target resolved into `+0x30`, then `0x008E0B70(0)`, the proxy
+/// clear and sub-layer 0x1F.
+#[allow(dead_code)] // tested pure port; these event types are not raised in R-00
+pub fn setup_plain(s: &mut EventSetupState, e: &mut impl EventSetupEngine) {
+    if e.has_owner() {
+        e.owner_type_query();
+    }
+    setup_target(s, e);
+    e.proxy_1c0(0);
+    e.proxy_clear();
+    e.sub_layer(SETUP_SUB_LAYER);
+}
+
+/// Original: 0x00BB4560 (event 0x14 set-up)
+/// Original: 0x00BB4630 (event 0x15 set-up)
+/// Original: 0x00BB49C0 (event 0x19 set-up)
+/// Original: 0x00BB4BA0 (event 0x1A set-up)
+///
+/// The owner is cast without the type query; after the target the proxy is
+/// cleared, sub-layer 0x1F, `0x008E0B70(0)`, then `+0x1B4` = the owner's
+/// `vtable +0x84` vector `y`.
+#[allow(dead_code)] // tested pure port; these event types are not raised in R-00
+pub fn setup_keep_yaw(s: &mut EventSetupState, e: &mut impl EventSetupEngine) {
+    setup_target(s, e);
+    e.proxy_clear();
+    e.sub_layer(SETUP_SUB_LAYER);
+    e.proxy_1c0(0);
+    s.yaw_1b4 = e.owner_yaw();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[derive(Default)]
+    struct Mock {
+        owner: bool,
+        target: Option<u32>,
+        log: Vec<String>,
+    }
+
+    impl EventSetupEngine for Mock {
+        fn has_owner(&self) -> bool {
+            self.owner
+        }
+        fn owner_type_query(&mut self) {
+            self.log.push("query".into());
+        }
+        fn resolve_target(&mut self) -> Option<u32> {
+            self.target
+        }
+        fn refresh(&mut self, h: u32) {
+            self.log.push(format!("refresh {h}"));
+        }
+        fn proxy_1c0(&mut self, v: u32) {
+            self.log.push(format!("1c0 {v}"));
+        }
+        fn proxy_clear(&mut self) {
+            self.log.push("clear".into());
+        }
+        fn sub_layer(&mut self, l: u32) {
+            self.log.push(format!("layer {l:#x}"));
+        }
+        fn owner_yaw(&mut self) -> f32 {
+            1.25
+        }
+    }
+
+    #[test]
+    fn plain_and_keep_yaw_setups() {
+        let mut m = Mock { owner: true, target: Some(7), ..Default::default() };
+        let mut s = EventSetupState::default();
+        setup_plain(&mut s, &mut m);
+        assert_eq!(s.target, 7);
+        assert_eq!(m.log, ["query", "refresh 7", "1c0 0", "clear", "layer 0x1f"]);
+        // No owner, no new target: the old handle is kept and refreshed.
+        let mut m = Mock::default();
+        setup_plain(&mut s, &mut m);
+        assert_eq!(m.log, ["refresh 7", "1c0 0", "clear", "layer 0x1f"]);
+        let mut m = Mock::default();
+        let mut s = EventSetupState::default();
+        setup_keep_yaw(&mut s, &mut m);
+        assert_eq!(m.log, ["clear", "layer 0x1f", "1c0 0"]);
+        assert_eq!(s, EventSetupState { target: 0, yaw_1b4: 1.25 });
+    }
 
     #[test]
     fn setup_values() {

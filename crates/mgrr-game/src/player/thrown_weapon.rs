@@ -266,6 +266,57 @@ pub fn set_frame_step(w: &mut ThrownWeapon, dt: f32) {
     w.dt = dt;
 }
 
+/// The action routine [`sai_update`] dispatches to on `+0x618`.
+#[allow(dead_code)] // tested pure port; the weapon object is not ticked through it yet
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SaiAction {
+    /// 0: `0x00BDC120` ([`hold_charge`]).
+    Hold,
+    /// 1: `0x00BDC370` ([`step_flight`]).
+    Flight,
+    /// 2: `0x00B90050` (carried, `raiden_inputs::cut_state_step`).
+    Carried,
+    /// 3: `0x00BA5E90` (swing).
+    Swing,
+}
+
+/// The engine calls of [`sai_update`].
+#[allow(dead_code)] // tested pure port; the weapon object is not ticked through it yet
+pub trait SaiUpdateEngine {
+    /// `0x00A92FB0`.
+    fn refresh(&mut self);
+    /// `0x00E049B0`: the frame step.
+    fn frame_step(&mut self) -> f32;
+    /// `0x00AA9D00`.
+    fn motion_update(&mut self);
+    /// The weapon's `vtable +0x64`.
+    fn vcall_64(&mut self);
+    /// The action routine for this frame.
+    fn run(&mut self, w: &mut ThrownWeapon, action: SaiAction);
+}
+
+/// Original: 0x00BEC5A0 (SaiWeapon update, vtable slot 19)
+///
+/// The refresh, the frame step into `+0xB74`, `0x00AA9D00` and `vtable +0x64`,
+/// `+0x988` cleared, then the routine for the action word `+0x618` (0 hold,
+/// 1 flight, 2 carried, 3 swing; other values run nothing).
+#[allow(dead_code)] // tested pure port; the weapon object is not ticked through it yet
+pub fn sai_update(w: &mut ThrownWeapon, action_618: u32, e: &mut impl SaiUpdateEngine) {
+    e.refresh();
+    w.dt = e.frame_step();
+    e.motion_update();
+    e.vcall_64();
+    w.f988 = 0;
+    let a = match action_618 {
+        0 => SaiAction::Hold,
+        1 => SaiAction::Flight,
+        2 => SaiAction::Carried,
+        3 => SaiAction::Swing,
+        _ => return,
+    };
+    e.run(w, a);
+}
+
 /// The glow switch (`+0x8C0` on, `+0x8C4` off).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct GlowSwitch {
@@ -379,6 +430,41 @@ pub fn fuel_effect_plays(counter: i32) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[derive(Default)]
+    struct Sai {
+        log: Vec<String>,
+    }
+
+    impl SaiUpdateEngine for Sai {
+        fn refresh(&mut self) {
+            self.log.push("refresh".into());
+        }
+        fn frame_step(&mut self) -> f32 {
+            0.5
+        }
+        fn motion_update(&mut self) {
+            self.log.push("motion".into());
+        }
+        fn vcall_64(&mut self) {
+            self.log.push("v64".into());
+        }
+        fn run(&mut self, w: &mut ThrownWeapon, a: SaiAction) {
+            self.log.push(format!("{a:?} {}", w.f988));
+        }
+    }
+
+    #[test]
+    fn sai_update_dispatches_on_the_action_word() {
+        for (act, want) in [(0, Some("Hold 0")), (1, Some("Flight 0")), (2, Some("Carried 0")), (3, Some("Swing 0")), (4, None)] {
+            let mut w = ThrownWeapon { f988: 1, ..Default::default() };
+            let mut e = Sai::default();
+            sai_update(&mut w, act, &mut e);
+            assert_eq!((w.dt, w.f988), (0.5, 0));
+            assert_eq!(&e.log[..3], ["refresh", "motion", "v64"]);
+            assert_eq!(e.log.get(3).map(String::as_str), want);
+        }
+    }
 
     #[test]
     fn flight_goes_out_then_home() {

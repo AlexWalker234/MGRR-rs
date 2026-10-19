@@ -56,9 +56,72 @@ impl<T: Clone + Default> RecordBuffer<T> {
     }
 }
 
+/// The shared allocator reference the buffer holds at `+0x14`: the strong
+/// count at `+4`, the second (weak) count at `+8`.
+#[allow(dead_code)] // tested pure port; the Blade Mode cut lists keep their own Vecs
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct AllocatorRef {
+    pub refs: i32,
+    pub weak: i32,
+}
+
+/// What dropping the allocator reference called on it.
+#[allow(dead_code)] // tested pure port; the Blade Mode cut lists keep their own Vecs
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct RefDrop {
+    /// `vtable +4` (the strong count reached 0).
+    pub destroyed: bool,
+    /// `vtable +8` (the second count reached 0 after that).
+    pub freed: bool,
+}
+
+impl<T: Clone + Default> RecordBuffer<T> {
+    /// Original: 0x00BF25D0 (`lib::AllocatedArray<FreeRunActivity::Info>` destructor)
+    ///
+    /// Releases the records (`0x00BE6CC0`), drops the allocator reference (the
+    /// strong count decremented; at 0 `vtable +4`, then the second count
+    /// decremented and at 0 `vtable +8`), then falls into the `lib::Array`
+    /// base: capacity and data cleared, the count only when data was still
+    /// present after the release (never, so a stale count survives).
+    #[allow(dead_code)] // tested pure port; the Blade Mode cut lists keep their own Vecs
+    pub fn destroy(&mut self, alloc: Option<&mut AllocatorRef>) -> RefDrop {
+        self.release();
+        let mut d = RefDrop::default();
+        if let Some(a) = alloc {
+            a.refs -= 1;
+            if a.refs == 0 {
+                d.destroyed = true;
+                a.weak -= 1;
+                d.freed = a.weak == 0;
+            }
+        }
+        let had_data = self.data.take().is_some();
+        self.capacity = 0;
+        if had_data {
+            self.count = 0;
+        }
+        d
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn destroy_drops_the_allocator_ref() {
+        let mut b = RecordBuffer::<u8> { data: Some(vec![0; 4]), count: 2, capacity: 4 };
+        let mut a = AllocatorRef { refs: 2, weak: 1 };
+        assert_eq!(b.destroy(Some(&mut a)), RefDrop::default());
+        assert_eq!((a, b.clone()), (AllocatorRef { refs: 1, weak: 1 }, RecordBuffer::default()));
+        assert_eq!(b.destroy(Some(&mut a)), RefDrop { destroyed: true, freed: true });
+        let mut a = AllocatorRef { refs: 1, weak: 2 };
+        assert_eq!(b.destroy(Some(&mut a)), RefDrop { destroyed: true, freed: false });
+        // No data: the stale count survives the base destructor.
+        let mut b = RecordBuffer::<u8> { data: None, count: 3, capacity: 5 };
+        assert_eq!(b.destroy(None), RefDrop::default());
+        assert_eq!((b.count, b.capacity), (3, 0));
+    }
 
     #[test]
     fn scalar_delete_frees_on_bit0() {
