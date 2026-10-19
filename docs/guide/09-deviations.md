@@ -99,3 +99,8 @@
 - **Override pick returns its result** (`hit_volume.rs` `override_or_pick`, `0x009E5E80`): the exe function is void and leaves the result in a register; the port returns it.
 - **Expression token stream is bounded** (`motion_expr.rs` `Expr::tok`, `0x00E30C80` / `0x00E30D90` / `0x00E30DE0`): the exe reads tokens past the stream without a bound; the port reads a missing token as tag 0 (end).
 - **Slot field write skips empty slots** (`motion_play.rs` `set_slot_fields`, `0x00E33580`): the exe writes through a null slot pointer (crash) for an index outside 0..24 or an unbound slot; the port skips it.
+- **Root-motion loop wrap needs a positive length** (`motion_owner.rs` `start_time`, `0x00E37190` / `0x00E37790`): the exe wraps the start time by the loop length in an unbounded loop, which never ends for a length of 0 or less; the port skips the wrap then.
+- **Root-motion start w zeroed** (`motion_owner.rs` `sample_span`, `0x00E37190` / `0x00E37790`): the exe leaves the start position / rotation w components uninitialised when there is no start sample; the port uses 0.
+- **Root-pose w multiplier zeroed** (`motion_owner.rs` `root_poses`, `0x00E37790`): the exe leaves the w multiplier uninitialised when no loop cycle was crossed; the port uses 0.
+- **Slot value list skips bad ids** (`motion_owner.rs` `first_slot_value`, `0x00E37E30`): the exe reads through a null node for an id outside 0..24; the port skips the id.
+- **Node-tree lock dropped** (`motion_owner.rs` `reap_children` / `delete_tree`, `0x00E35B70` / `0x00E38620`): the exe walks the children under lock `DAT_01DD9458`; the port relies on `&mut` exclusivity.

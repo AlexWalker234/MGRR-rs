@@ -59,6 +59,8 @@ pub mod motion_events;
 pub mod motion_tree;
 pub mod motion_play;
 pub mod motion_expr;
+#[allow(dead_code)]
+pub mod motion_owner;
 pub mod movie;
 pub mod phase_order;
 pub mod player;
