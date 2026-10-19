@@ -2565,56 +2565,56 @@
 0x009FAD80	translated	Engine: Object base
 0x009FADB0	translated	Engine: Object base
 0x009FAFB0	translated	Engine: Object base
-0x009FB210	documented	Engine: Object base
-0x009FB580	documented	Engine: Object base
-0x009FB780	documented	Engine: Object base
-0x009FB990	documented	Engine: Object base
-0x009FBB20	documented	Engine: Object base
+0x009FB210	translated	Engine: Object base
+0x009FB580	translated	Engine: Object base
+0x009FB780	translated	Engine: Object base
+0x009FB990	translated	Engine: Object base
+0x009FBB20	translated	Engine: Object base
 0x009FBC50	documented	Engine: Object base
 0x009FBDD0	documented	Engine: Object base
 0x009FC170	documented	Engine: Object base
-0x009FC5E0	documented	Engine: Object base
-0x009FC640	documented	Engine: Object base
-0x009FC970	documented	Engine: Object base
-0x009FCB40	documented	Engine: Object base
-0x009FCBD0	documented	Engine: Object base
-0x009FCD20	documented	Engine: Object base
-0x009FCDB0	documented	Engine: Object base
+0x009FC5E0	translated	Engine: Object base
+0x009FC640	translated	Engine: Object base
+0x009FC970	translated	Engine: Object base
+0x009FCB40	translated	Engine: Object base
+0x009FCBD0	translated	Engine: Object base
+0x009FCD20	translated	Engine: Object base
+0x009FCDB0	translated	Engine: Object base
 0x009FD040	documented	Engine: Motion player / animation
 0x009FD1E0	documented	Engine: Object base
 0x009FD240	partial	Blade Mode cutter / debris: cut control creation (load_cuttables)
 0x009FD350	documented	Engine: Object base
 0x009FD5E0	documented	Engine: Object base
-0x009FD630	documented	Engine: Object base
-0x009FD6A0	documented	Engine: Object base
-0x009FD6C0	documented	Engine: Object base
+0x009FD630	translated	Engine: Object base
+0x009FD6A0	translated	Engine: Object base
+0x009FD6C0	translated	Engine: Object base
 0x009FD700	translated	
 0x009FDB60	translated	Engine: Physics wrappers
 0x009FDD80	translated	Engine: Physics wrappers
-0x009FDDE0	documented	Engine: Object base
-0x009FDE20	documented	Engine: Object base
-0x009FDE60	documented	Engine: Object base
+0x009FDDE0	translated	Engine: Object base
+0x009FDE20	translated	Engine: Object base
+0x009FDE60	translated	Engine: Object base
 0x009FE180	documented	Engine: Loaders and resources
 0x009FE410	documented	Engine: Loaders and resources
 0x009FE620	documented	Engine: Loaders and resources
 0x009FE6B0	documented	Engine: Loaders and resources
 0x009FE710	documented	Engine: Loaders and resources
 0x009FE7D0	documented	Engine: Loaders and resources
-0x009FEB00	documented	Engine: Object base
-0x009FEDD0	documented	Engine: Object base
-0x009FF550	documented	Engine: Object base
-0x009FF5B0	documented	Engine: Object base
-0x009FF660	documented	Engine: Object base
+0x009FEB00	translated	Engine: Object base
+0x009FEDD0	translated	Engine: Object base
+0x009FF550	translated	Engine: Object base
+0x009FF5B0	translated	Engine: Object base
+0x009FF660	translated	Engine: Object base
 0x009FF680	documented	Engine: Object base
-0x009FF9B0	documented	Engine: Object base
-0x009FFA00	documented	Engine: Object base
-0x009FFA70	documented	Engine: Object base
-0x009FFAE0	documented	Engine: Object base
-0x009FFB90	documented	Engine: Object base
-0x009FFCA0	documented	Engine: Object base
+0x009FF9B0	translated	Engine: Object base
+0x009FFA00	translated	Engine: Object base
+0x009FFA70	translated	Engine: Object base
+0x009FFAE0	translated	Engine: Object base
+0x009FFB90	translated	Engine: Object base
+0x009FFCA0	translated	Engine: Object base
 0x009FFDF0	documented	Engine: Object base
-0x00A005F0	documented	Engine: Object base
-0x00A006C0	documented	Engine: Object base
+0x00A005F0	translated	Engine: Object base
+0x00A006C0	translated	Engine: Object base
 0x00A00730	documented	Engine: Object base
 0x00A0076F	documented	Engine: Object base
 0x00A008C0	documented	Engine: Object base
@@ -2623,7 +2623,7 @@
 0x00A00CA0	documented	Engine: Loaders and resources
 0x00A00F80	documented	Engine: Loaders and resources
 0x00A01170	documented	Engine: Loaders and resources
-0x00A01300	documented	Engine: Object base
+0x00A01300	translated	Engine: Object base
 0x00A01350	documented	Engine: Object base
 0x00A039E0	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A040E0	documented	Engine: chain physics / cParts (functions.md a0 pass)

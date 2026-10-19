@@ -52,6 +52,9 @@ pub mod obj_base;
 pub mod param_block;
 #[allow(dead_code)]
 pub mod cloth_work;
+pub mod cloth_wind;
+pub mod cloth_bxm;
+pub mod obj_attach;
 pub mod follow_cam;
 pub mod motion_cam;
 pub mod fx;
