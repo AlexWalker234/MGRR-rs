@@ -49,6 +49,8 @@ pub mod engine_math;
 pub mod obj_id;
 #[allow(dead_code)]
 pub mod obj_base;
+pub mod obj_base2;
+pub mod obj_handle;
 #[allow(dead_code)]
 pub mod param_block;
 #[allow(dead_code)]

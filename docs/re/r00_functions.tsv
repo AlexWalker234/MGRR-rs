@@ -908,22 +908,22 @@
 0x005EFA10	partial	Blade engine: Cutter Pl001c and the blade object
 0x005EFB40	ported	Blade Mode cutter / debris: Pl001c update
 0x005EFBF0	ported	Blade Mode cutter / debris: Pl001c attack volumes
-0x005F1330	documented	Blade engine: Object base
-0x005F4370	documented	Blade engine: Object base
-0x005F4730	documented	Blade engine: Object base
-0x005F4750	documented	Blade engine: Object base
-0x005F5330	documented	Blade engine: Object base
-0x005F5510	documented	Blade engine: Object base
-0x005F5570	documented	Blade engine: Object base
-0x005F5610	documented	Blade engine: Object base
-0x005F5620	documented	Blade engine: Object base
-0x005F5630	documented	Blade engine: Object base
+0x005F1330	translated	Blade engine: Object base
+0x005F4370	translated	Blade engine: Object base
+0x005F4730	translated	Blade engine: Object base
+0x005F4750	translated	Blade engine: Object base
+0x005F5330	translated	Blade engine: Object base
+0x005F5510	translated	Blade engine: Object base
+0x005F5570	translated	Blade engine: Object base
+0x005F5610	translated	Blade engine: Object base
+0x005F5620	translated	Blade engine: Object base
+0x005F5630	translated	Blade engine: Object base
 0x005F57A0	replaced	Rust std collections / allocators
 0x005F57B0	replaced	Rust std collections / allocators
-0x005F57D0	documented	Blade engine: Object base
-0x005F5800	documented	Blade engine: Object base
-0x005F5AC0	documented	Blade engine: Object base
-0x005F5B30	documented	Blade engine: Object base
+0x005F57D0	translated	Blade engine: Object base
+0x005F5800	translated	Blade engine: Object base
+0x005F5AC0	translated	Blade engine: Object base
+0x005F5B30	translated	Blade engine: Object base
 0x005FA060	documented	Blade engine: Object base
 0x005FA210	documented	Blade engine: Object base
 0x005FB330	documented	Blade engine: Object base
@@ -932,7 +932,7 @@
 0x005FB980	replaced	Rust std collections / allocators
 0x005FCA60	replaced	Rust std collections / allocators
 0x005FD990	replaced	Rust std collections / allocators
-0x005FF620	documented	Blade engine: Object base
+0x005FF620	translated	Blade engine: Object base
 0x00600000	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00601C30	translated	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00602820	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
@@ -2818,9 +2818,9 @@
 0x00A18770	partial	Blade engine: Model drawing helpers
 0x00A18940	partial	Blade engine: Model drawing helpers
 0x00A18980	partial	Blade engine: Model drawing helpers
-0x00A18BE0	documented	Blade engine: Object base
-0x00A18C30	documented	Blade engine: Object base
-0x00A18D70	documented	Blade engine: Object base
+0x00A18BE0	translated	Blade engine: Object base
+0x00A18C30	translated	Blade engine: Object base
+0x00A18D70	translated	Blade engine: Object base
 0x00A19070	partial	Blade engine: Model drawing helpers
 0x00A19180	partial	Blade engine: Model drawing helpers
 0x00A193C0	partial	Blade engine: Model drawing helpers
@@ -2887,8 +2887,8 @@
 0x00A1EBC0	documented	Blade engine: Other functions in these ranges
 0x00A1EF10	documented	Blade engine: Other functions in these ranges
 0x00A1EF40	documented	Blade engine: Other functions in these ranges
-0x00A1F620	documented	Blade engine: Object base
-0x00A1F630	documented	Blade engine: Object base
+0x00A1F620	translated	Blade engine: Object base
+0x00A1F630	translated	Blade engine: Object base
 0x00A1FCC0	documented	Blade engine: Other functions in these ranges
 0x00A1FFE0	documented	Blade engine: Other functions in these ranges
 0x00A200A0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -3154,20 +3154,20 @@
 0x00A7F600	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A7F660	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A7F7B0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A802E0	documented	Blade engine: Object base
-0x00A803A0	documented	Blade engine: Object base
+0x00A802E0	translated	Blade engine: Object base
+0x00A803A0	translated	Blade engine: Object base
 0x00A805F0	documented	Blade engine: Object base
-0x00A80900	documented	Blade engine: Object base
+0x00A80900	translated	Blade engine: Object base
 0x00A80CF0	documented	Blade engine: Object base
 0x00A80E70	documented	Blade engine: Object base
 0x00A81290	documented	Blade engine: Object base
-0x00A81330	documented	Blade engine: Object base
-0x00A81410	documented	Blade engine: Object base
-0x00A814D0	documented	Blade engine: Object base
+0x00A81330	translated	Blade engine: Object base
+0x00A81410	translated	Blade engine: Object base
+0x00A814D0	translated	Blade engine: Object base
 0x00A81540	documented	Blade engine: Object base
 0x00A816F0	documented	Blade engine: Object base
 0x00A81B80	documented	Blade engine: Object base
-0x00A82090	documented	Blade engine: Object base
+0x00A82090	translated	Blade engine: Object base
 0x00A82610	translated	Blade engine: Behaviour utilities
 0x00A82640	translated	Blade engine: Behaviour utilities
 0x00A826C0	documented	Blade engine: Behaviour utilities
@@ -3261,18 +3261,18 @@
 0x00A8A710	documented	Blade engine: Behaviour utilities
 0x00A8B0F0	documented	Blade engine: Object base
 0x00A8B210	documented	Blade engine: Object base
-0x00A8B590	documented	Blade engine: Object base
-0x00A8B6D0	documented	Blade engine: Object base
+0x00A8B590	translated	Blade engine: Object base
+0x00A8B6D0	translated	Blade engine: Object base
 0x00A8B6E0	documented	Blade engine: Object base
 0x00A8B740	documented	Blade engine: Object base
 0x00A8B760	documented	Blade engine: Object base
 0x00A8B7F0	documented	Blade engine: Object base
 0x00A8B840	documented	Blade engine: Object base
 0x00A8B850	documented	Blade engine: Object base
-0x00A8B8A0	documented	Blade engine: Object base
-0x00A8B9B0	documented	Blade engine: Object base
-0x00A8BAC0	documented	Blade engine: Object base
-0x00A8BDD0	documented	Blade engine: Object base
+0x00A8B8A0	translated	Blade engine: Object base
+0x00A8B9B0	translated	Blade engine: Object base
+0x00A8BAC0	translated	Blade engine: Object base
+0x00A8BDD0	translated	Blade engine: Object base
 0x00A8BF30	documented	Blade engine: Object base
 0x00A8BF40	documented	Blade engine: Object base
 0x00A8BF50	documented	Blade engine: Object base
@@ -3317,17 +3317,17 @@
 0x00A8C9B0	documented	Blade engine: Object base
 0x00A8C9F0	translated	Blade engine: Object base
 0x00A8CA50	documented	Blade engine: Object base
-0x00A8CAB0	documented	Blade engine: Object base
-0x00A8CAC0	documented	Blade engine: Object base
-0x00A8CAD0	documented	Blade engine: Object base
-0x00A8CAE0	documented	Blade engine: Object base
-0x00A8CAF0	documented	Blade engine: Object base
-0x00A8CB50	documented	Blade engine: Object base
-0x00A8CB60	documented	Blade engine: Object base
-0x00A8CBE0	documented	Blade engine: Object base
-0x00A8CCA0	documented	Blade engine: Object base
-0x00A8CCB0	documented	Blade engine: Object base
-0x00A8CCC0	documented	Blade engine: Object base
+0x00A8CAB0	translated	Blade engine: Object base
+0x00A8CAC0	translated	Blade engine: Object base
+0x00A8CAD0	translated	Blade engine: Object base
+0x00A8CAE0	translated	Blade engine: Object base
+0x00A8CAF0	translated	Blade engine: Object base
+0x00A8CB50	translated	Blade engine: Object base
+0x00A8CB60	translated	Blade engine: Object base
+0x00A8CBE0	translated	Blade engine: Object base
+0x00A8CCA0	translated	Blade engine: Object base
+0x00A8CCB0	translated	Blade engine: Object base
+0x00A8CCC0	translated	Blade engine: Object base
 0x00A8CD20	documented	Blade engine: Object base
 0x00A8CD60	documented	Blade engine: Object base
 0x00A8CDA0	documented	Blade engine: Object base
@@ -3387,18 +3387,18 @@
 0x00A8EB50	documented	Blade engine: Object base
 0x00A8EC30	translated	raiden: yaw toward a point
 0x00A8ED10	documented	Blade engine: Object base
-0x00A8EDF0	documented	Blade engine: Object base
-0x00A8EE20	documented	Blade engine: Object base
-0x00A8EE30	documented	Blade engine: Object base
-0x00A8EE70	documented	Blade engine: Object base
-0x00A8EEA0	documented	Blade engine: Object base
-0x00A8EEB0	documented	Blade engine: Object base
-0x00A8EED0	documented	Blade engine: Object base
-0x00A8EEE0	documented	Blade engine: Object base
-0x00A8EF10	documented	Blade engine: Object base
+0x00A8EDF0	translated	Blade engine: Object base
+0x00A8EE20	translated	Blade engine: Object base
+0x00A8EE30	translated	Blade engine: Object base
+0x00A8EE70	translated	Blade engine: Object base
+0x00A8EEA0	translated	Blade engine: Object base
+0x00A8EEB0	translated	Blade engine: Object base
+0x00A8EED0	translated	Blade engine: Object base
+0x00A8EEE0	translated	Blade engine: Object base
+0x00A8EF10	translated	Blade engine: Object base
 0x00A8EF30	documented	Blade engine: Object base
 0x00A8F030	documented	Blade engine: Object base
-0x00A8F040	documented	Blade engine: Object base
+0x00A8F040	translated	Blade engine: Object base
 0x00A8F0E0	documented	Blade engine: Object base
 0x00A8F420	documented	Blade engine: Object base
 0x00A8F590	documented	Blade engine: Object base
@@ -3419,7 +3419,7 @@
 0x00A8FB00	documented	Blade engine: Object base
 0x00A8FB10	documented	Blade engine: Object base
 0x00A8FBA0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
-0x00A8FE70	documented	Blade engine: Object base
+0x00A8FE70	translated	Blade engine: Object base
 0x00A90270	replaced	Rust std collections / allocators
 0x00A90280	replaced	Rust std collections / allocators
 0x00A90310	replaced	Rust std collections / allocators
