@@ -630,6 +630,458 @@ pub fn gut_candidate_ok(
         && wrap_angle(g.yaw_delta).abs() <= window
 }
 
+// ---------------------------------------------------------------------------
+// Small state-work helpers, the idle / move dispatcher and the Zandatsu start.
+// ---------------------------------------------------------------------------
+
+/// Motion map id `0x0085DCF0` plays on the paired object.
+pub const PAIRED_MOTION: u32 = 0x11405;
+
+/// What `0x0085DCF0` asks the engine for: play `motion` on the handle's object
+/// (`FUN_00AA45F0(motion, p3, p2, 0, 0, blend, p4, 0, speed)`) and set `+0xB9C`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PairedMotion {
+    pub motion: u32,
+    pub blend: f32,
+    pub speed: f32,
+    /// New `+0xB9C`.
+    pub fb9c: u32,
+}
+
+/// Original: 0x0085DCF0 (paired motion). `obj_exists` = the handle (`FUN_00A81330`)
+/// and its object (`FUN_00A7C8A0`) both exist; otherwise nothing happens.
+#[allow(dead_code)] // tested pure port; the paired-object motion player is not ported
+pub fn paired_motion(obj_exists: bool) -> Option<PairedMotion> {
+    obj_exists.then_some(PairedMotion { motion: PAIRED_MOTION, blend: 1.0, speed: 1.0, fb9c: 4 })
+}
+
+/// Original: 0x00860F40 (bone position in the root frame). `bone` is the bone row
+/// of the bone matrix, `root` the object's root matrix. xyz goes through the inverse
+/// root (rotation plus translation); w is copied unchanged.
+#[allow(dead_code)] // tested pure port; no bone-matrix caller is wired to this helper yet
+pub fn bone_in_root_frame(bone: [f32; 4], root: &crate::camera_core::Mat) -> [f32; 4] {
+    use crate::camera_core::{inverse, transform_normal, translation};
+    let inv = inverse(root);
+    let p = transform_normal(bevy::prelude::Vec3::new(bone[0], bone[1], bone[2]), &inv)
+        + translation(&inv);
+    [p.x, p.y, p.z, bone[3]]
+}
+
+/// Class id `0x00864400` requires of the attached object (`DAT_01BE9D80`).
+pub const ATTACHED_MOTION_CLASS: u32 = 0x01BE_9D80;
+
+/// Original: 0x00864400 (attached-object motion). When the attached object exists
+/// and is of class [`ATTACHED_MOTION_CLASS`], `FUN_00AA4080` is called with the
+/// caller's five arguments plus the two returned trailing floats.
+#[allow(dead_code)] // tested pure port; the attached-object motion player is not ported
+pub fn attached_motion(class_ok: bool) -> Option<(f32, f32)> {
+    class_ok.then_some((-1.0, 1.0))
+}
+
+/// Idle / move dispatch: run request `0x100001` (walk/run) and `0x100002` (sprint).
+pub const ACT_RUN: u32 = 0x10_0001;
+pub const ACT_SPRINT: u32 = 0x10_0002;
+/// Airborne requests and the idle fallback of `0x0086F370`.
+pub const ACT_AIR_ATTACK: u32 = 0x10_0004;
+pub const ACT_AIR_C: u32 = 0x10_000C;
+pub const ACT_AIR_LIGHT: u32 = 0x10_0017;
+pub const ACT_AIR_STRONG: u32 = 0x10_0019;
+pub const ACT_IDLE: u32 = 0x10_0007;
+/// Squared stick magnitude (`+0xD28`) above which the stick counts, and above which
+/// it sprints.
+pub const STICK_MOVE_SQ: f32 = 90000.0;
+pub const STICK_SPRINT_SQ: f32 = 810000.0;
+
+/// Inputs of `0x0086F370` beyond [`AttackCtx`].
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct IdleMoveCtx {
+    /// `+0x870` (nothing happens below 1).
+    pub f870: i32,
+    /// vfunc +0x1D8 returned zero (on the ground).
+    pub ground: bool,
+    /// `0x0086EFB0(track(0x1C), track(0x11), 1)` non-zero.
+    pub jump_ok: bool,
+    /// `+0xD28` squared stick magnitude.
+    pub fd28: f32,
+    /// `+0xE18` / `+0xE48` input masks.
+    pub e18: u32,
+    pub e48: u32,
+    /// `FlagsTrack(0x1C)`.
+    pub track_1c: bool,
+}
+
+/// Actor fields `0x0086F370` writes outside [`AttackState`].
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct IdleMoveState {
+    /// `+0x261C` air attacks used.
+    pub f261c: i32,
+    /// `+0x2C5C`.
+    pub f2c5c: f32,
+    /// `+0x25B4` / `+0x25B8`.
+    pub f25b4: u32,
+    pub f25b8: u32,
+}
+
+/// Result of `0x0086F370`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct IdleMoveOut {
+    /// Returned action (the pending action read after the last taken branch).
+    pub ret: u32,
+    /// Actions this function requests itself, in order (`FUN_00A8CAF0`).
+    pub requests: Vec<u32>,
+    /// Times vfunc +0x39C ran.
+    pub calls_39c: u32,
+}
+
+fn run_action(flags: u32, fd28: f32) -> u32 {
+    if flags & 0x100_0000 != 0 || flags & 0x10 != 0 || fd28 <= STICK_SPRINT_SQ {
+        ACT_RUN
+    } else {
+        ACT_SPRINT
+    }
+}
+
+/// Original: 0x0086F370 (`Pl0000` idle / move dispatch). `attack` is the request
+/// dispatcher ([`attack_dispatch`]); `call_39c` runs vfunc +0x39C and returns the
+/// action it requested, if any. `pending` is the engine's pending action on entry;
+/// it follows every request made here.
+#[allow(dead_code)] // tested pure port; the controller drives its own idle / move states
+pub fn idle_move_dispatch(
+    s: &mut AttackState,
+    m: &mut IdleMoveState,
+    c: &AttackCtx,
+    i: &IdleMoveCtx,
+    mut attack: impl FnMut(&mut AttackState, &AttackRequest) -> AttackOut,
+    mut call_39c: impl FnMut() -> Option<u32>,
+    mut pending: u32,
+) -> IdleMoveOut {
+    let mut out = IdleMoveOut { ret: ACT_IDLE, ..Default::default() };
+    if i.f870 < 1 {
+        return out;
+    }
+    let request = |out: &mut IdleMoveOut, pending: &mut u32, a: u32| {
+        out.requests.push(a);
+        *pending = a;
+    };
+    let full = AttackRequest { p0: 1, p1: 1, p2: 1, p3: 1, p4: 1, p8: 1, p9: 1, ..Default::default() };
+    let no_p4 = AttackRequest { p4: 0, ..full };
+    let mut skip_tail = false;
+    if i.ground {
+        let mut try_attack = |s: &mut AttackState, pending: &mut u32, r: &AttackRequest| {
+            let o = attack(s, r);
+            if let Some(a) = o.action {
+                *pending = a;
+            }
+            o.handled
+        };
+        let first = try_attack(s, &mut pending, &full)
+            || (c.track_0 && try_attack(s, &mut pending, &no_p4))
+            || (c.track_0 && i.fd28 > STICK_MOVE_SQ && {
+                request(&mut out, &mut pending, run_action(c.flags, i.fd28));
+                true
+            });
+        if first {
+            out.ret = pending;
+        }
+        if i.jump_ok {
+            if let Some(a) = call_39c() {
+                pending = a;
+            }
+            out.calls_39c += 1;
+            out.ret = pending;
+        }
+        let second = c.track_0 && try_attack(s, &mut pending, &no_p4);
+        if !second {
+            if !c.track_0 || i.fd28 <= STICK_MOVE_SQ {
+                skip_tail = true;
+            } else {
+                request(&mut out, &mut pending, run_action(c.flags, i.fd28));
+            }
+        }
+        if !skip_tail {
+            if let Some(a) = call_39c() {
+                pending = a;
+            }
+            out.calls_39c += 1;
+        }
+    } else {
+        if c.flags & FLAG_ATTACK_OFF == 0 && c.track_1 {
+            let act = if s.f5430 == 0 || s.f542c == 0 || s.f2654 & 8 != 0 {
+                if s.f2654 & 2 != 0 || (c.cfc & c.e20 == 0 && s.f2568 == 0) {
+                    None
+                } else {
+                    s.f2568 = 0;
+                    Some(ACT_AIR_LIGHT)
+                }
+            } else {
+                s.f256c = 0;
+                Some(ACT_AIR_STRONG)
+            };
+            if let Some(a) = act {
+                s.f2620 = 0;
+                request(&mut out, &mut pending, a);
+                out.ret = pending;
+            }
+        }
+        let air_track = c.track_0 || i.track_1c;
+        if air_track {
+            if c.flags & 0x400 == 0 && c.cfc & i.e18 != 0 && m.f261c < 2 {
+                m.f2c5c = -1.0;
+                m.f261c += 1;
+                m.f25b4 = 0;
+                s.f25bc = 0;
+                request(&mut out, &mut pending, ACT_AIR_ATTACK);
+                out.ret = pending;
+            } else {
+                m.f25b4 = 0;
+                s.f25bc = 0;
+                m.f25b8 = 0;
+            }
+        }
+        if !air_track || s.f2654 & 0x80 != 0 || c.flags & 0x400 != 0 || c.cfc & i.e48 == 0 {
+            skip_tail = true;
+        } else {
+            request(&mut out, &mut pending, ACT_AIR_C);
+        }
+    }
+    if !skip_tail {
+        out.ret = pending;
+    }
+    request(&mut out, &mut pending, ACT_IDLE);
+    out
+}
+
+/// Original: 0x00876530 (Pl0000 state work, airborne check): owner vfunc +0x320 with
+/// 1/60 (`v320`) non-zero.
+#[allow(dead_code)] // tested pure port; the owner vfunc +0x320 is engine state
+pub fn raiden_airborne(v320: bool) -> bool {
+    v320
+}
+
+/// Original: 0x008B7810 (Pl1500 state work): false while `FlagsTrack(0x2B)`, `+0x6C8`
+/// or `+0x6BC` is set; otherwise vfunc +0x320 (1/60) or `FUN_008E2740`.
+#[allow(dead_code)] // tested pure port; the owner vfunc +0x320 / 0x008E2740 are engine state
+pub fn proxy_airborne(track_2b: bool, f6c8: u32, f6bc: u32, v320: bool, e2740: bool) -> bool {
+    !track_2b && f6c8 == 0 && f6bc == 0 && (v320 || e2740)
+}
+
+/// Original: 0x00877AD0 / 0x008B8CC0: the owner vector (vfunc +0x84) reduced to its
+/// y component, written back through vfunc +0x88.
+#[allow(dead_code)] // tested pure port; the vfunc +0x84 / +0x88 pair is engine state
+pub fn y_only(v: [f32; 3]) -> [f32; 3] {
+    [0.0, v[1], 0.0]
+}
+
+/// Field `0x008774A0` / `0x008B86A0` hand to `FUN_00B7AB30` (`+0x524`).
+pub const STATE_WORK_FIELD: u32 = 0x524;
+/// Fade time `0x008AAA30` passes to the effect controller `+0x190` (vfunc +8,
+/// `DAT_0163B618`).
+pub const EFFECT_FADE: f32 = 10.0;
+
+/// Original: 0x008AAA30: effect controller `+0x190` vfunc +8 with `(10.0, 0, 0)`.
+#[allow(dead_code)] // tested pure port; the effect controller is not ported
+pub fn effect_fade_args() -> (f32, u32, u32) {
+    (EFFECT_FADE, 0, 0)
+}
+
+/// What `0x008A66B0` (leave the current action) does after vfunc +0x314.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct LeaveOut {
+    /// `FUN_008E5C50(+0x544C)` releases the held object.
+    pub release_held: bool,
+    /// `FUN_00E26E90` plus the fader's `+0xE4/+0xE8/+0xEC` set to these values.
+    pub fader: Option<[f32; 3]>,
+}
+
+/// Original: 0x008A66B0 (leave the current action). `f5450` is `+0x5450` (held
+/// flag, cleared here), `f764` `+0x764`, `has_fader` = `FUN_00A92F90()` non-null.
+#[allow(dead_code)] // tested pure port; the action-change path does not run leave hooks yet
+pub fn leave_action(f5450: &mut u32, f764: u32, has_fader: bool) -> LeaveOut {
+    let release_held = *f5450 != 0 && f764 != 0;
+    if release_held {
+        *f5450 = 0;
+    }
+    LeaveOut { release_held, fader: has_fader.then_some([1.0; 3]) }
+}
+
+/// Ray filter of the Zandatsu collision checks.
+pub const DATSU_RAY_FILTER: u32 = 0xFFFF_0006;
+/// `+0x4C0` object bits that make `0x0089D610` / `0x008D1370` ignore a hit.
+pub const DATSU_RAY_MASK_PL0000: u32 = 0x40;
+pub const DATSU_RAY_MASK_PL1500: u32 = 0x60;
+
+/// One hit of the all-hits ray.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct DatsuRayHit {
+    /// The hit has a collidable body.
+    pub body: bool,
+    /// Body type byte.
+    pub kind: u8,
+    /// `FUN_008F8CF0(body, 1)` non-zero.
+    pub excluded: bool,
+    /// For type 1: the body's object `+0x4C0`, when the object exists.
+    pub obj_4c0: Option<u32>,
+    /// Hit fraction along the ray.
+    pub frac: f32,
+}
+
+/// Original: 0x0089D610 (`DatsuJump::CollisionCheck`, mask 0x40) / 0x008D1370 (Pl1500,
+/// mask 0x60): nearest accepted hit of an all-hits ray `from` -> `to`. `hits` is
+/// `None` when the ray query itself failed. Returns (any accepted hit, point); the
+/// point starts at (0,0,0,1).
+#[allow(dead_code)] // tested pure port; the physics ray query is engine-side
+pub fn datsu_ray_nearest(
+    from: [f32; 4],
+    to: [f32; 4],
+    hits: Option<&[DatsuRayHit]>,
+    mask: u32,
+) -> (bool, [f32; 4]) {
+    let mut out = [0.0, 0.0, 0.0, 1.0];
+    let mut any = false;
+    let dist = |p: [f32; 4]| {
+        ((p[0] - from[0]).powi(2) + (p[1] - from[1]).powi(2) + (p[2] - from[2]).powi(2)).sqrt()
+    };
+    for h in hits.unwrap_or(&[]) {
+        if !h.body || h.kind == 2 || h.excluded {
+            continue;
+        }
+        if h.kind == 1 && h.obj_4c0.is_some_and(|f| f & mask != 0) {
+            continue;
+        }
+        any = true;
+        let t = h.frac;
+        let lerp = |k: usize| (to[k] - from[k]) * t + from[k];
+        let p = [lerp(0), lerp(1), lerp(2), lerp(3)];
+        if (out[0] == 0.0 && out[1] == 0.0 && out[2] == 0.0) || dist(p) < dist(out) {
+            out = p;
+        }
+    }
+    (any, out)
+}
+
+/// Gut search radius of the Zandatsu start (`dist² <= 100`).
+pub const DATSU_GUT_RADIUS_SQ: f32 = 100.0;
+/// Class the selected gut's object must be (`DAT_01BE9CA8`).
+pub const DATSU_GUT_CLASS: u32 = 0x01BE_9CA8;
+/// Height above Raiden up to which a height-tested start picks kind 6.
+pub const DATSU_SHORT_PL0000: f32 = 1.8;
+pub const DATSU_SHORT_PL1500: f32 = 2.3;
+
+/// Which Zandatsu start (`0x0089C390` or `0x008CE550`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DatsuVariant {
+    Pl0000,
+    Pl1500,
+}
+
+/// Fields the Zandatsu start reads and writes.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct DatsuStartState {
+    /// `+0x358` prompt shown.
+    pub f358: u32,
+    /// Owner `+0xBB8` / `+0xBBC`.
+    pub fbb8: f32,
+    pub fbbc: u32,
+    /// `+0x2F4` started.
+    pub f2f4: u32,
+}
+
+/// Engine answers the Zandatsu start consults.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct DatsuStartIn {
+    /// `DAT_01BEA090`.
+    pub flags: u32,
+    /// Owner `+0xCFC` (bit 0x20 = Zandatsu input).
+    pub cfc: u32,
+    /// `param_4` (start without the input).
+    pub forced: bool,
+    /// Guts list count.
+    pub gut_count: i32,
+    /// A gut within [`DATSU_GUT_RADIUS_SQ`] was selected, its object is of class
+    /// [`DATSU_GUT_CLASS`] and the handle recheck held.
+    pub target_ok: bool,
+    /// `+0x330` (8 = kind 5).
+    pub f330: u32,
+    /// Pl1500: `param_2 + 0x2C` (5 = kind 5).
+    pub request_kind: u32,
+    /// `+0x188`.
+    pub f188: u32,
+    /// Pl0000: owner vfunc +0x320 (1/60) true; Pl1500: `0x008B8BB0` false.
+    pub height_test: bool,
+    /// Raiden's y and the gut's y.
+    pub raiden_y: f32,
+    pub gut_y: f32,
+    /// Pl0000 ray branch: source y (the gut's when its object passes `0x00860B80`,
+    /// else Raiden's), the downward ray's hit y and whether the 1.5 m ray hit.
+    pub src_y: f32,
+    pub hit1_y: Option<f32>,
+    pub ray2_hit: bool,
+    /// Pl1500 `+0x6B8` (prompt sound enabled).
+    pub f6b8: u32,
+}
+
+/// Outcome of the Zandatsu start.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DatsuStart {
+    /// Returns 0. `clear_prompt`: `DAT_01DC08BC` and `+0x358` were cleared.
+    Off { clear_prompt: bool },
+    /// Returns 0 after arming the prompt; `play_se` = the Datsu-in sound plays and
+    /// the globals of [`datsu_in_globals`] are written.
+    Prompt { play_se: bool },
+    /// Returns 1: `FUN_00D82510(kind, param_3)` ran and `+0x2F4` = 1.
+    Start(u32),
+}
+
+/// Original: 0x0089C390 (Pl0000) / 0x008CE550 (Pl1500): Zandatsu start. The guts list
+/// iteration, the nearest-gut selection and the rays are engine work; their results
+/// come in through `i`.
+#[allow(dead_code)] // tested pure port; the controller enters Zandatsu through reactions::enter_zandatsu
+pub fn datsu_start(v: DatsuVariant, st: &mut DatsuStartState, i: &DatsuStartIn) -> DatsuStart {
+    if (i.flags as i32) < 0 || i.flags & 0x800 != 0 {
+        return DatsuStart::Off { clear_prompt: false };
+    }
+    if i.gut_count < 1 {
+        let clear = st.f358 != 0;
+        st.f358 = 0;
+        return DatsuStart::Off { clear_prompt: clear };
+    }
+    if i.cfc & 0x20 == 0 && !i.forced {
+        let play_se = st.f358 == 0 && (v == DatsuVariant::Pl0000 || i.f6b8 != 0);
+        st.f358 = 1;
+        st.fbb8 = 2.0;
+        st.fbbc = 2;
+        return DatsuStart::Prompt { play_se };
+    }
+    if !i.target_ok {
+        return DatsuStart::Off { clear_prompt: false };
+    }
+    st.fbb8 = 0.0;
+    let kind = match v {
+        DatsuVariant::Pl0000 if i.f330 == 8 => 5,
+        DatsuVariant::Pl1500 if i.f330 == 8 || i.request_kind == 5 => 5,
+        DatsuVariant::Pl0000 if i.height_test && i.f188 == 0 => {
+            st.f358 = 0;
+            if i.gut_y - i.raiden_y <= DATSU_SHORT_PL0000 { 6 } else { 5 }
+        }
+        DatsuVariant::Pl1500 if i.height_test && i.f188 == 0 => {
+            st.f358 = 0;
+            if i.gut_y - i.raiden_y <= DATSU_SHORT_PL1500 { 6 } else { 5 }
+        }
+        DatsuVariant::Pl0000 => {
+            st.f358 = 0;
+            let hit1_y = i.hit1_y.unwrap_or(i.raiden_y);
+            if i.ray2_hit && i.src_y < i.raiden_y + 1.5 && i.src_y - hit1_y < 1.5 { 6 } else { 5 }
+        }
+        // The Pl1500 ray is cast but its result is not used.
+        DatsuVariant::Pl1500 => {
+            st.f358 = 0;
+            5
+        }
+    };
+    st.f2f4 = 1;
+    DatsuStart::Start(kind)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -736,5 +1188,199 @@ mod tests {
         let g = GutCandidate { f910: 1, dist_sq: 4.0, owner_y: 10.0, cand_y: 0.0, ..Default::default() };
         assert!(!gut_candidate_ok(&g, false, 3.0, 1.0, false));
         assert!(gut_candidate_ok(&g, true, 3.0, 1.0, false));
+    }
+
+    #[test]
+    fn small_state_helpers() {
+        let m = paired_motion(true).unwrap();
+        assert_eq!((m.motion, m.fb9c, m.blend, m.speed), (0x11405, 4, 1.0, 1.0));
+        assert!(paired_motion(false).is_none());
+        assert_eq!(attached_motion(true), Some((-1.0, 1.0)));
+        assert_eq!(attached_motion(false), None);
+        assert!(raiden_airborne(true) && !raiden_airborne(false));
+        assert!(proxy_airborne(false, 0, 0, false, true));
+        assert!(!proxy_airborne(true, 0, 0, true, true));
+        assert!(!proxy_airborne(false, 1, 0, true, true));
+        assert!(!proxy_airborne(false, 0, 1, true, true));
+        assert!(!proxy_airborne(false, 0, 0, false, false));
+        assert_eq!(y_only([3.0, -2.5, 7.0]), [0.0, -2.5, 0.0]);
+        assert_eq!(effect_fade_args(), (10.0, 0, 0));
+        assert_eq!(STATE_WORK_FIELD, 0x524);
+    }
+
+    #[test]
+    fn leave_releases_held() {
+        let mut f = 1;
+        let o = leave_action(&mut f, 1, true);
+        assert!(o.release_held);
+        assert_eq!(f, 0);
+        assert_eq!(o.fader, Some([1.0; 3]));
+        let mut f = 1;
+        let o = leave_action(&mut f, 0, false);
+        assert!(!o.release_held);
+        assert_eq!((f, o.fader), (1, None));
+    }
+
+    #[test]
+    fn bone_root_frame() {
+        let mut root = crate::camera_core::IDENTITY;
+        root[12] = 1.0;
+        root[13] = 2.0;
+        root[14] = 3.0;
+        let p = bone_in_root_frame([5.0, 5.0, 5.0, 1.0], &root);
+        assert!((p[0] - 4.0).abs() < 1e-5 && (p[1] - 3.0).abs() < 1e-5 && (p[2] - 2.0).abs() < 1e-5);
+        assert_eq!(p[3], 1.0);
+        let mut root = crate::camera_core::IDENTITY;
+        root[0] = 2.0;
+        root[5] = 2.0;
+        root[10] = 2.0;
+        root[12] = 2.0;
+        let p = bone_in_root_frame([4.0, 6.0, 8.0, 0.5], &root);
+        assert!((p[0] - 1.0).abs() < 1e-5 && (p[1] - 3.0).abs() < 1e-5 && (p[2] - 4.0).abs() < 1e-5);
+        assert_eq!(p[3], 0.5);
+    }
+
+    #[test]
+    fn datsu_ray_filters_and_nearest() {
+        let from = [0.0, 10.0, 0.0, 1.0];
+        let to = [0.0, 0.0, 0.0, 1.0];
+        let hit = |frac| DatsuRayHit { body: true, kind: 0, frac, ..Default::default() };
+        let hits = [
+            DatsuRayHit { kind: 2, ..hit(0.1) },
+            DatsuRayHit { excluded: true, ..hit(0.1) },
+            DatsuRayHit { body: false, ..hit(0.1) },
+            DatsuRayHit { kind: 1, obj_4c0: Some(0x40), ..hit(0.2) },
+            hit(0.8),
+            hit(0.5),
+        ];
+        let (any, p) = datsu_ray_nearest(from, to, Some(&hits), DATSU_RAY_MASK_PL0000);
+        assert!(any);
+        assert_eq!(p, [0.0, 5.0, 0.0, 1.0]);
+        // The Pl1500 mask also skips bit 5.
+        let h2 = [DatsuRayHit { kind: 1, obj_4c0: Some(0x20), ..hit(0.3) }];
+        assert_eq!(datsu_ray_nearest(from, to, Some(&h2), DATSU_RAY_MASK_PL0000).1[1], 7.0);
+        assert!(!datsu_ray_nearest(from, to, Some(&h2), DATSU_RAY_MASK_PL1500).0);
+        assert_eq!(datsu_ray_nearest(from, to, None, 0x40), (false, [0.0, 0.0, 0.0, 1.0]));
+    }
+
+    fn datsu_in() -> DatsuStartIn {
+        DatsuStartIn { cfc: 0x20, gut_count: 1, target_ok: true, ..Default::default() }
+    }
+
+    #[test]
+    fn datsu_start_prompt_and_off() {
+        let mut st = DatsuStartState { f358: 1, ..Default::default() };
+        let i = DatsuStartIn { gut_count: 0, ..datsu_in() };
+        assert_eq!(datsu_start(DatsuVariant::Pl0000, &mut st, &i), DatsuStart::Off { clear_prompt: true });
+        assert_eq!(st.f358, 0);
+        let i = DatsuStartIn { cfc: 0, ..datsu_in() };
+        assert_eq!(datsu_start(DatsuVariant::Pl0000, &mut st, &i), DatsuStart::Prompt { play_se: true });
+        assert_eq!((st.f358, st.fbb8, st.fbbc), (1, 2.0, 2));
+        assert_eq!(datsu_start(DatsuVariant::Pl0000, &mut st, &i), DatsuStart::Prompt { play_se: false });
+        let mut st = DatsuStartState::default();
+        assert_eq!(datsu_start(DatsuVariant::Pl1500, &mut st, &i), DatsuStart::Prompt { play_se: false });
+        let mut st = DatsuStartState::default();
+        let i15 = DatsuStartIn { f6b8: 1, ..i };
+        assert_eq!(datsu_start(DatsuVariant::Pl1500, &mut st, &i15), DatsuStart::Prompt { play_se: true });
+        let i = DatsuStartIn { flags: 0x8000_0000, ..datsu_in() };
+        assert_eq!(datsu_start(DatsuVariant::Pl0000, &mut st, &i), DatsuStart::Off { clear_prompt: false });
+        let i = DatsuStartIn { flags: 0x800, ..datsu_in() };
+        assert_eq!(datsu_start(DatsuVariant::Pl0000, &mut st, &i), DatsuStart::Off { clear_prompt: false });
+    }
+
+    #[test]
+    fn datsu_start_kinds() {
+        let mut st = DatsuStartState { f358: 1, fbb8: 2.0, ..Default::default() };
+        let air = DatsuStartIn { height_test: true, gut_y: 1.8, ..datsu_in() };
+        assert_eq!(datsu_start(DatsuVariant::Pl0000, &mut st, &air), DatsuStart::Start(6));
+        assert_eq!((st.f358, st.fbb8, st.f2f4), (0, 0.0, 1));
+        let high = DatsuStartIn { gut_y: 2.0, ..air };
+        assert_eq!(datsu_start(DatsuVariant::Pl0000, &mut st, &high), DatsuStart::Start(5));
+        assert_eq!(datsu_start(DatsuVariant::Pl1500, &mut st, &high), DatsuStart::Start(6));
+        let mut st = DatsuStartState { f358: 1, ..Default::default() };
+        let k8 = DatsuStartIn { f330: 8, ..air };
+        assert_eq!(datsu_start(DatsuVariant::Pl0000, &mut st, &k8), DatsuStart::Start(5));
+        assert_eq!(st.f358, 1);
+        let rk5 = DatsuStartIn { request_kind: 5, ..air };
+        assert_eq!(datsu_start(DatsuVariant::Pl1500, &mut st, &rk5), DatsuStart::Start(5));
+        assert_eq!(st.f358, 1);
+        let ground = DatsuStartIn { ray2_hit: true, src_y: 1.0, hit1_y: Some(0.0), ..datsu_in() };
+        assert_eq!(datsu_start(DatsuVariant::Pl0000, &mut st, &ground), DatsuStart::Start(6));
+        assert_eq!(st.f358, 0);
+        let far = DatsuStartIn { src_y: 1.5, ..ground };
+        assert_eq!(datsu_start(DatsuVariant::Pl0000, &mut st, &far), DatsuStart::Start(5));
+        assert_eq!(datsu_start(DatsuVariant::Pl1500, &mut st, &ground), DatsuStart::Start(5));
+        let none = DatsuStartIn { target_ok: false, ..ground };
+        assert_eq!(datsu_start(DatsuVariant::Pl0000, &mut st, &none), DatsuStart::Off { clear_prompt: false });
+    }
+
+    fn no_attack(_: &mut AttackState, _: &AttackRequest) -> AttackOut {
+        AttackOut::default()
+    }
+
+    #[test]
+    fn idle_move_ground_run() {
+        let mut s = AttackState::default();
+        let mut m = IdleMoveState::default();
+        let c = AttackCtx { track_0: true, ..Default::default() };
+        let i = IdleMoveCtx { f870: 1, ground: true, fd28: 900000.0, ..Default::default() };
+        let o = idle_move_dispatch(&mut s, &mut m, &c, &i, no_attack, || None, 0);
+        assert_eq!(o.requests, vec![ACT_SPRINT, ACT_SPRINT, ACT_IDLE]);
+        assert_eq!((o.ret, o.calls_39c), (ACT_SPRINT, 1));
+        let c2 = AttackCtx { flags: 0x10, ..c };
+        let o = idle_move_dispatch(&mut s, &mut m, &c2, &i, no_attack, || None, 0);
+        assert_eq!(o.ret, ACT_RUN);
+        // Stick idle: only the idle fallback is requested and returned.
+        let still = IdleMoveCtx { fd28: 90000.0, ..i };
+        let o = idle_move_dispatch(&mut s, &mut m, &c, &still, no_attack, || None, 0);
+        assert_eq!((o.ret, o.requests.clone(), o.calls_39c), (ACT_IDLE, vec![ACT_IDLE], 0));
+        // Jump: vfunc +0x39C's action is returned.
+        let jump = IdleMoveCtx { jump_ok: true, ..still };
+        let o = idle_move_dispatch(&mut s, &mut m, &c, &jump, no_attack, || Some(0x10_0005), 0);
+        assert_eq!((o.ret, o.calls_39c), (0x10_0005, 1));
+        let off = IdleMoveCtx { f870: 0, ..i };
+        assert!(idle_move_dispatch(&mut s, &mut m, &c, &off, no_attack, || None, 0).requests.is_empty());
+    }
+
+    #[test]
+    fn idle_move_ground_attack() {
+        let mut s = AttackState::default();
+        let mut m = IdleMoveState::default();
+        let c = AttackCtx::default();
+        let i = IdleMoveCtx { f870: 1, ground: true, ..Default::default() };
+        let mut seen = Vec::new();
+        let o = idle_move_dispatch(
+            &mut s,
+            &mut m,
+            &c,
+            &i,
+            |_, r| {
+                seen.push(r.p4);
+                AttackOut { handled: true, action: Some(0x10_0010), call_a7c8a0: false }
+            },
+            || None,
+            0,
+        );
+        assert_eq!(seen, vec![1]);
+        assert_eq!((o.ret, o.requests.clone()), (0x10_0010, vec![ACT_IDLE]));
+    }
+
+    #[test]
+    fn idle_move_air() {
+        let mut s = AttackState { f2568: 1, f2620: 3, ..Default::default() };
+        let mut m = IdleMoveState { f25b8: 9, ..Default::default() };
+        let c = AttackCtx { track_1: true, track_0: true, cfc: 0x7, e20: 1, ..Default::default() };
+        let i = IdleMoveCtx { f870: 1, e18: 2, e48: 4, ..Default::default() };
+        let o = idle_move_dispatch(&mut s, &mut m, &c, &i, no_attack, || None, 0);
+        assert_eq!(o.requests, vec![ACT_AIR_LIGHT, ACT_AIR_ATTACK, ACT_AIR_C, ACT_IDLE]);
+        assert_eq!(o.ret, ACT_AIR_C);
+        assert_eq!((s.f2568, s.f2620, m.f261c, m.f2c5c, m.f25b8), (0, 0, 1, -1.0, 9));
+        // Strong press when both latches are set; air attacks capped at two.
+        let mut s = AttackState { f256c: 1, f5430: 1, f542c: 1, ..Default::default() };
+        let mut m = IdleMoveState { f261c: 2, f25b8: 9, ..Default::default() };
+        let c2 = AttackCtx { cfc: 0x2, ..c };
+        let o = idle_move_dispatch(&mut s, &mut m, &c2, &i, no_attack, || None, 0);
+        assert_eq!(o.requests, vec![ACT_AIR_STRONG, ACT_IDLE]);
+        assert_eq!((o.ret, s.f256c, m.f25b8), (ACT_AIR_STRONG, 0, 0));
     }
 }
