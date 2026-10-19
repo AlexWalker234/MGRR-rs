@@ -175,6 +175,75 @@ impl LockOnParts {
         let last = |f: &dyn Fn(&LockOnPart) -> bool| self.parts.iter().rposition(|p| p.def.flags & flag::ACTIVE != 0 && f(p));
         last(has50).or_else(|| last(has54))
     }
+
+    /// Original: 0x00C4D100
+    ///
+    /// Drops `owner`'s registered parts (those with a slot, `+0x60` ≠ −1).
+    ///
+    /// DEVIATION: the exe clears each record in place (handle, bone −1,
+    /// flags, `+0x34`, `+0x38`) and frees its slot; the port removes the
+    /// parts, which the other queries never see either way.
+    pub fn remove_owner(&mut self, owner: Entity) {
+        self.parts.retain(|p| p.owner != owner);
+    }
+
+    /// Original: 0x00C4D470
+    ///
+    /// `owner`'s first active part.
+    pub fn first_of(&self, owner: Entity) -> Option<usize> {
+        self.parts.iter().position(|p| p.def.flags & flag::ACTIVE != 0 && p.owner == owner)
+    }
+
+    fn near_yaw<'a>(&'a self, src: Option<(Entity, Vec3)>, yaw: f32, max_angle: f32, extra: f32, usable: &'a dyn Fn(&LockOnPart) -> bool) -> impl Iterator<Item = usize> + 'a {
+        let src = src.into_iter().next();
+        self.parts.iter().enumerate().filter_map(move |(i, p)| {
+            let (se, sp) = src?;
+            let f = p.def.flags;
+            let r = p.def.radius + extra;
+            let ok = f & flag::ACTIVE != 0
+                && usable(p)
+                && f & flag::SPECIAL == 0
+                && p.owner != se
+                && p.def.priority > -2
+                && p.pos.distance_squared(sp) < r * r
+                && super::lockon::wrap(super::lockon::yaw_to(sp, p.pos) - yaw).abs() <= max_angle;
+            ok.then_some(i)
+        })
+    }
+
+    /// Original: 0x00C4D5F0
+    ///
+    /// Hands `out` every active, usable, non-special part of another owner
+    /// (priority > −2) within its radius + `extra` of `src` and within
+    /// `max_angle` of `yaw`; true when any did. `src` = the asker and its
+    /// position (none = false).
+    pub fn near_in_yaw(&self, src: Option<(Entity, Vec3)>, yaw: f32, max_angle: f32, extra: f32, usable: &dyn Fn(&LockOnPart) -> bool, out: &mut dyn FnMut(usize)) -> bool {
+        let mut any = false;
+        for i in self.near_yaw(src, yaw, max_angle, extra, usable) {
+            out(i);
+            any = true;
+        }
+        any
+    }
+
+    /// Original: 0x00C4D770
+    ///
+    /// [`Self::near_in_yaw`] into a fixed pool (`0x00C4ADD0`): `out` is
+    /// emptied, then filled up to `cap`; true when any part matched.
+    pub fn near_in_yaw_pool(&self, src: Option<(Entity, Vec3)>, yaw: f32, max_angle: f32, extra: f32, usable: &dyn Fn(&LockOnPart) -> bool, out: &mut Vec<usize>, cap: usize) -> bool {
+        if src.is_none() {
+            return false;
+        }
+        out.clear();
+        let mut any = false;
+        for i in self.near_yaw(src, yaw, max_angle, extra, usable) {
+            if out.len() < cap {
+                out.push(i);
+            }
+            any = true;
+        }
+        any
+    }
 }
 
 #[cfg(test)]
@@ -231,5 +300,22 @@ mod tests {
         assert_eq!(got.owner, e(2));
         // Owner not low enough.
         assert!(l.dive_kill(Some(e(9)), 10.0, Some(r), &u, &|_| true, &|_| 10.0, &|_| 2.0, &mut |_, _| false).is_none());
+    }
+
+    #[test]
+    fn owner_parts_and_yaw_queries() {
+        let mut l = LockOnParts { parts: vec![p(1, Vec3::new(0.0, 0.0, 1.0), SOLDIER[0]), p(2, Vec3::new(0.0, 0.0, 1.5), SOLDIER[0]), p(2, Vec3::new(1.5, 0.0, 0.0), SOLDIER[0])] };
+        assert_eq!(l.first_of(e(2)), Some(1));
+        assert_eq!(l.first_of(e(7)), None);
+        let u = |p: &LockOnPart| p.usable();
+        let mut got = Vec::new();
+        assert!(l.near_in_yaw(Some((e(1), Vec3::ZERO)), 0.0, 0.5, 1.0, &u, &mut |i| got.push(i)));
+        assert_eq!(got, vec![1]);
+        assert!(!l.near_in_yaw(None, 0.0, 0.5, 1.0, &u, &mut |_| panic!()));
+        let mut out = vec![9];
+        assert!(l.near_in_yaw_pool(Some((e(9), Vec3::ZERO)), 0.0, 3.2, 1.0, &u, &mut out, 2));
+        assert_eq!(out, vec![0, 1]);
+        l.remove_owner(e(2));
+        assert_eq!(l.parts.len(), 1);
     }
 }
