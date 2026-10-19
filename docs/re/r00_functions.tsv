@@ -3817,27 +3817,27 @@
 0x00ABC930	documented	Blade engine: Object base
 0x00ABCA20	documented	Blade engine: Object base
 0x00AC0A70	documented	Blade engine: Object base
-0x00AC0A80	documented	Blade engine: Object base
-0x00AC0AA0	documented	Blade engine: Object base
-0x00AC0AB0	documented	Blade engine: Object base
-0x00AC0AD0	documented	Blade engine: Object base
-0x00AC0AE0	documented	Blade engine: Object base
-0x00AC0B00	documented	Blade engine: Object base
-0x00AC0B30	documented	Blade engine: Object base
-0x00AC0B80	documented	Blade engine: Object base
-0x00AC0B90	documented	Blade engine: Object base
-0x00AC0BB0	documented	Blade engine: Object base
-0x00AC0BE0	documented	Blade engine: Object base
-0x00AC0C10	documented	Blade engine: Object base
-0x00AC0C40	documented	Blade engine: Object base
-0x00AC0C50	documented	Blade engine: Object base
-0x00AC0C60	documented	Blade engine: Object base
-0x00AC0C90	documented	Blade engine: Object base
-0x00AC0CC0	documented	Blade engine: Object base
-0x00AC0D00	documented	Blade engine: Object base
-0x00AC0D20	documented	Blade engine: Object base
-0x00AC0D60	documented	Blade engine: Object base
-0x00AC0D70	documented	Blade engine: Object base
+0x00AC0A80	translated	Blade engine: Object base
+0x00AC0AA0	translated	Blade engine: Object base
+0x00AC0AB0	translated	Blade engine: Object base
+0x00AC0AD0	translated	Blade engine: Object base
+0x00AC0AE0	translated	Blade engine: Object base
+0x00AC0B00	translated	Blade engine: Object base
+0x00AC0B30	translated	Blade engine: Object base
+0x00AC0B80	translated	Blade engine: Object base
+0x00AC0B90	translated	Blade engine: Object base
+0x00AC0BB0	translated	Blade engine: Object base
+0x00AC0BE0	translated	Blade engine: Object base
+0x00AC0C10	translated	Blade engine: Object base
+0x00AC0C40	translated	Blade engine: Object base
+0x00AC0C50	translated	Blade engine: Object base
+0x00AC0C60	translated	Blade engine: Object base
+0x00AC0C90	translated	Blade engine: Object base
+0x00AC0CC0	translated	Blade engine: Object base
+0x00AC0D00	translated	Blade engine: Object base
+0x00AC0D20	translated	Blade engine: Object base
+0x00AC0D60	translated	Blade engine: Object base
+0x00AC0D70	translated	Blade engine: Object base
 0x00AC0D80	translated	Raiden: vtable +0x3F0 AR allowed (ar_mode)
 0x00AC13C0	replaced	Blade engine: Object base
 0x00AC1EE0	documented	Blade engine: Object base
@@ -3854,11 +3854,11 @@
 0x00AC4160	documented	Blade engine: Object base
 0x00AC4190	documented	Blade engine: Object base
 0x00AC41B0	partial	Blade engine: Object base
-0x00AC4490	documented	Blade engine: Object base
+0x00AC4490	translated	Blade engine: Object base
 0x00AC45B0	documented	Blade engine: Object base
-0x00AC46D0	documented	Blade engine: Object base
+0x00AC46D0	translated	Blade engine: Object base
 0x00AC4710	documented	Blade engine: Object base
-0x00AC4770	documented	Blade engine: Object base
+0x00AC4770	translated	Blade engine: Object base
 0x00AC4780	documented	Blade engine: Object base
 0x00AC4790	documented	Blade engine: Object base
 0x00AC4820	documented	Blade engine: Object base
@@ -3866,32 +3866,32 @@
 0x00AC48F0	documented	Blade engine: Object base
 0x00AC4B50	documented	Blade engine: Object base
 0x00AC4B90	documented	Blade engine: Object base
-0x00AC4BA0	documented	Blade engine: Object base
-0x00AC4BB0	documented	Blade engine: Object base
+0x00AC4BA0	translated	Blade engine: Object base
+0x00AC4BB0	translated	Blade engine: Object base
 0x00AC4BD0	documented	Blade engine: Object base
 0x00AC4C20	translated	items (enemy drops)
 0x00AC4C70	documented	Blade engine: Object base
-0x00AC4D60	documented	Blade engine: Object base
-0x00AC4F70	documented	Blade engine: Object base
-0x00AC5020	documented	Blade engine: Object base
+0x00AC4D60	translated	Blade engine: Object base
+0x00AC4F70	translated	Blade engine: Object base
+0x00AC5020	translated	Blade engine: Object base
 0x00AC5490	documented	Blade engine: Object base
 0x00AC54E0	documented	Blade engine: Object base
 0x00AC5540	documented	Blade engine: Object base
 0x00AC55A0	documented	Blade engine: Object base
 0x00AC55C0	documented	Blade engine: Object base
-0x00AC5700	documented	Blade engine: Object base
+0x00AC5700	translated	Blade engine: Object base
 0x00AC5790	documented	Blade engine: Object base
 0x00AC57B0	documented	Blade engine: Object base
 0x00AC5880	documented	Blade engine: Object base
 0x00AC58F0	documented	Blade engine: Object base
 0x00AC59C0	partial	Blade engine: Object base
 0x00AC59F0	documented	Blade engine: Object base
-0x00AC5AA0	documented	Blade engine: Object base
-0x00AC5BA0	documented	Blade engine: Object base
+0x00AC5AA0	translated	Blade engine: Object base
+0x00AC5BA0	partial	Blade engine: Object base
 0x00AC5C10	documented	Blade engine: Object base
 0x00AC5C40	documented	Blade engine: Object base
 0x00AC5C60	documented	Blade engine: Object base
-0x00AC5CE0	documented	Blade engine: Object base
+0x00AC5CE0	translated	Blade engine: Object base
 0x00AC5D00	partial	Blade engine: Items
 0x00AC5E20	documented	Blade engine: Object base
 0x00AC5EA0	documented	Blade engine: Object base
@@ -3902,7 +3902,7 @@
 0x00AC6980	translated	Blade engine: DatsuSetTable
 0x00AC6A70	partial	Blade engine: DatsuSetTable
 0x00AC6F30	documented	Blade engine: Object base
-0x00AC6FC0	documented	Blade engine: Object base
+0x00AC6FC0	translated	Blade engine: Object base
 0x00AC7060	documented	Blade engine: Behaviour utilities
 0x00AC70A0	documented	Blade engine: Behaviour utilities
 0x00AC70B0	documented	Blade engine: Behaviour utilities
@@ -3915,7 +3915,7 @@
 0x00AC8050	documented	Blade engine: Object base
 0x00AC80A0	translated	Blade engine: Object base
 0x00AC8120	documented	Blade engine: Object base
-0x00AC8170	documented	Blade engine: Object base
+0x00AC8170	translated	Blade engine: Object base
 0x00AC8190	documented	Blade engine: Object base
 0x00AC81F0	documented	Blade engine: Object base
 0x00AC8270	documented	Blade engine: Object base
@@ -3943,12 +3943,12 @@
 0x00AC8BE0	documented	Blade engine: Object base
 0x00AC8C70	documented	Blade engine: Object base
 0x00AC8CD0	partial	Enemy cutting: cut permission
-0x00AC8D00	documented	Blade engine: Object base
+0x00AC8D00	partial	Blade engine: Object base
 0x00AC8D40	documented	Blade engine: Object base
-0x00AC8D80	documented	Blade engine: Object base
+0x00AC8D80	translated	Blade engine: Object base
 0x00AC8DD0	documented	Blade engine: Object base
-0x00AC8E10	documented	Blade engine: Object base
-0x00AC8EB0	documented	Blade engine: Object base
+0x00AC8E10	translated	Blade engine: Object base
+0x00AC8EB0	translated	Blade engine: Object base
 0x00AC8F80	translated	Blade engine: Model drawing helpers
 0x00AC8FD0	translated	Blade engine: Model drawing helpers
 0x00AC9210	translated	Blade engine: Model drawing helpers
@@ -3956,7 +3956,7 @@
 0x00AC9420	translated	Blade engine: Model drawing helpers
 0x00AC94E0	translated	Blade engine: Model drawing helpers
 0x00AC95A0	translated	Blade engine: Model drawing helpers
-0x00AC95D0	documented	Blade engine: Object base
+0x00AC95D0	translated	Blade engine: Object base
 0x00AC96C0	translated	items (enemy drops)
 0x00AC9720	documented	Blade engine: Object base
 0x00AC9900	documented	Blade engine: Object base
