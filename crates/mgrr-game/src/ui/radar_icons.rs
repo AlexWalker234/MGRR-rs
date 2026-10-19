@@ -191,6 +191,13 @@ impl RadarIcons {
         Ok(RadarIcons { parts: [make(Part::L)?, make(Part::M)?, make(Part::S)?, make(Part::Dest)?, make(Part::Free)?], jamming: false })
     }
 
+    /// Original: 0x00C804E0 (`JammingDispStart`)
+    ///
+    /// The trigger action: sets `DAT_01DC0EC8` to 1, hiding every marker.
+    pub fn jamming_disp_start(&mut self) {
+        self.jamming = true;
+    }
+
     /// One frame: register the marks (`0x00C46690`), clamp and place (the parts' updates).
     pub fn update(&mut self, lib: &UiLibrary, dt: f32, marks: &[RadarMark], objectives: &Points, pr: &Projector) {
         let mut used = [0usize; 5];

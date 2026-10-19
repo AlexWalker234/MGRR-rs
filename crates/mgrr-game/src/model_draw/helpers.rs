@@ -1332,8 +1332,8 @@ fn bone_local(b: &Bone) -> Mat {
 /// the world matrix is scale x rotation with the position as translation and
 /// the world scale is the local scale. With a parent the world scale is the
 /// per-component product with the parent's world scale and, unless the flags
-/// carry bit 1 or 0x2000, the local matrix is multiplied by the parent's
-/// world matrix. Bit 1 / 0x2000 bones go to `special` (the exe's parent-
+/// carry bit 0x1 or 0x2000, the local matrix is multiplied by the parent's
+/// world matrix. Bit 0x1 / 0x2000 bones go to `special` (the exe's parent-
 /// relative Euler path, which did not decompile cleanly). An extra matrix is
 /// applied on the left with flag 0x40, otherwise on the right.
 pub fn bone_world_update(bones: &mut [Bone], i: usize, special: impl FnOnce(&mut [Bone], usize)) {
@@ -1348,7 +1348,7 @@ pub fn bone_world_update(bones: &mut [Bone], i: usize, special: impl FnOnce(&mut
             for k in 0..4 {
                 bones[i].world_scale[k] = b.scale[k] * ps[k];
             }
-            if b.flags & 0x2002 == 0 {
+            if b.flags & 0x2001 == 0 {
                 bones[i].world = mul(&bone_local(&b), &bones[p].world);
             } else {
                 special(bones, i);

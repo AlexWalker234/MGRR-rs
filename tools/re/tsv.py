@@ -48,10 +48,16 @@ def main(argv):
         status, area = argv[1], argv[2]
         addrs = argv[3:] if cmd == "set" else [
             l.split()[0] for l in Path(argv[3]).read_text().splitlines() if l.strip() and not l.startswith("#")]
+        # Only update rows that already exist: a typo or a non-function token
+        # (e.g. a constant like 0xFFFFFFFF) must not append a new row.
+        bad = [a for a in addrs if norm(a) not in rows]
         for a in addrs:
-            rows[norm(a)] = [status, area]
+            if norm(a) in rows:
+                rows[norm(a)] = [status, area]
         save(head, rows)
-        print(f"set {len(addrs)} rows")
+        print(f"set {len(addrs) - len(bad)} rows")
+        if bad:
+            print("skipped (not in TSV): " + " ".join(bad))
     elif cmd == "get":
         for a in argv[1:]:
             print(norm(a), *rows.get(norm(a), ["(absent)"]), sep="\t")

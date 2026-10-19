@@ -268,6 +268,7 @@ pub struct ZangekiEnter {
 }
 
 /// Original: 0x00BB60B0, 0x00BB6260, 0x00BB6420, 0x00BB65E0, 0x00BB67A0
+/// Original: 0x00BB60C3, 0x00BB6273, 0x00BB6433, 0x00BB65F3, 0x00BB67B3 (the +0x13 enter bodies)
 /// (Zangeki state enters, gated by `0x00D82210`)
 ///
 /// In address order. Each also sets work `+0x2F8` = 1 and plays its unit with

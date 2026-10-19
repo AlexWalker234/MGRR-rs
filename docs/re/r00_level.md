@@ -220,125 +220,125 @@ tiny functions (≤ 10 bytes) were described from their instructions
 
 | Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
 |---|---|---|---|---|---|
-| `0x0040D840` | AnimFlagObj vt+0x80 | 1 | AnimFlagObj[80] ArmThrowObj[80] … | empty virtual: does nothing | documented |
-| `0x0040D850` | AnimFlagObj vt+0x94 | 3 | AnimFlagObj[94] ArmoredCarObj[94] … | returns 0 / false | documented |
-| `0x0040D860` | AnimFlagObj vt+0xa0 | 3 | AnimFlagObj[a0] ArmThrowObj[a0] … | returns 0 / false | documented |
-| `0x0040D870` | AnimFlagObj vt+0xf0 | 6 | AnimFlagObj[f0] ArmThrowObj[f0] … | returns 1 | documented |
-| `0x0040D880` | AnimFlagObj vt+0x11c | 3 | AnimFlagObj[11c] ArmThrowObj[11c] … | empty virtual: does nothing (pops 1 argument) | documented |
-| `0x0040D890` | AnimFlagObj vt+0x120 | 1 | AnimFlagObj[120] ArmThrowObj[120] … | empty virtual: does nothing | documented |
-| `0x0040D8A0` | AnimFlagObj vt+0x124 | 4 | AnimFlagObj[124] ArmThrowObj[124] … | returns −1 | documented |
-| `0x0040D8B0` | AnimFlagObj vt+0x138 | 3 | AnimFlagObj[138] ArmThrowObj[138] … | returns 0 / false | documented |
-| `0x0040D8C0` | AnimFlagObj vt+0x13c | 3 | AnimFlagObj[13c] ArmThrowObj[13c] … | returns 0 / false | documented |
-| `0x0040D8D0` | AnimFlagObj vt+0x140 | 7 | AnimFlagObj[140] ArmThrowObj[140] … | returns 4.0 | documented |
-| `0x0040D8E0` | AnimFlagObj vt+0x144 | 7 | AnimFlagObj[144] ArmThrowObj[144] … | returns 4.1 | documented |
-| `0x0040D8F0` | AnimFlagObj vt+0x148 | 7 | AnimFlagObj[148] ArmThrowObj[148] … | returns 6.5 | documented |
-| `0x0040D900` | AnimFlagObj vt+0x150 | 3 | AnimFlagObj[150] ArmThrowObj[150] … | empty virtual: does nothing (pops 2 arguments) | documented |
-| `0x0040D910` | AnimFlagObj vt+0x158 | 8 | AnimFlagObj[158] ArmThrowObj[158] … | returns 1 (pops 2 arguments) | documented |
-| `0x0040D920` | AnimFlagObj vt+0x15c | 3 | AnimFlagObj[15c] ArmoredCarObj[15c] … | empty virtual: does nothing (pops 2 arguments) | documented |
-| `0x0040D930` | AnimFlagObj vt+0x160 | 3 | AnimFlagObj[160] ArmThrowObj[160] … | empty virtual: does nothing (pops 1 argument) | documented |
-| `0x0040D940` | AnimFlagObj vt+0x170 | 8 | AnimFlagObj[170] ArmThrowObj[170] … | returns 1 (pops 1 argument) | documented |
-| `0x0040D950` | AnimFlagObj vt+0x17c | 3 | AnimFlagObj[17c] ArmThrowObj[17c] … | returns 0 / false | documented |
-| `0x0040D960` | AnimFlagObj vt+0x180 | 3 | AnimFlagObj[180] ArmThrowObj[180] … | returns 0 / false | documented |
-| `0x0040D970` | AnimFlagObj vt+0x184 | 6 | AnimFlagObj[184] ArmThrowObj[184] … | returns −1 (pops 3 arguments) | documented |
-| `0x0040D980` | AnimFlagObj vt+0x188 | 3 | AnimFlagObj[188] ArmThrowObj[188] … | empty virtual: does nothing (pops 2 arguments) | documented |
-| `0x0040D990` | AnimFlagObj vt+0x18c | 10 | AnimFlagObj[18c] ArmThrowObj[18c] … | forwards to its own vtable slot `+0x194` | documented |
-| `0x0040D9A0` | AnimFlagObj vt+0x190 | 6 | AnimFlagObj[190] ArmThrowObj[190] … | returns 1 | documented |
-| `0x0040D9B0` | AnimFlagObj vt+0x194 | 6 | AnimFlagObj[194] ArmThrowObj[194] … | returns 1 | documented |
-| `0x0040D9C0` | AnimFlagObj vt+0x1a0 | 5 | AnimFlagObj[1a0] ArmThrowObj[1a0] … | returns 0 / false (pops 2 arguments) | documented |
-| `0x0040D9D0` | AnimFlagObj vt+0x1b0 | 5 | AnimFlagObj[1b0] ArmThrowObj[1b0] … | returns 0 / false (pops 1 argument) | documented |
-| `0x0040D9E0` | AnimFlagObj vt+0x1c0 | 3 | AnimFlagObj[1c0] ArmThrowObj[1c0] … | empty virtual: does nothing (pops 2 arguments) | documented |
-| `0x0040D9F0` | AnimFlagObj vt+0x1c4 | 3 | AnimFlagObj[1c4] ArmThrowObj[1c4] … | empty virtual: does nothing (pops 3 arguments) | documented |
-| `0x0040DA00` | AnimFlagObj vt+0x1c8 | 1 | AnimFlagObj[1c8] ArmThrowObj[1c8] … | empty virtual: does nothing | documented |
-| `0x0040DA10` | AnimFlagObj vt+0x1cc | 1 | AnimFlagObj[1cc] ArmThrowObj[1cc] … | empty virtual: does nothing | documented |
+| `0x0040D840` | AnimFlagObj vt+0x80 | 1 | AnimFlagObj[80] ArmThrowObj[80] … | empty virtual: does nothing | translated |
+| `0x0040D850` | AnimFlagObj vt+0x94 | 3 | AnimFlagObj[94] ArmoredCarObj[94] … | returns 0 / false | translated |
+| `0x0040D860` | AnimFlagObj vt+0xa0 | 3 | AnimFlagObj[a0] ArmThrowObj[a0] … | returns 0 / false | translated |
+| `0x0040D870` | AnimFlagObj vt+0xf0 | 6 | AnimFlagObj[f0] ArmThrowObj[f0] … | returns 1 | translated |
+| `0x0040D880` | AnimFlagObj vt+0x11c | 3 | AnimFlagObj[11c] ArmThrowObj[11c] … | empty virtual: does nothing (pops 1 argument) | translated |
+| `0x0040D890` | AnimFlagObj vt+0x120 | 1 | AnimFlagObj[120] ArmThrowObj[120] … | empty virtual: does nothing | translated |
+| `0x0040D8A0` | AnimFlagObj vt+0x124 | 4 | AnimFlagObj[124] ArmThrowObj[124] … | returns −1 | translated |
+| `0x0040D8B0` | AnimFlagObj vt+0x138 | 3 | AnimFlagObj[138] ArmThrowObj[138] … | returns 0 / false | translated |
+| `0x0040D8C0` | AnimFlagObj vt+0x13c | 3 | AnimFlagObj[13c] ArmThrowObj[13c] … | returns 0 / false | translated |
+| `0x0040D8D0` | AnimFlagObj vt+0x140 | 7 | AnimFlagObj[140] ArmThrowObj[140] … | returns 4.0 | translated |
+| `0x0040D8E0` | AnimFlagObj vt+0x144 | 7 | AnimFlagObj[144] ArmThrowObj[144] … | returns 4.1 | translated |
+| `0x0040D8F0` | AnimFlagObj vt+0x148 | 7 | AnimFlagObj[148] ArmThrowObj[148] … | returns 6.5 | translated |
+| `0x0040D900` | AnimFlagObj vt+0x150 | 3 | AnimFlagObj[150] ArmThrowObj[150] … | empty virtual: does nothing (pops 2 arguments) | translated |
+| `0x0040D910` | AnimFlagObj vt+0x158 | 8 | AnimFlagObj[158] ArmThrowObj[158] … | returns 1 (pops 2 arguments) | translated |
+| `0x0040D920` | AnimFlagObj vt+0x15c | 3 | AnimFlagObj[15c] ArmoredCarObj[15c] … | empty virtual: does nothing (pops 2 arguments) | translated |
+| `0x0040D930` | AnimFlagObj vt+0x160 | 3 | AnimFlagObj[160] ArmThrowObj[160] … | empty virtual: does nothing (pops 1 argument) | translated |
+| `0x0040D940` | AnimFlagObj vt+0x170 | 8 | AnimFlagObj[170] ArmThrowObj[170] … | returns 1 (pops 1 argument) | translated |
+| `0x0040D950` | AnimFlagObj vt+0x17c | 3 | AnimFlagObj[17c] ArmThrowObj[17c] … | returns 0 / false | translated |
+| `0x0040D960` | AnimFlagObj vt+0x180 | 3 | AnimFlagObj[180] ArmThrowObj[180] … | returns 0 / false | translated |
+| `0x0040D970` | AnimFlagObj vt+0x184 | 6 | AnimFlagObj[184] ArmThrowObj[184] … | returns −1 (pops 3 arguments) | translated |
+| `0x0040D980` | AnimFlagObj vt+0x188 | 3 | AnimFlagObj[188] ArmThrowObj[188] … | empty virtual: does nothing (pops 2 arguments) | translated |
+| `0x0040D990` | AnimFlagObj vt+0x18c | 10 | AnimFlagObj[18c] ArmThrowObj[18c] … | forwards to its own vtable slot `+0x194` | translated |
+| `0x0040D9A0` | AnimFlagObj vt+0x190 | 6 | AnimFlagObj[190] ArmThrowObj[190] … | returns 1 | translated |
+| `0x0040D9B0` | AnimFlagObj vt+0x194 | 6 | AnimFlagObj[194] ArmThrowObj[194] … | returns 1 | translated |
+| `0x0040D9C0` | AnimFlagObj vt+0x1a0 | 5 | AnimFlagObj[1a0] ArmThrowObj[1a0] … | returns 0 / false (pops 2 arguments) | translated |
+| `0x0040D9D0` | AnimFlagObj vt+0x1b0 | 5 | AnimFlagObj[1b0] ArmThrowObj[1b0] … | returns 0 / false (pops 1 argument) | translated |
+| `0x0040D9E0` | AnimFlagObj vt+0x1c0 | 3 | AnimFlagObj[1c0] ArmThrowObj[1c0] … | empty virtual: does nothing (pops 2 arguments) | translated |
+| `0x0040D9F0` | AnimFlagObj vt+0x1c4 | 3 | AnimFlagObj[1c4] ArmThrowObj[1c4] … | empty virtual: does nothing (pops 3 arguments) | translated |
+| `0x0040DA00` | AnimFlagObj vt+0x1c8 | 1 | AnimFlagObj[1c8] ArmThrowObj[1c8] … | empty virtual: does nothing | translated |
+| `0x0040DA10` | AnimFlagObj vt+0x1cc | 1 | AnimFlagObj[1cc] ArmThrowObj[1cc] … | empty virtual: does nothing | translated |
 | `0x0040DA30` | AnimFlagObj vt+0x1d8 | 7 | AnimFlagObj[1d8] ArmThrowObj[1d8] … | getter: returns the field `+0x68C` | documented |
-| `0x0040DA40` | AnimFlagObj vt+0x1dc | 3 | AnimFlagObj[1dc] ArmThrowObj[1dc] … | returns 0 / false | documented |
-| `0x0040DA50` | AnimFlagObj vt+0x1e0 | 1 | AnimFlagObj[1e0] ArmThrowObj[1e0] … | empty virtual: does nothing | documented |
-| `0x0040DA60` | AnimFlagObj vt+0x1e4 | 1 | AnimFlagObj[1e4] ArmThrowObj[1e4] … | empty virtual: does nothing | documented |
-| `0x0040DA70` | AnimFlagObj vt+0x1e8 | 1 | AnimFlagObj[1e8] ArmThrowObj[1e8] … | empty virtual: does nothing | documented |
-| `0x0040DA80` | AnimFlagObj vt+0x1ec | 1 | AnimFlagObj[1ec] ArmThrowObj[1ec] … | empty virtual: does nothing | documented |
+| `0x0040DA40` | AnimFlagObj vt+0x1dc | 3 | AnimFlagObj[1dc] ArmThrowObj[1dc] … | returns 0 / false | translated |
+| `0x0040DA50` | AnimFlagObj vt+0x1e0 | 1 | AnimFlagObj[1e0] ArmThrowObj[1e0] … | empty virtual: does nothing | translated |
+| `0x0040DA60` | AnimFlagObj vt+0x1e4 | 1 | AnimFlagObj[1e4] ArmThrowObj[1e4] … | empty virtual: does nothing | translated |
+| `0x0040DA70` | AnimFlagObj vt+0x1e8 | 1 | AnimFlagObj[1e8] ArmThrowObj[1e8] … | empty virtual: does nothing | translated |
+| `0x0040DA80` | AnimFlagObj vt+0x1ec | 1 | AnimFlagObj[1ec] ArmThrowObj[1ec] … | empty virtual: does nothing | translated |
 | `0x0040DAA0` | AnimFlagObj vt+0x1f4 | 7 | AnimFlagObj[1f4] ArmThrowObj[1f4] … | getter: returns the field `+0x6B4` | documented |
-| `0x0040DAC0` | AnimFlagObj vt+0x1fc | 7 | AnimFlagObj[1fc] ArmThrowObj[1fc] … | getter: returns the field `+0x6B8` | documented |
-| `0x0040DAD0` | AnimFlagObj vt+0x200 | 3 | AnimFlagObj[200] ArmoredCarObj[200] … | returns 0 / false | documented |
-| `0x0040DAE0` | AnimFlagObj vt+0x20c | 3 | AnimFlagObj[20c] ArmThrowObj[20c] … | returns 1.0 | documented |
+| `0x0040DAC0` | AnimFlagObj vt+0x1fc | 7 | AnimFlagObj[1fc] ArmThrowObj[1fc] … | getter: returns the field `+0x6B8` | translated |
+| `0x0040DAD0` | AnimFlagObj vt+0x200 | 3 | AnimFlagObj[200] ArmoredCarObj[200] … | returns 0 / false | translated |
+| `0x0040DAE0` | AnimFlagObj vt+0x20c | 3 | AnimFlagObj[20c] ArmThrowObj[20c] … | returns 1.0 | translated |
 | `0x0040DAF0` | AnimFlagObj vt+0x210 | 3 | AnimFlagObj[210] ArmThrowObj[210] … | returns 0 / false | documented |
-| `0x0040DB00` | AnimFlagObj vt+0x220 | 3 | AnimFlagObj[220] ArmoredCarObj[220] … | empty virtual: does nothing (pops 1 argument) | documented |
-| `0x0040DB10` | AnimFlagObj vt+0x224 | 3 | AnimFlagObj[224] ArmThrowObj[224] … | empty virtual: does nothing (pops 2 arguments) | documented |
-| `0x0040DB20` | AnimFlagObj vt+0x228 | 6 | AnimFlagObj[228] ArmThrowObj[228] … | returns 1 | documented |
-| `0x0040DB30` | AnimFlagObj vt+0x22c | 6 | AnimFlagObj[22c] ArmThrowObj[22c] … | returns 1 | documented |
-| `0x0040DB40` | AnimFlagObj vt+0x230 | 3 | AnimFlagObj[230] ArmThrowObj[230] … | returns 0 / false | documented |
-| `0x0040DB50` | AnimFlagObj vt+0x234 | 3 | AnimFlagObj[234] ArmThrowObj[234] … | returns 0 / false | documented |
-| `0x0040DB60` | AnimFlagObj vt+0x238 | 3 | AnimFlagObj[238] ArmThrowObj[238] … | returns 0 / false | documented |
-| `0x0040DB70` | AnimFlagObj vt+0x23c | 3 | AnimFlagObj[23c] ArmThrowObj[23c] … | returns 0 / false | documented |
-| `0x0040DB80` | AnimFlagObj vt+0x244 | 6 | AnimFlagObj[244] ArmThrowObj[244] … | returns 1 | documented |
-| `0x0040DB90` | ArmThrowObj vt+0x24c | 3 | ArmThrowObj[24c] ArmoredCarObj[24c] … | empty virtual: does nothing (pops 1 argument) | documented |
-| `0x0040DBA0` | AnimFlagObj vt+0x250 | 3 | AnimFlagObj[250] ArmThrowObj[250] … | returns 0 / false | documented |
-| `0x0040DBB0` | AnimFlagObj vt+0x258 | 3 | AnimFlagObj[258] ArmThrowObj[258] … | empty virtual: does nothing (pops 3 arguments) | documented |
-| `0x0040DBC0` | AnimFlagObj vt+0x260 | 3 | AnimFlagObj[260] ArmThrowObj[260] … | empty virtual: does nothing (pops 2 arguments) | documented |
-| `0x0040DBD0` | AnimFlagObj vt+0x264 | 8 | AnimFlagObj[264] ArmThrowObj[264] … | returns 1 (pops 1 argument) | documented |
-| `0x0040DBE0` | AnimFlagObj vt+0x268 | 5 | AnimFlagObj[268] ArmThrowObj[268] … | returns 0 / false (pops 3 arguments) | documented |
-| `0x0040DBF0` | AnimFlagObj vt+0x26c | 5 | AnimFlagObj[26c] ArmThrowObj[26c] … | returns 0 / false (pops 3 arguments) | documented |
-| `0x0040DC00` | AnimFlagObj vt+0x270 | 3 | AnimFlagObj[270] ArmThrowObj[270] … | returns 0 / false | documented |
-| `0x0040DC10` | AnimFlagObj vt+0x274 | 3 | AnimFlagObj[274] ArmThrowObj[274] … | returns 0 / false | documented |
-| `0x0040DC20` | AnimFlagObj vt+0x278 | 1 | AnimFlagObj[278] ArmThrowObj[278] … | empty virtual: does nothing | documented |
-| `0x0040DC30` | AnimFlagObj vt+0x280 | 8 | AnimFlagObj[280] ArmThrowObj[280] … | returns 1 (pops 4 arguments) | documented |
-| `0x0040DC40` | AnimFlagObj vt+0x284 | 8 | AnimFlagObj[284] ArmThrowObj[284] … | returns 1 (pops 4 arguments) | documented |
-| `0x0040DC50` | AnimFlagObj vt+0x288 | 8 | AnimFlagObj[288] ArmThrowObj[288] … | returns 1 (pops 4 arguments) | documented |
-| `0x0040DC60` | AnimFlagObj vt+0x28c | 6 | AnimFlagObj[28c] ArmThrowObj[28c] … | returns 1 | documented |
-| `0x0040DC70` | AnimFlagObj vt+0x290 | 6 | AnimFlagObj[290] ArmThrowObj[290] … | returns 1 | documented |
-| `0x0040DC80` | AnimFlagObj vt+0x294 | 1 | AnimFlagObj[294] ArmThrowObj[294] … | empty virtual: does nothing | documented |
-| `0x0040DC90` | AnimFlagObj vt+0x298 | 1 | AnimFlagObj[298] ArmThrowObj[298] … | empty virtual: does nothing | documented |
-| `0x0040DCA0` | AnimFlagObj vt+0x29c | 1 | AnimFlagObj[29c] ArmThrowObj[29c] … | empty virtual: does nothing | documented |
-| `0x0040DCB0` | AnimFlagObj vt+0x2a0 | 1 | AnimFlagObj[2a0] ArmThrowObj[2a0] … | empty virtual: does nothing | documented |
-| `0x0040DCC0` | AnimFlagObj vt+0x2a4 | 1 | AnimFlagObj[2a4] ArmThrowObj[2a4] … | empty virtual: does nothing | documented |
-| `0x0040DCD0` | AnimFlagObj vt+0x2a8 | 1 | AnimFlagObj[2a8] ArmThrowObj[2a8] … | empty virtual: does nothing | documented |
-| `0x0040DCE0` | AnimFlagObj vt+0x2ac | 1 | AnimFlagObj[2ac] ArmThrowObj[2ac] … | empty virtual: does nothing | documented |
-| `0x0040DCF0` | AnimFlagObj vt+0x2b0 | 1 | AnimFlagObj[2b0] ArmThrowObj[2b0] … | empty virtual: does nothing | documented |
-| `0x0040DD00` | AnimFlagObj vt+0x2b4 | 1 | AnimFlagObj[2b4] ArmThrowObj[2b4] … | empty virtual: does nothing | documented |
-| `0x0040DD10` | AnimFlagObj vt+0x2b8 | 1 | AnimFlagObj[2b8] ArmThrowObj[2b8] … | empty virtual: does nothing | documented |
-| `0x0040DD20` | AnimFlagObj vt+0x2bc | 1 | AnimFlagObj[2bc] ArmThrowObj[2bc] … | empty virtual: does nothing | documented |
-| `0x0040DD30` | AnimFlagObj vt+0x2c0 | 1 | AnimFlagObj[2c0] ArmThrowObj[2c0] … | empty virtual: does nothing | documented |
-| `0x0040DD40` | AnimFlagObj vt+0x2c4 | 1 | AnimFlagObj[2c4] ArmThrowObj[2c4] … | empty virtual: does nothing | documented |
-| `0x0040DD50` | AnimFlagObj vt+0x2c8 | 1 | AnimFlagObj[2c8] ArmThrowObj[2c8] … | empty virtual: does nothing | documented |
-| `0x0040DD60` | AnimFlagObj vt+0x2cc | 1 | AnimFlagObj[2cc] ArmThrowObj[2cc] … | empty virtual: does nothing | documented |
-| `0x0040DD70` | AnimFlagObj vt+0x2d0 | 1 | AnimFlagObj[2d0] ArmThrowObj[2d0] … | empty virtual: does nothing | documented |
-| `0x0040DD80` | AnimFlagObj vt+0x2d4 | 6 | AnimFlagObj[2d4] ArmThrowObj[2d4] … | returns 1 | documented |
-| `0x0040DD90` | AnimFlagObj vt+0x2e0 | 1 | AnimFlagObj[2e0] ArmThrowObj[2e0] … | empty virtual: does nothing | documented |
-| `0x0040DDA0` | AnimFlagObj vt+0x2e8 | 1 | AnimFlagObj[2e8] ArmThrowObj[2e8] … | empty virtual: does nothing | documented |
-| `0x0040DDB0` | AnimFlagObj vt+0x2ec | 1 | AnimFlagObj[2ec] ArmThrowObj[2ec] … | empty virtual: does nothing | documented |
-| `0x0040DDD0` | AnimFlagObj vt+0x2fc | 3 | AnimFlagObj[2fc] ArmThrowObj[2fc] … | returns 0 / false | documented |
-| `0x0040DDE0` | AnimFlagObj vt+0x310 | 3 | AnimFlagObj[310] ArmoredCarObj[310] … | empty virtual: does nothing (pops 3 arguments) | documented |
-| `0x0040DE00` | AnimFlagObj vt+0x24 | 3 | AnimFlagObj[24] ArmoredCarObj[24] … | returns 1.0 | documented |
-| `0x0040DE20` | AnimFlagObj vt+0x98 | 7 | AnimFlagObj[98] ArmoredCarObj[98] … | getter: returns the field `+0x4B0` | documented |
-| `0x0040E5E0` | ArmThrowObj vt+0x14c | 5 | ArmThrowObj[14c] Ba0041[14c] … | returns 0 / false (pops 2 arguments) | documented |
-| `0x0040E5F0` | ArmThrowObj vt+0x154 | 3 | ArmThrowObj[154] Ba0041[154] … | empty virtual: does nothing (pops 3 arguments) | documented |
-| `0x0040E600` | ArmThrowObj vt+0x178 | 3 | ArmThrowObj[178] Ba0041[178] … | empty virtual: does nothing (pops 1 argument) | documented |
-| `0x0040E610` | ArmThrowObj vt+0x1b4 | 3 | ArmThrowObj[1b4] Ba0041[1b4] … | empty virtual: does nothing (pops 2 arguments) | documented |
-| `0x0040E620` | AnimFlagObj vt+0x254 | 3 | AnimFlagObj[254] ArmThrowObj[254] … | empty virtual: does nothing (pops 2 arguments) | documented |
-| `0x0040E630` | ArmThrowObj vt+0x2f4 | 3 | ArmThrowObj[2f4] Ba0041[2f4] … | empty virtual: does nothing (pops 1 argument) | documented |
-| `0x004B7B80` | lib::AllocatedArray<Entity*> vt+0x14 | 3 | lib::AllocatedArray<Entity*>[14] lib::Array<Entity*>[14] … | empty virtual: does nothing (pops 1 argument) | documented |
-| `0x004EC3C0` | ArmThrowObj vt+0x31c | 1 | ArmThrowObj[31c] Ba0041[31c] … | empty virtual: does nothing | documented |
-| `0x004ED870` | BehaviorEmBase vt+0x350 | 10 | BehaviorEmBase[350] E3_EnemyBoard[350] … | forwards to its own vtable slot `+0x34c` | documented |
+| `0x0040DB00` | AnimFlagObj vt+0x220 | 3 | AnimFlagObj[220] ArmoredCarObj[220] … | empty virtual: does nothing (pops 1 argument) | translated |
+| `0x0040DB10` | AnimFlagObj vt+0x224 | 3 | AnimFlagObj[224] ArmThrowObj[224] … | empty virtual: does nothing (pops 2 arguments) | translated |
+| `0x0040DB20` | AnimFlagObj vt+0x228 | 6 | AnimFlagObj[228] ArmThrowObj[228] … | returns 1 | translated |
+| `0x0040DB30` | AnimFlagObj vt+0x22c | 6 | AnimFlagObj[22c] ArmThrowObj[22c] … | returns 1 | translated |
+| `0x0040DB40` | AnimFlagObj vt+0x230 | 3 | AnimFlagObj[230] ArmThrowObj[230] … | returns 0 / false | translated |
+| `0x0040DB50` | AnimFlagObj vt+0x234 | 3 | AnimFlagObj[234] ArmThrowObj[234] … | returns 0 / false | translated |
+| `0x0040DB60` | AnimFlagObj vt+0x238 | 3 | AnimFlagObj[238] ArmThrowObj[238] … | returns 0 / false | translated |
+| `0x0040DB70` | AnimFlagObj vt+0x23c | 3 | AnimFlagObj[23c] ArmThrowObj[23c] … | returns 0 / false | translated |
+| `0x0040DB80` | AnimFlagObj vt+0x244 | 6 | AnimFlagObj[244] ArmThrowObj[244] … | returns 1 | translated |
+| `0x0040DB90` | ArmThrowObj vt+0x24c | 3 | ArmThrowObj[24c] ArmoredCarObj[24c] … | empty virtual: does nothing (pops 1 argument) | translated |
+| `0x0040DBA0` | AnimFlagObj vt+0x250 | 3 | AnimFlagObj[250] ArmThrowObj[250] … | returns 0 / false | translated |
+| `0x0040DBB0` | AnimFlagObj vt+0x258 | 3 | AnimFlagObj[258] ArmThrowObj[258] … | empty virtual: does nothing (pops 3 arguments) | translated |
+| `0x0040DBC0` | AnimFlagObj vt+0x260 | 3 | AnimFlagObj[260] ArmThrowObj[260] … | empty virtual: does nothing (pops 2 arguments) | translated |
+| `0x0040DBD0` | AnimFlagObj vt+0x264 | 8 | AnimFlagObj[264] ArmThrowObj[264] … | returns 1 (pops 1 argument) | translated |
+| `0x0040DBE0` | AnimFlagObj vt+0x268 | 5 | AnimFlagObj[268] ArmThrowObj[268] … | returns 0 / false (pops 3 arguments) | translated |
+| `0x0040DBF0` | AnimFlagObj vt+0x26c | 5 | AnimFlagObj[26c] ArmThrowObj[26c] … | returns 0 / false (pops 3 arguments) | translated |
+| `0x0040DC00` | AnimFlagObj vt+0x270 | 3 | AnimFlagObj[270] ArmThrowObj[270] … | returns 0 / false | translated |
+| `0x0040DC10` | AnimFlagObj vt+0x274 | 3 | AnimFlagObj[274] ArmThrowObj[274] … | returns 0 / false | translated |
+| `0x0040DC20` | AnimFlagObj vt+0x278 | 1 | AnimFlagObj[278] ArmThrowObj[278] … | empty virtual: does nothing | translated |
+| `0x0040DC30` | AnimFlagObj vt+0x280 | 8 | AnimFlagObj[280] ArmThrowObj[280] … | returns 1 (pops 4 arguments) | translated |
+| `0x0040DC40` | AnimFlagObj vt+0x284 | 8 | AnimFlagObj[284] ArmThrowObj[284] … | returns 1 (pops 4 arguments) | translated |
+| `0x0040DC50` | AnimFlagObj vt+0x288 | 8 | AnimFlagObj[288] ArmThrowObj[288] … | returns 1 (pops 4 arguments) | translated |
+| `0x0040DC60` | AnimFlagObj vt+0x28c | 6 | AnimFlagObj[28c] ArmThrowObj[28c] … | returns 1 | translated |
+| `0x0040DC70` | AnimFlagObj vt+0x290 | 6 | AnimFlagObj[290] ArmThrowObj[290] … | returns 1 | translated |
+| `0x0040DC80` | AnimFlagObj vt+0x294 | 1 | AnimFlagObj[294] ArmThrowObj[294] … | empty virtual: does nothing | translated |
+| `0x0040DC90` | AnimFlagObj vt+0x298 | 1 | AnimFlagObj[298] ArmThrowObj[298] … | empty virtual: does nothing | translated |
+| `0x0040DCA0` | AnimFlagObj vt+0x29c | 1 | AnimFlagObj[29c] ArmThrowObj[29c] … | empty virtual: does nothing | translated |
+| `0x0040DCB0` | AnimFlagObj vt+0x2a0 | 1 | AnimFlagObj[2a0] ArmThrowObj[2a0] … | empty virtual: does nothing | translated |
+| `0x0040DCC0` | AnimFlagObj vt+0x2a4 | 1 | AnimFlagObj[2a4] ArmThrowObj[2a4] … | empty virtual: does nothing | translated |
+| `0x0040DCD0` | AnimFlagObj vt+0x2a8 | 1 | AnimFlagObj[2a8] ArmThrowObj[2a8] … | empty virtual: does nothing | translated |
+| `0x0040DCE0` | AnimFlagObj vt+0x2ac | 1 | AnimFlagObj[2ac] ArmThrowObj[2ac] … | empty virtual: does nothing | translated |
+| `0x0040DCF0` | AnimFlagObj vt+0x2b0 | 1 | AnimFlagObj[2b0] ArmThrowObj[2b0] … | empty virtual: does nothing | translated |
+| `0x0040DD00` | AnimFlagObj vt+0x2b4 | 1 | AnimFlagObj[2b4] ArmThrowObj[2b4] … | empty virtual: does nothing | translated |
+| `0x0040DD10` | AnimFlagObj vt+0x2b8 | 1 | AnimFlagObj[2b8] ArmThrowObj[2b8] … | empty virtual: does nothing | translated |
+| `0x0040DD20` | AnimFlagObj vt+0x2bc | 1 | AnimFlagObj[2bc] ArmThrowObj[2bc] … | empty virtual: does nothing | translated |
+| `0x0040DD30` | AnimFlagObj vt+0x2c0 | 1 | AnimFlagObj[2c0] ArmThrowObj[2c0] … | empty virtual: does nothing | translated |
+| `0x0040DD40` | AnimFlagObj vt+0x2c4 | 1 | AnimFlagObj[2c4] ArmThrowObj[2c4] … | empty virtual: does nothing | translated |
+| `0x0040DD50` | AnimFlagObj vt+0x2c8 | 1 | AnimFlagObj[2c8] ArmThrowObj[2c8] … | empty virtual: does nothing | translated |
+| `0x0040DD60` | AnimFlagObj vt+0x2cc | 1 | AnimFlagObj[2cc] ArmThrowObj[2cc] … | empty virtual: does nothing | translated |
+| `0x0040DD70` | AnimFlagObj vt+0x2d0 | 1 | AnimFlagObj[2d0] ArmThrowObj[2d0] … | empty virtual: does nothing | translated |
+| `0x0040DD80` | AnimFlagObj vt+0x2d4 | 6 | AnimFlagObj[2d4] ArmThrowObj[2d4] … | returns 1 | translated |
+| `0x0040DD90` | AnimFlagObj vt+0x2e0 | 1 | AnimFlagObj[2e0] ArmThrowObj[2e0] … | empty virtual: does nothing | translated |
+| `0x0040DDA0` | AnimFlagObj vt+0x2e8 | 1 | AnimFlagObj[2e8] ArmThrowObj[2e8] … | empty virtual: does nothing | translated |
+| `0x0040DDB0` | AnimFlagObj vt+0x2ec | 1 | AnimFlagObj[2ec] ArmThrowObj[2ec] … | empty virtual: does nothing | translated |
+| `0x0040DDD0` | AnimFlagObj vt+0x2fc | 3 | AnimFlagObj[2fc] ArmThrowObj[2fc] … | returns 0 / false | translated |
+| `0x0040DDE0` | AnimFlagObj vt+0x310 | 3 | AnimFlagObj[310] ArmoredCarObj[310] … | empty virtual: does nothing (pops 3 arguments) | translated |
+| `0x0040DE00` | AnimFlagObj vt+0x24 | 3 | AnimFlagObj[24] ArmoredCarObj[24] … | returns 1.0 | translated |
+| `0x0040DE20` | AnimFlagObj vt+0x98 | 7 | AnimFlagObj[98] ArmoredCarObj[98] … | getter: returns the field `+0x4B0` | translated |
+| `0x0040E5E0` | ArmThrowObj vt+0x14c | 5 | ArmThrowObj[14c] Ba0041[14c] … | returns 0 / false (pops 2 arguments) | translated |
+| `0x0040E5F0` | ArmThrowObj vt+0x154 | 3 | ArmThrowObj[154] Ba0041[154] … | empty virtual: does nothing (pops 3 arguments) | translated |
+| `0x0040E600` | ArmThrowObj vt+0x178 | 3 | ArmThrowObj[178] Ba0041[178] … | empty virtual: does nothing (pops 1 argument) | translated |
+| `0x0040E610` | ArmThrowObj vt+0x1b4 | 3 | ArmThrowObj[1b4] Ba0041[1b4] … | empty virtual: does nothing (pops 2 arguments) | translated |
+| `0x0040E620` | AnimFlagObj vt+0x254 | 3 | AnimFlagObj[254] ArmThrowObj[254] … | empty virtual: does nothing (pops 2 arguments) | translated |
+| `0x0040E630` | ArmThrowObj vt+0x2f4 | 3 | ArmThrowObj[2f4] Ba0041[2f4] … | empty virtual: does nothing (pops 1 argument) | translated |
+| `0x004B7B80` | lib::AllocatedArray<Entity*> vt+0x14 | 3 | lib::AllocatedArray<Entity*>[14] lib::Array<Entity*>[14] … | empty virtual: does nothing (pops 1 argument) | translated |
+| `0x004EC3C0` | ArmThrowObj vt+0x31c | 1 | ArmThrowObj[31c] Ba0041[31c] … | empty virtual: does nothing | translated |
+| `0x004ED870` | BehaviorEmBase vt+0x350 | 10 | BehaviorEmBase[350] E3_EnemyBoard[350] … | forwards to its own vtable slot `+0x34c` | translated |
 | `0x00B2E040` | Em0010RPGBullet vt+0x44 | 5 | Em0010RPGBullet[44] Em8010RPGBullet[44] … | thunk: jumps to `0x00A9D130` | documented |
-| `0x00B7A080` | Pl0000 vt+0x5c | 1 | Pl0000[5c] Pl1400[5c] … | empty virtual: does nothing | documented |
-| `0x00B7AD80` | Pl0000 vt+0x324 | 7 | Pl0000[324] Pl1400[324] … | getter: returns the field `+0x8A0` | documented |
-| `0x00B7EC70` | Pl0000 vt+0x288 | 8 | Pl0000[288] Pl1400[288] … | returns 1 (pops 4 arguments) | documented |
-| `0x00C67850` | lib::Archive vt+0x6c | 5 | lib::Archive[6c] lib::InputArchive[6c] … | returns false (byte) (pops 1 argument) | documented |
-| `0x00C67860` | lib::Archive vt+0x68 | 5 | lib::Archive[68] lib::InputArchive[68] … | returns false (byte) (pops 1 argument) | documented |
-| `0x00C67870` | lib::Archive vt+0x64 | 5 | lib::Archive[64] lib::InputArchive[64] … | returns false (byte) (pops 1 argument) | documented |
-| `0x00C67880` | lib::Archive vt+0x60 | 5 | lib::Archive[60] lib::InputArchive[60] … | returns false (byte) (pops 1 argument) | documented |
-| `0x00C67890` | lib::Archive vt+0x5c | 5 | lib::Archive[5c] lib::InputArchive[5c] … | returns false (byte) (pops 1 argument) | documented |
-| `0x00C678A0` | lib::Archive vt+0x58 | 5 | lib::Archive[58] lib::InputArchive[58] … | returns false (byte) (pops 1 argument) | documented |
-| `0x00C678B0` | lib::Archive vt+0x54 | 5 | lib::Archive[54] lib::InputArchive[54] … | returns false (byte) (pops 1 argument) | documented |
-| `0x00C678C0` | lib::Archive vt+0x50 | 5 | lib::Archive[50] lib::InputArchive[50] … | returns false (byte) (pops 1 argument) | documented |
-| `0x00C678D0` | lib::Archive vt+0x4c | 5 | lib::Archive[4c] lib::InputArchive[4c] … | returns false (byte) (pops 1 argument) | documented |
-| `0x00C678E0` | lib::Archive vt+0x48 | 5 | lib::Archive[48] lib::InputArchive[48] … | returns false (byte) (pops 1 argument) | documented |
-| `0x00C678F0` | lib::Archive vt+0x44 | 5 | lib::Archive[44] lib::InputArchive[44] … | returns false (byte) (pops 1 argument) | documented |
-| `0x00C67970` | lib::InputArchive vt+0x0 | 3 | lib::InputArchive[0] lib::InputBinaryArchive<unsigned_char_const*,unsigned_char>[0] … | returns true (byte) | documented |
-| `0x00CB3880` | ContentCheckFrameBase vt+0x4 | 1 | ContentCheckFrameBase[4] ContentCheckWindowBase[4] … | empty virtual: does nothing | documented |
-| `0x00CCAB60` | cUIPrimWorkBase vt+0x10 | 3 | cUIPrimWorkBase[10] cUIPrimWorkFan[10] … | returns 0 / false | documented |
-| `0x00D89870` | BattleCollisionManagerImplement::MainUpdateForPauseSlot vt+0x4 | 7 | BattleCollisionManagerImplement::MainUpdateForPauseSlot[4] BehaviorDebrisActor::ExplosionSlot[4] … | forwards to its own vtable slot `+0x10` | documented |
-| `0x00D89880` | BattleCollisionManagerImplement::MainUpdateForPauseSlot vt+0x8 | 7 | BattleCollisionManagerImplement::MainUpdateForPauseSlot[8] BehaviorDebrisActor::ExplosionSlot[8] … | forwards to its own vtable slot `+0x14` | documented |
-| `0x00D89890` | BattleCollisionManagerImplement::MainUpdateForPauseSlot vt+0xc | 7 | BattleCollisionManagerImplement::MainUpdateForPauseSlot[c] BehaviorDebrisActor::ExplosionSlot[c] … | forwards to its own vtable slot `+0x18` | documented |
+| `0x00B7A080` | Pl0000 vt+0x5c | 1 | Pl0000[5c] Pl1400[5c] … | empty virtual: does nothing | translated |
+| `0x00B7AD80` | Pl0000 vt+0x324 | 7 | Pl0000[324] Pl1400[324] … | getter: returns the field `+0x8A0` | translated |
+| `0x00B7EC70` | Pl0000 vt+0x288 | 8 | Pl0000[288] Pl1400[288] … | returns 1 (pops 4 arguments) | translated |
+| `0x00C67850` | lib::Archive vt+0x6c | 5 | lib::Archive[6c] lib::InputArchive[6c] … | returns false (byte) (pops 1 argument) | translated |
+| `0x00C67860` | lib::Archive vt+0x68 | 5 | lib::Archive[68] lib::InputArchive[68] … | returns false (byte) (pops 1 argument) | translated |
+| `0x00C67870` | lib::Archive vt+0x64 | 5 | lib::Archive[64] lib::InputArchive[64] … | returns false (byte) (pops 1 argument) | translated |
+| `0x00C67880` | lib::Archive vt+0x60 | 5 | lib::Archive[60] lib::InputArchive[60] … | returns false (byte) (pops 1 argument) | translated |
+| `0x00C67890` | lib::Archive vt+0x5c | 5 | lib::Archive[5c] lib::InputArchive[5c] … | returns false (byte) (pops 1 argument) | translated |
+| `0x00C678A0` | lib::Archive vt+0x58 | 5 | lib::Archive[58] lib::InputArchive[58] … | returns false (byte) (pops 1 argument) | translated |
+| `0x00C678B0` | lib::Archive vt+0x54 | 5 | lib::Archive[54] lib::InputArchive[54] … | returns false (byte) (pops 1 argument) | translated |
+| `0x00C678C0` | lib::Archive vt+0x50 | 5 | lib::Archive[50] lib::InputArchive[50] … | returns false (byte) (pops 1 argument) | translated |
+| `0x00C678D0` | lib::Archive vt+0x4c | 5 | lib::Archive[4c] lib::InputArchive[4c] … | returns false (byte) (pops 1 argument) | translated |
+| `0x00C678E0` | lib::Archive vt+0x48 | 5 | lib::Archive[48] lib::InputArchive[48] … | returns false (byte) (pops 1 argument) | translated |
+| `0x00C678F0` | lib::Archive vt+0x44 | 5 | lib::Archive[44] lib::InputArchive[44] … | returns false (byte) (pops 1 argument) | translated |
+| `0x00C67970` | lib::InputArchive vt+0x0 | 3 | lib::InputArchive[0] lib::InputBinaryArchive<unsigned_char_const*,unsigned_char>[0] … | returns true (byte) | translated |
+| `0x00CB3880` | ContentCheckFrameBase vt+0x4 | 1 | ContentCheckFrameBase[4] ContentCheckWindowBase[4] … | empty virtual: does nothing | translated |
+| `0x00CCAB60` | cUIPrimWorkBase vt+0x10 | 3 | cUIPrimWorkBase[10] cUIPrimWorkFan[10] … | returns 0 / false | translated |
+| `0x00D89870` | BattleCollisionManagerImplement::MainUpdateForPauseSlot vt+0x4 | 7 | BattleCollisionManagerImplement::MainUpdateForPauseSlot[4] BehaviorDebrisActor::ExplosionSlot[4] … | forwards to its own vtable slot `+0x10` | translated |
+| `0x00D89880` | BattleCollisionManagerImplement::MainUpdateForPauseSlot vt+0x8 | 7 | BattleCollisionManagerImplement::MainUpdateForPauseSlot[8] BehaviorDebrisActor::ExplosionSlot[8] … | forwards to its own vtable slot `+0x14` | translated |
+| `0x00D89890` | BattleCollisionManagerImplement::MainUpdateForPauseSlot vt+0xc | 7 | BattleCollisionManagerImplement::MainUpdateForPauseSlot[c] BehaviorDebrisActor::ExplosionSlot[c] … | forwards to its own vtable slot `+0x18` | translated |
 
 ### Engine helpers (0x0040xxxx)
 

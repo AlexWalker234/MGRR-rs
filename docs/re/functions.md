@@ -4347,7 +4347,7 @@ previous / current play time (`0x00E25F70` / `0x00E260C0`, loop- and direction-a
 |---|---|---|
 | `0x00E2D0E0`, `0x00E2D3C0`, `0x00E2D400` | motion effect bindings: stop (fade 15) the main controller and kill the two side ones, the extension's slot 3; free a binding; stop all four of a model | |
 | `0x00E2D750` | node fader step (fade in / out by dt; states 1 / 4 warn) | |
-| `0x00E2D7E0` | seconds → frames (× 60); with motion flag 0x100000 snapped to whole frames (floor(t × 60 × k + 0.5) × k′, constants not decoded) | |
+| `0x00E2D7E0` | seconds → frames (× 60, `DAT_016ccd90`); with motion flag 0x100000: `floor(floor(f × 512 + 0.5) × 1/512)` (`DAT_016ccf90` = 512.0, `DAT_01646bc0` = 0.5, `DAT_016ccb78` = 0.001953125), each step stored as f32. `0x00FDDCE0` is confirmed MSVC SSE2 `floor` (`_floor_pentium4`: MXCSR check with x87 fallback, mantissa bits cleared by exponent via PSRLQ/PSLLQ, negatives minus 1.0 from `0x016f46e0` when truncation moved up, \|x\| ≥ 2^52 / NaN returned as is). `0x00E2D850` is a byte-identical copy | `motion_events::seconds_to_frames` |
 | `0x00E2D8E0` | snap a play delta to the frame grid in the play direction (keeps it when within 0.001) | |
 | `0x00E2DAA0`, `0x00E2DBC0` | collect the crossed point events (≤ 8 per step, at most 64 records; their indices in a bitmask `+0x3C`), and list the events active at a frame (range records) plus the crossed ones | effect / sound keys |
 | `0x00E2DCC0`, `0x00E2DD80` | OR the two flag words of crossed range records (`+0x18` / `+0x1C`); the flag word n of records active at a frame | motion flags (e.g. cancel / hit windows) |
@@ -4393,7 +4393,7 @@ expression, 1 `(`, 2 `)`, 3 bone value, 4 inline float, 5 operator (short), 6 fu
 | `0x00E33780`, `0x00E33870` | the motion flag word of all 24 layers at their current frames (`0x00E2DD80`); the active events of all layers (`0x00E2DBC0`) | `0x00A96270`, `0x00A8AAE0` — the action-window flags Raiden's states read (inferred) |
 | `0x00E338F0` | apply the crossed bone-toggle events of a layer | |
 | `0x00E339B0` | node init: owner, name (64 chars), weights 1, flags, user data | |
-| `0x00E33A10` | add a child with blend coordinates (x, y, z) to a grid / ring blend node (array grows; warning when the child already has a parent) | |
+| `0x00E33A10` | add a child with blend coordinates (x, y, z) to a grid / ring blend node (array grows; warning when the child already has a parent) | partial: `motion_play::grid_add_child` keeps the capacity / parent checks and the (x,y,z) entry; the sibling links (+8/+0xC/+0x10/+0x14) and child +4 / +0x60 = self are left to the caller |
 | `0x00E33B60` | `NodePlay` ctor | |
 | `0x00E33C00` | `NodeSequence` / `NodePlay` slot 21: set slot values, forward | |
 | `0x00E33CF0` | free a node under the tree lock (detach, release its id, delete) | |
@@ -4448,6 +4448,15 @@ are S32 (kind 0 / 2) or F32 (kind 1).
 | `0x00E37E30` | first active value event of the layers in a list (1 when none) | |
 | `0x00E37EF0` | motion effect event: the pack by kind (0 the event's pack, 1 `core`, 2 room pack id + 0x1000, 3 the owner's pack); a once-only event (flag 1) is remembered per index (< 64); creates the node's effect binding on demand; starts the effect (`0x00931400`) with the event's id, slot, bone, offset and flags | the motion `effect` keys |
 
+**Port status (`motion_owner.rs`):** translated: list unlink `0x00E34D10`, rewinds `0x00E34DF0` / `0x00E34E60`,
+name loaders `0x00E355E0` / `0x00E356A0`, expression channels `0x00E35750`, child reap `0x00E35B70`, the handle API
+`0x00E35DE0`–`0x00E36C20`, root motion `0x00E37190` / `0x00E37790` / `0x00E37D80`, `0x00E37E30`, record teardown
+`0x00E38160` / `0x00E381E0` / `0x00E38260` / `0x00E38390`, tree deletion `0x00E38620` / `0x00E38730`, flag switch
+`0x00E38770`. Partial: `0x00E36390` / `0x00E36450` (`spawn_node`: the step order and failure path; the node
+creators `0x00E44DB0` / `0x00E44E80` and setup callees are caller closures). Left documented: ctor / dtor
+`0x00E35080` / `0x00E35190`, `0x00E352E0`, `0x00E35340`, `0x00E35AB0`, `0x00E35AE0`, `0x00E35C60`, `0x00E36D20`,
+`0x00E36F60`, `0x00E37EF0`.
+
 ### `0x00E38160`–`0x00E3B160`: event list teardown, node deletion, bone blending, post-control constraints
 
 **Bone blending:** each bone's pose is accumulated additively from the playing `NodePlay`s weighted by their
@@ -4477,6 +4486,8 @@ motion onto a bone by a weight (lerp / slerp), or writes it directly when the bo
 | `0x00E3AAE0` | `NodePlay` start in a slot (warning on failure), weight 1, refresh | |
 | `0x00E3AB70` | `NodePlay` step (slot 2): dt (or `0x009313F0` with flag 0x800000) × the value-event speed, cursor step, fader | |
 | `0x00E3AC00`, `0x00E3ADE0`, `0x00E3B160` | post-control bone constraints read from the sequence's I/O and parameters (hashed names): rotate the output bone toward the input bone around an axis (0 x, 1 y, 2 z) with a weight; a two-axis version that also writes the translation along an axis (÷ 10); a single-axis twist | `Animation::PostControl` |
+
+Port status (2026-10-19): `motion_node.rs` ports 0x00E37EF0 and 0x00E38840–0x00E3AB70 (thunks, subtract/add/lerp bone passes, effect events, timed-event firing, owner flags, control/motion roots, node start/step) with unported engine calls as hooks; the quaternion helpers 0x00DE2850/0x00DE2760/0x00DE21A0 are the `QuatOps` hook. 0x00E3AC00, 0x00E3ADE0 and 0x00E3B160 are left documented: their decompiles mix up stack slots and the quaternion argument order (unaff registers), so they need a disassembly pass before porting. 0x00E38CD0 reads DAT_01DD94CC as the fourth unit-scale value; its one-time init only sets the first three to 1.0, so the port takes it as a parameter. 0x00E37EF0 is partial: the effect parameter build (0x00E257F0, 0x00E01CA0, the 0x00DFFB20..0x00DFFBC0 setters) and the start call 0x00931400 are one `EffectHooks::start` hook.
 
 ### `0x00E3B310`–`0x00E3E9D0`: more constraints, bone samplers by blend mode, motion owner per frame, play requests
 
@@ -5334,7 +5345,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009F9C30` | documented | object factory shutdown |
 | `0x009F9D10` | documented | object id alias table (`DAT_0189E8A0` pairs) for enemy / 0xF0000 ids |
 | `0x009F9D60` | documented | object heap by memory group (`0x009F9A00`), main or sub heap, plus a "shared" flag |
-| `0x009F9ED0` | documented | object creation table entry by id and variant (records of 0xC8 bytes from `DAT_01890208`) |
+| `0x009F9ED0` | partial | object creation table entry by id and variant (records of 0xC8 bytes from `DAT_01890208`). Lookup ported generically in `obj_id::find_keyed_entry`; the static 0xC8-byte table at 0x01890208 is not extracted yet |
 | `0x009F9F80` | documented | packed flag table: read a 1-bit flag by key |
 | `0x009FA070` | documented | packed flag table: read a 2-bit value by key |
 | `0x009FAB30` | documented | `cObj` +4: class info `DAT_01B7B380` |
@@ -5915,3 +5926,10 @@ effect id and `%4` gate are ported; the effect spawn is engine-bound), 0xBDA8A0 
 | `0x00D8C550` | `physics_jobs.rs` `request_cut` (partial) | builds the request behind `CutHost`; the `+0x4F0` fallback is a host call |
 | `0x00D8CBF0` | `physics_jobs.rs` `submit_job` (partial) | −1 without a job array / free slot; the success return is EBX, lost in the decompile; the port returns the allocator handle |
 | `0x00D8D620`..`0x00D908F0` (18) | `area_shape.rs` | area shape reader and point-in-shape test (`0x00D90100`); kind 3 segment distance and kinds 6 / 7 go through `AreaShapeHost` |
+| `0x00B89800`, `0x00B8A1D0`, `0x00B8A620`, `0x00B8C170`, `0x00B8C2B0`, `0x00B8C600`, `0x00B8C630` | `player/controller/blade_resets.rs` | engine calls through `RaidenHost` in exe order; the work's reset block is `WorkBlock` (words 0x62..0x127); `0x00B8C170` takes no lock (deviation) |
+| `0x00B94C10`, `0x00B94D20` | `controller/blade_resets.rs` `hard_reset`, `slot64` | share the Blade Mode / free-run parts with `0x00B8C170` / `0x00B8A620` |
+| `0x00B8DAA0` | `controller/blade_resets.rs` `viewray_filter` (partial) | the hit filter after the cast; the cast itself (layer 4, mask `layer<<16 \| 6`) is the caller's |
+| `0x00B8DE70` | `controller/blade_resets.rs` `weapon_mesh_bits` (partial) | the nine `0x00E26E90` results are inputs (arguments not resolved) |
+| `0x00BF6DA0` | `controller/blade_resets.rs` `missile_run_step` (partial) | `+0x948` blocked counter, retarget after 5 blocked frames; the first retarget test's two handle reads are host calls |
+| `0x00C1CEE0`, `0x00C1D9B0` | `controller/blade_resets.rs` `set_e8`, `Record3C::assign` | |
+| `0x00B2F240`, `0x00B79DF0`, `0x00B79E00`, `0x00DA4FF0` | `controller/blade_resets.rs` `empty_slot_event`, `clear_view_slot` | three empty slash-slot virtuals; the direct-view slot clear |

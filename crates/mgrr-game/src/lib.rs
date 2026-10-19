@@ -19,12 +19,23 @@ pub mod camera;
 pub mod camera_blend;
 pub mod capture;
 pub mod cli;
+pub mod default_virtuals;
+pub mod small_free_fns;
 pub mod area_shape;
 pub mod collision;
 pub mod collision_factories;
 pub mod physics_jobs;
 pub mod collision_layers;
 pub mod collision_pairs;
+pub mod collision_object;
+pub mod body_bounds;
+pub mod body_user_data;
+pub mod char_control;
+pub mod collision_shapes;
+pub mod hit_shape_bodies;
+pub mod thrown_object;
+pub mod hit_volume;
+pub mod item_kind;
 pub mod combat;
 pub mod cutscene;
 pub mod cut_reach;
@@ -36,17 +47,51 @@ pub mod camera_state;
 pub mod camera_steer;
 pub mod tower_cam;
 pub mod engine_math;
+#[allow(dead_code)]
+pub mod obj_id;
+#[allow(dead_code)]
+pub mod obj_base;
+pub mod obj_base_a9;
+pub mod obj_base_ac;
+pub mod obj_base_ac2;
+pub mod obj_base_aa;
+pub mod obj_base2;
+pub mod obj_handle;
+#[allow(dead_code)]
+pub mod param_block;
+#[allow(dead_code)]
+pub mod cloth_work;
+pub mod cloth_wind;
+pub mod cloth_bxm;
+pub mod obj_attach;
 pub mod follow_cam;
 pub mod motion_cam;
 pub mod fx;
 pub mod game;
 pub mod game_mgr;
+#[allow(dead_code)]
+pub mod group_filter;
 pub mod gamework;
 pub mod ingame;
 pub mod input;
+#[allow(dead_code)]
+pub mod keyboard;
 pub mod lockon_cam;
 pub mod model_draw;
 pub mod motion_tracks;
+pub mod motion_runtime;
+pub mod motion_events;
+pub mod motion_tree;
+pub mod motion_play;
+pub mod motion_expr;
+#[allow(dead_code)]
+pub mod motion_owner;
+pub mod motion_node;
+pub mod motion_pose;
+#[allow(dead_code)]
+pub mod motion_seq;
+#[allow(dead_code)]
+pub mod motion_pool;
 pub mod movie;
 pub mod phase_order;
 pub mod player;

@@ -30,6 +30,7 @@
 //! Pure Rust, no I/O; `wmb` builds meshes from `mgrr-formats` WMB4 batches.
 
 pub mod cap;
+pub mod ctrl;
 pub mod cutter;
 pub mod wmb;
 

@@ -382,7 +382,7 @@ impl PathWalker {
         }
     }
 
-    /// Original: 0x00C73380
+    /// Original: 0x00C73380 (also the thunk 0x00C73E90, called from 0x00A9D2F0)
     ///
     /// Advances the waypoint probe. Phase 0 settles the start node from the
     /// first ray's `hit` (a steep hit or no node picks the nearest node in

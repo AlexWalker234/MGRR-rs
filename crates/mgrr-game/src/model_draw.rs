@@ -5,6 +5,8 @@
 //! propagation, batch alpha and mesh hide/show by name. Engine queries
 //! (frustum tests, option flag lookups) come in as closures or plain inputs.
 
+pub mod batches;
+pub mod bounds;
 pub mod helpers;
 /// Level-of-detail table (`this` of `0x00A10850`): switch distances at +0x0..+0x8,
 /// cull distance +0xC, cull scale +0x14, highest allowed level +0x1C.
@@ -344,12 +346,53 @@ pub fn palette_flip(idx: &mut u8, age: &mut u8) {
     }
 }
 
+/// Original: 0x00A15BC0 (palette frame update). Flips the double buffer
+/// ([`palette_flip`]); with matrices present (+0x8A) runs `0x00A15760` on
+/// +0x80 and then `0x00A0C1A0` (`rebuild`). The source matrix is entry
+/// `bone` (+0x8C) of the 0xB0-byte bone array when in range, else `fallback`;
+/// its matrix (+0x10) is stored transposed into slot +0x8E.
+pub fn palette_update(
+    slots: &mut [[f32; 16]; 2],
+    idx: &mut u8,
+    age: &mut u8,
+    n_mats: i16,
+    bone: i16,
+    bones: &[[f32; 16]],
+    fallback: &[f32; 16],
+    rebuild: impl FnOnce(),
+) {
+    palette_flip(idx, age);
+    if n_mats != 0 {
+        rebuild();
+    }
+    let src = if bone >= 0 && (bone as usize) < bones.len() { &bones[bone as usize] } else { fallback };
+    let dst = &mut slots[*idx as usize];
+    for r in 0..4 {
+        for c in 0..4 {
+            dst[r * 4 + c] = src[c * 4 + r];
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn tab() -> LodTable {
         LodTable { dist: [50.0, 20.0, 5.0], cull: 100.0, cull_scale: 2.0, max_level: 2 }
+    }
+
+    #[test]
+    fn palette_update_transposes_into_flipped_slot() {
+        let mut slots = [[0.0; 16]; 2];
+        let (mut idx, mut age) = (0u8, 0u8);
+        let mut m = [0.0f32; 16];
+        m[1] = 5.0;
+        let mut ran = false;
+        palette_update(&mut slots, &mut idx, &mut age, 1, 3, &[], &m, || ran = true);
+        assert!(ran);
+        assert_eq!((idx, age), (1, 1));
+        assert_eq!(slots[1][4], 5.0);
     }
 
     #[test]

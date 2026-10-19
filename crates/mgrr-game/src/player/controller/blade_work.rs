@@ -4,10 +4,10 @@
 //! checks. Engine calls (ray casts, virtual setters, events) are injected as
 //! closures or returned as values; the callers that own them wire these in.
 //!
-//! Not ported here (engine-only bodies): `0x00B89800`, `0x00B8C2B0`,
-//! `0x00B8C170` (critical-section and effect calls), `0x00B8C600`,
-//! `0x00B8C630` (two virtual calls), `0x00B8AF00` (stick yaw, needs the
-//! camera matrix builder), `0x00B8A620`, `0x00B7E090`.
+//! `0x00B89800`, `0x00B8A1D0`, `0x00B8A620`, `0x00B8C170`, `0x00B8C2B0`,
+//! `0x00B8C600` and `0x00B8C630` (engine-call sequences) are in
+//! `controller/blade_resets.rs`. Not ported: `0x00B8AF00` (stick yaw, needs the camera
+//! matrix builder), `0x00B7E090`.
 
 /// A cast request for `0x0090B130`: segment start/end, mask and flags.
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -15,11 +15,13 @@
 //! `crate::combat` / `crate::enemy::cut` (subsystem 13).
 
 pub mod cut_gate;
+pub mod cutter_object;
 pub mod datsu_gut;
 pub mod datsu_table;
 pub mod debris;
 pub mod debris_objects;
 pub mod debris_slots;
+pub mod effect_helpers;
 pub mod objects;
 pub mod physics;
 pub mod pieces;
