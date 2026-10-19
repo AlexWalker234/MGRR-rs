@@ -5,6 +5,7 @@
 //! propagation, batch alpha and mesh hide/show by name. Engine queries
 //! (frustum tests, option flag lookups) come in as closures or plain inputs.
 
+pub mod batches;
 pub mod bounds;
 pub mod helpers;
 /// Level-of-detail table (`this` of `0x00A10850`): switch distances at +0x0..+0x8,
