@@ -28,6 +28,8 @@ pub const ID_REPAIR: u32 = 0x23A6_F56D;
 /// The parts of the 0x48-byte description that the possessions read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Desc {
+    /// `+0x00` (possession `+0x08`).
+    pub d00: u32,
     /// `+0x04` (possession `+0x0C`): the kind; 7 adds through vfunc `+0x18`.
     pub kind: i32,
     /// `+0x08` (possession `+0x10`): the item hash.
