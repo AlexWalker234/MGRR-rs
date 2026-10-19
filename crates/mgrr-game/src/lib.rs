@@ -39,6 +39,7 @@ pub mod item_kind;
 pub mod combat;
 pub mod cutscene;
 pub mod cut_reach;
+pub mod target_debug;
 pub mod enemy;
 pub mod event_camera;
 pub mod camera_core;

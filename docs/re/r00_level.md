@@ -1635,8 +1635,8 @@ The player functions at the end of the enemies' range: small state helpers, the 
 | `0x00C26000` | count targetable enemies near Raiden | 259 |  | those with `+0x4C0` bit 0x20 within the radius | documented |
 | `0x00C26530` | `TargetManagerImplement` create | 77 |  | the singleton `DAT_01BEA108` (0x24 bytes) | documented |
 | `0x00C26580` | TargetManagerImplement vt+0xC: validate | 246 | TargetManagerImplement[c] | clears the three remembered targets (`+0xC` / `+0x1C` / `+0x14`) when they left the entity list | documented |
-| `0x00C26680` | TargetManagerImplement vt+0x10: debug list | 209 | TargetManagerImplement[10] | prints every entity's id at (400, 100 + 15·n) | documented |
-| `0x00C26760` | TargetManagerImplement vt+0x14: debug draw | 898 | TargetManagerImplement[14] | marks each target on screen (colours by `+0x690`) and the three remembered targets (sizes 20 / 10 / 15) | documented |
+| `0x00C26680` | TargetManagerImplement vt+0x10: debug list | 209 | TargetManagerImplement[10] | prints `ref` at (400, 85), then every entity's id (prefix + `%04x`) at (400, 100 + 15·n); the print sink `0x00F96550` is empty in retail (`target_debug.rs` `debug_list`) | translated |
+| `0x00C26760` | TargetManagerImplement vt+0x14: debug draw | 898 | TargetManagerImplement[14] | marks each target on screen (colours by `+0x690`) and the three remembered targets (sizes 20 / 10 / 15); the circle sink `0x00F95EB0` is empty in retail (`target_debug.rs` `debug_draw`) | translated |
 | `0x00C26AF0` | TargetManagerImplement vt+0x18: get target A | 102 | TargetManagerImplement[18] | `+0xC` while it exists | documented |
 | `0x00C26B60` | TargetManagerImplement vt+0x1C: set target A | 95 | TargetManagerImplement[1c] | when it is in the entity list | documented |
 | `0x00C26BC0` | TargetManagerImplement vt+0x20: get target B | 113 | TargetManagerImplement[20] | `+0x14` | documented |
