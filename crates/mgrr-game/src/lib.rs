@@ -40,6 +40,7 @@ pub mod combat;
 pub mod cutscene;
 pub mod cut_reach;
 pub mod target_debug;
+pub mod territory;
 pub mod enemy;
 pub mod event_camera;
 pub mod camera_core;

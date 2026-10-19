@@ -1690,6 +1690,7 @@ The player functions at the end of the enemies' range: small state helpers, the 
 | `0x00C450D0` | plane distance test | 402 |  | a point's distance to the camera plane against a limit (`cut_reach.rs` `within_cut_reach`) | translated |
 | `0x00C45FD0` | cut piece push | 1382 |  | for a cut piece's cut faces: the average face normal; for `+0x26C` frames pushes it with (1 − t/T)² × 0.02 × `+0x270` along it, a sideways twist and a pull toward its root | documented |
 | `0x00C49590` | list remove (under lock) | 160 |  |  | documented |
+| `0x00C49A40` | territory hit loader | ? |  | BXM "PRIM" children: pass 1 sums `0x00D90360` record sizes per "Type" (default 0xFF), allocates ("ナワバリ当たり登録用バッファ…" on failure), pass 2 registers each and reads its shape (`territory.rs` `load_territory`); unconfirmed: descriptor word 0 is uninitialised, `0x00D95780` is a closure | partial |
 | `0x00C49730` | nearest object of a kind in an angle | 323 |  | kind by `0x00C3D300` | documented |
 | `0x00C49880` | count objects of a kind near | 226 |  |  | documented |
 | `0x00C49970` | set a collectible | 154 |  | sets bit n of a set; the reward when complete | documented |
