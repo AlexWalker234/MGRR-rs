@@ -1727,7 +1727,7 @@ to other chapters' callers (types 0xB / 0xC: Raiden's actions 0xFE / 0xFF `0x00B
 | `0x00BB2BC0` | ZangekiCut exit | the time scales back (`0x00E35DE0`, 0.05) from `+0x34` / `+0x38`; parked hit stop restored (`+0x7C`); work `+0x2F8` / `+0x3E4` = 0; the four slot listeners (`+0x1F4` / `+0x1F8` / `+0x1FC` / `+0x200`, events 0x13 / 0x14 / 0x1D / 0x12) unregistered (`0x00D8A1D0`) and freed; the cut-plane globals `DAT_01D61850..DAT_01D6192C` reset (`_DAT_01D61928` = 10) |
 | `0x00BB2E30` | ZangekiDatsuJump exit | `+0x3C` = −1, `DAT_01DC08BC` / `DAT_01DC08D4` = 0, work `+0x2F4` = 0, `DAT_01BEA060 &= ~0x2000400`, `0x00DA8810(0)`, `0x00DB3E80(0, 0)` (direct-view entry blend 0); when the state's gut handle (`+0x54`) is set and the gut still held (its `+0x988`): the reward by its colour (`0x0093BDD0`) and the gut released (`0x00ACE4A0`) — the crush clears the handle (`0x00A7C950`), so only a Zandatsu left before its crush pays here; `0x00DA0D70` (R3 camera reset). Ported: `controller/datsu_exit.rs` (reward, camera reset) |
 | `0x00BB3420` | ZangekiDatsuShort exit | time scale back (10), as above, `DAT_01BEA060 &= ~0x400`, proxy layer 6, proxy on, collision back, work `+0x188` = 0, proxy teleported to Raiden, `vtable +0x314`, velocities (0, 0, 0, 1), work `+0x3EC` = 0; the `+0x34` handle is the state's motion (`0x00A94CE0` ends it in `0x00BF0530`); the gut reward / release as the jump's exit (handle `+0x4C`). Ported: the reward (`controller/datsu_exit.rs`) |
-| `0x00BB35C0`, `0x00BB3640`, `0x00BB37C0`, `0x00BB38D0`, `0x00BB3B50`, `0x00BB3CA0`, `0x00BB3E30`, `0x00BB3F80`, `0x00BB40F0`, `0x00BB4240`, `0x00BB4470`, `0x00BB4700`, `0x00BB4850`, `0x00BB3700`, `0x00BB39D0`, `0x00BB3A90`, `0x00BB43B0`, `0x00BB5240`, `0x00BB55E0`, `0x00BB4560`, `0x00BB4630`, `0x00BB49C0`, `0x00BB4BA0` | per-event set-ups of the event QTE (all called from `0x00BE2090`) | each takes the event's target handle into `+0x30`, velocities 0, proxy layer `0x1F` (or 4), then places Raiden through the target's `vtable +0x7C` (log `DAT_016A2428` / `2470` / `24B8` / `2500` / `2548` when missing) and plays Raiden's event unit (`0x00AA4520`): `0x348`, `0x338` (target kind `0x20170` → `0x005CA330(1.5)`), `0x194`, `0x126`, `0x128`, `0x85`, `0x7C`; camera pitch `0x00B8BB40` (0 or −20°), shakes 10 / 30; work `+0x5D4` = 1; `0x00BB3640` keeps `+0x91C`, bone `0x720`, `_DAT_01BEA9A0` = 1; `0x00BB37C0` stores Raiden's position in work `+0x360`; `0x00BB38D0` the target's id `+0x1DC`; the `0x00BB3700` group only turns the effect off, keeps the handle, zeroes the velocity, proxy layer `0x1F`; the `0x00BB4560` group also keeps the yaw in `+0x1B4` |
+| `0x00BB35C0`, `0x00BB3640`, `0x00BB37C0`, `0x00BB38D0`, `0x00BB3B50`, `0x00BB3CA0`, `0x00BB3E30`, `0x00BB3F80`, `0x00BB40F0`, `0x00BB4240`, `0x00BB4470`, `0x00BB4700`, `0x00BB4850`, `0x00BB3700`, `0x00BB39D0`, `0x00BB3A90`, `0x00BB43B0`, `0x00BB5240`, `0x00BB55E0`, `0x00BB4560`, `0x00BB4630`, `0x00BB49C0`, `0x00BB4BA0` | per-event set-ups of the event QTE (all called from `0x00BE2090`) | each takes the event's target handle into `+0x30`, velocities 0, proxy layer `0x1F` (or 4), then places Raiden through the target's `vtable +0x7C` (log `DAT_016A2428` / `2470` / `24B8` / `2500` / `2548` when missing) and plays Raiden's event unit (`0x00AA4520`): `0x348`, `0x338` (target kind `0x20170` → `0x005CA330(1.5)`), `0x194`, `0x126`, `0x128`, `0x85`, `0x7C`; camera pitch `0x00B8BB40` (0 or −20°), shakes 10 / 30; work `+0x5D4` = 1; `0x00BB3640` keeps `+0x91C`, bone `0x720`, `_DAT_01BEA9A0` = 1; `0x00BB37C0` stores Raiden's position in work `+0x360`; `0x00BB38D0` the target's id `+0x1DC`; the `0x00BB3700` group only turns the effect off, keeps the handle, zeroes the velocity, proxy layer `0x1F`; the `0x00BB4560` group also keeps the yaw in `+0x1B4`; exact for the `0x00BB3700` group (`0x00BB3700` / `3A90` / `43B0` / `5240` / `55E0`) and the `0x00BB4560` group (`4560` / `4630` / `49C0` / `4BA0`): target = the `Et000d` handle `0x01D61AB8` into `+0x30` when it resolves, work `+0x534` = the target's `+0x4F0` object `+0x2C` handle, Raiden proxy (`+0x764`) `+0x1C0` = 0 / cleared / sub-layer 0x1F; the second group also `+0x1B4` = Raiden's yaw (`vtable +0x84`, `+4`) (event_qte_setups.rs) |
 
 ### `0x00BB4C70`–`0x00BBB050`: event-QTE set-ups (cont.), Zangeki exits, parkour helpers, the Blade Mode slash blend
 
@@ -1977,7 +1977,7 @@ lookup `0x008F7780` are inputs; `0x00BEC070` — the collector `0x00C58840` orde
 | 7 | `0x00BB38D0` | `0x00BF9730` |
 | 8 | `0x00BCF000` | `0x00BF9C40` |
 | 9 | `0x00BB39D0` | `0x00BFA4F0` |
-| 0xA | `0x00BB3A90` | `0x00BFA7C0` |
+| 0xA | `0x00BB3A90` (event_qte_setups.rs) | `0x00BFA7C0` |
 | 0xB | `0x00BB3B50` | `0x00BFAAC0` |
 | 0xC | `0x00BB3CA0` | `0x00BFAE40` |
 | 0xD | `0x00BB3E30` | `0x00BFB220` |
@@ -1985,25 +1985,25 @@ lookup `0x008F7780` are inputs; `0x00BEC070` — the collector `0x00C58840` orde
 | 0xF | `0x00BCF2B0` | `0x00BFB920` |
 | 0x10 | `0x00BB40F0` | `0x00BFBD60` |
 | 0x11 | `0x00BB4240` | `0x00BFC0C0` |
-| 0x12 | `0x00BB43B0` | `0x00BFC480` |
+| 0x12 | `0x00BB43B0` (event_qte_setups.rs) | `0x00BFC480` |
 | 0x13 | `0x00BB4470` | `0x00BFC7B0` |
-| 0x14 | `0x00BB4560` | `0x00BFCA80` |
-| 0x15 | `0x00BB4630` | `0x00BFCE20` |
+| 0x14 | `0x00BB4560` (event_qte_setups.rs) | `0x00BFCA80` |
+| 0x15 | `0x00BB4630` (event_qte_setups.rs) | `0x00BFCE20` |
 | 0x16 | `0x00BB5300` | `0x00BFF080` |
 | 0x17 | `0x00BB4700` | `0x00BFD0E0` |
 | 0x18 | `0x00BB4850` | `0x00BFD4B0` |
-| 0x19 | `0x00BB49C0` | `0x00BFD870` |
-| 0x1A | `0x00BB4BA0` | `0x00BFDF60` |
+| 0x19 | `0x00BB49C0` (event_qte_setups.rs) | `0x00BFD870` |
+| 0x1A | `0x00BB4BA0` (event_qte_setups.rs) | `0x00BFDF60` |
 | 0x1B / 0x1C | `0x00BB4C70` | `0x00BFE2D0` |
 | 0x1D | `0x00BB4D80` | `0x00BF0C10` |
 | 0x1E | `0x00BB4F80` | `0x00BFE5E0` |
 | 0x1F | `0x00BB50E0` | `0x00BFE970` |
-| 0x20 | `0x00BB5240` | `0x00BFED00` |
+| 0x20 | `0x00BB5240` (event_qte_setups.rs) | `0x00BFED00` |
 | 0x21 | `0x00BB53D0` | `0x00BFF3B0` |
 | 0x22 | `0x00BB5510` | (default) |
-| 0x23 | `0x00BB3700` | (default) |
+| 0x23 | `0x00BB3700` (event_qte_setups.rs) | (default) |
 | 0x24 | `0x00BB4A90` | `0x00BFDBD0` |
-| other | `0x00BB55E0` | `0x00BFF6B0` |
+| other | `0x00BB55E0` (event_qte_setups.rs) | `0x00BFF6B0` |
 
 Which types R-00 uses is set by the enemies (RAY's part events use the part kinds `0x20200` / `0x2020A`); not traced here.
 
