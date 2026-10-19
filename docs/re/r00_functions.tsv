@@ -6227,18 +6227,18 @@
 0x00BDF470	partial	LowOverJump execute (foot effects 0xD/0xC not)
 0x00BDF590	partial	Raiden: cat leaps / uneven cliff (player/controller.rs; foot effects not)
 0x00BDF6E0	partial	MiddleOverJump execute (wall request ported; foot effects not)
-0x00BDF960	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BDFA10	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BDFB70	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BDFDF0	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE0090	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE02E0	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE03C0	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE0670	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BDF960	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BDFA10	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BDFB70	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BDFDF0	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE0090	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE02E0	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE03C0	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE0670	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE08F0	translated	
 0x00BE09A0	partial	raiden: free-run Run state execute
 0x00BE0C60	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
-0x00BE0D50	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE0D50	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE0E30	partial	Raiden: cat leaps / uneven cliff (player/controller.rs; foot effects not)
 0x00BE11B0	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
 0x00BE1300	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
@@ -6259,16 +6259,16 @@
 0x00BE4030	translated	Blade Mode
 0x00BE4C10	partial	Blade Mode: Ready enter (Blade::enter, blade.rs); missing: +0x2f8/+0x300 flags (no consumer), bd6530 motion 0xed pick via bbc780, a7c8a0 target obj[0x234] clear
 0x00BE4D00	partial	Blade Mode: Ready execute (blade_pre Ready + ready_slows; first-tick guard +0x30 ported); missing: +0x34 button latch, +0x40bc, chance-slow b85350/+0x341c details, hit-stop ease +0x4c/+0x50, LT-release timer +0x84 -> +0x300, a7c8a0 obj[0x234] clear, b8c400
-0x00BE5120	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE5120	partial	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE5280	partial	Blade Mode: Tate enter (start_slash_line, blade.rs next_tate); missing: +0x310 line-index wrap, c58e90 +0x5b8 camera, bb9f50/b92f30, four event slots, local[0xb01]=10, a7c960 calls
 0x00BE5640	partial	Blade Mode: Tate execute (blade_pre Slash, blade_cut_entered, blade_post rearm); missing: 5ca1a0(2), rumble vtable 0x214, bd5700 (+0x520), Zandatsu branch +0x78/+0xb8 (85c270, bbbef0, piVar[500]=10), +0x500 gate, b8bd70, +0x2f4 clear; hold uses stick_out, not the raw 200 threshold
 0x00BE5C40	partial	Blade Mode: Yoko enter (start_slash_line, blade.rs next_yoko); missing: +0x308 line-index wrap, c58e90 +0x5b8 camera, bb9f50/b92f30, four event slots, local[0xb01]=10, a7c960 calls
 0x00BE6000	partial	Blade Mode: Yoko execute (blade_pre Slash, blade_cut_entered quirk kept, blade_post rearm); missing: 5ca1a0(2), rumble vtable 0x214, bd5700 (+0x520), Zandatsu branch +0x78/+0xb8, +0x500 gate, b8bd70, +0x2f4 clear; hold uses stick_out, not the raw 200 threshold
-0x00BE6600	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE6600	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE6620	partial	
 0x00BE6C90	replaced	Rust std collections / allocators
-0x00BE6CC0	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE6D80	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE6CC0	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE6D80	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE6E90	partial	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE7F50	translated	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE8060	translated	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
@@ -6360,20 +6360,20 @@
 0x00C063C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C064C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C070A0	partial	
-0x00C07980	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C07980	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C07A90	partial	Raiden: free-run input (jump 4/5, strong 0x7A, 0xAB event 9 ported; light 0x5B, skills, QTE areas, Zandatsu grab, em0140 chance slow (unreachable: 6062 has no Flag1 bits) not here)
-0x00C07EE0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C08080	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C082C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C08430	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C08750	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C07EE0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C08080	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C082C0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C08430	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C08750	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C088E0	partial	
 0x00C08B10	partial	
 0x00C08CA0	translated	
 0x00C09080	partial	
-0x00C09270	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C09270	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C09520	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump ported)
-0x00C096E0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C096E0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C09930	translated	Raiden: action inputs (controller/action_inputs.rs)
 0x00C09BC0	not in port	Raiden: action inputs (action 0x62: entered by the light opener 0x00BF4E00, not ported)
 0x00C09F10	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
