@@ -5057,14 +5057,14 @@
 0x00B7C530	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7C550	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7C570	translated	Raiden vitals / air helpers (player/vitals.rs)
-0x00B7C5B0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C5B0	partial	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C730	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C750	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C780	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C7B0	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C830	translated	Raiden vitals / air helpers (player/vitals.rs)
-0x00B7C8A0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7C900	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C8A0	partial	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C900	partial	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C970	documented	Small functions: free functions
 0x00B7C980	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7C9C0	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -5079,29 +5079,29 @@
 0x00B7D0B0	replaced	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D0C0	replaced	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D1B0	partial	raiden: deflect machine (+0x1078), effect 0x2B in +0x3730
-0x00B7D560	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7D560	partial	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D5B0	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7D710	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7D760	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7D760	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D790	documented	Small functions: free functions
 0x00B7D840	partial	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7D8B0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7D8B0	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D9E0	translated	Raiden: deflect window, glow, hit effects
 0x00B7DA00	translated	Raiden: deflect window, glow, hit effects
-0x00B7DA60	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7DAB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7DA60	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7DAB0	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7DF20	translated	Raiden: Et000d placement (Zangeki jump 7500 / vault 6062 with slow reset; zangeki_jump.rs / zangeki_vault.rs)
 0x00B7E090	partial	raiden: enter Blade Mode (action 0x45, state 0x44)
 0x00B7E1D0	replaced	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E1F0	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7E200	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7E410	partial	Raiden vitals helpers (vitals.rs; pure fn; its caller is the skill-0x2000 branch of 0x00C07A90 / actions 0x38..0x3A, not the jump)
-0x00B7E4C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E4C0	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E4F0	translated	Raiden vitals / air helpers (vitals.rs; wired: Sliding post, UnevenCliff slot 6)
 0x00B7E530	translated	Raiden vitals / air helpers (vitals.rs; wired: Sliding post, UnevenCliff slot 6)
-0x00B7E570	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E570	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E5C0	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7E5D0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E5D0	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E600	replaced	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E640	replaced	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E680	replaced	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
@@ -5110,7 +5110,7 @@
 0x00B7E760	replaced	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E7D0	replaced	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E820	replaced	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7E950	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E950	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E9B0	translated	
 0x00B7EBA0	translated	Raiden target handles (player/targeting.rs)
 0x00B7EC70	documented	Small functions: shared default virtuals
@@ -5120,14 +5120,14 @@
 0x00B7EE70	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7EF20	partial	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F4E0	partial	Raiden vitals / air helpers (player/vitals.rs; pure fns, not wired to the controller)
-0x00B7F530	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F530	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F550	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F610	replaced	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7F640	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7F6F0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F640	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F6F0	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F840	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F940	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7F980	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F980	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F9E0	documented	Raiden: +0x26D4 reader (manager mode 2 only); set by 0x00BE9130, cleared at action starts; not ported
 0x00B7FA30	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7FC20	documented	Raiden: send to action 0xF9 (tower start)
