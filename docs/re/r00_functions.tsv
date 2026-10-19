@@ -4006,15 +4006,15 @@
 0x00ACD520	translated	Blade engine: Object base
 0x00ACDC90	partial	Blade engine: Object base
 0x00ACDEA0	partial	Blade engine: Object base
-0x00ACDF10	left	Blade engine: DatsuSetTable
-0x00ACE260	left	Blade engine: DatsuSetTable
+0x00ACDF10	partial	Blade engine: DatsuSetTable
+0x00ACE260	translated	Blade engine: DatsuSetTable
 0x00ACE2A0	translated	Blade engine: DatsuSetTable
 0x00ACE300	partial	Blade engine: Object base
 0x00ACE350	partial	Blade engine: Object base
 0x00ACE3A0	partial	Blade engine: Object base
 0x00ACE3F0	partial	Blade engine: Object base
 0x00ACE440	translated	Blade engine: DatsuSetTable
-0x00ACE4A0	left	Blade engine: DatsuSetTable
+0x00ACE4A0	translated	Blade engine: DatsuSetTable
 0x00ACE6C0	partial	Blade engine: Object base
 0x00ACE700	partial	Blade engine: Object base
 0x00ACE740	documented	Blade engine: Object base
@@ -4051,7 +4051,7 @@
 0x00AD23B0	documented	Blade engine: Object base
 0x00AD23E0	documented	Blade engine: Object base
 0x00AD2980	documented	Blade engine: Object base
-0x00AD2EA0	left	Blade engine: DatsuSetTable
+0x00AD2EA0	translated	Blade engine: DatsuSetTable
 0x00AD3010	translated	Blade engine: DatsuSetTable
 0x00AD3A20	documented	Blade engine: Object base
 0x00AD3A80	documented	Blade engine: Object base
@@ -4128,11 +4128,11 @@
 0x00AE2C30	partial	bullet kind 0x17/0x18 setup with its own _col.hkx (not created by R-00's RAY)
 0x00AE2DF0	partial	
 0x00AE32E0	partial	
-0x00AE4000	left	Blade engine: DatsuSetTable
+0x00AE4000	translated	Blade engine: DatsuSetTable
 0x00AE4160	partial	BehaviorDatsu motions 0001 / 0002 (enemy/cut.rs)
-0x00AE4390	left	Blade engine: DatsuSetTable
+0x00AE4390	translated	Blade engine: DatsuSetTable
 0x00AE4460	partial	BehaviorDatsu glow colour by kind (enemy/cut.rs)
-0x00AE45B0	left	Blade engine: DatsuSetTable
+0x00AE45B0	translated	Blade engine: DatsuSetTable
 0x00AE4660	partial	Blade engine: DatsuSetTable (gut attach, datsu_chain.rs)
 0x00AE4860	replaced	RAY hands: Em0200RightHand body chains (Havok compound body -> one Rapier hull per group, DEVIATION in boss/hand_break.rs)
 0x00AE4B80	documented	Blade engine: Object base

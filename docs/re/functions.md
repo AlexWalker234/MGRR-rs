@@ -3317,16 +3317,16 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00AC68A0` | documented | gut rise sequence, kind 3 (`BehaviorDatsu` update `0x00AE8B50`) |
 | `0x00AC6980` | documented | gut rise sequence, kind 4 (6000 threshold) (`BehaviorDatsu` update `0x00AE8B50`) |
 | `0x00AC6A70` | documented | gut glow colours by kind: `blue_dai` / `blue_tyu` / `light_mesh` meshes, a 30-frame rainbow cycle (caller `0x00AE8B50`) |
-| `0x00ACDF10` | documented | `BehaviorDatsu` +0x40 gut init: base init, constraint list, timers (30, −1), effect works, kind `+0x870` by id (0x40520 → 1 / 3, 0x40521 → 2), a random variant 0..5, life 120, random tilt 0..30° on x / y, three 100 values, 20 / 20, ids −1 |
-| `0x00ACE260` | documented | `BehaviorDatsu` +0x44 cleanup: its phantom, effects by kind (`0x00AC6FC0`), attached objects, base cleanup |
+| `0x00ACDF10` | partial | `BehaviorDatsu` +0x40 gut init (`blade::datsu_gut_ops::gut_init`; missing: the 0x9B4..0x9BC effect-work words): base inits, timers (30, −1), effect works, kind `+0x870` by id (0x40520 → 3, the first → 1 test is overwritten; 0x40521 → 2), colour `+0x87C` = random 0..5, life 120, random tilt 0..30° on x / y, three 100 values, 20 / 20, ids −1 |
+| `0x00ACE260` | translated | (`gut_cleanup`) `BehaviorDatsu` +0x44 cleanup: its phantom, effects by kind (`0x00AC6FC0`), attached objects, base cleanup |
 | `0x00ACE2A0` | documented | gut rise sequence by kind `+0x870` (`0x00AC66E0` .. `0x00AC6980`) |
 | `0x00ACE440` | documented | gut lifetime: count frames `+0x904`, deleted after 5940 (99 s) when `+0x910` |
-| `0x00ACE4A0` | documented | release the held gut (`+0x988`): detach from Raiden, his hand motion slot cleared, hide, end effect 2 on him and his weapon, HUD vfuncs +0x3C (100) / +0x48, stop its effects (~15 callers incl. the player `0x00B8C2B0`) |
-| `0x00AD2EA0` | documented | gut of a destroyed machine: once create a "mechanicalDatsu" (0x40520) at the object with its ids / colour words (`+0x96C`..`+0x978`, `+0x8F0`), hide, play the default motion; when `+0x874` reaches 3 delete itself (caller `0x00AE4E30`) |
+| `0x00ACE4A0` | translated | (`gut_release`) release the held gut (`+0x988`): detach from Raiden, his hand motion slot cleared, hide, end effect 2 on him and his weapon, HUD vfuncs +0x3C (100) / +0x48, stop its effects (~15 callers incl. the player `0x00B8C2B0`) |
+| `0x00AD2EA0` | translated | (`gut_update_k2`) gut of a destroyed machine: once create a "mechanicalDatsu" (0x40520) at the object with its ids / colour words (`+0x96C`..`+0x978`, `+0x8F0`), vfunc +0x1C, play the default motion; when `+0x874` reaches 3 delete itself (caller `0x00AE4E30`) |
 | `0x00AD3010` | documented | `BehaviorDatsu` delete by kind `+0x870` (`0x00ACE300`..`0x00ACE3F0`), else delete once |
-| `0x00AE4000` | documented | `BehaviorDatsu` follow (kind `+0x870`): kinds 0 / 3 ride the cut half (`0x00AE11F0`) while not held; kind 2 rides it and, when not held, moves its parent to its root bone's position and angles (vfunc +0x7C) |
-| `0x00AE4390` | documented | `BehaviorDatsu` kind 1 update: once show and play the default motion (blend 0.2); show once more and set up (`0x00AE2430`); when `+0x874` reaches 3 delete itself |
-| `0x00AE45B0` | documented | gut taken by Raiden (caller `0x00B88B90`): motion slot rate 1, attach to his bone 0x700 with the gut's attach id `+0x97C` (`0x00A8C5F0`), rise timer 214, frame, show, set up, cloth on, held `+0x988` = 1; kind 0 → step 1 |
+| `0x00AE4000` | translated | (`gut_follow`, `root_pose`) `BehaviorDatsu` follow (kind `+0x870`): kinds 0 / 3 ride the cut half (`0x00AE11F0`) while not held; kind 2 rides it and, when not held, moves its parent to its root bone's position and angles (vfunc +0x7C) |
+| `0x00AE4390` | translated | (`gut_update_k1`) `BehaviorDatsu` kind 1 update: once show and play the default motion (blend 0.2); show once more and set up (`0x00AE2430`); when `+0x874` reaches 3 delete itself |
+| `0x00AE45B0` | translated | (`gut_take`) gut taken by Raiden (caller `0x00B88B90`): motion slot rate 1, attach to his bone 0x700 with the gut's attach id `+0x97C` (`0x00A8C5F0`), rise timer 214, frame, show, set up, cloth on, held `+0x988` = 1; kind 0 → step 1 |
 | `0x00AE4660` | documented | gut taken (second form, ~6 callers incl. `0x00BF0530`): attach to the holder's bone 0x700 (0x730 in phases 0xCxx), through a kind-2 machine gut's carrier; kinds 1..3 turn the attach record 90° about x; rise timer 214, show; kind 0 loads its `_0_0_clp.bxm` cloth (0.5); cloth on; held; kinds 0 / 1 → step 1 |
 | `0x00AE4E30` | documented | `BehaviorDatsu` update by kind `+0x870`: 0 `0x00AE4160`, 1 `0x00AE4390`, 2 `0x00AD2EA0` (machine gut), 3 `0x00AE4460` |
 
@@ -5803,7 +5803,7 @@ R-00 Zangeki helpers / damage pass (helper, partial): `player/zangeki_helpers.rs
 Ported in `crates/mgrr-game/src/blade/datsu_table.rs` and `datsu_gut.rs`.
 - 0x0093BDD0 partial: the reward by colour is returned as an ordered action list; applying it to the player work (+0x13E0..0x13F0) and the engine calls is the caller's.
 - 0x00AC6A70 partial: colour and timer are ported; the per-mesh tint iteration needs the model's mesh table.
-- 0x00ACDF10, 0x00ACE260, 0x00ACE4A0, 0x00AD2EA0, 0x00AE4000, 0x00AE4390, 0x00AE45B0 left: gut spawn/update/follow bodies that operate on live engine objects (positions, motions, parents) with no pure input/output form.
+- 0x00ACDF10, 0x00ACE260, 0x00ACE4A0, 0x00AD2EA0, 0x00AE4000, 0x00AE4390, 0x00AE45B0 (left on 2026-10-13) ported 2026-10-19 in `blade/datsu_gut_ops.rs`: the gut's fields in `GutObj`, every engine call through a `GutOp` callback in exe order; 0x00ACDF10 partial (0x9B4..0x9BC effect-work words not modelled), the rest translated.
 - Whether core.dat stores unit values as BXM children or attributes is not recorded in the exe; the parser accepts both (inferred).
 - Raiden-side helpers 0x0088FAA0 / 0x008C23E0 partial: per-candidate guts filter ported (`raiden_helpers_85c::gut_candidate_ok`); entity iteration and result-list append are engine state.
 - Raiden-side helpers 0x008A5FC0 partial: attach offset/rotation per sub-weapon kind ported (0x008A20E0); the slot-6 / bone-0x700 attach itself is engine-bound.
