@@ -46,6 +46,7 @@ pub mod zan_list;
 pub mod manager_lists;
 pub mod path_graph;
 pub mod path_walker;
+pub mod path_load;
 pub mod set;
 
 use crate::anim::Animator;
