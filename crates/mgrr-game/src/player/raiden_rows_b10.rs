@@ -730,14 +730,17 @@ pub const RADAR_INIT_I32: [(u32, i32); 7] = [
 ];
 
 /// Original: 0x00C13030 (spawn-object property reader)
-/// (property name, byte offset written). `DAT_016A31D8`'s name string was not resolved.
-pub const SO_PROPS: [(&str, u32); 6] = [
+/// (property name, byte offset written), in read order. The second name is the string at
+/// `DAT_016A31D8`, which is not in the file image (empty here). `soFlag` goes through
+/// reader `+0x6C`, `soParentPartsNo` through `+0x5C`, the rest through `+0x70`.
+pub const SO_PROPS: [(&str, u32); 7] = [
     ("soFlag", 0x0),
-    ("soLinkId", 0x18),
-    ("soModeNo", 0x1C),
-    ("soActionNo", 0x20),
-    ("soParentPartsNo", 0x8),
-    ("soDir", 0x10),
+    ("", 0x5),
+    ("soLinkId", 0x6),
+    ("soModeNo", 0x7),
+    ("soActionNo", 0x8),
+    ("soParentPartsNo", 0x2),
+    ("soDir", 0x4),
 ];
 
 /// Original: 0x00C1CFD0 (handle valid-or-ready)
