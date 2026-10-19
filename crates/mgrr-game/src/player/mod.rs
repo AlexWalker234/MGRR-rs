@@ -58,6 +58,7 @@ pub mod raiden_bm_helpers;
 pub mod raiden_bm_inputs;
 pub mod raiden_inputs;
 pub mod raiden_resets;
+pub mod raiden_rows_b10;
 pub mod raiden_small_slots;
 pub mod raiden_state_factory;
 pub mod state_slots_b;
