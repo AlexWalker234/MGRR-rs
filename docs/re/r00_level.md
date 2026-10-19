@@ -1710,33 +1710,33 @@ The lock-target list holds 0x70-byte records (`+8` bit 0 active, bit 2 off, `+0x
 
 | Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
 |---|---|---|---|---|---|
-| `0x00C4D900` | lock list: distinct owners | 148 |  | up to 16 owners of the records | documented |
-| `0x00C4DBF0` | lock list: visible targets | 570 |  | counts records in range whose ray `LockCheck` (filter 0x1E; a capsule test in VR) reaches the owner | documented |
+| `0x00C4D900` | lock list: distinct owners | 148 |  | up to 16 owners of the records | translated |
+| `0x00C4DBF0` | lock list: visible targets | 570 |  | counts records in range whose ray `LockCheck` (filter 0x1E; a capsule test in VR) reaches the owner | translated |
 | `0x00C4DF80` | lock list: Xcombo target | 681 |  | the nearest record from Raiden + 0.8 m whose ray `Xcombo` reaches the owner and the owner accepts (vt+0x1F4), else the nearest alive | documented |
-| `0x00C4E230` | lock list: dive-kill target | 912 |  | the nearest targetable owner below Raiden within range whose three rays (`isDiveKill AHEAD`, `DOWN`, `HEAD`, 0.5 m) are clear | documented |
+| `0x00C4E230` | lock list: dive-kill target | 912 |  | the nearest targetable owner below Raiden within range whose three rays (`isDiveKill AHEAD`, `DOWN`, `HEAD`, 0.5 m) are clear | translated |
 | `0x00C4E710` | lock list: nearest record of an owner | 267 |  | to a point, within 500 m | documented |
-| `0x00C4E880` | lock list: records of an owner | 104 |  |  | documented |
-| `0x00C4E8F0` | lock list: screen target | 844 |  | of an owner's records, those on screen (within the screen box, in front); then the highest priority (plus `+0x3A` when within `+0x3C`) and nearest to the point | documented |
-| `0x00C4EC80` | lock list: flagged record | 62 |  | the record with `+0x50`, else `+0x54` | documented |
-| `0x00C4EDD0` | action point list: add | 147 |  | under the lock, a 0x60-byte record (`0x005F5800`) | documented |
-| `0x00C4F070` | action point list: prune | 128 |  | removes records whose owner is gone | documented |
+| `0x00C4E880` | lock list: records of an owner | 104 |  |  | translated |
+| `0x00C4E8F0` | lock list: screen target | 844 |  | of an owner's records, those on screen (within the screen box, in front); then the highest priority (plus `+0x3A` when within `+0x3C`) and nearest to the point | translated |
+| `0x00C4EC80` | lock list: flagged record | 62 |  | the record with `+0x50`, else `+0x54` | translated |
+| `0x00C4EDD0` | action point list: add | 147 |  | under the lock, a 0x60-byte record (`0x005F5800`) | translated |
+| `0x00C4F070` | action point list: prune | 128 |  | removes records whose owner is gone | translated |
 | `0x00C4FD00` | phase area lookup | 338 |  | the first armed area (bit 0, not id −1) whose shape contains the point (`0x00D900C0` / `0x00D90100` with its object's or bone's frame) | documented |
 | `0x00C50000` | collect the entities of 32 slots | 187 |  | through `0x00CA36D0` into the list | documented |
-| `0x00C51830` | Zan list: all ids | 130 |  |  | documented |
-| `0x00C518C0` | Zan list: copy a record by id | 125 |  |  | documented |
-| `0x00C519C0` | Zan list: find a record by id | 103 |  |  | documented |
-| `0x00C51A30` | Zan list: has id | 114 |  |  | documented |
-| `0x00C51AB0` | Zan list: has an equal record | 126 |  | `0x00C1C890` | documented |
+| `0x00C51830` | Zan list: all ids | 130 |  |  | translated |
+| `0x00C518C0` | Zan list: copy a record by id | 125 |  |  | translated |
+| `0x00C519C0` | Zan list: find a record by id | 103 |  |  | translated |
+| `0x00C51A30` | Zan list: has id | 114 |  |  | translated |
+| `0x00C51AB0` | Zan list: has an equal record | 126 |  | `0x00C1C890` | translated |
 | `0x00C51ED0` | Zan list: plane within reach | 1576 |  | the record's bone frame (with its rotation offsets) against the cut plane: true when the plane passes within (size + argument) × 0.01 of the bone (the Zandatsu's 0.1 m test) | documented |
-| `0x00C52690` | Zan list: set state | 107 |  | `+0x38` = state, `+0x3C` = 20 | documented |
-| `0x00C52700` | Zan list: set `+0x40` | 102 |  |  | documented |
-| `0x00C52770` | Zan list: set `+0x44` | 98 |  |  | documented |
-| `0x00C52850` | Zan list: set `+0x48` | 98 |  |  | documented |
-| `0x00C529C0` | Zan list: set `+0x50` | 102 |  |  | documented |
-| `0x00C52AB0` | Zan list: set `+0x54` | 102 |  |  | documented |
+| `0x00C52690` | Zan list: set state | 107 |  | `+0x38` = state, `+0x3C` = 20 | translated |
+| `0x00C52700` | Zan list: set `+0x40` | 102 |  |  | translated |
+| `0x00C52770` | Zan list: set `+0x44` | 98 |  |  | translated |
+| `0x00C52850` | Zan list: set `+0x48` | 98 |  |  | translated |
+| `0x00C529C0` | Zan list: set `+0x50` | 102 |  |  | translated |
+| `0x00C52AB0` | Zan list: set `+0x54` | 102 |  |  | translated |
 | `0x00C52BB0` | weak point: marker position by enemy | 1605 |  | unless global 0x40: for kinds 2 / 4 / 8 and by the owner's id (DLC ids mapped back): Gekko `0x20030` view ray; `0x20060` two plane tests; `0x20070` / `0x20080` / `0x20100` / `0x20120` / `0x20140` / `0x20150` / `0x20160` / `0x20170` / `0x20220` the plane test (`0x00C44940`) with their offsets / widths | documented |
 | `0x00C54720` | free-list push | 70 |  |  | middleware |
-| `0x00C54F40` | list insert unique (under lock) | 141 |  |  | documented |
+| `0x00C54F40` | list insert unique (under lock) | 141 |  |  | translated |
 | `0x00C55960` | `std::string::assign` (substring) | 230 |  |  | middleware |
 | `0x00C55F20` | intrusive list erase | 103 |  |  | middleware |
 | `0x00C567E0` | `cFixedList<tC>::insert` (0x44-byte) | 149 |  |  | middleware |
@@ -1744,24 +1744,24 @@ The lock-target list holds 0x70-byte records (`+8` bit 0 active, bit 2 off, `+0x
 | `0x00C56920` | `cFixedList<tC>::insert` (0x20-byte) | 185 |  |  | middleware |
 | `0x00C569E0` | `cFixedList<tC>::insert` (handle) | 149 |  |  | middleware |
 | `0x00C56A80` | `cFixedList<tC>::insert` (word) | 144 |  |  | middleware |
-| `0x00C57120` | enemy list: remove | 176 |  | and from the three special slots `+0x74` | documented |
+| `0x00C57120` | enemy list: remove | 176 |  | and from the three special slots `+0x74` | translated |
 | `0x00C57F00` | item list: next / previous on screen | 627 |  | the active items in range sorted by screen x; the neighbour of the given one | documented |
-| `0x00C59380` | action point list: clear | 17 |  |  | documented |
-| `0x00C593A0` | register a Zandatsu target (type A) | 101 |  | a Zan record (`0x00C15420`, angle π) added to the action point list | documented |
-| `0x00C59410` | register a Zandatsu target (type B) | 99 |  | with its own angles | documented |
-| `0x00C594F0` | action points sorted | 230 |  | by priority (`+0x5C`) into the list | documented |
+| `0x00C59380` | action point list: clear | 17 |  |  | translated |
+| `0x00C593A0` | register a Zandatsu target (type A) | 101 |  | a Zan record (`0x00C15420`, angle π) added to the action point list | translated |
+| `0x00C59410` | register a Zandatsu target (type B) | 99 |  | with its own angles | translated |
+| `0x00C594F0` | action points sorted | 230 |  | by priority (`+0x5C`) into the list | translated |
 | `0x00C595E0` | TargetManagerImplement vt+0x50: two nearest | 608 | TargetManagerImplement[50] | the two targetable enemies nearest the camera centre (`0x00DC0F70`, 8 m) except one | documented |
 | `0x00C59850` | TargetManagerImplement vt+0x54: three nearest | 632 | TargetManagerImplement[54] |  | documented |
 | `0x00C5A1D0` | free-list pop (0x864) | 130 |  |  | middleware |
 | `0x00C5A280` | list destructor | 128 |  |  | middleware |
-| `0x00C5ABE0` | Zan list: add | 409 |  | unless in the prologue (no Zandatsu marker there, flag `0x01BEA090` bit 31): new id; kinds 2 / 4 lock their owner's caution (`+0xC00`), the slot's link; doubled size when `0x009C5600` | documented |
-| `0x00C5AD80` | Zan list: remove | 139 |  |  | documented |
-| `0x00C5AF90` | Zan list: ids of a kind | 236 |  | 4 / 8 count as 2 | documented |
+| `0x00C5ABE0` | Zan list: add | 409 |  | unless in the prologue (no Zandatsu marker there, flag `0x01BEA090` bit 31): new id; kinds 2 / 4 lock their owner's caution (`+0xC00`), the slot's link; doubled size when `0x009C5600` | partial |
+| `0x00C5AD80` | Zan list: remove | 139 |  |  | translated |
+| `0x00C5AF90` | Zan list: ids of a kind | 236 |  | 4 / 8 count as 2 | translated |
 | `0x00C5B080` | Zan list: marker update | 2863 |  | for a record's bone frame: in reach (or forced) the screen box, the weak-point marker (`0x00B8C350`), state, its marker position (`0x00C52BB0`) and the plane's crossing points; queues a marker record | documented |
-| `0x00C5BBB0` | Zan list: markers of a kind | 126 |  |  | documented |
-| `0x00C5BC40` | Zan list: markers of an owner | 159 |  |  | documented |
-| `0x00C5DEF0` | enemy list: add a member | 88 |  |  | documented |
-| `0x00C5E220` | enemy list: add (fixed list) | 102 |  |  | documented |
+| `0x00C5BBB0` | Zan list: markers of a kind | 126 |  |  | translated |
+| `0x00C5BC40` | Zan list: markers of an owner | 159 |  |  | translated |
+| `0x00C5DEF0` | enemy list: add a member | 88 |  |  | translated |
+| `0x00C5E220` | enemy list: add (fixed list) | 102 |  |  | translated |
 | `0x00C5E700` | phase areas: read | 519 |  | reads the area XML (count, per entry the shape and its flags) into the area list | documented |
 | `0x00C5FB10` | Zan list: Zandatsu hit | 617 |  | for kind 0x10 of an owner: Raiden not mid-event, the plane within reach (`0x00C51ED0`): state 1, the gut record queued, the record removed | documented |
 | `0x00C5FD80` | Zan list: cut through kind 1 | 1010 |  | records whose owner is uncut, within 2 m and the plane near: state 1 and a marker for enemies / `0xF0086` / `0xF0087` / `0xF0089` | documented |
@@ -1772,24 +1772,24 @@ The lock-target list holds 0x70-byte records (`+8` bit 0 active, bit 2 off, `+0x
 | `0x00C62FE0` | effect list: add (bone) | 211 |  |  | documented |
 | `0x00C630C0` | effect list: add (bone, offset) | 225 |  |  | documented |
 | `0x00C63390` | effect list: add (record) | 214 |  |  | documented |
-| `0x00C641C0` | action point: cylinder test | 589 |  | a point within the radius and the height band, facing within the angle; kinds 8 / 10 need the approach within 45°; a `Xcombo Low Check` ray when it requires sight | documented |
+| `0x00C641C0` | action point: cylinder test | 589 |  | a point within the radius and the height band, facing within the angle; kinds 8 / 10 need the approach within 45°; a `Xcombo Low Check` ray when it requires sight | translated |
 | `0x00C64410` | action point: box test | 738 |  | in the point's frame inside the box; kind 8 approach within 45°; sight ray | documented |
-| `0x00C66140` | action points: those in reach | 445 |  | tests each (cylinder / box), sorted | documented |
-| `0x00C68660` | path graph: layer | 39 |  | layer n (400-byte stride, 4 = the last) | documented |
-| `0x00C68720` | path search: init | 77 |  |  | documented |
+| `0x00C66140` | action points: those in reach | 445 |  | tests each (cylinder / box), sorted | partial |
+| `0x00C68660` | path graph: layer | 39 |  | layer n (400-byte stride, 4 = the last) | translated |
+| `0x00C68720` | path search: init | 77 |  |  | translated |
 | `0x00C68780` | path search: heap push | 92 |  |  | middleware |
 | `0x00C687F0` | path search: heap pop | 164 |  |  | middleware |
-| `0x00C688A0` | path search: start | 71 |  | 0x500 nodes | documented |
-| `0x00C68A70` | path: flag test (from) | 40 |  |  | documented |
-| `0x00C68AA0` | path: flag test (to) | 40 |  |  | documented |
+| `0x00C688A0` | path search: start | 71 |  | 0x500 nodes | translated |
+| `0x00C68A70` | path: flag test (from) | 40 |  |  | translated |
+| `0x00C68AA0` | path: flag test (to) | 40 |  |  | translated |
 | `0x00C68B80` | path: ray result | 81 |  |  | documented |
-| `0x00C69C60` | path graph: node by id | 70 |  |  | documented |
-| `0x00C6A830` | distance | 43 |  |  | documented |
-| `0x00C6A860` | path edge cost | 73 |  | stored cost unless either end is flagged | documented |
-| `0x00C6A960` | path: set `+0x88` (under lock) | 54 |  |  | documented |
-| `0x00C6A9A0` | path walker init | 190 |  |  | documented |
-| `0x00C6AA60` | path walker reset | 85 |  |  | documented |
-| `0x00C6AB00` | path walker: distance² to the current node | 58 |  | −1 without one | documented |
+| `0x00C69C60` | path graph: node by id | 70 |  |  | translated |
+| `0x00C6A830` | distance | 43 |  |  | translated |
+| `0x00C6A860` | path edge cost | 73 |  | stored cost unless either end is flagged | translated |
+| `0x00C6A960` | path: set `+0x88` (under lock) | 54 |  |  | translated |
+| `0x00C6A9A0` | path walker init | 190 |  |  | translated |
+| `0x00C6AA60` | path walker reset | 85 |  |  | translated |
+| `0x00C6AB00` | path walker: distance² to the current node | 58 |  | −1 without one | translated |
 
 ### Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 The path graph (`+0x30` nodes of 6 words, mask `+0x118` by layer, node radius `+0x10`) and its A* search (0x500-node heap, 0x30-byte nodes at `+0x8C10`, path length ≤ 4 kept per step) drive the soldiers' and Gekkos' route walks (`0x00C70800` advances, `waypoint1` / `waypoint2` / `ChkNodeSkip` rays). The phase flag sets are bit arrays behind a lock (`0x00C81E40` = set a phase flag).

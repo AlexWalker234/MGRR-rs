@@ -135,12 +135,12 @@ pub struct LockOnParts {
     pub parts: Vec<LockOnPart>,
 }
 
-fn yaw_to(from: Vec3, to: Vec3) -> f32 {
+pub(super) fn yaw_to(from: Vec3, to: Vec3) -> f32 {
     let d = to - from;
     d.x.atan2(d.z)
 }
 
-fn wrap(a: f32) -> f32 {
+pub(super) fn wrap(a: f32) -> f32 {
     let t = std::f32::consts::TAU;
     (a + std::f32::consts::PI).rem_euclid(t) - std::f32::consts::PI
 }
