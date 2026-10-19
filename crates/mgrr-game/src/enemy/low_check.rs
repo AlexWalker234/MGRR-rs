@@ -43,7 +43,7 @@ mod tests {
     fn low_check_ignore_rule() {
         let e = Entity::from_raw_u32(7).unwrap();
         let f = Entity::from_raw_u32(8).unwrap();
-        let mut hit = |o: Option<Entity>| move |_: Vec3, _: f32, _: Vec3| Some(o);
+        let hit = |o: Option<Entity>| move |_: Vec3, _: f32, _: Vec3| Some(o);
         assert!(xcombo_low_check(false, true, Vec3::ZERO, 0.1, Vec3::Z, None, &mut |_, _, _| None));
         assert!(!xcombo_low_check(true, true, Vec3::ZERO, 0.1, Vec3::Z, None, &mut |_, _, _| None));
         assert!(xcombo_low_check(true, true, Vec3::ZERO, 0.1, Vec3::Z, None, &mut hit(Some(e))));
