@@ -15,13 +15,18 @@
 //! Raiden's Blade Mode effect object `Et0006` is `player::et0006` (its
 //! effects' size 2 / 0.65 / 1 set here).
 //!
-//! Not ported: the target drift (`0x00BF9C40`: Raiden moves 1 % toward a
-//! live target whose screen box holds the view centre; the box comes from
-//! the target's `+0x330`, not traced for `Et000d`), the Zandatsu branch's
-//! placement (bone 5's x / z, Raiden's height, radius 1.9: there is no bone
-//! pose in the controller; Zandatsu itself leaves the jump), `+0x10A8` = `0x2AA` (its reader not found), the proxy layers
-//! (`0x20` / `0x1F` / 6), `0x00A92F90(0, 1)` → `0x00546E40`, the camera reset
-//! `0x00DA0D70`, the prompt `0x00C5BBB0(0x2000)`.
+//! The execute's target drift (`0x00BF9C40`) is `drift_anchor` /
+//! `drift_step` / `drift_on_screen`: the anchor goes out on
+//! `TickOut::zangeki_pull`; the target's gates (`+0x330` set with its
+//! `+0xCC` clear, `+0x4B0` not `0x20110`), the projection `0x00D9FA80` and
+//! the move (the target's `vt+0x70`) are the caller's. The Zandatsu
+//! branch's placement is `zangeki_jump_zandatsu_place`.
+//!
+//! Not ported: the reset of the drift counter `+0xCC` (no write found; it
+//! starts at 0 with the jump), the Zandatsu branch's proxy (radius 1.9, its
+//! teleport, layer 6), `+0x10A8` = `0x2AA` (its reader not found), the
+//! proxy layers (`0x20` / `0x1F` / 6), `0x00A92F90(0, 1)` → `0x00546E40`,
+//! the camera reset `0x00DA0D70`, the prompt `0x00C5BBB0(0x2000)`.
 
 use super::*;
 use crate::player::et000d::{EtMotion, Et000d};
@@ -36,6 +41,47 @@ const UNIT_START: f32 = 6.0;
 const END_LIFT: f32 = 0.1;
 /// `0x00A8CA50(0xE, 1, 0)`: EST `0xE` faded out over 1 frame.
 const END_FX_STOP: u32 = 0xE;
+/// The drift's anchor: this far up and (less the count's share) forward of
+/// `Et000d`, and the share of the gap moved per frame.
+const DRIFT_UP: f32 = 1.5;
+const DRIFT_FORWARD: f32 = 1.5;
+const DRIFT_FORWARD_PER_COUNT: f32 = 0.005;
+#[allow(dead_code)]
+const DRIFT_RATE: f32 = 0.01;
+/// Raiden's bone whose x / z the Zandatsu branch takes (`0x00A12210(5)`).
+const ZANDATSU_BONE: i16 = 5;
+
+/// Original: 0x00BF9C40 (the drift's anchor)
+///
+/// `Et000d`'s root matrix (`0x00A12210(-1)`): its translation plus 1.5 times
+/// its up and `1.5 - 0.005 * count` times its forward, both from the
+/// matrix's angles rebuilt in order 5 (`0x00DDC1D0`).
+pub fn drift_anchor(pos: Vec3, yaw: f32, count: f32) -> Vec3 {
+    use crate::camera_core::{euler5, transform_normal};
+    let m = euler5(Vec3::new(0.0, yaw, 0.0));
+    let up = transform_normal(Vec3::Y, &m);
+    let fwd = transform_normal(Vec3::Z, &m);
+    pos + up * DRIFT_UP + fwd * (DRIFT_FORWARD - count * DRIFT_FORWARD_PER_COUNT)
+}
+
+/// Original: 0x00BF9C40 (the drift's move)
+///
+/// The target's move this frame (its `vt+0x70`): 1 % of the way from its
+/// position (`+0x40`) to the anchor.
+#[allow(dead_code)] // the caller's, wired in when combat moves the lock target
+pub fn drift_step(anchor: Vec3, target: Vec3) -> Vec3 {
+    (anchor - target) * DRIFT_RATE
+}
+
+/// Original: 0x00BF9C40 (the drift's screen test)
+///
+/// The target's projection (`0x00D9FA80`: x, y, _, w) is in front (w > 1)
+/// and strictly inside the `width` x `height` screen (`0x00F98A90` /
+/// `0x00F98AA0`, as centre ± half size).
+#[allow(dead_code)] // the caller's, wired in when combat projects the lock target
+pub fn drift_on_screen(clip: Vec4, width: f32, height: f32) -> bool {
+    clip.w > 1.0 && 0.0 < clip.x && clip.x < width && 0.0 < clip.y && clip.y < height
+}
 
 /// The jump's state: `Et000d` and the event's kept values. Also event 9's
 /// (`zangeki_vault.rs`), with `Et000d` in action 9.
@@ -55,6 +101,9 @@ pub struct ZangekiJump {
     pub(super) held_slow: f32,
     /// Event 9: the event state's aim angles (`0x00BCF3E0`).
     pub(super) aim: crate::player::event_aim::EventAim,
+    /// `+0xCC`: the drift's frame count, +1 every running frame (its reset
+    /// was not found; 0 at the start).
+    pub drift_count: f32,
 }
 
 impl Controller {
@@ -122,7 +171,7 @@ impl Controller {
         self.pinned = true;
         info!("Zangeki jump: Et000d at {:?}", et.pos);
         let aim = crate::player::event_aim::EventAim::new(et.pos, yaw);
-        self.zangeki_jump = Some(ZangekiJump { event: EVENT, keep_pos: et.pos, keep_yaw: yaw, et, motion, stance_due: true, held_slow: 0.0, aim });
+        self.zangeki_jump = Some(ZangekiJump { event: EVENT, keep_pos: et.pos, keep_yaw: yaw, et, motion, stance_due: true, held_slow: 0.0, aim, drift_count: 0.0 });
         true
     }
 
@@ -160,7 +209,10 @@ impl Controller {
         }
         if !j.et.end {
             if ev == EVENT {
-                // `+0x1F0` = `Et000d`'s position (the frames without Zandatsu).
+                // The drift's anchor (before the count's +1), then `+0x1F0` =
+                // `Et000d`'s position (the frames without Zandatsu).
+                out.zangeki_pull = Some(drift_anchor(j.et.pos, j.et.yaw, j.drift_count));
+                j.drift_count += 1.0;
                 j.keep_pos = j.et.pos;
             } else {
                 self.zangeki_vault_frame();
@@ -179,6 +231,24 @@ impl Controller {
             self.end_zangeki_vault(pad, cam_yaw, out);
         }
         true
+    }
+
+    /// Original: 0x00BF9C40 (the Zandatsu branch)
+    ///
+    /// When the Zandatsu request (`0x00BE6620(.., 100, 0, 0)`) starts in the
+    /// jump (event 8): Raiden stands at his bone 5's x / z with his own
+    /// height (`vt+0x6C`) and faces `+0x1C0` (`vt+0x88`); `+0x1C0` / `+0x1F0`
+    /// are cleared with the jump. The slow's stop and the rest are
+    /// `enter_zandatsu`'s.
+    pub(super) fn zangeki_jump_zandatsu_place(&mut self) {
+        let Some(keep_yaw) = self.zangeki_jump.as_ref().filter(|j| j.event == EVENT).map(|j| j.keep_yaw) else { return };
+        if let Some(b) = self.model_bone(ZANDATSU_BONE) {
+            let w = self.body.pos + Quat::from_rotation_y(self.yaw) * b;
+            self.body.pos = Vec3::new(w.x, self.body.pos.y, w.z);
+        }
+        self.yaw = keep_yaw;
+        self.zangeki_jump = None;
+        self.pinned = false;
     }
 
     /// Original: 0x00BF9C40 (the end)
@@ -210,5 +280,30 @@ impl Controller {
         self.air.vel = Vec3::ZERO;
         info!("Zangeki jump ends at {:?}", self.body.pos);
         self.enter(Act::Fall { ninja: false }, pad, cam_yaw);
+    }
+}
+
+#[cfg(test)]
+mod drift_tests {
+    use super::*;
+
+    #[test]
+    fn drift_anchor_step_screen() {
+        let p = Vec3::new(1.0, 2.0, 3.0);
+        // Facing +Z: 1.5 up, 1.5 forward at count 0; 100 frames take 0.5 off.
+        let a = drift_anchor(p, 0.0, 0.0);
+        assert!((a - Vec3::new(1.0, 3.5, 4.5)).length() < 1e-5, "{a:?}");
+        let a = drift_anchor(p, 0.0, 100.0);
+        assert!((a - Vec3::new(1.0, 3.5, 4.0)).length() < 1e-5, "{a:?}");
+        // The forward turns with the yaw (euler order 5).
+        let fwd = crate::camera_core::transform_normal(Vec3::Z, &crate::camera_core::euler5(Vec3::new(0.0, 1.0, 0.0)));
+        let a = drift_anchor(Vec3::ZERO, 1.0, 0.0);
+        assert!((a - (Vec3::Y * 1.5 + fwd * 1.5)).length() < 1e-5);
+        let s = drift_step(Vec3::new(10.0, 0.0, 0.0), Vec3::ZERO);
+        assert!((s - Vec3::new(0.1, 0.0, 0.0)).length() < 1e-6);
+        assert!(drift_on_screen(Vec4::new(640.0, 360.0, 0.0, 2.0), 1280.0, 720.0));
+        assert!(!drift_on_screen(Vec4::new(640.0, 360.0, 0.0, 1.0), 1280.0, 720.0));
+        assert!(!drift_on_screen(Vec4::new(0.0, 360.0, 0.0, 2.0), 1280.0, 720.0));
+        assert!(!drift_on_screen(Vec4::new(640.0, 720.0, 0.0, 2.0), 1280.0, 720.0));
     }
 }

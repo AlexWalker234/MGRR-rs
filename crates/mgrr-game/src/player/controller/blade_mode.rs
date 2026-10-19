@@ -248,6 +248,8 @@ impl Controller {
         if pad.pressed(action::INTERACT) {
             out.zandatsu = true;
             if let Some(at) = self.combat.zandatsu {
+                // In the Zangeki jump: its execute's placement first.
+                self.zangeki_jump_zandatsu_place();
                 self.enter_zandatsu(at, out);
                 return;
             }

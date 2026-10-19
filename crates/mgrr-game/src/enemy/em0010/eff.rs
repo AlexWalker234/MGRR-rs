@@ -135,6 +135,14 @@ pub enum Eff {
     CallIGlobal(u32, i32, u32),
     /// virtual call with the 4-byte value of the exe global at `global`
     VtGlobal(u32, u32),
+    /// virtual call with any number of int arguments on the object pointer stored at `ptr`
+    ObjVtN { ptr: u32, vt: u32, args: Vec<i32> },
+    /// call whose single argument is the held object pointer (result of
+    /// `0x00A81330` / `0x00A7C8A0`), or 0 when there is none
+    CallHeld(u32),
+    /// call with int arguments where `args[slot]` is replaced by the held
+    /// object pointer (`off == None`) or the 4-byte value at its field `off`
+    CallNHeld { func: u32, args: Vec<i32>, slot: u8, off: Option<u32> },
 }
 
 pub fn play(id: i32, blend: f32, flags: u32) -> Eff {
