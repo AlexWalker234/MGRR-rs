@@ -75,6 +75,7 @@ pub mod motion_expr;
 #[allow(dead_code)]
 pub mod motion_owner;
 pub mod motion_node;
+pub mod motion_pose;
 pub mod movie;
 pub mod phase_order;
 pub mod player;

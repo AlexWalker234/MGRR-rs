@@ -109,3 +109,5 @@
 - **Root-pose w multiplier zeroed** (`motion_owner.rs` `root_poses`, `0x00E37790`): the exe leaves the w multiplier uninitialised when no loop cycle was crossed; the port uses 0.
 - **Slot value list skips bad ids** (`motion_owner.rs` `first_slot_value`, `0x00E37E30`): the exe reads through a null node for an id outside 0..24; the port skips the id.
 - **Node-tree lock dropped** (`motion_owner.rs` `reap_children` / `delete_tree`, `0x00E35B70` / `0x00E38620`): the exe walks the children under lock `DAT_01DD9458`; the port relies on `&mut` exclusivity.
+- **Constraint table first entry out of range** (`motion_pose.rs` `run_constraints`, `0x00E3C3B0`): the exe reuses the previous entry pointer for an offset past the table, which is uninitialised for entry 0; the port skips that entry.
+- **Layer step skips bad layers** (`motion_pose.rs` `update_layers`, `0x00E3ED40`): the exe reads the header of a layer index outside 0..0x18 or an empty slot and crashes; the port skips it.
