@@ -1656,9 +1656,9 @@ Parkour states keep the free-run turn parameters in `+0x417C` (max angle, rad) /
 
 | Address | What | Notes |
 |---|---|---|
-| `0x00BA5E90` | carried object swing (`0x00BEC5A0`) | 300-frame timer `+0xDCC`; target (0, 0.3, 2.3) in the carrier's frame, root turned toward it (`0x00B90310`, 0.1 / 4°), moved at `+0xDC4` × 0.3 per unit time; when farther than 0.3 + step: the object placed at the carry matrix `+0xB90` (`vtable +0x18C`), yaw from it; else released; timer out → action 1 sub 4 |
-| `0x00BA65D0` | `cPl0000SaiWeapon` slot 105: grab hit | with `+0x988`: stores the hit record (`+0xD30..+0xD4C`), `+0xBD0` = 1; flag 0x8000 → action 1 sub 4 when in action 1 / 2; flag 1 → the hit enemy attached: carry matrix from the hit point, the root turned to face it, `0x00B80760` |
-| `0x00BA6810` | QTE exit (enemy code) | proxy re-enabled (flag), `vtable +0x388(0)`, `DAT_01BEA060 &= ~0x2000000`, `0x00B90990`, velocities 0; unless `0x00D467A0` with `+0x53F0` bit 19: the QTE safety casts `0x00B89A20` / `0x00B89850`; SE "core_se_btl_qte_out" |
+| `0x00BA5E90` | carried object swing (`0x00BEC5A0`) | 300-frame timer `+0xDCC`; target (0, 0.3, 2.3) in the carrier's frame, root turned toward it (`0x00B90310`, 0.1 / 4°), moved at `+0xDC4` × 0.3 per unit time; when farther than 0.3 + step: the object placed at the carry matrix `+0xB90` (`vtable +0x18C`), yaw from it; dropped (`0x00A7C950`) only when that call returns 0; arrived, timer out or carrier busy (`+0x4E4`, `+0x4C0` bit 0) → action 1 sub 4. Partial port: `player/carried_object.rs` `carry_swing` (turn and placement matrix are host calls) |
+| `0x00BA65D0` | `cPl0000SaiWeapon` slot 105: grab hit | with `+0x988`: stores the hit record (`+0xD30..+0xD4C`), `+0xBD0` = 1; flag 0x8000 → action 1 sub 4 when in action 1 / 2; flag 1 → the hit enemy attached: carry matrix from the hit point, the root turned to face it, `0x00B80760`. Partial port: `carried_object.rs` `grab_hit` (turn by π and the matrix maths behind `CarryHost::attach`) |
+| `0x00BA6810` | QTE exit (enemy code) | proxy re-enabled (flag), `vtable +0x388(0)`, `DAT_01BEA060 &= ~0x2000000`, `0x00B90990`, velocities 0; unless `0x00D467A0` with `+0x53F0` bit 19: the QTE safety casts `0x00B89A20` / `0x00B89850`; SE "core_se_btl_qte_out". Port: `carried_object.rs` `qte_exit` |
 | `0x00BA83B0`, `0x00BA83F0` | inputs `0xD8` / `0xC4` | button 0 → jump input `0x00B94500(1,1,1)`; else parry |
 | `0x00BA8700`, `0x00BA8800` | AnyDiveRoll enter / exit | unit `0x30`, collision off, layer 3 off (`0x00AA92C0`), motion speed (1, 1.25, 1) (`0x00A95FF0`), turn params saved; exit restores |
 | `0x00BA88B0`, `0x00BA8A30` | AnyHighOverJump enter / exit | `0xB3`, collision off, turn params saved, proxy gravity fields `+0x1C0` / `+0x1CC` kept in `+0x5C` / `+0x60` and zeroed (`0x008E0B70` / `0x008E0BA0`); launch `0x00D83250(3 m, proxy radius + 3 m, |g|)`; scale 0.5 with the wall < 1 m; exit restores the gravity fields |
@@ -5774,7 +5774,7 @@ Raiden helper port gaps (`player/id_tables.rs`, `lock_part.rs`, `raiden_gates.rs
 
 - Partial (raiden pass): 0x00B87970 ports only the pitch choice (`gates_b86::voice_pitch`), the handle/sound calls (0x00E36720 etc.) are not modelled; 0x00B88710 ports only the bone-0x710 offset constants, the effect call (0x00A9F3C0) is not modelled.
 
-R-00 parkour / carried-objects pass (helper, partial): `0x00BAB310` ported only for the post-ninja-run Idle stop (`enter.rs`); the run-2+-frame units `0x68` / `0x69` / `0x64`, the 0x25 / 10 cases and the -1 fallthrough are not modelled. The remaining rows of that group (Any* / Avoid* enters, tug-of-war exit `0x00BA6810`, carried-object records) stay documented: the Rust `Act` model has no matching state objects.
+R-00 parkour / carried-objects pass (helper, partial): `0x00BAB310` ported only for the post-ninja-run Idle stop (`enter.rs`); the run-2+-frame units `0x68` / `0x69` / `0x64`, the 0x25 / 10 cases and the -1 fallthrough are not modelled. The remaining rows of that group (Any* / Avoid* enters, carried-object records) stay documented (the tug-of-war exit `0x00BA6810` and the carry swing / grab hit were ported 2026-10-18, `player/carried_object.rs`): the Rust `Act` model has no matching state objects.
 
 R-00 Zangeki helpers / damage pass (helper, partial): `player/zangeki_helpers.rs` ports the pure decision parts. Gaps: `0x00B94640` (damage apply) ports only the scaling and post-hit life logic; the vtable calls, `0x00B87840` and item use stay with the caller. `0x00B94790` ports only the `+0x280` bit update, not the surrounding object setup. `0x00B949B0` ports only the field constants; the model attach needs engine state. `0x00B92EA0`, `0x00B930D0`, `0x00B932B0`, `0x00B93330`, `0x00B948D0` are left documented (they need engine state or are not yet ported).
 - Raiden stance/msgs port (raiden_stance.rs, raiden_msgs.rs): 0x00B8CC70 partial (decision only; no attach/grab state in the Rust model). 0x00B8D3B0, 0x00B8DAA0, 0x00B8DE70 left documented (engine-heavy, unresolved 0x00E26E90 conditions). Angle wrap 0x00DDBA30 assumed equal to controller::wrap_angle (not re-verified). Handlers are pure decisions, not yet wired into the dispatcher.
@@ -5893,3 +5893,18 @@ returned as request values; the flight direction epsilon `[0x0163B564]` is a par
 Partial: 0xBD9460 (array-of-64 constructor, sub-ctor 0xBBCC50 not decompiled), 0xBD9E50 (only the
 effect id and `%4` gate are ported; the effect spawn is engine-bound), 0xBDA8A0 (engine-bound),
 0xBDC0F0 (frame step stored; the three engine refreshes 0xA92FB0/0xBC8A30/0xA9D2F0 not ported).
+
+### Collision factories, state machine nodes, free-run params, physics jobs, area shapes (0x00D7DF90..0x00D908F0), ported 2026-10-18
+
+| Addresses | Port | Notes |
+|---|---|---|
+| `0x00D7DF90`, `0x00D7E080` | `collision_factories.rs` `create_sphere` / `create_mesh` | alloc 0x530 / 0x520 from heap `DAT_01B7C0B8`, `0x00D7C050(obj+0x110, p1, p2, p3)`, `CollisionSphere` / `CollisionMesh` vtable, setup `0x00A6B210` / `0x00A6B960`; null on a failed alloc |
+| `0x00D81E90` | `collision_factories.rs` `set_slot_flag` | slot > 0x3F logs `DAT_016C1B60`; finds the `DAT_01DC538C` entry whose `+0x3024` is the owner; slot word `entry + (slot*3+3)*0x40` gets bit 27, then bits 29 + 31 set (on) or cleared (off). Meaning of the bits not found; only caller seen `0x008DCE10` (0x109, 4, 1) |
+| `0x00D821A0`..`0x00D82F40` (17) | `player/state_machine.rs` | state machine nodes, node list (fixed 32-entry array → `Vec`, deviation), factory, context |
+| `0x00D82FF0`, `0x00D83290`..`0x00D83770`, `0x00D85060`, `0x00D850D0` | `player/freerun_params.rs` | free-run parameter block (83 defaults, 81 keys, group "root"), flag reader, jump-angle search (60° → 0°, fail 0.7853982), activity axes, record head / clear. The return flag of `0x00D83770` / `0x00D836D0` reads as "value found" |
+| `0x00D89A90`..`0x00D8A1D0` (7) | `physics_jobs.rs` listener registry | notify / notify_key / remove / add / remove listener. Partial `0x00D89EC0`: the pushed value and the `vt+0x4` receiver are register-mangled, read as the listener being added |
+| `0x00D8B330`, `0x00D8BC00` | `physics_jobs.rs` pool release | |
+| `0x00D8B460`, `0x00D8B4A0`, `0x00D8B4E0` | `physics_jobs.rs` `CutBudget` | the cut-memory gate (`DAT_016C2644` is the "not enough memory to cut" message) |
+| `0x00D8C550` | `physics_jobs.rs` `request_cut` (partial) | builds the request behind `CutHost`; the `+0x4F0` fallback is a host call |
+| `0x00D8CBF0` | `physics_jobs.rs` `submit_job` (partial) | −1 without a job array / free slot; the success return is EBX, lost in the decompile; the port returns the allocator handle |
+| `0x00D8D620`..`0x00D908F0` (18) | `area_shape.rs` | area shape reader and point-in-shape test (`0x00D90100`); kind 3 segment distance and kinds 6 / 7 go through `AreaShapeHost` |
