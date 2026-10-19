@@ -88,3 +88,4 @@
 - **Path walker group starts at 0** (`enemy/path_walker.rs` `PathWalker::new`, `0x00C6A9A0`): the exe init leaves the group at `+0x854` unset; the port starts it at 0.
 - **Flag set restore copies four words** (`gamework/flag_set.rs` `FlagSet::restore_a`, `0x00C826D0`): with more than four words the exe copies past its four-word saved buffer; the port copies only the four saved words.
 - **Route cursor with no route** (`gamework/route_cursor.rs` `RouteCursor::advance` / `leg_flag` / `snap_to`, `0x00C9DA70` / `0x00C9DB60` / `0x00CA3140`): the exe reads the point count through the route pointer without a null check, and the snap indexes an empty route; the port reads 0 points, returns false, or returns early.
+- **No lock in the 0xD9 force** (`player/controller/blade_resets.rs` `cancel_to_d9`, `0x00B8C170`): the exe takes Raiden's `+0xBC0` lock around the body when `+0xBD8` is set; the port relies on `&mut` ownership.

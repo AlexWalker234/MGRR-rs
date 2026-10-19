@@ -4392,7 +4392,7 @@
 0x00B2F010	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F060	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F0F0	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B2F240	documented	Small functions: CardboardSlashSlot
+0x00B2F240	translated	Small functions: CardboardSlashSlot
 0x00B2F250	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F270	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F430	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
@@ -5018,8 +5018,8 @@
 0x00B79D80	documented	Small functions: GetMoneySlotPl0010
 0x00B79D90	documented	Small functions: GetMoneySlotPl0010
 0x00B79DA0	middleware	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B79DF0	documented	Small functions: SlashStartSlotPl0010
-0x00B79E00	documented	Small functions: SlashStartSlotPl0010
+0x00B79DF0	translated	Small functions: SlashStartSlotPl0010
+0x00B79E00	translated	Small functions: SlashStartSlotPl0010
 0x00B79E20	translated	
 0x00B79F30	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7A080	documented	Small functions: shared default virtuals
@@ -5552,7 +5552,7 @@
 0x00B893E0	translated	Raiden: tower run (player/controller.rs)
 0x00B89630	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B896B0	partial	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
-0x00B89800	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
+0x00B89800	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B89850	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B89A20	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B89C20	translated	event QTE request
@@ -5561,10 +5561,10 @@
 0x00B89F80	translated	Blade Mode
 0x00B8A040	partial	raiden: Blade Mode exit → resume action (+0x3EC: the fall 0xB in the air)
 0x00B8A140	partial	raiden: leave Blade Mode
-0x00B8A1D0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
+0x00B8A1D0	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8A4C0	partial	raiden: free-run allowed
 0x00B8A510	partial	raiden: enter free-run mode (action 0x47)
-0x00B8A620	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
+0x00B8A620	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8A670	partial	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8A740	partial	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8AAE0	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
@@ -5586,13 +5586,13 @@
 0x00B8BE20	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8BE50	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C050	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
-0x00B8C170	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
+0x00B8C170	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C220	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
-0x00B8C2B0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
+0x00B8C2B0	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C350	partial	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C400	not R-00	Raiden/Zangeki: sd0800 notice / plane effect (+0x520 never set in R-00)
-0x00B8C600	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
-0x00B8C630	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
+0x00B8C600	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
+0x00B8C630	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C660	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C730	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C800	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
@@ -5604,14 +5604,14 @@
 0x00B8D240	partial	raiden: aerial light / strong inputs (landing, Blade Mode, combo-window chain; +0x27C0 bounce not)
 0x00B8D2F0	partial	raiden: aerial light / strong inputs (landing, Blade Mode, combo-window chain; +0x27C0 bounce not)
 0x00B8D3B0	documented	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
-0x00B8DAA0	documented	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
+0x00B8DAA0	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass) missing: ViewRay cast call itself; 0x00E26E90 condition arguments
 0x00B8DBB0	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8DC40	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8DCC0	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8DD50	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8DDD0	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8DE40	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
-0x00B8DE70	documented	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
+0x00B8DE70	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass) missing: ViewRay cast call itself; 0x00E26E90 condition arguments
 0x00B8DF80	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8E000	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8E120	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
@@ -5776,8 +5776,8 @@
 0x00B948D0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B949B0	partial	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B94B00	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00B94C10	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00B94D20	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B94C10	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B94D20	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B94D60	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B94DA0	partial	Pl0000 +0x19C: lock-on hit marker 0x00B7B380 not; hit effect 0x00AA07C0 (deflect)
 0x00B94ED0	partial	raiden: air-attack flags reset (ground actions / jump enter)
@@ -6314,7 +6314,7 @@
 0x00BF5600	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
 0x00BF5690	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
 0x00BF6B80	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
-0x00BF6DA0	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
+0x00BF6DA0	partial	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass) missing: handle identities of the first retarget test; sphere cast is a host call
 0x00BF75D0	partial	
 0x00BF88F0	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
 0x00BF89B0	partial	raiden: ZangekiChance execute (forced exit on no energy / slow out, timer hold; target camera 0x00BBB050, enemy marks 0x00BBC000 not)
@@ -6509,7 +6509,7 @@
 0x00C1C880	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1C890	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1CB90	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
-0x00C1CEE0	documented	Raiden / shared helpers (functions.md raiden pass)
+0x00C1CEE0	translated	Raiden / shared helpers (functions.md raiden pass)
 0x00C1CF50	replaced	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1CFD0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1CFF0	partial	HUD radar map
@@ -6520,7 +6520,7 @@
 0x00C1D6C0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1D6D0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1D710	documented	Raiden / shared helpers (functions.md raiden pass)
-0x00C1D9B0	documented	Raiden / shared helpers (functions.md raiden pass)
+0x00C1D9B0	translated	Raiden / shared helpers (functions.md raiden pass)
 0x00C1DD20	translated	Attack-coming areas (player::warning)
 0x00C1E230	replaced	Raiden: empty slot callback
 0x00C1E240	documented	Raiden / shared helpers (functions.md raiden pass)
@@ -7351,7 +7351,7 @@
 0x00DA4E50	translated	Engine: Camera states
 0x00DA4F60	documented	Engine: Event work
 0x00DA4FE0	documented	Engine: Event work
-0x00DA4FF0	documented	Engine: Camera direct-view slot writers (camera_raiden.md §2)
+0x00DA4FF0	translated	Engine: Camera direct-view slot writers (camera_raiden.md §2)
 0x00DA5990	translated	camera: override slot ramps (follow_cam::tick_slots)
 0x00DA5BD0	translated	camera: any slot active
 0x00DA5CD0	translated	camera: slots apply distance
