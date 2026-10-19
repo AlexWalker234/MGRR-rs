@@ -60,10 +60,12 @@ impl ObjBase {
         self.flags_bd8 &= 0x7FFF_FFFF;
     }
     /// Original: 0x009FABA0 (set bit 0 of +0x4C0).
+    /// Original: 0x00A92520 (same body).
     pub fn set_4c0_bit0(&mut self) {
         self.flags_4c0 |= 1;
     }
     /// Original: 0x009FABB0 (clear bit 0 of +0x4C0).
+    /// Original: 0x00A92550 (same body).
     pub fn clear_4c0_bit0(&mut self) {
         self.flags_4c0 &= !1;
     }
