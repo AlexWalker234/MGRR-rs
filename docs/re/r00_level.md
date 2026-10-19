@@ -1686,7 +1686,7 @@ The player functions at the end of the enemies' range: small state helpers, the 
 | `0x00C40800` | record init | 73 |  | handle cleared, id −1 | documented |
 | `0x00C414C0` | pick-up available | 38 |  | its owner is alive and `+8` bit 2 clear | documented |
 | `0x00C420C0` | request game over | 35 |  | global `0x01BEA060` bit 0x20000000, the reason, `0x00C29A50` | documented |
-| `0x00C44940` | weak point plane test | 1924 |  | the Blade Mode plane (at Raiden + 1.35 m, its width / aim) against a weak point's bone: segment and sphere tests (`0x00C1CB90`, `0x00C2E2D0`), the nearest hit returned | documented |
+| `0x00C44940` | weak point plane test | 1924 |  | the Blade Mode plane (at Raiden + 1.35 m, its width / aim) against a weak point's bone: segment and sphere tests (`0x00C1CB90`, `0x00C2E2D0`), the nearest hit returned; `game_mgr::weak_point_plane_test` | translated |
 | `0x00C450D0` | plane distance test | 402 |  | a point's distance to the camera plane against a limit (`cut_reach.rs` `within_cut_reach`) | translated |
 | `0x00C45FD0` | cut piece push | 1382 |  | for a cut piece's cut faces: the average face normal; for `+0x26C` frames pushes it with (1 − t/T)² × 0.02 × `+0x270` along it, a sideways twist and a pull toward its root. Ported in `cut_piece_push.rs` `cut_piece_push`: only when frame+1 < T and the mean normal (NaN faces skipped, still counted) normalised has y < 0; pushes v=(0.2nx,ny,0.2nz)·s·−0.02·P, v turned π/2 about +Y ·s·0.01·P, (piece−Raiden)·s·0.001·P, then `0x00A17A40`. Unconfirmed: the turn sign of `0x00DDCFE0` (D3DX assumed); w lanes of pushes 1-2 are uninitialised stack (0 here) | partial |
 | `0x00C49590` | list remove (under lock) | 160 |  |  | documented |

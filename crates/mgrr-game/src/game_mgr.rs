@@ -779,6 +779,80 @@ pub fn ray_sphere(start: Vec4, end: Vec4, c: Vec3, r: f32) -> Option<(f32, Vec3,
     Some((t, s + d * t, start.w + dw * t))
 }
 
+/// Raiden's chest height above his root (`DAT_016420f8`).
+pub const PLANE_TEST_HEIGHT: f32 = 1.35;
+
+/// Original: 0x00C44940
+///
+/// Blade Mode reach test against a weak point's bone. The exe looks up Raiden
+/// (`DAT_01bea100` vtable `+0x28`, model `0x00A7C8A0`), the owner's model
+/// (`0x00A81330` / `0x00A7C8A0`) and the bone (`0x00A12210(owner +8)`) and
+/// returns 0 when any is missing; the port takes the results: Raiden's model
+/// matrix, the bone's position (`+0x40`) and matrix (`+0x10`).
+///
+/// - `A` = Raiden's translation + his up × 1.35; `R` = the bone position.
+/// - The capsule centre `B` = the bone translation + `offset` (xyz as a normal
+///   through the bone matrix, w copied); its axis `d` = +Y through the Euler
+///   matrix of `angles` (`0x00DDC1D0` order 5) and the bone matrix. The ends
+///   `B ∓ d·width/2` are pulled in toward each other by `radius` (as a lerp
+///   fraction) into `pa` / `pb`.
+/// - Hit 1: segment `A → R` against the capsule `pa → pb` of `radius`
+///   (`0x00C1CB90`), the point `A + (R − A)·t`; hits 2 / 3: `A → R` entering
+///   the spheres (`pa`, `radius`) / (`pb`, `radius`) (`0x00C2E2D0`).
+/// - `out` takes hit 1 when non-zero; hits 2 then 3 replace it when non-zero
+///   and strictly closer to `A` than `out`'s current xyz (which is the
+///   caller's value when hit 1 was zero). Returns whether `out`'s xyz is
+///   non-zero. "Non-zero" is "not all three equal to 0".
+// DEVIATION: the w lanes of Raiden's up and of `d` are stack slots the exe
+// never writes (`D3DXVec3TransformNormal` fills three floats); they are taken
+// as 0 here. Only the w of the returned point depends on them.
+#[allow(clippy::too_many_arguments)]
+pub fn weak_point_plane_test(
+    player: Option<&crate::camera_core::Mat>,
+    bone: Option<(Vec4, &crate::camera_core::Mat)>,
+    width: f32,
+    radius: f32,
+    offset: Vec4,
+    angles: Vec3,
+    out: &mut Vec4,
+) -> bool {
+    use crate::camera_core::transform_normal;
+    let (Some(pm), Some((r, bm))) = (player, bone) else {
+        return false;
+    };
+    let row = |m: &crate::camera_core::Mat| Vec4::new(m[12], m[13], m[14], m[15]);
+    let up = transform_normal(Vec3::Y, pm);
+    let a = row(pm) + up.extend(0.0) * PLANE_TEST_HEIGHT;
+    let b = row(bm) + transform_normal(offset.truncate(), bm).extend(offset.w);
+    let rot = crate::engine_math::euler_matrix(angles, 5);
+    let d = transform_normal(transform_normal(Vec3::Y, &rot), bm).extend(0.0);
+    let h = d * width * 0.5;
+    let (e1, e2) = (b - h, b + h);
+    let pa = e2 + (e1 - e2) * radius;
+    let pb = e1 + (e2 - e1) * radius;
+
+    let zero = Vec4::new(0.0, 0.0, 0.0, 1.0);
+    let mut hit1 = zero;
+    if let (true, Some(t)) =
+        crate::player::lock_part::segment_vs_capsule(a.truncate().into(), r.truncate().into(), pa.truncate().into(), pb.truncate().into(), radius)
+    {
+        hit1 = a + (r - a) * t;
+    }
+    let sphere = |c: Vec4| ray_sphere(a, r, c.truncate(), radius).map_or(zero, |(_, p, w)| p.extend(w));
+    let (hit2, hit3) = (sphere(pa), sphere(pb));
+
+    let nonzero = |v: Vec4| !(v.x == 0.0 && v.y == 0.0 && v.z == 0.0);
+    if nonzero(hit1) {
+        *out = hit1;
+    }
+    for h in [hit2, hit3] {
+        if nonzero(h) && (a - h).truncate().length() < (a - *out).truncate().length() {
+            *out = h;
+        }
+    }
+    nonzero(*out)
+}
+
 // ---------------------------------------------------------------------------
 // Mark bits (0x00C311F0)
 // ---------------------------------------------------------------------------
@@ -1362,5 +1436,24 @@ mod tests {
         r9.push(&[2; 36], |d, s| *d = *s);
         r9.erase(0, assign90);
         assert_eq!((r9.slots[0][0], r9.slots[0][3], r9.slots[0][0x16]), (2, 1, 1));
+    }
+    #[test]
+    fn weak_point_plane_test_hits_capsule_between_raiden_and_bone() {
+        let mut ident = [0.0f32; 16];
+        for k in 0..4 {
+            ident[k * 5] = 1.0;
+        }
+        let mut bm = ident;
+        bm[12..15].copy_from_slice(&[0.0, 1.35, 5.0]);
+        let r = Vec4::new(0.0, 1.35, 5.0, 1.0);
+        // Capsule centred 2 units in front of Raiden on the A -> R line, axis +Y.
+        let off = Vec4::new(0.0, 0.0, -3.0, 0.0);
+        let mut out = Vec4::ZERO;
+        assert!(!weak_point_plane_test(None, Some((r, &bm)), 1.0, 0.25, off, Vec3::ZERO, &mut out));
+        assert!(!weak_point_plane_test(Some(&ident), None, 1.0, 0.25, off, Vec3::ZERO, &mut out));
+        assert!(weak_point_plane_test(Some(&ident), Some((r, &bm)), 1.0, 0.25, off, Vec3::ZERO, &mut out));
+        let a = Vec3::new(0.0, PLANE_TEST_HEIGHT, 0.0);
+        let dist = (out.truncate() - a).length();
+        assert!(dist > 1.5 && dist < 2.0, "dist {dist}");
     }
 }
