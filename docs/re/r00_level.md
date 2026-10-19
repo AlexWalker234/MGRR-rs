@@ -1763,7 +1763,7 @@ The lock-target list holds 0x70-byte records (`+8` bit 0 active, bit 2 off, `+0x
 | `0x00C5BC40` | Zan list: markers of an owner | 159 |  |  | translated |
 | `0x00C5DEF0` | enemy list: add a member | 88 |  |  | translated |
 | `0x00C5E220` | enemy list: add (fixed list) | 102 |  |  | translated |
-| `0x00C5E700` | phase areas: read | 519 |  | reads the area XML (count, per entry the shape and its flags) into the area list | documented |
+| `0x00C5E700` | phase areas: read | 519 | `phase_area.rs` | under the root `PRIM` node: pass 1 sums the record size (0x00D90360) of each child `Type` byte (0xFF absent); allocates that (0x00DD29B0, no failure check) at `this+0x1C`; pass 2 per child builds a 0x18 record (defaults soFlag 0, soParentPartsNo -1, soDir 0, soId?/soLinkId/soModeNo/soActionNo 0xFF; read by 0x00C13030; +0xC = shape ptr, +0x10 = handle of arg, +0x14 = 1), inserts it into the fixed list 0x01C78C68 (0x00C56920), reads the shape (0x00D95780) and advances. Critical section `this+0x28` when `this+0x40`. Returns 1. Name at 0x016A31D8 only known as `soId...` | translated |
 | `0x00C5FB10` | Zan list: Zandatsu hit | 617 |  | for kind 0x10 of an owner: Raiden not mid-event, the plane within reach (`0x00C51ED0`): state 1, the gut record queued, the record removed | translated (`enemy/zan_cut.rs`) |
 | `0x00C5FD80` | Zan list: cut through kind 1 | 1010 |  | records whose owner is uncut, object within 2.6 (`0x01646BE0`) of the plane origin and the bone within manager `+0x60` × size of the plane: state 1 and a marker for enemies / `0xF0086` / `0xF0087` / `0xF0089` | translated (`enemy/zan_cut.rs`) |
 | `0x00C60300` | effect slot: queue | 243 |  |  | documented |

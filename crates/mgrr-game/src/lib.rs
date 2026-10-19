@@ -41,6 +41,7 @@ pub mod cutscene;
 pub mod cut_reach;
 pub mod target_debug;
 pub mod territory;
+pub mod phase_area;
 pub mod cut_piece_push;
 pub mod enemy;
 pub mod event_camera;
