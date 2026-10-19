@@ -38,20 +38,20 @@ pub struct EnterRequests {
 /// A state-change request (`0x00D82510(state, priority)`).
 pub type StateChange = (u32, u32);
 
-fn save_turn(t: &mut TurnState) {
+pub(super) fn save_turn(t: &mut TurnState) {
     t.saved_rate = t.rate;
     t.saved_angle = t.angle;
     t.saved_extra = t.extra;
 }
 
-fn collision_off(a: &mut ParkourActor) {
+pub(super) fn collision_off(a: &mut ParkourActor) {
     if a.turn.proxy_collision != 1 {
         a.turn.proxy_collision = 1;
         a.proxy_aux = 0;
     }
 }
 
-fn collision_back(a: &mut ParkourActor) {
+pub(super) fn collision_back(a: &mut ParkourActor) {
     if a.turn.proxy_collision != 0 {
         a.turn.proxy_collision = 0;
     }
@@ -256,7 +256,7 @@ impl GroundIn {
     }
 
     /// The Landing test: grounded, or ground found within 0.36.
-    fn landing(&self) -> bool {
+    pub(super) fn landing(&self) -> bool {
         if !self.ground_found || 0.36 < self.ground_dist {
             self.grounded
         } else {
