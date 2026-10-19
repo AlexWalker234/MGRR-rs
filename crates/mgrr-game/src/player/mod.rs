@@ -48,6 +48,8 @@ pub mod parkour_executes;
 pub mod thrown_weapon;
 pub mod parkour_narrow;
 pub mod raiden_action_inputs;
+pub mod raiden_main_update;
+pub mod raiden_qte_inputs;
 pub mod raiden_bm_helpers;
 pub mod raiden_bm_inputs;
 pub mod raiden_inputs;

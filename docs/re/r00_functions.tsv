@@ -6355,25 +6355,25 @@
 0x00C04430	translated	
 0x00C05000	partial	
 0x00C059E0	translated	
-0x00C05D50	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C05D50	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C05F10	partial	`ZangekiEventQte` execute
-0x00C063C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C064C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C063C0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C064C0	partial	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C070A0	partial	
-0x00C07980	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C07980	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C07A90	partial	Raiden: free-run input (jump 4/5, strong 0x7A, 0xAB event 9 ported; light 0x5B, skills, QTE areas, Zandatsu grab, em0140 chance slow (unreachable: 6062 has no Flag1 bits) not here)
-0x00C07EE0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C08080	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C082C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C08430	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C08750	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C07EE0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C08080	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C082C0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C08430	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C08750	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C088E0	partial	
 0x00C08B10	partial	
 0x00C08CA0	translated	
 0x00C09080	partial	
-0x00C09270	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C09270	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C09520	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump ported)
-0x00C096E0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C096E0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C09930	translated	Raiden: action inputs (controller/action_inputs.rs)
 0x00C09BC0	not in port	Raiden: action inputs (action 0x62: entered by the light opener 0x00BF4E00, not ported)
 0x00C09F10	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
