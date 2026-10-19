@@ -57,6 +57,7 @@ pub mod raiden_qte_inputs;
 pub mod raiden_bm_helpers;
 pub mod vr_wall_check;
 pub mod aerial_attack_5e;
+pub mod light_opener;
 pub mod raiden_bm_inputs;
 pub mod raiden_inputs;
 pub mod raiden_resets;

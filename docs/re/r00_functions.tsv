@@ -6309,7 +6309,7 @@
 0x00BF46D0	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
 0x00BF4950	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
 0x00BF4A00	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
-0x00BF4E00	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
+0x00BF4E00	translated	Raiden: light-attack opener choice (player/light_opener.rs)
 0x00BF54E0	translated	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
 0x00BF5600	translated	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
 0x00BF5690	partial	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
