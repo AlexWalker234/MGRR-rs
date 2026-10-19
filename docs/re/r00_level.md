@@ -202,7 +202,7 @@ tiny functions (≤ 10 bytes) were described from their instructions
 | `0x00B7EC80` | FUN_00b7ec80 | 10 |  | calls `0x009c4bf0` on the global object `0x1b5d1e0` | documented |
 | `0x00C206D0` | FUN_00c206d0 | 6 |  | returns the global `DAT_01BEA1A4` | documented |
 | `0x00C209F0` | FUN_00c209f0 | 6 |  | returns the global `DAT_01BEA1A8` | documented |
-| `0x00C73E90` | FUN_00c73e90 | 5 |  | thunk: jumps to `0x00C73380` | documented |
+| `0x00C73E90` | FUN_00c73e90 | 5 |  | thunk: jumps to `0x00C73380` | partial |
 | `0x00C765B0` | FUN_00c765b0 | 9 |  | constructor: clears the first word, returns `this` | documented |
 | `0x00C76620` | FUN_00c76620 | 9 |  | constructor: clears the first word, returns `this` | documented |
 | `0x00C9DA60` | FUN_00c9da60 | 10 |  | setter: stores its argument in `+0x4` | documented |
@@ -1131,7 +1131,7 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B410E0` | Em0010 think 0x100003: walk | 669 |  | ready blade soldier within 5 m: `0x10002`, or `0x10000` within 2 m (`0x10005` from behind), `0x10001` within 2.5 m beyond 60°; guard weapons: slash `0x19..0x1B` or `0x1C..0x1D`, or `0x110001`; else strafe after 60 frames; `SetWait` within 4 m | documented |
 | `0x00B41380` | Em0010 exec 0x100004: drop from above | 658 |  | units `0x4BD` → `0x4BE` (until landing, 1/30) → `0x4BF` (`0x4C0` for `SetType` 9 blade); flag 0x30 puts the blade in hand; then `0x23` (route 5), action 0 with a route, or `SetWait`; `SetType` 9 sets `+0x19D0` from parameter 0x71 | documented |
 | `0x00B41630` | Em0010 think 0: patrol | 160 |  | camera link of `0x310A1` → request 6; `+0x1B18` → `0x1000A`; group event with a held weapon → `0x23` | documented |
-| `0x00B416D0` | Em0010 exec 0: patrol walk | 514 |  | unit `0x1FF` (`0x525`; `0x3D` rifle; `0x468` shield) once; follows the route point `+0x1750` (`0x00A8D790`); arriving within 1.5 m of the point or at a stop (`0x00C9DB20`, `0x00A97E60`) requests 1; turns (0.1, 0.01°, 2°) | documented |
+| `0x00B416D0` | Em0010 exec 0: patrol walk | 514 |  | unit `0x1FF` (`0x525`; `0x3D` rifle; `0x468` shield) once; follows the route point `+0x1750` (`0x00A8D790`); arriving within 1.5 m of the point or at a stop (`0x00C9DB20`, `0x00A97E60`) requests 1; turns (0.1, 0.01°, 2°) | translated |
 | `0x00B418E0` | Em0010 think 1 | 68 |  | camera link → request 6 | documented |
 | `0x00B41930` | Em0010 exec 1: patrol stop | 471 |  | unit `0x2E7` / `0x2E3` / `0x2E5` (rifle, random; `0x2E4` 1 in 20 out of combat; `0x454` shield; 5 default); at its end next route point, back to 0 when the stop's move is done (`0x00A82E60`), else `0xC0005` | documented |
 | `0x00B41B10` | Em0010 think 0xA | 156 |  | when told (`+0xDD4` bit 4): Raiden's tests 4 → `0x27`, 3 → `0x26` (queued 10); within 10 m `SetWait` | documented |
@@ -1152,7 +1152,7 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B43350` | Em0010 think 0x16 | 154 |  | camera link of class `0x01BE9C94` with bit 0: its position into `+0x960`, `+0xDD8` bit 0x40000000, request `0x19` | documented |
 | `0x00B433F0` | Em0010 think 0x17 | 154 |  | same | documented |
 | `0x00B43490` | Em0010 think 0x18 | 154 |  | same | documented |
-| `0x00B43640` | Em0010 exec 0x120000: jump down a ledge | 518 |  | units `0x50E` (turning 10°) → `0x50F` → in the air until landing (1/15) → `0x510` (`0x00C70800`); then leg-kind reactions, the queued request or `SetWait` | documented |
+| `0x00B43640` | Em0010 exec 0x120000: jump down a ledge | 518 |  | units `0x50E` (turning 10°) → `0x50F` → in the air until landing (1/15) → `0x510` (`0x00C70800`); then leg-kind reactions, the queued request or `SetWait` | translated |
 | `0x00B43870` | Em0010 exec 0x120001..0x120003: drop | 1246 |  | units `0x2D6` → `0x2D7` → `0x2D8`; 0x120002 follows path `+0x1AB0` at 0.15; others drift 0.06 a frame forward until landing; armour effect flags; queued request or `SetWait`; 0x120001 faces `+0x1A40` | documented |
 | `0x00B43D70` | Em0010 exec 0x120004: jump up a ledge | 1091 |  | blend "JUMPUP" over units `0x518` / `0x51D` by the height (3..7 m → 0..1); unit `0x517` first, then eases toward `+0x1A40` (0.025 a frame, or 2 % steps when Raiden's test 8), landing → `0x519` | documented |
 | `0x00B441E0` | Em0010 exec 0x24: turn start | 362 |  | hold unit by weapon (`0x513` / `0x514` / `0x56E` / `0x465` / `0x37B` / `0x576` / `0x366` / `0x490`); drops the RPG flag; `+0xDD8` bit 0x2000000; hit-stop 1 / 0x78; → `0x25` | documented |
@@ -1721,7 +1721,7 @@ The lock-target list holds 0x70-byte records (`+8` bit 0 active, bit 2 off, `+0x
 | `0x00C4EDD0` | action point list: add | 147 |  | under the lock, a 0x60-byte record (`0x005F5800`) | translated |
 | `0x00C4F070` | action point list: prune | 128 |  | removes records whose owner is gone | translated |
 | `0x00C4FD00` | phase area lookup | 338 |  | the first armed area (bit 0, not id −1) whose shape contains the point (`0x00D900C0` / `0x00D90100` with its object's or bone's frame) | documented |
-| `0x00C50000` | collect the entities of 32 slots | 187 |  | through `0x00CA36D0` into the list | documented |
+| `0x00C50000` | collect the entities of 32 slots | 187 |  | through `0x00CA36D0` into the list | partial |
 | `0x00C51830` | Zan list: all ids | 130 |  |  | translated |
 | `0x00C518C0` | Zan list: copy a record by id | 125 |  |  | translated |
 | `0x00C519C0` | Zan list: find a record by id | 103 |  |  | translated |
@@ -1796,86 +1796,86 @@ The path graph (`+0x30` nodes of 6 words, mask `+0x118` by layer, node radius `+
 
 | Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
 |---|---|---|---|---|---|
-| `0x00C6AB70` | path walker: planar distance² to the current node | 44 |  | −1 without one | documented |
-| `0x00C6B9B0` | path graph: node containing a point | 236 |  | an enabled node of the layer whose radius contains it within 1 m height; else the nearest | documented |
-| `0x00C6BAA0` | path graph: node ahead containing a point | 325 |  | as above, only nodes in front of a plane | documented |
-| `0x00C6C440` | path search: run | 734 |  | A* from the start node to the goal over links not masked out, cost by edge (×`+0x20` on flagged links), heuristic the straight distance; finishes with the node list, or stops after 4 steps (partial) | documented |
-| `0x00C6C720` | path search: request | 301 |  | from a walker's settings (`+0x844..+0x854`) starts the search and marks it done (state 3) | documented |
-| `0x00C6C8F0` | path walker: at the last node | 86 |  | the search is done and the index is the last | documented |
-| `0x00C6C950` | path walker: start probe | 348 |  | finds the start node and casts `waypoint1` (0.1 m above) to it | documented |
+| `0x00C6AB70` | path walker: planar distance² to the current node | 44 |  | −1 without one | translated |
+| `0x00C6B9B0` | path graph: node containing a point | 236 |  | an enabled node of the layer whose radius contains it within 1 m height; else the nearest | translated |
+| `0x00C6BAA0` | path graph: node ahead containing a point | 325 |  | as above, only nodes in front of a plane | translated |
+| `0x00C6C440` | path search: run | 734 |  | A* from the start node to the goal over links not masked out, cost by edge (×`+0x20` on flagged links), heuristic the straight distance; finishes with the node list, or stops after 4 steps (partial) | translated |
+| `0x00C6C720` | path search: request | 301 |  | from a walker's settings (`+0x844..+0x854`) starts the search and marks it done (state 3) | translated |
+| `0x00C6C8F0` | path walker: at the last node | 86 |  | the search is done and the index is the last | translated |
+| `0x00C6C950` | path walker: start probe | 348 |  | finds the start node and casts `waypoint1` (0.1 m above) to it | partial |
 | `0x00C6D930` | path graph: lower bound by id | 85 |  |  | middleware |
-| `0x00C6E0B0` | path graph: nodes of a layer | 94 |  |  | documented |
-| `0x00C6E510` | path search: immediate | 380 |  | runs a whole search on the stack | documented |
+| `0x00C6E0B0` | path graph: nodes of a layer | 94 |  |  | translated |
+| `0x00C6E510` | path search: immediate | 380 |  | runs a whole search on the stack | translated |
 | `0x00C6EAF0` | list erase | 103 |  |  | middleware |
 | `0x00C6EC10` | list erase (2) | 103 |  |  | middleware |
 | `0x00C6ED60` | `cFixedList<tC>::insert` | 144 |  |  | middleware |
 | `0x00C6EDF0` | `cFixedList<tC>::insert` (2) | 144 |  |  | middleware |
-| `0x00C6F6E0` | path manager: free search slot | 118 |  |  | documented |
-| `0x00C6FCB0` | path graph: node by id (enabled) | 106 |  |  | documented |
-| `0x00C70560` | path manager: request a path | 457 |  | takes a free search; without one queues the walker and searches at once; returns the search | documented |
-| `0x00C70730` | path walker: set start / goal | 196 |  | releases the old search, requests a new one (0x200 nodes) | documented |
-| `0x00C70800` | path walker: next node | 230 |  | advances along the found nodes, the next node and its link; the skip ray released | documented |
-| `0x00C70CA0` | path walker: skip probe | 270 |  | a `ChkNodeSkip` ray from the position to the node after next (radius `+0x860`) | documented |
-| `0x00C70DB0` | path walker: turn-back skip | 465 |  | the next node is behind (cosine below −0.85) → advance | documented |
-| `0x00C70F90` | path walker: off the nodes | 160 |  | not inside the current / previous / next node | documented |
-| `0x00C72330` | path manager: run a queued walker | 136 |  |  | documented |
-| `0x00C72F00` | path manager: release a search | 262 |  |  | documented |
-| `0x00C73010` | path manager: cancel a walker | 163 |  |  | documented |
-| `0x00C730C0` | path walker: reset | 150 |  |  | documented |
-| `0x00C73380` | path walker: end probe | 719 |  | the `waypoint2` ray from the goal (0.25 m up); steep hits (normal y < 0.86) drop the node; then starts the search | documented |
-| `0x00C76330` | sound table: event of an object (A) | 95 |  | the current table (`DAT_01DBD1A0`) entry's first event when enabled | documented |
-| `0x00C76390` | sound table: event of an object (B) | 95 |  | the second event | documented |
-| `0x00C763F0` | sound table: bone of an object | 78 |  | (`DAT_01DBD188`), `0xFFFF` when absent | documented |
-| `0x00C76440` | collision sound record | 142 |  | fills a sound request from a contact (`0x009EC4B0`) | documented |
-| `0x00C76DB0` | collision sound: play by object | 105 |  |  | documented |
-| `0x00C76E20` | contact list: first body | 62 |  |  | documented |
-| `0x00C76E60` | record init (13 words) | 49 |  |  | documented |
-| `0x00C76EA0` | matrix record init | 84 |  | identity | documented |
-| `0x00C76F00` | record clear (12 words) | 42 |  |  | documented |
-| `0x00C76F30` | contact: owner, material, bone | 108 |  |  | documented |
-| `0x00C76FA0` | contact: first body of a shape | 31 |  |  | documented |
-| `0x00C76FC0` | collision sound: post at a contact | 113 |  | the sound system's position helpers and the event | documented |
-| `0x00C77040` | collision sound: post (2) | 114 |  |  | documented |
-| `0x00C770C0` | collision sound: object A | 237 |  | the table's bone and event (`0x00E5E130`) | documented |
-| `0x00C771B0` | collision sound: object B | 241 |  | (`0x00E5E170`) | documented |
-| `0x00C81B30` | flag set: set bit | 71 |  | under the lock | documented |
-| `0x00C81C60` | flag set: test bit | 38 |  |  | documented |
-| `0x00C81DD0` | flag set: test bit (2) | 38 |  |  | documented |
-| `0x00C81E40` | phase flag: set | 71 |  |  | documented |
-| `0x00C81FB0` | flag set: load | 129 |  | reads up to 10 words from the save block (`0x009C44E0(1)`) | documented |
-| `0x00C82240` | flag set: set bit (3) | 71 |  |  | documented |
-| `0x00C82550` | flag set: set bit (4) | 71 |  |  | documented |
-| `0x00C826D0` | flag set: restore | 124 |  | copies four saved words (`DAT_01B77DE4..`) back when the set has fewer than 10 | documented |
-| `0x00C82950` | flag set: set bit (5) | 71 |  |  | documented |
-| `0x00C82AD0` | flag set: restore (2) | 124 |  | from `DAT_01B77DF4..` | documented |
-| `0x00C9DA40` | route cursor init | 31 |  |  | documented |
-| `0x00C9DA70` | route cursor: next | 49 |  | wraps; backwards when reversed | documented |
-| `0x00C9DB20` | route cursor: point flag | 63 |  | bit n of the point's word `+0xC` | documented |
-| `0x00C9DB60` | route cursor: arrival flag | 119 |  | bit n of the previous point's `+0xE` | documented |
-| `0x00C9E380` | set slot: entity | 37 |  | the slot's entity when used (16 slots of 0x660) | documented |
-| `0x00C9E690` | set slots: living count | 71 |  |  | documented |
-| `0x00C9E8B0` | set slot: member handle | 46 |  |  | documented |
-| `0x00C9EA70` | set slot: handle when active | 52 |  |  | documented |
-| `0x00C9EAB0` | set slot: clear a member | 76 |  |  | documented |
-| `0x00C9EB80` | set slot: extra record | 34 |  |  | documented |
-| `0x00C9EFC0` | set slot: member value | 62 |  |  | documented |
-| `0x00C9F000` | set slot: mark a member | 81 |  |  | documented |
-| `0x00CA01F0` | route: point position | 235 |  | in the route's object / bone frame unless flagged world | documented |
-| `0x00CA02E0` | route: nearest point | 134 |  |  | documented |
-| `0x00CA03B0` | route cursor: position | 60 |  |  | documented |
-| `0x00CA12C0` | set slots: member by id | 106 |  |  | documented |
-| `0x00CA3140` | route: closest point on the route | 687 |  | the nearest point and its neighbours, the projection (`0x00D909F0`), the cursor moved forward or back | documented |
-| `0x00CA36D0` | set slots: all members | 162 |  |  | documented |
-| `0x00CAC330` | set: done state 5 | 35 |  |  | documented |
-| `0x00CAC9D0` | any pad input | 82 |  | any key of the table `DAT_018B5D80`, mouse buttons or the two flags | documented |
-| `0x00CAD030` | menu row map | 69 |  | 0 → 0, 2..6 → 3..7, else 1 | documented |
-| `0x00CAD390` | HUD may show | 67 |  | not in the prologue's event / pause state | documented |
-| `0x00CAD4B0` | screen x scale | 20 |  | width / 1280 | documented |
-| `0x00CAD4D0` | screen y scale | 20 |  | height / 720 | documented |
-| `0x00CAD4F0` | mouse x in layout space | 105 |  | from the cursor, windowed or full screen | documented |
-| `0x00CAD560` | mouse y in layout space | 106 |  |  | documented |
-| `0x00CAE000` | UI part: start closing (A) | 48 |  | states 1 / 2 → 3 | documented |
-| `0x00CAE0A0` | UI part: start closing (B) | 48 |  |  | documented |
+| `0x00C6F6E0` | path manager: free search slot | 118 |  |  | translated |
+| `0x00C6FCB0` | path graph: node by id (enabled) | 106 |  |  | translated |
+| `0x00C70560` | path manager: request a path | 457 |  | takes a free search; without one queues the walker and searches at once; returns the search | translated |
+| `0x00C70730` | path walker: set start / goal | 196 |  | releases the old search, requests a new one (0x200 nodes) | translated |
+| `0x00C70800` | path walker: next node | 230 |  | advances along the found nodes, the next node and its link; the skip ray released | translated |
+| `0x00C70CA0` | path walker: skip probe | 270 |  | a `ChkNodeSkip` ray from the position to the node after next (radius `+0x860`) | partial |
+| `0x00C70DB0` | path walker: turn-back skip | 465 |  | the next node is behind (cosine below −0.85) → advance | translated |
+| `0x00C70F90` | path walker: off the nodes | 160 |  | not inside the current / previous / next node | translated |
+| `0x00C72330` | path manager: run a queued walker | 136 |  |  | translated |
+| `0x00C72F00` | path manager: release a search | 262 |  |  | translated |
+| `0x00C73010` | path manager: cancel a walker | 163 |  |  | translated |
+| `0x00C730C0` | path walker: reset | 150 |  |  | translated |
+| `0x00C73380` | path walker: end probe | 719 |  | the `waypoint2` ray from the goal (0.25 m up); steep hits (normal y < 0.86) drop the node; then starts the search | partial |
+| `0x00C76330` | sound table: event of an object (A) | 95 |  | the current table (`DAT_01DBD1A0`) entry's first event when enabled | translated |
+| `0x00C76390` | sound table: event of an object (B) | 95 |  | the second event | translated |
+| `0x00C763F0` | sound table: bone of an object | 78 |  | (`DAT_01DBD188`), `0xFFFF` when absent | translated |
+| `0x00C76440` | collision sound record | 142 |  | fills a sound request from a contact (`0x009EC4B0`) | partial |
+| `0x00C76DB0` | collision sound: play by object | 105 |  |  | partial |
+| `0x00C76E20` | contact list: first body | 62 |  |  | translated |
+| `0x00C76E60` | record init (13 words) | 49 |  |  | translated |
+| `0x00C76EA0` | matrix record init | 84 |  | identity | translated |
+| `0x00C76F00` | record clear (12 words) | 42 |  |  | translated |
+| `0x00C76F30` | contact: owner, material, bone | 108 |  |  | partial |
+| `0x00C76FA0` | contact: first body of a shape | 31 |  |  | partial |
+| `0x00C76FC0` | collision sound: post at a contact | 113 |  | the sound system's position helpers and the event | partial |
+| `0x00C77040` | collision sound: post (2) | 114 |  |  | partial |
+| `0x00C770C0` | collision sound: object A | 237 |  | the table's bone and event (`0x00E5E130`) | partial |
+| `0x00C771B0` | collision sound: object B | 241 |  | (`0x00E5E170`) | partial |
+| `0x00C81B30` | flag set: set bit | 71 |  | under the lock | translated |
+| `0x00C81C60` | flag set: test bit | 38 |  |  | translated |
+| `0x00C81DD0` | flag set: test bit (2) | 38 |  |  | translated |
+| `0x00C81E40` | phase flag: set | 71 |  |  | translated |
+| `0x00C81FB0` | flag set: load | 129 |  | reads up to 10 words from the save block (`0x009C44E0(1)`) | partial |
+| `0x00C82240` | flag set: set bit (3) | 71 |  |  | translated |
+| `0x00C82550` | flag set: set bit (4) | 71 |  |  | translated |
+| `0x00C826D0` | flag set: restore | 124 |  | copies four saved words (`DAT_01B77DE4..`) back when the set has fewer than 10 | translated |
+| `0x00C82950` | flag set: set bit (5) | 71 |  |  | translated |
+| `0x00C82AD0` | flag set: restore (2) | 124 |  | from `DAT_01B77DF4..` | translated |
+| `0x00C9DA40` | route cursor init | 31 |  |  | translated |
+| `0x00C9DA70` | route cursor: next | 49 |  | wraps; backwards when reversed | translated |
+| `0x00C9DB20` | route cursor: point flag | 63 |  | bit n of the point's word `+0xC` | translated |
+| `0x00C9DB60` | route cursor: arrival flag | 119 |  | bit n of the previous point's `+0xE` | translated |
+| `0x00C9E380` | set slot: entity | 37 |  | the slot's entity when used (16 slots of 0x660) | translated |
+| `0x00C9E690` | set slots: living count | 71 |  |  | translated |
+| `0x00C9E8B0` | set slot: member handle | 46 |  |  | partial |
+| `0x00C9EA70` | set slot: handle when active | 52 |  |  | partial |
+| `0x00C9EAB0` | set slot: clear a member | 76 |  |  | partial |
+| `0x00C9EB80` | set slot: extra record | 34 |  |  | translated |
+| `0x00C9EFC0` | set slot: member value | 62 |  |  | translated |
+| `0x00C9F000` | set slot: mark a member | 81 |  |  | translated |
+| `0x00CA01F0` | route: point position | 235 |  | in the route's object / bone frame unless flagged world | partial |
+| `0x00CA02E0` | route: nearest point | 134 |  |  | translated |
+| `0x00CA03B0` | route cursor: position | 60 |  |  | translated |
+| `0x00CA12C0` | set slots: member by id | 106 |  |  | partial |
+| `0x00CA3140` | route: closest point on the route | 687 |  | the nearest point and its neighbours, the projection (`0x00D909F0`), the cursor moved forward or back | translated |
+| `0x00CA36D0` | set slots: all members | 162 |  |  | partial |
+| `0x00CAC330` | set: done state 5 | 35 |  |  | partial |
+| `0x00CAC9D0` | any pad input | 82 |  | any key of the table `DAT_018B5D80`, mouse buttons or the two flags | partial |
+| `0x00CAD030` | menu row map | 69 |  | 0 → 0, 2..6 → 3..7, else 1 | translated |
+| `0x00CAD390` | HUD may show | 67 |  | not in the prologue's event / pause state | partial |
+| `0x00CAD4B0` | screen x scale | 20 |  | width / 1280 | partial |
+| `0x00CAD4D0` | screen y scale | 20 |  | height / 720 | partial |
+| `0x00CAD4F0` | mouse x in layout space | 105 |  | from the cursor, windowed or full screen | partial |
+| `0x00CAD560` | mouse y in layout space | 106 |  |  | partial |
+| `0x00CAE000` | UI part: start closing (A) | 48 |  | states 1 / 2 → 3 | translated |
+| `0x00CAE0A0` | UI part: start closing (B) | 48 |  |  | translated |
 
 ### UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 The UI draws through `cUIPrimWork` (quads of 4 vertices / 6 indices, draw modes 0..9 choosing the shader set, blend by `+0x70`), the `cUICtrl` node trees (colour × the global UI colour, nodes under alpha 1/255 skipped) and the HUD layout slot table (`0x00CE0370`, one slot set per mode; the prologue picks sets 3 / 4). Pointer input goes through the UI hit lists (`cUIHitData`, collision records added / found by id).
@@ -2709,7 +2709,7 @@ The PC layer and the game system's data: archive mounting (`data000..` table `0x
 | `0x00982AB0` | mouse hit box: state |  |  | 0 idle → 1 hover (left button down in the box) / 3 (right); 2 / 4 while held or still inside | documented |
 | `0x00982BF0` | mouse menu: drag direction |  |  | the cursor moved past the box's size → 1..4 (up / down / right / left) | documented |
 | `0x00982F00` | mouse hit box: find by id |  |  |  | documented |
-| `0x009832C0` | mouse menu: update |  |  | keeps three cursor positions (`0x00CAD4F0` / `0x00CAD560`), each box's state, the pressed ids queued, a drag over 50 px gives a direction | documented |
+| `0x009832C0` | mouse menu: update |  |  | keeps three cursor positions (`0x00CAD4F0` / `0x00CAD560`), each box's state, the pressed ids queued, a drag over 50 px gives a direction | partial |
 | `0x00983FD0` | release list A: remove an id |  |  |  | middleware |
 | `0x009841C0` | release list B: remove an id |  |  |  | middleware |
 | `0x00984620` | HUD values: any dirty |  |  |  | documented |
