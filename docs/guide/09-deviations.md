@@ -66,3 +66,6 @@
 - **State machine node list is a `Vec`** (`player/state_machine.rs`, `0x00D821A0..0x00D82F40`): the exe keeps up to 32 nodes in a fixed array with its own push / insert; the port uses a growable `Vec` with the same order.
 - **Free-run param type id is module-local** (`player/freerun_params.rs`, `0x00D82FF0`): the exe hands out reflected-type ids from one shared counter (`DAT_01884314`); the port keeps a counter for this type only, so the numeric id differs while it stays unique and stable.
 - **No critical sections in the physics listener / slot lists** (`physics_jobs.rs`, `collision_factories.rs` `0x00D81E90`): the exe locks a critical section when its threaded flag is set; the port's `&mut` borrows give the same exclusivity.
+- **Caution manager `+0x118` starts set** (`enemy/caution.rs` `CautionManager::new`, `0x00A87A80`): `can_react` requires `+0x118`, whose writer was not traced; the port's manager starts with it set so it can react.
+- **Caution table ids outside 1..4 are skipped** (`enemy/caution.rs` `install_table`, `0x00A82B40`): the exe writes the row at `+0x4C + id·0x24` without a range check; the port ignores ids that are not a level.
+- **Lock-on part `+6` starts at 0** (`enemy/lockon_list.rs` `add`, `0x00A889E0`): the exe stores an uninitialised stack word in the new part's screen bits; the port stores 0 (the pick clears it before reading it).

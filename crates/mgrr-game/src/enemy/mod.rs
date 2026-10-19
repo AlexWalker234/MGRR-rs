@@ -37,6 +37,7 @@ pub mod item_collect;
 pub mod item_possession;
 pub mod item_stage_drop;
 pub mod lockon;
+pub mod lockon_list;
 pub mod set;
 
 use crate::anim::Animator;

@@ -3454,33 +3454,33 @@ Havok internals `replaced` (the port uses Rapier).
 
 | Address | Status | What it does |
 |---|---|---|
-| `0x00A85150` | documented | lock-on part list: set the enable word of the entry with the given bone (callers: RAY `0x0054F6A0`, `0x00AF9EB0`, `0x00B016A0`) |
-| `0x00A852E0` | documented | lock-on part list: give an entry a priority bonus (flag 1, `+0x2A` bonus, `+0x2C` radius) |
-| `0x00A85390` | documented | the caution owner's object (`0x00A7C8A0` of the handle), when alive and not `+0x4E4` (else level 0) |
-| `0x00A866A0` | documented | lock-on target pick (callers: Raiden `0x008892A0`, `0x00BD7640`, ..): marks the enabled parts on screen within ±(w, h) of the centre (flag 1) and those whose height range contains the player's (flag 2); then the on-screen part with the highest priority (+ bonus when within its radius), ties by distance, optionally within an angle of a direction; outputs the owner, the part's position and offset |
-| `0x00A86B20` | documented | lock-on target pick without the angle filter (callers `0x00A97030`, `0x00A97190`) |
-| `0x00A87500` | documented | caution level exit callback (owner vfunc +0x29C) unless the owner is dead (`+0x4E4`) |
-| `0x00A87680` | documented | level entry callback (vfunc +0x2A4); unless `+0x134` bit 27 the owner's wait `+0x824` = 0, `+0x828` = 120 |
-| `0x00A87700` | documented | level entry callback (vfunc +0x2A8) |
-| `0x00A87760` | documented | level exit callback (vfunc +0x2AC) |
-| `0x00A87940` | documented | level 1 callback (vfunc +0x2C4) |
-| `0x00A87990` | documented | level 2 callback (vfunc +0x2C8) |
-| `0x00A879E0` | documented | level 3 callback (vfunc +0x2CC) |
-| `0x00A87A30` | documented | level 4 callback (vfunc +0x2D0) |
-| `0x00A87A80` | documented | can the caution manager react: active (`+0x134` bit 31), a level, not in a cutscene / event (`DAT_01BEA060` bits 30 / 27), enabled `+0x118`, not locked (bit 24); option 6 vs the owner's class test; owner vfunc +0x2D4 |
-| `0x00A87B80` | documented | clear the sub-state array and the timer `+0x108` = −1 |
-| `0x00A881B0` | documented | drop to level 3 (`0x00A85340(3)`) with the level's callback, then exit callbacks (`0x00A87500` below 3, else `0x00A87760`) |
-| `0x00A88250` | documented | notice at a point (~27 callers): when able, battle (`0x00A88080(1)`) and the point `+0x120` (or the given object's position) |
+| `0x00A85150` | translated | lock-on part list: set the enable word of the entry with the given bone (callers: RAY `0x0054F6A0`, `0x00AF9EB0`, `0x00B016A0`) |
+| `0x00A852E0` | translated | lock-on part list: give an entry a priority bonus (flag 1, `+0x2A` bonus, `+0x2C` radius) |
+| `0x00A85390` | translated | the caution owner's object (`0x00A7C8A0` of the handle), when alive and not `+0x4E4` (else level 0) |
+| `0x00A866A0` | translated | lock-on target pick (callers: Raiden `0x008892A0`, `0x00BD7640`, ..): marks the enabled parts on screen within ±(w, h) of the centre (flag 1) and those whose height range contains the player's (flag 2); then the on-screen part with the highest priority (+ bonus when within its radius), ties by distance, optionally within an angle of a direction; outputs the owner, the part's position and offset |
+| `0x00A86B20` | translated | lock-on target pick without the angle filter (callers `0x00A97030`, `0x00A97190`) |
+| `0x00A87500` | translated | caution level exit callback (owner vfunc +0x29C) unless the owner is dead (`+0x4E4`) |
+| `0x00A87680` | translated | level entry callback (vfunc +0x2A4); unless `+0x134` bit 27 the owner's wait `+0x824` = 0, `+0x828` = 120 |
+| `0x00A87700` | translated | level entry callback (vfunc +0x2A8) |
+| `0x00A87760` | translated | level exit callback (vfunc +0x2AC) |
+| `0x00A87940` | translated | level 1 callback (vfunc +0x2C4) |
+| `0x00A87990` | translated | level 2 callback (vfunc +0x2C8) |
+| `0x00A879E0` | translated | level 3 callback (vfunc +0x2CC) |
+| `0x00A87A30` | translated | level 4 callback (vfunc +0x2D0) |
+| `0x00A87A80` | translated | can the caution manager react: active (`+0x134` bit 31), a level, not in a cutscene / event (`DAT_01BEA060` bits 30 / 27), enabled `+0x118`, not locked (bit 24); option 6 vs the owner's class test; owner vfunc +0x2D4 |
+| `0x00A87B80` | translated | clear the sub-state array and the timer `+0x108` = −1 |
+| `0x00A881B0` | translated | drop to level 3 (`0x00A85340(3)`) with the level's callback, then exit callbacks (`0x00A87500` below 3, else `0x00A87760`) |
+| `0x00A88250` | translated | notice at a point (~27 callers): when able, battle (`0x00A88080(1)`) and the point `+0x120` (or the given object's position) |
 | `0x00A884F0` | documented | battle unless locked |
-| `0x00A885D0` | documented | to level 2 (`0x00A87EA0(2)`) unless locked or already at 1 / 2 |
-| `0x00A88880` | documented | `cLockonPartsList` destructor |
-| `0x00A889E0` | documented | add a lock-on part (bone, owner, offset, priority, flags) unless listed |
-| `0x00A88BE0` | documented | caution message: at level 1 → `0x00A881B0`, at 3 / 4 → `0x00A885D0` |
-| `0x00A891A0` | documented | sub-state array release |
-| `0x00A89210` | documented | sub-state array allocate (n × 8) |
-| `0x00A89480` | documented | caution manager init (~29 callers): 8 sub-states, the owner, the kind `+0x44`, timer 30 frames `+0x138`; with a table: `0x00A82B40`, active bit 31, `0x00C54F40` |
-| `0x00A89F40` | documented | sub-state array destructor (`cEnemySubState`) |
-| `0x00AC87B0` | documented | `BehaviorEmBase` +0x348 off-screen timer: true in debug / event flags of `DAT_01BEA060`; false while the player is busy; locator `0` within the middle of the screen and in front → timer `+0xBD0` = 0; else it adds the frame time, true at the limit |
+| `0x00A885D0` | translated | to level 2 (`0x00A87EA0(2)`) unless locked or already at 1 / 2 |
+| `0x00A88880` | translated | `cLockonPartsList` destructor |
+| `0x00A889E0` | translated | add a lock-on part (bone, owner, offset, priority, flags) unless listed |
+| `0x00A88BE0` | translated | caution message: at level 1 → `0x00A881B0`, at 3 / 4 → `0x00A885D0` |
+| `0x00A891A0` | translated | sub-state array release |
+| `0x00A89210` | translated | sub-state array allocate (n × 8) |
+| `0x00A89480` | partial | caution manager init (~29 callers): 8 sub-states, the owner, the kind `+0x44`, timer 30 frames `+0x138`; with a table: `0x00A82B40`, active bit 31, `0x00C54F40` |
+| `0x00A89F40` | translated | sub-state array destructor (`cEnemySubState`) |
+| `0x00AC87B0` | translated | `BehaviorEmBase` +0x348 off-screen timer: true in debug / event flags of `DAT_01BEA060`; false while the player is busy; locator `0` within the middle of the screen and in front → timer `+0xBD0` = 0; else it adds the frame time, true at the limit |
 
 ### Items (`cItem*` possessions and stage drops, the item objects `It*`)
 

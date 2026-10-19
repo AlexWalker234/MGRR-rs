@@ -22,7 +22,7 @@
 //! `0x00B48ED0`), 3 → `0x00B320B0` (flags only), 4 → found
 //! (`Em0010_onFound` `0x00B48F90`).
 
-use bevy::math::Vec3;
+use bevy::math::{Vec3, Vec4};
 
 /// One level's row (`[id, a, b, reflex yaw, reflex pitch, reflex dist,
 /// scout yaw, scout pitch, scout dist]` before the install squares the yaw
@@ -107,6 +107,41 @@ impl SearchStack {
         self.timer = self.entries.last().map_or(-1.0, |e| e.0);
     }
 
+    /// Empties the stack (`0x00A87B80`): the entries' count to 0 when the
+    /// array has storage, the timer to −1. "Forever" stays.
+    ///
+    /// Original: 0x00A87B80
+    pub fn clear(&mut self) {
+        self.entries.clear();
+        self.timer = -1.0;
+    }
+
+    /// Frees the entries (`lib::AllocatedArray<cEnemySubState>` release:
+    /// data, count and capacity to 0).
+    ///
+    /// Original: 0x00A891A0
+    pub fn release(&mut self) {
+        self.entries = Vec::new();
+    }
+
+    /// Releases, then reserves `n` 8-byte entries (capacity `n & 0x1fffffff`,
+    /// count 0). The exe returns 0 when the allocator gives nothing.
+    ///
+    /// Original: 0x00A89210
+    pub fn allocate(&mut self, n: u32) -> bool {
+        self.release();
+        self.entries = Vec::with_capacity((n & 0x1fff_ffff) as usize);
+        true
+    }
+
+    /// The array's destructor: the release, then the plain `lib::Array`
+    /// words zeroed.
+    ///
+    /// Original: 0x00A89F40
+    pub fn destroy(&mut self) {
+        self.release();
+    }
+
     pub fn tick(&mut self, frames: f32) {
         if self.forever {
             return;
@@ -159,6 +194,43 @@ pub struct CautionManager {
     /// (`0x00C46EF0`, see `search::noise_count`); the caller sets it. Nothing
     /// writes the noise sources yet, so it stays false.
     pub noise: bool,
+    /// `+0x134`: the `flag` bits of the owner layer (active, locked, no
+    /// wait reset). `suspicious` (bit 25) is kept apart above.
+    pub flags: u32,
+    /// `+0x118`: required by `can_react` (`0x00A87A80`).
+    pub enabled: bool,
+    /// `+0x114`: cleared by the drops to 1 and 2 (`0x00A87680` / `0x00A87700`).
+    pub flag_114: bool,
+    /// `+0x44`: the kind given to the init (`0x00A89480`).
+    pub kind: i32,
+    /// `+0x138`: 30.0 from the init.
+    pub wait: f32,
+    /// `+0x120..+0x12C`: the noticed point (`0x00A88250`, four words).
+    pub point: Vec4,
+    /// `+0x14`: set once a table is installed (`0x00A82B40`).
+    pub rows_installed: bool,
+    /// `+0x110`: the head's pitch is followed (cleared by the init).
+    pub pitch_follow: bool,
+    /// The level whose row is the current one (`+0x18..+0x38`, copied by
+    /// `0x00A85340` only while active and unlocked).
+    pub row_level: u8,
+}
+
+/// `+0x134` bits read by the owner layer.
+pub mod flag {
+    /// Bit 31: the manager runs (set by the init with a table).
+    pub const ACTIVE: u32 = 0x8000_0000;
+    /// Bit 27: the drop to 1 leaves the owner's `+0x824` / `+0x828` alone;
+    /// also stops `can_react`.
+    pub const NO_WAIT_RESET: u32 = 0x0800_0000;
+    /// Bit 24 (`+0x137` bit 0): the level is locked.
+    pub const LOCKED: u32 = 0x0100_0000;
+}
+
+/// `DAT_01BEA060` bits `can_react` (`0x00A87A80`) refuses on.
+pub mod debug {
+    pub const NO_REACT_A: u32 = 0x4000_0000;
+    pub const NO_REACT_B: u32 = 0x0800_0000;
 }
 
 fn wrap(a: f32) -> f32 {
@@ -195,17 +267,39 @@ impl CautionManager {
                 row[8] = d;
             }
         }
-        CautionManager { rows: table.map(CautionRow::install), level: 1, suspicious: false, seen_frames: 0.0, meter: 0.0, search: SearchStack::default(), noise: false }
+        CautionManager { rows: table.map(CautionRow::install), level: 1, suspicious: false, seen_frames: 0.0, meter: 0.0, search: SearchStack::default(),
+            noise: false,
+            // The soldier's manager is initialised with a table (`0x00A89480`).
+            flags: flag::ACTIVE,
+            // DEVIATION: `+0x118` is required by `can_react` (`0x00A87A80`),
+            // but its writer was not traced; it starts set so the soldier's
+            // manager can react (docs/guide/09-deviations.md).
+            enabled: true,
+            flag_114: false,
+            kind: 0,
+            wait: 30.0,
+            point: Vec4::ZERO,
+            rows_installed: true,
+            pitch_follow: false,
+            row_level: 1,
+        }
     }
 
     fn row(&self) -> &CautionRow {
-        &self.rows[(self.level.clamp(1, 4) - 1) as usize]
+        &self.rows[(self.row_level.clamp(1, 4) - 1) as usize]
     }
 
-    /// Sets the level (`0x00A85340`: the row, the meter cleared).
+    /// Sets the level; while the manager is active and unlocked the level's
+    /// row becomes the current one and the meter (`+0x100` / `+0x104`) is
+    /// cleared.
+    ///
+    /// Original: 0x00A85340
     pub fn set_level(&mut self, level: u8) {
-        self.level = level.clamp(1, 4);
-        self.meter = 0.0;
+        self.level = level;
+        if self.flags & flag::ACTIVE != 0 && self.flags & flag::LOCKED == 0 {
+            self.row_level = level;
+            self.meter = 0.0;
+        }
     }
 
     /// Goes to battle (`0x00A88080`, a hit or the group alert).
@@ -313,6 +407,330 @@ impl CautionManager {
     }
 }
 
+/// The owner calls of the manager's layer (the enemy behind the handle
+/// `+0x0C`, resolved by `0x00A81330` / `0x00A7C8A0`).
+pub trait CautionOwner {
+    /// The handle resolves, its entry's `+0x28` bit 1 is clear and the owner
+    /// exists.
+    fn present(&self) -> bool;
+    /// `+0x4E4`: the owner is dying.
+    fn dying(&self) -> bool;
+    /// A virtual call on the owner.
+    fn call(&mut self, slot: OwnerSlot);
+    /// `vtable +0x2D4`: may the level change.
+    fn may_change(&mut self) -> bool;
+    /// `0x004DDCD0(owner)`, tested when the global flag 6 is set.
+    fn class_ok(&self) -> bool;
+    /// The drop to 1's mark reset: `+0x824` (i16) = 0, `+0x828` = 120.
+    fn reset_mark(&mut self);
+    /// The alert director's level callbacks (`enemy::alert`), with the
+    /// caller's argument.
+    fn director(&mut self, call: DirectorCall, arg: i32);
+}
+
+/// The owner's virtual slots the layer calls.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OwnerSlot {
+    /// `+0x29C`: entered alert from below (`0x00A87500`).
+    AlertUp,
+    /// `+0x2A4`: dropped to normal (`0x00A87680`).
+    DropNormal,
+    /// `+0x2A8`: dropped to notice (`0x00A87700`).
+    DropNotice,
+    /// `+0x2AC`: dropped to alert (`0x00A87760`).
+    DropAlert,
+    /// `+0x2C4` / `+0x2C8` / `+0x2CC` / `+0x2D0`: left level 1..4
+    /// (`0x00A87940` / `0x00A87990` / `0x00A879E0` / `0x00A87A30`).
+    Leave(u8),
+}
+
+/// The director callbacks of the level change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DirectorCall {
+    /// `0x00A873E0`: up to 1.
+    UpNormal,
+    /// `0x00A87430`: up to 2.
+    UpNotice,
+    /// `0x00A87550`: up to 4.
+    UpBattle,
+    /// `0x00A877B0`: down to 4.
+    DownBattle,
+}
+
+/// The globals `can_react` reads.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ReactGate {
+    /// `DAT_01BEA060`.
+    pub debug: u32,
+    /// `0x00416910(6)`.
+    pub flag6: bool,
+}
+
+impl CautionManager {
+    fn locked(&self) -> bool {
+        self.flags & flag::LOCKED != 0
+    }
+
+    /// The owner if present and alive; a dying owner zeroes the level.
+    ///
+    /// Original: 0x00A85390
+    pub fn live_owner(&mut self, o: &dyn CautionOwner) -> bool {
+        if !o.present() {
+            return false;
+        }
+        if o.dying() {
+            self.level = 0;
+            return false;
+        }
+        true
+    }
+
+    fn owner_call(&mut self, o: &mut dyn CautionOwner, slot: OwnerSlot) -> bool {
+        if !self.live_owner(o) {
+            return false;
+        }
+        o.call(slot);
+        true
+    }
+
+    /// Entered alert from below: the owner's `+0x29C`.
+    ///
+    /// Original: 0x00A87500
+    pub fn enter_alert_up(&mut self, o: &mut dyn CautionOwner) {
+        self.owner_call(o, OwnerSlot::AlertUp);
+    }
+
+    /// Dropped to normal: unless bit 27 is up the owner's mark is reset
+    /// first, then its `+0x2A4`; `+0x114` cleared.
+    ///
+    /// Original: 0x00A87680
+    pub fn drop_to_normal(&mut self, o: &mut dyn CautionOwner) {
+        if !self.live_owner(o) {
+            return;
+        }
+        if self.flags & flag::NO_WAIT_RESET == 0 {
+            o.reset_mark();
+        }
+        o.call(OwnerSlot::DropNormal);
+        self.flag_114 = false;
+    }
+
+    /// Dropped to notice: the owner's `+0x2A8`, `+0x114` cleared.
+    ///
+    /// Original: 0x00A87700
+    pub fn drop_to_notice(&mut self, o: &mut dyn CautionOwner) {
+        if self.owner_call(o, OwnerSlot::DropNotice) {
+            self.flag_114 = false;
+        }
+    }
+
+    /// Dropped to alert: the owner's `+0x2AC`.
+    ///
+    /// Original: 0x00A87760
+    pub fn drop_to_alert(&mut self, o: &mut dyn CautionOwner) {
+        self.owner_call(o, OwnerSlot::DropAlert);
+    }
+
+    /// Leaving `level` (1..4): the owner's `+0x2C4 + 4·(level − 1)`; other
+    /// levels call nothing.
+    ///
+    /// Original: 0x00A87940 (level 1), 0x00A87990 (2), 0x00A879E0 (3), 0x00A87A30 (4)
+    pub fn leave(&mut self, o: &mut dyn CautionOwner, level: u8) {
+        if (1..=4).contains(&level) {
+            self.owner_call(o, OwnerSlot::Leave(level));
+        }
+    }
+
+    /// May the manager react: active, level above 0, neither debug bit,
+    /// `+0x118` set, unlocked; then (with flag 6 up) the owner's class test,
+    /// and the owner's `+0x2D4`.
+    ///
+    /// Original: 0x00A87A80
+    pub fn can_react(&mut self, o: &mut dyn CautionOwner, g: ReactGate) -> bool {
+        if self.flags & flag::ACTIVE == 0
+            || self.level == 0
+            || g.debug & (debug::NO_REACT_A | debug::NO_REACT_B) != 0
+            || !self.enabled
+            || self.locked()
+        {
+            return false;
+        }
+        let live = self.live_owner(o);
+        // `0x004DDCD0` is called with the owner (null when not live).
+        let class = live && o.class_ok();
+        if g.flag6 && !class {
+            return false;
+        }
+        live && o.may_change()
+    }
+
+    /// The common level change: unless locked, already at `target` or unable
+    /// to react, the new level, the old one left, then the up or down
+    /// callback of the target. Returns whether it changed.
+    ///
+    /// Original: 0x00A87EA0
+    pub fn change_level(&mut self, o: &mut dyn CautionOwner, g: ReactGate, target: u8, arg: i32) -> bool {
+        let old = self.level;
+        if self.locked() || old == target || !self.can_react(o, g) {
+            return false;
+        }
+        self.set_level(target);
+        self.leave(o, old);
+        if old < target {
+            match target {
+                1 => o.director(DirectorCall::UpNormal, arg),
+                2 => o.director(DirectorCall::UpNotice, arg),
+                3 => self.enter_alert_up(o),
+                4 => o.director(DirectorCall::UpBattle, arg),
+                _ => {}
+            }
+        } else {
+            match target {
+                1 => self.drop_to_normal(o),
+                2 => self.drop_to_notice(o),
+                3 => self.drop_to_alert(o),
+                4 => o.director(DirectorCall::DownBattle, arg),
+                _ => {}
+            }
+        }
+        true
+    }
+
+    /// To battle with the owner layer: a dying owner zeroes the level first
+    /// (`p` = 1 also resolves the handle, no effect here); then, unless
+    /// locked, at 4 or unable to react, level 4, the old level left and the
+    /// director's up (or down) callback with `p`.
+    ///
+    /// Original: 0x00A88080
+    pub fn to_battle(&mut self, o: &mut dyn CautionOwner, g: ReactGate, p: i32) -> bool {
+        if self.locked() || self.level == 4 {
+            return false;
+        }
+        if o.present() && o.dying() {
+            self.level = 0;
+        }
+        let old = self.level;
+        if self.locked() || old == 4 || !self.can_react(o, g) {
+            return false;
+        }
+        self.set_level(4);
+        self.leave(o, old);
+        o.director(if old < 4 { DirectorCall::UpBattle } else { DirectorCall::DownBattle }, p);
+        true
+    }
+
+    /// Up to alert: unless locked, at 3 / 4 or unable to react, level 3, the
+    /// old level left and the alert-up (or drop-to-alert) call.
+    ///
+    /// Original: 0x00A881B0
+    pub fn rise_to_alert(&mut self, o: &mut dyn CautionOwner, g: ReactGate) -> bool {
+        let old = self.level;
+        if self.locked() || old == 3 || old == 4 || !self.can_react(o, g) {
+            return false;
+        }
+        self.set_level(3);
+        self.leave(o, old);
+        if old < 3 {
+            self.enter_alert_up(o);
+        } else {
+            self.drop_to_alert(o);
+        }
+        true
+    }
+
+    /// Noticed at a point: while active, able to react, unlocked and the
+    /// owner alive, to battle (`p` = 1) and the point kept (`+0x120`); an
+    /// object whose handle resolves gives its `+0x40..+0x4C` (`obj`)
+    /// instead.
+    ///
+    /// Original: 0x00A88250
+    pub fn notice_at(&mut self, o: &mut dyn CautionOwner, g: ReactGate, obj: Option<Vec4>, point: Vec4) {
+        if self.flags & flag::ACTIVE == 0 || !self.can_react(o, g) || self.locked() || !self.live_owner(o) {
+            return;
+        }
+        self.to_battle(o, g, 1);
+        self.point = obj.unwrap_or(point);
+    }
+
+    /// The down-to-notice message: unless locked or at 1 / 2, the level
+    /// change to 2.
+    ///
+    /// Original: 0x00A885D0
+    pub fn drop_message(&mut self, o: &mut dyn CautionOwner, g: ReactGate, arg: i32) -> bool {
+        if self.locked() || self.level == 1 || self.level == 2 {
+            return false;
+        }
+        self.change_level(o, g, 2, arg)
+    }
+
+    /// The caution message: unless locked, level 1 rises to alert and
+    /// levels 3 / 4 drop to notice (`0x00A885D0`). The exe passes no
+    /// argument on (the callees ignore it).
+    ///
+    /// Original: 0x00A88BE0
+    pub fn caution_message(&mut self, o: &mut dyn CautionOwner, g: ReactGate) {
+        if self.locked() {
+            return;
+        }
+        match self.level {
+            1 => {
+                self.rise_to_alert(o, g);
+            }
+            3 | 4 => {
+                self.drop_message(o, g, 0);
+            }
+            _ => {}
+        }
+    }
+
+    /// Installs table rows by their id (word 0, levels 1..4): words 1 / 2
+    /// as they are, the yaw limits and distances squared; `+0x14` = 1.
+    /// Nothing for an empty table.
+    ///
+    /// Original: 0x00A82B40
+    pub fn install_table(&mut self, table: &[[f32; 9]]) {
+        if table.is_empty() {
+            return;
+        }
+        for r in table {
+            let id = r[0] as usize;
+            // DEVIATION: the exe writes `+0x4C + id·0x24` unchecked; ids outside 1..4
+            // are skipped here.
+            if (1..=4).contains(&id) {
+                self.rows[id - 1] = CautionRow::install(*r);
+            }
+        }
+        self.rows_installed = true;
+    }
+
+    /// The init (`(owner, kind, table, n)`): `editor` (`0x00D466F0() != 0`)
+    /// clears bits 24 and 31; a fresh search array of 8; the wait 30, the
+    /// kind, `+0x14` and `+0x110` cleared; with a table it is installed and
+    /// the manager turns active (true). The owner handle and the
+    /// registration with the global list (`0x00C54F40`) are the caller's.
+    ///
+    /// Original: 0x00A89480
+    pub fn init(&mut self, kind: i32, table: Option<&[[f32; 9]]>, editor: bool) -> bool {
+        if editor {
+            self.flags &= 0x7eff_ffff;
+        }
+        self.search = SearchStack::default();
+        self.search.allocate(8);
+        self.wait = 30.0;
+        self.kind = kind;
+        self.rows_installed = false;
+        self.pitch_follow = false;
+        match table {
+            Some(t) => {
+                self.install_table(t);
+                self.flags |= flag::ACTIVE;
+                true
+            }
+            None => false,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -360,5 +778,107 @@ mod tests {
         for _ in 0..100 {
             assert_eq!(m.update(&sight(10.0, false), 1.0), None);
         }
+    }
+
+    #[derive(Default)]
+    struct Owner {
+        absent: bool,
+        dying: bool,
+        refuse: bool,
+        calls: Vec<OwnerSlot>,
+        dir: Vec<DirectorCall>,
+        marks: u32,
+    }
+
+    impl CautionOwner for Owner {
+        fn present(&self) -> bool {
+            !self.absent
+        }
+        fn dying(&self) -> bool {
+            self.dying
+        }
+        fn call(&mut self, slot: OwnerSlot) {
+            self.calls.push(slot);
+        }
+        fn may_change(&mut self) -> bool {
+            !self.refuse
+        }
+        fn class_ok(&self) -> bool {
+            false
+        }
+        fn reset_mark(&mut self) {
+            self.marks += 1;
+        }
+        fn director(&mut self, call: DirectorCall, _arg: i32) {
+            self.dir.push(call);
+        }
+    }
+
+    #[test]
+    fn owner_layer_changes_levels() {
+        let g = ReactGate::default();
+        let mut m = CautionManager::new(None, None);
+        let mut o = Owner::default();
+        assert!(m.rise_to_alert(&mut o, g));
+        assert_eq!(m.level, 3);
+        assert_eq!(o.calls, vec![OwnerSlot::Leave(1), OwnerSlot::AlertUp]);
+        assert!(!m.rise_to_alert(&mut o, g), "already at 3");
+        // The caution message from 3 drops to notice.
+        o.calls.clear();
+        m.caution_message(&mut o, g);
+        assert_eq!(m.level, 2);
+        assert_eq!(o.calls, vec![OwnerSlot::Leave(3), OwnerSlot::DropNotice]);
+        // Down to 1: the mark reset unless bit 27.
+        assert!(m.change_level(&mut o, g, 1, 0));
+        assert_eq!(o.marks, 1);
+        m.flags |= flag::NO_WAIT_RESET;
+        m.set_level(2);
+        m.change_level(&mut o, g, 1, 0);
+        assert_eq!(o.marks, 1);
+        m.flags &= !flag::NO_WAIT_RESET;
+        // Battle goes through the director.
+        assert!(m.to_battle(&mut o, g, 1));
+        assert_eq!(m.level, 4);
+        assert_eq!(o.dir, vec![DirectorCall::UpBattle]);
+        assert!(!m.to_battle(&mut o, g, 1));
+    }
+
+    #[test]
+    fn can_react_gates() {
+        let mut m = CautionManager::new(None, None);
+        let mut o = Owner::default();
+        assert!(m.can_react(&mut o, ReactGate::default()));
+        assert!(!m.can_react(&mut o, ReactGate { debug: debug::NO_REACT_A, flag6: false }));
+        assert!(!m.can_react(&mut o, ReactGate { debug: 0, flag6: true }), "class test fails");
+        o.refuse = true;
+        assert!(!m.can_react(&mut o, ReactGate::default()));
+        o.refuse = false;
+        m.flags |= flag::LOCKED;
+        assert!(!m.can_react(&mut o, ReactGate::default()));
+        m.flags &= !flag::LOCKED;
+        o.dying = true;
+        assert!(!m.can_react(&mut o, ReactGate::default()));
+        assert_eq!(m.level, 0, "a dying owner zeroes the level");
+    }
+
+    #[test]
+    fn notice_keeps_the_point_and_init_installs() {
+        let g = ReactGate::default();
+        let mut m = CautionManager::new(None, None);
+        let mut o = Owner::default();
+        m.notice_at(&mut o, g, None, Vec4::new(1.0, 2.0, 3.0, 1.0));
+        assert_eq!(m.level, 4);
+        assert_eq!(m.point, Vec4::new(1.0, 2.0, 3.0, 1.0));
+        let mut m = CautionManager::new(None, None);
+        assert!(!m.init(5, None, false));
+        assert!(!m.rows_installed);
+        assert!(m.search.entries.capacity() >= 8);
+        assert!(m.init(5, Some(&DEFAULT_TABLE[2..3]), true));
+        assert_eq!(m.kind, 5);
+        assert_eq!(m.rows[2].reflex_dist2, 2500.0);
+        m.search.push(2, 10.0);
+        m.search.clear();
+        assert!(m.search.entries.is_empty());
+        assert_eq!(m.search.timer, -1.0);
     }
 }

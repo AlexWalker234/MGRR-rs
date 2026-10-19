@@ -3204,58 +3204,58 @@
 0x00A84720	translated	RAY: look-at
 0x00A84780	partial	RAY: look-at
 0x00A84D60	documented	Blade engine: Behaviour utilities
-0x00A85150	documented	Blade engine: Enemy caution / lock-on helpers
-0x00A852E0	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A85150	translated	Blade engine: Enemy caution / lock-on helpers
+0x00A852E0	translated	Blade engine: Enemy caution / lock-on helpers
 0x00A85340	translated	
-0x00A85390	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A85390	translated	Blade engine: Enemy caution / lock-on helpers
 0x00A85630	translated	search stack top
 0x00A85670	partial	
 0x00A85780	partial	
 0x00A85E40	replaced	Rust std collections / allocators
 0x00A85EA0	replaced	Rust std collections / allocators
 0x00A86290	translated	raiden: engine ray cast (closest / all hits, BehaviorUtility::checkRay)
-0x00A866A0	documented	Blade engine: Enemy caution / lock-on helpers
-0x00A86B20	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A866A0	translated	Blade engine: Enemy caution / lock-on helpers
+0x00A86B20	translated	Blade engine: Enemy caution / lock-on helpers
 0x00A873E0	partial	
 0x00A87430	translated	
-0x00A87500	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A87500	translated	Blade engine: Enemy caution / lock-on helpers
 0x00A87550	translated	
-0x00A87680	partial	Blade engine: Enemy caution / lock-on helpers
-0x00A87700	documented	Blade engine: Enemy caution / lock-on helpers
-0x00A87760	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A87680	translated	Blade engine: Enemy caution / lock-on helpers
+0x00A87700	translated	Blade engine: Enemy caution / lock-on helpers
+0x00A87760	translated	Blade engine: Enemy caution / lock-on helpers
 0x00A877B0	partial	
-0x00A87940	documented	Blade engine: Enemy caution / lock-on helpers
-0x00A87990	documented	Blade engine: Enemy caution / lock-on helpers
-0x00A879E0	documented	Blade engine: Enemy caution / lock-on helpers
-0x00A87A30	documented	Blade engine: Enemy caution / lock-on helpers
-0x00A87A80	partial	Blade engine: Enemy caution / lock-on helpers
-0x00A87B80	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A87940	translated	Blade engine: Enemy caution / lock-on helpers
+0x00A87990	translated	Blade engine: Enemy caution / lock-on helpers
+0x00A879E0	translated	Blade engine: Enemy caution / lock-on helpers
+0x00A87A30	translated	Blade engine: Enemy caution / lock-on helpers
+0x00A87A80	translated	Blade engine: Enemy caution / lock-on helpers
+0x00A87B80	translated	Blade engine: Enemy caution / lock-on helpers
 0x00A87BA0	translated	
 0x00A87C50	replaced	Rust std collections / allocators
 0x00A87C80	replaced	Rust std collections / allocators
 0x00A87DC0	replaced	cLockonPartsList dtor (engine container)
-0x00A87EA0	partial	Enemy alert director
+0x00A87EA0	translated	Enemy alert director
 0x00A88080	translated	
 0x00A88180	translated	
-0x00A881B0	documented	Blade engine: Enemy caution / lock-on helpers
-0x00A88250	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A881B0	translated	Blade engine: Enemy caution / lock-on helpers
+0x00A88250	translated	Blade engine: Enemy caution / lock-on helpers
 0x00A883F0	translated	
 0x00A884F0	documented	Enemy alert director
 0x00A88530	partial	Enemy alert director
-0x00A885D0	partial	Enemy alert director
+0x00A885D0	translated	Enemy alert director
 0x00A88600	partial	Enemy alert director
-0x00A88880	documented	Blade engine: Enemy caution / lock-on helpers
-0x00A889E0	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A88880	translated	Blade engine: Enemy caution / lock-on helpers
+0x00A889E0	translated	Blade engine: Enemy caution / lock-on helpers
 0x00A88B50	translated	
-0x00A88BE0	documented	Blade engine: Enemy caution / lock-on helpers
-0x00A891A0	documented	Blade engine: Enemy caution / lock-on helpers
-0x00A89210	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A88BE0	translated	Blade engine: Enemy caution / lock-on helpers
+0x00A891A0	translated	Blade engine: Enemy caution / lock-on helpers
+0x00A89210	translated	Blade engine: Enemy caution / lock-on helpers
 0x00A89310	replaced	Blade engine: Physics wrappers
 0x00A89390	replaced	Blade engine: Physics wrappers
 0x00A89440	translated	raiden: engine ray cast (closest / all hits, BehaviorUtility::checkRay)
-0x00A89480	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A89480	partial	Blade engine: Enemy caution / lock-on helpers
 0x00A89560	partial	enemy search
-0x00A89F40	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A89F40	translated	Blade engine: Enemy caution / lock-on helpers
 0x00A89FA0	replaced	Rust std collections / allocators
 0x00A8A0A0	translated	raiden: obstacle thickness (Havok casts)
 0x00A8A710	documented	Blade engine: Behaviour utilities
@@ -3929,7 +3929,7 @@
 0x00AC85C0	documented	Blade engine: Object base
 0x00AC8660	documented	Blade engine: Object base
 0x00AC8710	partial	Enemy cutting: kill registration
-0x00AC87B0	documented	Blade engine: Enemy caution / lock-on helpers
+0x00AC87B0	translated	Blade engine: Enemy caution / lock-on helpers
 0x00AC8930	documented	Blade engine: Object base
 0x00AC89D0	documented	Blade engine: Object base
 0x00AC8A30	documented	Blade engine: Object base
