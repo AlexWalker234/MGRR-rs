@@ -424,7 +424,7 @@ pub trait QuatOps {
 }
 
 /// Shared cursor setup: remap when flagged, then seek.
-fn select_bone<T: BoneTrack>(t: &mut T, bone: i32) -> bool {
+pub(crate) fn select_bone<T: BoneTrack>(t: &mut T, bone: i32) -> bool {
     let key = if t.remaps() {
         t.reset_cursor();
         t.remap(bone)

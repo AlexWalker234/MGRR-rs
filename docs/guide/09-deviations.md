@@ -113,3 +113,5 @@
 - **Data wind relative words zeroed** (`cloth_wind.rs` `setup_data_winds`, `0x009FBB20`): the exe does not fill source words 0x17 / 0x1B from the record; the port writes 0.
 - **Cloth node / sphere arrays owned** (`cloth_wind.rs` `ClothArrays`, `0x009FC5E0` / `0x009FF9B0` / `0x009FFA00` / `0x009FFA70` / `0x00A01300`): owned `Vec`s instead of heap pointers in the work block; no allocation-failure path, and the pointer words are not mirrored.
 - **Object name with a DLC prefix and no id** (`obj_id.rs` `name_to_id`, `0x009FDE60`): the exe dereferences a missing second token; the port returns -1.
+- **Constraint table first entry out of range** (`motion_pose.rs` `run_constraints`, `0x00E3C3B0`): the exe reuses the previous entry pointer for an offset past the table, which is uninitialised for entry 0; the port skips that entry.
+- **Layer step skips bad layers** (`motion_pose.rs` `update_layers`, `0x00E3ED40`): the exe reads the header of a layer index outside 0..0x18 or an empty slot and crashes; the port skips it.

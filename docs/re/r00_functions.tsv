@@ -8401,44 +8401,44 @@
 0x00E3AC00	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3ADE0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3B160	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3B310	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3B310	translated	Engine: motion runtime
 0x00E3B3F0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3BAB0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3C3B0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3C3B0	translated	Engine: motion runtime
 0x00E3C4C0	partial	Engine: motion blend per-bone sampler (motion::blend_children)
-0x00E3C7F0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3CCD0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3D0A0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3D170	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3D1F0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3E620	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3C7F0	translated	Engine: motion runtime
+0x00E3CCD0	translated	Engine: motion runtime
+0x00E3D0A0	translated	Engine: motion runtime
+0x00E3D170	translated	Engine: motion runtime
+0x00E3D1F0	translated	Engine: motion runtime
+0x00E3E620	translated	Engine: motion runtime
 0x00E3E690	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3E820	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3E9D0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3EAC0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3EAF0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3EBE0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3EC90	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3ED40	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3EE30	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3EEE0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3EF70	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3E9D0	translated	Engine: motion runtime
+0x00E3EAC0	translated	Engine: motion runtime
+0x00E3EAF0	translated	Engine: motion runtime
+0x00E3EBE0	translated	Engine: motion runtime
+0x00E3EC90	translated	Engine: motion runtime
+0x00E3ED40	translated	Engine: motion runtime
+0x00E3EE30	translated	Engine: motion runtime
+0x00E3EEE0	translated	Engine: motion runtime
+0x00E3EF70	translated	Engine: motion runtime
 0x00E3F050	documented	Engine: motion camera tracks (motion_cam.rs)
-0x00E3F1E0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3F3B0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3F490	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3F520	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3F570	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3F600	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3F7F0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3F940	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3FA90	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3FAC0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3F1E0	translated	Engine: motion runtime
+0x00E3F3B0	translated	Engine: motion runtime
+0x00E3F490	translated	Engine: motion runtime
+0x00E3F520	translated	Engine: motion runtime
+0x00E3F570	translated	Engine: motion runtime
+0x00E3F600	translated	Engine: motion runtime
+0x00E3F7F0	translated	Engine: motion runtime
+0x00E3F940	translated	Engine: motion runtime
+0x00E3FA90	translated	Engine: motion runtime
+0x00E3FAC0	translated	Engine: motion runtime
 0x00E3FB10	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3FC50	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3FD90	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3FEA0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3FF90	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3FC50	translated	Engine: motion runtime
+0x00E3FD90	translated	Engine: motion runtime
+0x00E3FEA0	translated	Engine: motion runtime
+0x00E3FF90	translated	Engine: motion runtime
 0x00E40240	documented	Motion: seq track readers, motion / control node pools, sound glue (0x00E40240..0x00E4FFF0)
 0x00E403F0	documented	Motion: seq track readers, motion / control node pools, sound glue (0x00E40240..0x00E4FFF0)
 0x00E40750	documented	Motion: seq track readers, motion / control node pools, sound glue (0x00E40240..0x00E4FFF0)
