@@ -69,3 +69,6 @@
 - **Caution manager `+0x118` starts set** (`enemy/caution.rs` `CautionManager::new`, `0x00A87A80`): `can_react` requires `+0x118`, whose writer was not traced; the port's manager starts with it set so it can react.
 - **Caution table ids outside 1..4 are skipped** (`enemy/caution.rs` `install_table`, `0x00A82B40`): the exe writes the row at `+0x4C + id·0x24` without a range check; the port ignores ids that are not a level.
 - **Lock-on part `+6` starts at 0** (`enemy/lockon_list.rs` `add`, `0x00A889E0`): the exe stores an uninitialised stack word in the new part's screen bits; the port stores 0 (the pick clears it before reading it).
+- **Zan removed ids are a set** (`enemy/zan_list.rs` `ZanList::remove`, `0x00C5AD80`): the exe sets a flag at `+0x68 + id·4` with no bound on the id; the port records removed ids in a `HashSet`.
+- **Action points sort by kind stably** (`enemy/action_points.rs` `ActionPoints::by_kind`, `0x00C594F0`): the exe uses its quicksort (`0x00C3FB50`), whose order for equal kinds is not kept; the port's sort is stable.
+- **Path node lookup skips out-of-range indices** (`enemy/path_walker.rs` `node_by_id`, `0x00C69C60`): the exe reads through a null entry when an index is past the table's count; the port skips it.

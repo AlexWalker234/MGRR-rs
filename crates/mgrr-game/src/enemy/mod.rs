@@ -38,6 +38,11 @@ pub mod item_possession;
 pub mod item_stage_drop;
 pub mod lockon;
 pub mod lockon_list;
+pub mod lock_list;
+pub mod action_points;
+pub mod zan_list;
+pub mod manager_lists;
+pub mod path_walker;
 pub mod set;
 
 use crate::anim::Animator;
