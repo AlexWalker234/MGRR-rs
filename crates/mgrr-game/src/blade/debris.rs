@@ -196,6 +196,23 @@ impl SelfExplode {
     }
 }
 
+/// `0x005DDE10`'s early-explosion age (1/6 s).
+pub const EARLY_AGE: f32 = 1.0 / 6.0;
+/// `0x005DDE10`: the class whose timed pieces may explode early.
+pub const EARLY_CLASS: u32 = 0x30330;
+/// `0x005DDE10`: the soldier bodies whose in-world pieces (`+0x880`) also
+/// run `0x005DCDE0` (*unresolved*, not ported).
+pub const SOLDIER_DEBRIS: [u32; 3] = [0x20010, 0x20140, 0x20030];
+
+/// Original: 0x005DDE10 (BehaviorDebrisObject update, after the base
+/// update `0x005DDA00`): a piece of class `0x30330` with its timer on
+/// (`+0x890`), older than 1/6 s (`+0x884`), with `+0x7B4` set and
+/// `0x00916970()` = 0 (`gate_clear`; *unresolved*) re-aims its explosion
+/// to `age + 0.1 × r` (`r` = `0x00DDE300(0, 1)`, a random in 0..1).
+pub fn early_explode_at(class: u32, timer_on: bool, age: f32, f7b4: bool, gate_clear: bool, r: f32) -> Option<f32> {
+    (timer_on && age > EARLY_AGE && class == EARLY_CLASS && f7b4 && gate_clear).then(|| r * 0.1 + age)
+}
+
 /// What the manager does to a piece this frame.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DebrisAction {
@@ -247,6 +264,30 @@ impl DebrisManager {
         }
         s.handles.push(Handle { entity, queued: false, done: false, heavy: false, order: 0, delay: 0.0 });
         true
+    }
+
+    /// Original: 0x009432A0 (the live handles of `owner`'s slot, at most
+    /// `cap`): handles whose object is gone are skipped and not counted.
+    pub fn handles_of(&self, owner: u64, cap: usize, alive: &dyn Fn(Entity) -> bool) -> Vec<Entity> {
+        let mut out = Vec::new();
+        for s in self.slots.iter().filter(|s| s.owner == owner) {
+            for h in &s.handles {
+                if alive(h.entity) && out.len() < cap {
+                    out.push(h.entity);
+                }
+            }
+        }
+        out
+    }
+
+    /// Original: 0x00941570 / 0x00941600 (a field of every object of class
+    /// `0x01BE9C78` in `owner`'s slot: `+0xBFC` / `+0xC00` = the value;
+    /// callers: the Zandatsu gut `0x00C5F540`, `0x00AE11F0`, the datsu
+    /// registration `0x00C5ABE0`). Returns the objects to set. A slot holds
+    /// pieces only (their type chain lacks `0x01BE9C78`), so in the port
+    /// the list is empty unless `is_class` says otherwise.
+    pub fn class_objects_of(&self, owner: u64, is_class: &dyn Fn(Entity) -> bool) -> Vec<Entity> {
+        self.slots.iter().filter(|s| s.owner == owner).flat_map(|s| s.handles.iter().map(|h| h.entity)).filter(|e| is_class(*e)).collect()
     }
 
     /// Queues a slot's pieces (`0x009408B0` per slot, `0x0093F4B0`): without
@@ -523,6 +564,28 @@ mod tests {
         assert_eq!(param_class("sd6036", 0xD10), "sd0226");
         assert_eq!(param_class("em0080", 0xC10), "em0030");
         assert_eq!(param_class("em0080", 0x100), "em0080");
+    }
+
+    #[test]
+    fn early_explosion() {
+        assert_eq!(early_explode_at(EARLY_CLASS, true, 0.5, true, true, 0.5), Some(0.55));
+        assert_eq!(early_explode_at(EARLY_CLASS, true, EARLY_AGE, true, true, 0.5), None);
+        assert_eq!(early_explode_at(0x20010, true, 0.5, true, true, 0.5), None);
+        assert_eq!(early_explode_at(EARLY_CLASS, false, 0.5, true, true, 0.5), None);
+    }
+
+    #[test]
+    fn owner_handle_scans() {
+        let mut m = DebrisManager::default();
+        let (a, b, c) = (Entity::from_bits(1 << 32 | 1), Entity::from_bits(1 << 32 | 2), Entity::from_bits(1 << 32 | 3));
+        m.add(7, None, a, Vec3::ZERO);
+        m.add(7, None, b, Vec3::ZERO);
+        m.add(8, None, c, Vec3::ZERO);
+        assert_eq!(m.handles_of(7, 4, &|_| true), vec![a, b]);
+        assert_eq!(m.handles_of(7, 1, &|_| true), vec![a]);
+        assert_eq!(m.handles_of(7, 4, &|e| e != a), vec![b]);
+        assert!(m.class_objects_of(7, &|_| false).is_empty());
+        assert_eq!(m.class_objects_of(8, &|_| true), vec![c]);
     }
 
     #[test]
