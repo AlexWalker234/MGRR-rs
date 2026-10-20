@@ -2603,34 +2603,34 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A964E0` | translated | `BehaviorAppBase` +0x2C: empty |
 | `0x00A964F0` | translated | `Behavior` +0x1BC copy from the cut source: `+0x83C` owner id; the source's debris handle registered with the debris manager (`0x00942E00`) for `BehaviorEmBody` (class `0x01BE9CA0`) sources, and some ids per difficulty (0x2C08E / F, 0x2808E / F, 0x20133); collision flags `+0x840` / `+0x844` |
 | `0x00A96660` | translated | `Behavior` +0x1D0: cut request (`0x00A8E5D0`) |
-| `0x00A96670` | documented | bone aim angles: target in the bone's frame → pitch / yaw deltas (`0x00DDE510`), pitch negated |
+| `0x00A96670` | partial | bone aim angles: target in the bone's frame → pitch / yaw deltas (`0x00DDE510`), pitch negated (missing: the bone frame build (stack-mangled decompile)) |
 | `0x00A96830` | documented | bone aim angles with a reference bone |
 | `0x00A96A40` | documented | bone aim angles in the bone's own frame |
-| `0x00A96C00` | documented | `Behavior` +0x1AC: hit effect by the hit's flags (`+0x8C`: 0x20000000 → 3, 0x800000 → 2, else 1; none for 0x10100000) via `0x009EC4B0` |
-| `0x00A96C90` | documented | `Behavior` +0x168 ride / attach to another object's bone: physics off, time group after the parent's, room, `+0x670` bone, `+0x65C` = 1 |
-| `0x00A96D80` | documented | `Behavior` +0x16C detach: physics back on, time group restored, root bone free |
-| `0x00A96E10` | documented | `Behavior` +0x174 detach and fall: proxy limits (160°, 200°, 140°), velocity, gravity 1, 0.6, 120, 200 |
-| `0x00A96F60` | documented | riding: world matrix = the parent bone × the local rotation / offset, bone flag 4 |
-| `0x00A97030` | documented | `Behavior` +0x204 lock-on point: the player's chosen part (`0x00A86B20` in the screen centre) or the target bone `+0x6C4` offset `+0x6D0`, else `+0x40` |
-| `0x00A97190` | documented | `Behavior` +0x208 lock-on point (second form): the chosen part or the bone `+0x6E4`'s position, else `+0x40` |
-| `0x00A974F0` | documented | nearest bone to a point (its id; −1 without bones) (caller `0x00BA65D0`) |
-| `0x00A979D0` | documented | navigation: route exists (`+0x82C`) |
-| `0x00A979F0` | documented | navigation: the route's next point, or the goal `+0x7F0` |
-| `0x00A97B30` | documented | navigation: next node unless a wall ("findnode" ray from 0.1 m up to the node; walls steeper than n.y 0.86 make it re-route `0x00C6BAA0`) |
-| `0x00A97E60` | documented | set work `+0x808`: within a radius (horizontal only when asked) of its point → `0x00C9DA70`, 1 |
+| `0x00A96C00` | partial | `Behavior` +0x1AC: hit effect by the hit's flags (`+0x8C`: 0x20000000 → 3, 0x800000 → 2, else 1; none for 0x10100000) via `0x009EC4B0` (missing: the effect record build 0x009DBCF0/0x009D18F0/0x009EC4B0) |
+| `0x00A96C90` | translated | `Behavior` +0x168 ride / attach to another object's bone: physics off, time group after the parent's, room, `+0x670` bone, `+0x65C` = 1 |
+| `0x00A96D80` | translated | `Behavior` +0x16C detach: physics back on, time group restored, root bone free |
+| `0x00A96E10` | translated | `Behavior` +0x174 detach and fall: proxy limits (160°, 200°, 140°), velocity, gravity 1, 0.6, 120, 200 |
+| `0x00A96F60` | partial | riding: world matrix = the parent bone × the local rotation / offset, bone flag 4 (missing: the +0x50 translation of the local matrix is inferred) |
+| `0x00A97030` | translated | `Behavior` +0x204 lock-on point: the player's chosen part (`0x00A86B20` in the screen centre) or the target bone `+0x6C4` offset `+0x6D0`, else `+0x40` |
+| `0x00A97190` | translated | `Behavior` +0x208 lock-on point (second form): the chosen part or the bone `+0x6E4`'s position, else `+0x40` |
+| `0x00A974F0` | translated | nearest bone to a point (its id; −1 without bones) (caller `0x00BA65D0`) |
+| `0x00A979D0` | translated | navigation: route exists (`+0x82C`) |
+| `0x00A979F0` | translated | navigation: the route's next point, or the goal `+0x7F0` |
+| `0x00A97B30` | translated | navigation: next node unless a wall ("findnode" ray from 0.1 m up to the node; walls steeper than n.y 0.86 make it re-route `0x00C6BAA0`) |
+| `0x00A97E60` | translated | set work `+0x808`: within a radius (horizontal only when asked) of its point → `0x00C9DA70`, 1 |
 | `0x00A97EF0` | documented | `Behavior` +0x214 hit stop: with frames, store (rate `+0x730`, length `+0x734`, kind `+0x738`); else apply now through the time group (`0x00E04A00`) |
 | `0x00A97F80` | documented | `Behavior` +0x218 hit-stop timers: three countdowns (`+0x73C`, `+0x748`, `+0x734`) each applying its time-group rate at 0 |
 | `0x00A98280` | documented | damage blink: with `+0x4C0` bit 17: bit 18 counts 6 frames toggling bit 16 every two, then clears bits 16..18 |
-| `0x00A982F0` | documented | `BehaviorAppBase` +0x30: `+0x674` = 1, model work room, vfunc +0x300 |
-| `0x00A98340` | documented | `BehaviorAppBase` +0x40 init: base init (`0x00A91E90`), vfunc +0x304, rate 2.0, motion slots, ids 0x16 / 0x12, time group 3, identity matrix `+0x990`, 8 colour words 0xFEFEFEFE |
+| `0x00A982F0` | translated | `BehaviorAppBase` +0x30: `+0x674` = 1, model work room, vfunc +0x300 |
+| `0x00A98340` | partial | `BehaviorAppBase` +0x40 init: base init (`0x00A91E90`), vfunc +0x304, rate 2.0, motion slots, ids 0x16 / 0x12, time group 3, identity matrix `+0x990`, 8 colour words 0xFEFEFEFE (missing: +0x6DC value (uninitialised stack word in the decompile)) |
 | `0x00A984B0` | documented | `BehaviorAppBase` +0x308 turn: yaw toward `+0x8F4` + offset; inside a dead zone nothing, else a speed scaled by the excess (×`DAT_0163D9D0` capped at 1), stepped at speed × time (or snapped) |
 | `0x00A98630` | documented | `BehaviorAppBase` +0x200: alive (process and hit points > 0) |
-| `0x00A98940` | documented | behaviour factory: class info by id (`0x00A8F420`), its constructor (vfunc +4), ids `+0x604` / `+0x608`, init (vfunc +0x40, deleted on failure) (caller `0x00AA4D20`) |
-| `0x00A98E10` | documented | `BehaviorBgBase` +0x7C: move, then sync the body (`0x0091EA00`) |
-| `0x00A98E40` | documented | `BehaviorBgBase` +0x78: warp, then sync the body |
-| `0x00A98E70` | documented | `BehaviorBgBase` +0x28: `+0x4E0` = arg, proxy vfunc +0x124 |
-| `0x00A98EA0` | documented | `BehaviorBgBase` +0x3C set room: base, body transform, proxy |
-| `0x00A98EE0` | documented | `BehaviorBgBase` +0x2C break: the item drop (`0x00957480`) and the model work's collision flags `+0x2C` / `+0x30` and `+0x9C` / `+0x98` |
+| `0x00A98940` | translated | behaviour factory: class info by id (`0x00A8F420`), its constructor (vfunc +4), ids `+0x604` / `+0x608`, init (vfunc +0x40, deleted on failure) (caller `0x00AA4D20`) |
+| `0x00A98E10` | translated | `BehaviorBgBase` +0x7C: move, then sync the body (`0x0091EA00`) |
+| `0x00A98E40` | translated | `BehaviorBgBase` +0x78: warp, then sync the body |
+| `0x00A98E70` | translated | `BehaviorBgBase` +0x28: `+0x4E0` = arg, proxy vfunc +0x124 |
+| `0x00A98EA0` | translated | `BehaviorBgBase` +0x3C set room: base, body transform, proxy |
+| `0x00A98EE0` | translated | `BehaviorBgBase` +0x2C break: the item drop (`0x00957480`) and the model work's collision flags `+0x2C` / `+0x30` and `+0x9C` / `+0x98` |
 | `0x00A98F50` | documented | `BehaviorBgBase` collision: `_col.hkx` → a character proxy (`0x008F4670`, `0x008F6410`), static or keyframed with flag 0x200000 for fixed objects, its mass `+0x7C0` |
 | `0x00A99040` | documented | `BehaviorBgBase` +0x4C update: hit-stop timers, the delete countdown `+0x8B4` (deleted at 0), `+0x818` = 1 when shown with `+0x9F4` |
 | `0x00A990D0` | documented | `BehaviorBgBase` +0x30: model work room; unless the player is busy (`0x00B8C050`), the radar / map marker (`0x00C206D0` vfunc +4, kind 5) |
