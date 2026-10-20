@@ -5949,3 +5949,21 @@ effect id and `%4` gate are ported; the effect spawn is engine-bound), 0xBDA8A0 
 - Missile run handles (listings): current `+0x3EE8`, previous `+0x3EEC`, next `+0x3EF0` (`0x00BEC070` writes next). 0x00BF6B80's first retarget needs phase 3 and `+0x920 >= 2` (the old chooser had `> 2` without the phase; fixed). `0x00B8FC60` reads a handle not resolved here; 0x00BF6DA0's ">4 blocked" retarget handle is inferred to be next. Full ports: `raiden_b13::missile_input_3d` / `missile_input_3e`; `controller/blade_resets.rs::missile_run_step` still has the unresolved-handle version.
 - 0x00C064C0: push-out sweep (`+0x3B64` and `+0x3B68`: sweep pos − `+0x900` on proxy `+0x764`, tol 0.01; blocked → place, drop probe −0.2, y from its end, proxy `+0x124` = 0; `+0x3B68` cleared), decay `_CIpow` bases: `+0x1020` 0.7 (`DAT_0163DEB0`), `+0x10B0` 0.96 (`DAT_01640848`), the knockback decays every frame (fixed: was only inside the windows), debug hit stops: motion flags 0xE / 0xF / 0x10 → `0x00B7AB80(2.0, 0.01 / 0.05 / 0.1)`.
 - Duel chooser window (settled): `0x00C0AD40` passes the config [0,0,1,1,1,1,1,0,1,1] to both `0x00C070A0` calls; words 4 / 6 set make the chooser's window motion flag 1 (or flag 0x18 with `+0x39E0`), and under `DAT_01BEA090 & 0x10` a closed window returns before the presses are read. So the duel's `0x7B` re-entry is only inside the bit-1 window, not at any time.
+
+### Batch 13: Raiden body states (raiden-states-3)
+
+- `0x00C070A0` under Sam's duel reads the presses only inside the caller's window
+  (config words 4 / 6: motion flag 1, or 0x18 with `+0x39E0`); `0x00C0AD40` now runs
+  live as the duel attack's input (`ExeInput::C0AD40`).
+- `0x00BC9C70`: the 27-unit list it tests first holds `0xA4` and `0xA5`, so its later
+  `0xA4` / `0xA5` branches (units `0x3B`/`0x40`, `0x3C`/`0x41`) never run.
+- `0x00BCA750`: the Idle's requests (parkour 0x32, dash-or-idle 0x19, turn 0x4B, and
+  `+0x5080` = 1) run only with none of layers 8..11 playing and `+0xB74` set, or with a
+  window of one of them open and the stick past the walk limit, and `+0x24` != 5. The
+  run button up and the stick past 400: states 0x16 / 0x15 (100) from the analyzer
+  records (context `+0xC0` `+4`: `+0x384`/`+0x388`, `+0x234`/`+0x238`) within twice the
+  proxy radius plus the proxy's `+0xFC`. The Run execute `0x00BE09A0` asks the same
+  (0x16 only after 1/6 s, `0x0163D214`).
+- `0x00BDEB40` (high over) reads the stop records only past 0.1 s (`0x0163B728`); the
+  anyway jump (`0x00BDCC40`) always, and may land after 1/3 s instead of 1 s.
+- Typed ports: `player/raiden_body_states.rs`, `player/raiden_high_jump.rs`.

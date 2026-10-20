@@ -6,6 +6,8 @@
 //! a method of [`RaidenHost`], called in the exe's order; the state the
 //! functions write themselves lives in the plain structs below.
 
+use crate::player::raiden_b13::{missile_input_3e, MissileHandles};
+
 /// Engine calls made by the ports in this module. Names give the exe
 /// address; the comments say what the exe does there.
 pub trait RaidenHost {
@@ -60,11 +62,13 @@ pub trait RaidenHost {
     fn vcall_3ec(&mut self) -> bool;
     /// Raiden's vtable `+0x3F0`.
     fn vcall_3f0(&mut self);
-    /// `0x00BEC070(1)`: the missile run's next target.
-    fn missile_next(&mut self);
+    /// `0x00BEC070(1)`: the missile run's next target (`+0x3EF0`).
+    fn missile_next(&mut self) -> Option<u32>;
+    /// The missile's object exists and its `+0x4E4` is clear.
+    fn missile_live(&self, h: u32) -> bool;
     /// The "Ray Missile Run" sphere cast (`0x0090E820`, radius 0.3) from
-    /// Raiden (`+0x40`) to the target's `+0x40`: number of hits.
-    fn missile_cast_hits(&mut self) -> i32;
+    /// Raiden (`+0x40`) to missile `h`'s `+0x40`: number of hits.
+    fn missile_cast_hits(&self, h: u32) -> i32;
 }
 
 /// Logic tick used by the exe's fixed-step calls (`0.016666668`).
@@ -284,37 +288,16 @@ pub fn slot64(h: &mut impl RaidenHost, f: &ResetFields) {
     }
 }
 
-/// Original: 0x00BF6DA0 (input 0x3E, jumping between missiles). `blocked`
-/// is `+0x948`; `active` is `+0x61C`.
-///
-/// The exe's first retarget test (only with `+0x61C`) reads the handle
-/// twice; which handle each read sees is not resolved, so both reads go to
-/// the host in the exe's order.
-pub fn missile_run_step(h: &mut impl RaidenHost, active: bool, blocked: &mut i32) {
-    h.handle_clear();
-    h.missile_next();
-    if !active {
-        return;
-    }
-    let free_a = h.has_partner() && !h.partner_busy();
-    let free_b = h.has_partner() && !h.partner_busy();
-    if !free_a && free_b {
-        h.handle_clear();
-        h.handle_reassign();
-        h.request_action(0x3E);
-    }
-    if !h.has_partner() {
-        return;
-    }
-    if h.missile_cast_hits() < 1 {
-        *blocked = 0;
-    } else {
-        *blocked += 1;
-    }
-    if *blocked > 4 && h.has_partner() {
-        h.handle_clear();
-        h.handle_reassign();
-        h.request_action(0x3E);
+/// Original: 0x00BF6DA0 (input 0x3E, jumping between missiles), on the resolved
+/// handles (`raiden_b13::missile_input_3e`): current `+0x3EE8`, previous `+0x3EEC`,
+/// next `+0x3EF0`. `blocked` is `+0x948`; `phase` is `+0x61C`. The requests it makes
+/// go out through `0x00A8CAF0` in order.
+pub fn missile_run_step(h: &mut impl RaidenHost, handles: &mut MissileHandles<u32>, phase: i32, blocked: &mut i32) {
+    let picked = h.missile_next();
+    let host = &*h;
+    let out = missile_input_3e(handles, phase, blocked, || picked, |x| host.missile_live(x), |x| host.missile_cast_hits(x));
+    for id in out {
+        h.request_action(id);
     }
 }
 
@@ -450,6 +433,8 @@ mod tests {
         phase: u32,
         free_run: bool,
         hits: i32,
+        next: Option<u32>,
+        dead: u32,
     }
 
     impl RaidenHost for Mock {
@@ -528,10 +513,14 @@ mod tests {
         fn vcall_3f0(&mut self) {
             self.log.push("v3f0".into());
         }
-        fn missile_next(&mut self) {
+        fn missile_next(&mut self) -> Option<u32> {
             self.log.push("next".into());
+            self.next
         }
-        fn missile_cast_hits(&mut self) -> i32 {
+        fn missile_live(&self, h: u32) -> bool {
+            h != self.dead
+        }
+        fn missile_cast_hits(&self, _h: u32) -> i32 {
             self.hits
         }
     }
@@ -615,21 +604,26 @@ mod tests {
 
     #[test]
     fn missile_blocked_counter() {
-        let mut m = Mock { partner: true, hits: 1, ..Default::default() };
+        let mut m = Mock { next: Some(3), dead: 99, hits: 1, ..Default::default() };
+        let mut hs = MissileHandles { cur: Some(1), prev: Some(0), next: None };
         let mut n = 0;
-        missile_run_step(&mut m, false, &mut n);
-        assert_eq!(m.log, ["clear", "next"]);
+        missile_run_step(&mut m, &mut hs, 0, &mut n);
+        assert_eq!(m.log, ["next"]);
+        assert_eq!(hs.next, Some(3));
         for _ in 0..4 {
-            missile_run_step(&mut m, true, &mut n);
+            missile_run_step(&mut m, &mut hs, 1, &mut n);
         }
         assert_eq!(n, 4);
         assert!(!m.log.iter().any(|s| s == "act3E"));
-        missile_run_step(&mut m, true, &mut n);
+        missile_run_step(&mut m, &mut hs, 1, &mut n);
         assert_eq!(n, 5);
-        assert!(m.log.ends_with(&["clear".into(), "reassign".into(), "act3E".into()]));
-        m.hits = 0;
-        missile_run_step(&mut m, true, &mut n);
-        assert_eq!(n, 0);
+        assert_eq!(m.log.last().map(String::as_str), Some("act3E"));
+        assert_eq!(hs.cur, Some(3));
+        // The current one gone and the next alive: retarget at once.
+        let mut m = Mock { next: Some(4), dead: 3, ..Default::default() };
+        missile_run_step(&mut m, &mut hs, 1, &mut n);
+        assert_eq!((hs.cur, hs.prev), (Some(4), None));
+        assert_eq!(m.log, ["next", "act3E"]);
     }
 
     #[test]
