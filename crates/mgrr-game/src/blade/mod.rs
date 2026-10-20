@@ -495,14 +495,11 @@ fn object_damage(
 /// face normal.
 fn cut_face_effects(fx: Option<&mut crate::fx::Effects>, object: &str, faces: &[mgrr_cut::CutFace], normal: Vec3) {
     let Some(fx) = fx else { return };
-    let Some(attrs) = fx.attrs.clone() else { return };
-    let Some(entry) = attrs.entry(CUT_FACE_CALL, None, object) else { return };
-    if entry.data != "core" || !fx.attr_call_allowed(CUT_FACE_CALL) {
-        return;
-    }
+    // One request per face side (`0x009F26B0` through `Effects::cut_face_effect`;
+    // the `FrameCallBan` of call 256 is counted per request).
     for f in faces {
         for n in [-normal, normal] {
-            fx.spawn(mgrr_fx::CORE_PACK, entry.est, Mat4::from_rotation_translation(Quat::from_rotation_arc(Vec3::Y, n), f.point));
+            fx.cut_face_effect(CUT_FACE_CALL, None, object, None, Mat4::from_rotation_translation(Quat::from_rotation_arc(Vec3::Y, n), f.point));
         }
     }
 }

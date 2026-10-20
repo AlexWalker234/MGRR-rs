@@ -52,6 +52,12 @@ pub const ORIGIN_BONE: i16 = 4095;
 /// entry of its own in `AttrList`).
 pub const ATTR_ALL: u32 = u32::MAX;
 
+/// The category slots of an attribute block in `0x009DC560`'s order
+/// (*inferred* from the names' order in `EffectAttr.bxm` and the id classes
+/// each slot takes: `pl` 1, `em` 2, `sc` / `bm` / `bh` / `ba` / DLC ids 3,
+/// `wp` 4, the listed `bm` / `bh` vehicles 5, `ba` 6).
+pub const CATEGORY_SLOTS: [&str; 7] = ["EffectAttrHit_All", "EffectAttrHit_Pl", "EffectAttrHit_Em", "EffectAttrHit_Scr", "EffectAttrHit_Wp", "EffectAttrHit_Car", "EffectAttrHit_Ba"];
+
 /// One `EffectAttrCallData`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AttrEffect {
@@ -169,38 +175,46 @@ impl AttrTable {
         (e.kind == 0 && !e.data.is_empty()).then_some((e.data.as_str(), e.est))
     }
 
-    /// Call `call`'s entry for a request on `object` (`0x009E5FD0`): the
-    /// attribute's own block when `attr` names one of `AttrList` (its
-    /// object entry, else the `_Em` one for `em*`, else `_All`), else
-    /// `AttrAll`'s (`0x009E5E80`, same order). An entry of kind 2 is "no
-    /// effect" and gives `None`.
+    /// Call `call`'s entry for a request on `object` (`0x009E5FD0`), "no
+    /// effect" (kind 2) entries as `None`: [`AttrTable::lookup`] by the
+    /// object's id (`0x009FDE60`).
     pub fn entry(&self, call: u32, attr: Option<u32>, object: &str) -> Option<&AttrEffect> {
+        self.lookup(call, attr, crate::obj_id::name_to_id(object)).filter(|e| e.kind != 2)
+    }
+
+    /// The entry of call `call` for attribute `attr` (`+0x28`; None: not
+    /// traced, `AttrAll`) and target id `id` (`+0x44`), kind-2 entries
+    /// included: the attribute's `AttrList` block when there is one, else
+    /// `AttrAll`. In a block: its `EffectAttrHit_ObjId` entry of the id
+    /// (`0x009E5E80`'s override list), else the category of the id
+    /// (`0x009DC560`, `hit_volume::pick_table`), else `_All`; an attribute
+    /// block that gives nothing falls back to `AttrAll`. The `FrameCallBan`
+    /// test is the caller's (`Effects::attr_call_allowed`).
+    ///
+    /// Original: 0x009E5FD0
+    pub fn lookup(&self, call: u32, attr: Option<u32>, id: i32) -> Option<&AttrEffect> {
         let list = self.calls.get(&call)?;
-        let object = object.to_ascii_lowercase();
-        let pick = |a: u32| {
+        let block = |a: u32| -> Option<&AttrEffect> {
             let in_attr = || list.iter().filter(move |e| e.attr == a);
-            in_attr()
-                .find(|e| e.category == "EffectAttrHit_ObjId" && e.object == object)
-                .or_else(|| in_attr().find(|e| e.category == "EffectAttrHit_Em" && object.starts_with("em")))
-                .or_else(|| in_attr().find(|e| e.category == "EffectAttrHit_All"))
+            if let Some(e) = in_attr().find(|e| e.category == "EffectAttrHit_ObjId" && crate::obj_id::name_to_id(&e.object) == id) {
+                return Some(e);
+            }
+            let mut slots = [0u32; 8];
+            for (i, c) in CATEGORY_SLOTS.iter().enumerate() {
+                if in_attr().any(|e| e.category == *c) {
+                    slots[i] = i as u32 + 1;
+                }
+            }
+            let s = crate::hit_volume::pick_table(&crate::hit_volume::ExeIds, &slots, id as u32);
+            (s != 0).then(|| in_attr().find(|e| e.category == CATEGORY_SLOTS[s as usize - 1])).flatten()
         };
-        let e = attr.and_then(|a| pick(a)).or_else(|| pick(ATTR_ALL)).or_else(|| pick(0))?;
-        (e.kind != 2).then_some(e)
+        attr.filter(|&a| a != ATTR_ALL).and_then(block).or_else(|| block(ATTR_ALL))
     }
 
     /// `Flag` bit 30 of call `call`'s entry for `object` (`0x009EC6B0`):
     /// the same lookup as `entry` but kind-2 entries count; no entry = false.
     pub fn flag_bit30(&self, call: u32, attr: Option<u32>, object: &str) -> bool {
-        let Some(list) = self.calls.get(&call) else { return false };
-        let object = object.to_ascii_lowercase();
-        let pick = |a: u32| {
-            let in_attr = || list.iter().filter(move |e| e.attr == a);
-            in_attr()
-                .find(|e| e.category == "EffectAttrHit_ObjId" && e.object == object)
-                .or_else(|| in_attr().find(|e| e.category == "EffectAttrHit_Em" && object.starts_with("em")))
-                .or_else(|| in_attr().find(|e| e.category == "EffectAttrHit_All"))
-        };
-        attr.and_then(|a| pick(a)).or_else(|| pick(ATTR_ALL)).or_else(|| pick(0)).is_some_and(|e| (e.flags >> 30) & 1 != 0)
+        self.lookup(call, attr, crate::obj_id::name_to_id(object)).is_some_and(|e| (e.flags >> 30) & 1 != 0)
     }
 }
 

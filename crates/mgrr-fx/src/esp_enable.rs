@@ -1,8 +1,9 @@
 //! The effect object enable test (`0x009D5B00`): whether an object updates
 //! and draws this step, from its `+0x30..+0x44` flag words against the
-//! global effect state. The engine state it reads is passed in
-//! ([`EnableEnv`]); `sim::step` still feeds only the AR bit
-//! (`esp::ar_hides`).
+//! global effect state, and the pause test it calls (`0x009D58F0`). The
+//! engine state they read is passed in ([`EnableEnv`], [`PauseIn`]);
+//! `sim::step` runs the whole test on every object (`EffectInstance::enable`
+//! holds the owner-set part of the state).
 
 /// The global state `0x009D5B00` reads.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -49,6 +50,43 @@ pub struct Enable {
     /// `+0x34` bit 0x800000 made the test bump the manager counter
     /// (`0x00F40F40`: `+0x1E70` → `+0xCC`, interlocked).
     pub counted: bool,
+}
+
+/// The effect flag `0x009D58F0` reads (`DAT_01B78874` bit 0x800000, flag
+/// 8): it picks how a missing speed handle counts.
+pub const FLAG_PAUSE_HANDLE: u32 = 0x80_0000;
+
+/// What the pause test `0x009D58F0` reads of the engine and the object.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct PauseIn {
+    /// `DAT_01BEAA60 != 0`.
+    pub g_aa60: bool,
+    /// The object's owner handle (`+0x8C`) is not the player's
+    /// (`0x01EE11F4`, `0x00A7C990`), resolves (`0x00A81330`), and the
+    /// owner's `+0x48` (`0x00A7C8A0`) has `+0x6C0` set.
+    pub owner_6c0: bool,
+    /// `DAT_01B78874` word 0 (the effect flags).
+    pub fx_flags: u32,
+    /// The object's speed handle `+0x7C`: its value `+0xC`
+    /// (`0x00E04A50` / `0x00E04A60`), `None` without a handle.
+    pub speed: Option<f32>,
+    /// The manager's `+0x1F7C` (`0x00F410C0`, manager `DAT_01B78870`).
+    pub mgr_1f7c: bool,
+}
+
+/// The pause test: true with `DAT_01BEAA60`, or an owner (not the player)
+/// whose work has `+0x6C0`; else true while the object's speed is below 1
+/// (without a handle the speed reads 0, unless effect flag 8 is set, then a
+/// missing handle counts as full speed); at full speed the manager's
+/// `+0x1F7C` decides.
+///
+/// Original: 0x009D58F0
+pub fn pause_test(p: &PauseIn) -> bool {
+    if p.g_aa60 || p.owner_6c0 {
+        return true;
+    }
+    let slow = if p.fx_flags & FLAG_PAUSE_HANDLE == 0 { p.speed.unwrap_or(0.0) < 1.0 } else { p.speed.is_some_and(|s| s < 1.0) };
+    slow || p.mgr_1f7c
 }
 
 fn flag(env: &EnableEnv, n: u32) -> bool {
@@ -177,5 +215,19 @@ mod tests {
         // +0x38 0x800 needs +0x30 bit 2.
         assert!(!enable_test(&mut EnableFlags { f38: 0x800, ..Default::default() }, &env).enabled);
         assert!(enable_test(&mut EnableFlags { f38: 0x800, f30: 2, ..Default::default() }, &env).enabled);
+    }
+
+    #[test]
+    fn pause_test_paths() {
+        let full = PauseIn { speed: Some(1.0), ..Default::default() };
+        assert!(!pause_test(&full));
+        assert!(pause_test(&PauseIn { g_aa60: true, ..full }));
+        assert!(pause_test(&PauseIn { owner_6c0: true, ..full }));
+        assert!(pause_test(&PauseIn { mgr_1f7c: true, ..full }));
+        assert!(pause_test(&PauseIn { speed: Some(0.5), ..full }));
+        // No handle: speed 0 (paused) unless flag 8, then the manager.
+        assert!(pause_test(&PauseIn { speed: None, ..full }));
+        assert!(!pause_test(&PauseIn { speed: None, fx_flags: FLAG_PAUSE_HANDLE, ..full }));
+        assert!(pause_test(&PauseIn { speed: Some(0.25), fx_flags: FLAG_PAUSE_HANDLE, ..full }));
     }
 }

@@ -1,4 +1,5 @@
 use super::*;
+use crate::esp_enable::{enable_test, pause_test, EnableFlags, PauseIn};
 
 impl EffectInstance {
     /// `step` with the world's ray test (the debris of type 32 bounce on
@@ -101,13 +102,26 @@ impl EffectInstance {
                 a.bone(id)
             }
         };
+        // The enable test's state (`0x009D5B00`): the owner's part, the
+        // effect flags, AR, and the pause test (`0x009D58F0`) with the
+        // step's rate as the objects' speed handle (*inferred*: `+0x7C`
+        // is the instance's speed).
+        let mut env = self.enable;
+        env.fx_flags = flags;
+        env.ar = ar;
+        env.paused = pause_test(&PauseIn { fx_flags: flags, speed: Some(dt), ..self.pause });
+        let mut enable_counted = 0u32;
         for (((e, &m), &bone), &base) in self.emitters.iter_mut().zip(&frames).zip(&bones).zip(&bases) {
             let r = &records[e.record];
             let class = class_of(r.part.kind);
             let blocks = Blocks::object(&r.raw);
             for p in &mut e.particles {
-                // The enable test (`0x009D5B00`, AR bits): no update, no draw.
-                p.esp.cond_hidden = esp::ar_hides(p.esp.f40, ar);
+                // The enable test (`0x009D5B00`): no update, no draw.
+                let mut o = EnableFlags { f30: p.esp.f30, f34: p.esp.f34, f38: p.esp.f38, f3c: p.esp.f3c, f40: p.esp.f40, f44: p.esp.f44 };
+                let en = enable_test(&mut o, &env);
+                p.esp.f44 = o.f44;
+                enable_counted += en.counted as u32;
+                p.esp.cond_hidden = !en.enabled;
                 if p.esp.cond_hidden {
                     continue;
                 }
@@ -447,6 +461,7 @@ impl EffectInstance {
             }
         }
         self.lights = lights;
+        self.enable_counted = enable_counted;
         self.sounds.extend(sounds);
         self.attr_calls.extend(attr_calls);
         self.shakes = shakes;

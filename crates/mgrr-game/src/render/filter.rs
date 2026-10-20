@@ -109,6 +109,30 @@ pub fn step_noise_offset(t: f32, param: Vec4, offset: Vec4) -> Vec4 {
     Vec4::new(param.x, param.y, wrap(param.z * s + offset.z), wrap(param.w * s + offset.w))
 }
 
+/// The noise clock `DAT_01BE85F0` after one frame: plus the value
+/// (`0x00E049B0`: result `+0x18`) of the speed handle `0x01BE9454`, a speed
+/// object on channel 3 (`0x00A4B150`: `0x00E08640(3)`).
+///
+/// Original: 0x00A4B610
+pub fn accumulate_noise_time(acc: f32, speed: f32) -> f32 {
+    acc + speed
+}
+
+/// `t` of the noise step (`DAT_01F6C938`, set once a frame by
+/// `0x00A28830`): in event mode 3 (`0x00E6B900`: `DAT_01DD9ED4 != 0`) the
+/// event's time (`0x00E773A0` on `+0x3610`: −1 without one), else
+/// `DAT_01F6C8E0`, the copy of the noise clock `DAT_01BE85F0` that
+/// `0x00FC1520` makes each frame.
+///
+/// Original: 0x00A28830 (the `DAT_01F6C938` part)
+pub fn noise_time(event_mode3: bool, event_time: Option<f32>, clock: f32) -> f32 {
+    if event_mode3 {
+        event_time.unwrap_or(-1.0)
+    } else {
+        clock
+    }
+}
+
 /// `DAT_01BEA080` bit that freezes the noise offset (`0x00A20B10` skips
 /// the step while it is set; no setter traced).
 pub const FLAG_NOISE_FREEZE: u32 = 0x0010_0000;
@@ -145,7 +169,7 @@ pub struct FilterFrame {
     /// → object `+0x48` → `vtable +0x32C`): the plain `FilterShaderGather`
     /// (`0x01EDCE10`); else the noise variant (`0x01EDCEA8`).
     pub plain: bool,
-    /// The summed game speed (`DAT_01F6C938`) and the noise registers: c189
+    /// The noise clock (`DAT_01BE85F0`, [`accumulate_noise_time`]) and the noise registers: c189
     /// `g_NoiseOffset` ([`step_noise_offset`]), c190 `g_NoiseColor`
     /// (`m_noiseCol`).
     pub noise_t: f32,
@@ -721,6 +745,10 @@ mod tests {
         assert_eq!(final_pass_noise(false, 0, 1.0, p, o), o);
         assert_eq!(final_pass_noise(true, FLAG_NOISE_FREEZE, 1.0, p, o), o);
         assert_eq!(final_pass_noise(true, 0, 1.0, p, o), step_noise_offset(1.0, p, o));
+        assert_eq!(accumulate_noise_time(2.0, 0.5), 2.5);
+        assert_eq!(noise_time(false, Some(9.0), 2.5), 2.5);
+        assert_eq!(noise_time(true, Some(9.0), 2.5), 9.0);
+        assert_eq!(noise_time(true, None, 2.5), -1.0);
     }
 
     #[test]

@@ -261,8 +261,18 @@ pub struct EffectInstance {
     /// owner: bits of the live type-105 objects (`Effects::flags`).
     pub flags: u32,
     /// AR Mode is on (`DAT_01BEA090` bit 0x40), set by the owner: the
-    /// objects' enable test (`esp::ar_hides`).
+    /// objects' enable test (`esp_enable::enable_test`).
     pub ar: bool,
+    /// The rest of the enable test's global state (`0x009D5B00`), set by
+    /// the owner; `fx_flags`, `ar` and `paused` are filled from `flags`,
+    /// `ar` and the pause test each step.
+    pub enable: crate::esp_enable::EnableEnv,
+    /// The pause test's engine inputs (`0x009D58F0`) other than the
+    /// effect flags and the speed (filled each step).
+    pub pause: crate::esp_enable::PauseIn,
+    /// The `+0x34` bit 0x800000 objects the enable test counted this step
+    /// (`0x00F40F40`: the manager's `+0x1E70` → `+0xCC`).
+    pub enable_counted: u32,
     /// The owner ends this instance (room `.sst` tables, ended by their
     /// area): not reported by the endless-object diagnostic; inherited by
     /// children.

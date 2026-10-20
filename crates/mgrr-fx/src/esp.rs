@@ -294,10 +294,8 @@ pub struct StepCtx {
 /// has `0x100000` fail, with it off those with `0x200000`. The group
 /// update `0x00EF6600` and the manager's `0x00F415D4` skip a failing
 /// object's update; the draws (`0x00F22BB0`) take `+0x20` instead of
-/// `+0x1C`. Not ported: the test's other conditions (`+0x30` / `+0x34` /
-/// `+0x38` / `+0x3C` / `+0x40` bits against the event, pause, effect
-/// flag `DAT_01B78874` sign, `0x009D4800`, Raiden's `0x00B953A0` / `+0xB74`
-/// and the `0x40000` model test).
+/// `+0x1C`. The whole test is `esp_enable::enable_test` (what `sim::step`
+/// runs); this is its AR pair alone.
 /// Original: 0x009D5B00 (the AR bits)
 pub fn ar_hides(f40: u32, ar: bool) -> bool {
     f40 & if ar { 0x10_0000 } else { 0x20_0000 } != 0
@@ -330,6 +328,9 @@ pub struct Esp {
     /// `+0x40` = `PART+0x20` (`0x200000` only in AR Mode, `0x100000`
     /// not in AR Mode: `ar_hides`).
     pub f40: u32,
+    /// `+0x44` (bit 31: the enable test's once-latch of `+0x40` bit
+    /// 0x400000, `esp_enable::enable_test`).
+    pub f44: u32,
     /// The enable test (`0x009D5B00`) failed this step: not updated, not
     /// drawn.
     pub cond_hidden: bool,
@@ -428,6 +429,7 @@ impl Default for Esp {
             f38: 0,
             f3c: 0,
             f40: 0,
+            f44: 0,
             cond_hidden: false,
             kind: 0,
             bone: -2,

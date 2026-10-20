@@ -14,6 +14,7 @@ pub mod call_ban;
 pub mod controller;
 pub mod esp_controller;
 pub mod esp_render;
+pub mod attr_request;
 pub mod frame;
 pub mod object_ops;
 pub mod pack_entries;
@@ -227,6 +228,16 @@ pub struct Effects {
     /// The controllers' hit points (`+0x14..+0x1C`, `+0x10` = 1), by owner
     /// key: `set_controller_hit` / `clear_controller_hit`.
     pub ctl_hit: HashMap<u64, Vec3>,
+    /// The frame hooks' flag words (`DAT_01BEA084` / `DAT_01BEA09C`).
+    pub frame_globals: frame::FrameGlobals,
+    /// The manager's `EspListThread` words (`+0x1E70`).
+    pub list_thread: frame::EspListThread,
+    /// The attribute requests' latch and per-frame list (`0x009EC4B0` /
+    /// `0x009F26B0`).
+    pub attr_latch: attr_request::AttrLatch,
+    /// `DAT_01BEA060` (bit 0x40: the attribute override of the requests;
+    /// nothing in the port sets it yet).
+    pub g060: u32,
 }
 
 /// KNOWN GAPS (effects our fx pass cannot draw yet; CLAUDE.md §7 / §9):
@@ -272,6 +283,10 @@ impl Effects {
             start_count: 0,
             ctl_size: HashMap::new(),
             ctl_hit: HashMap::new(),
+            frame_globals: Default::default(),
+            list_thread: Default::default(),
+            attr_latch: Default::default(),
+            g060: 0,
         }
     }
 
@@ -708,6 +723,8 @@ impl Effects {
             self.spawn(p, id, m);
         }
         self.update_areas();
+        // `0x009D5EA0`: the pools' step (nothing the port keeps).
+        frame::pools_step(&mut frame::SystemHooks { list: &mut self.list_thread, counted: 0 });
         let dt = self.time_scale;
         let view = self.view;
         self.lights.clear();
@@ -731,12 +748,14 @@ impl Effects {
             }
             w.raycast_except(a, d / len, len, crate::collision::CollisionWorld::invisible_wall).map(|h| (h.point, h.normal, true))
         };
+        let mut counted = 0u32;
         for l in &mut self.live {
             l.fx.flags = flags;
             l.fx.size_scale = l.owner.and_then(|o| self.ctl_size.get(&o).copied());
             l.fx.ctl_hit = l.owner.and_then(|o| self.ctl_hit.get(&o).copied());
             l.fx.ar = self.ar_mode;
             l.fx.step_with(&self.lib, if l.player_time { pdt } else { dt }, view.as_ref(), Some(&ray));
+            counted += l.fx.enable_counted;
             l.fx.lights(&mut self.lights);
             l.fx.take_sounds(&mut self.sounds);
             l.fx.take_attr_calls(&mut calls);
@@ -775,23 +794,53 @@ impl Effects {
         if let (Some((trail, _)), Some((b, tip, active))) = (self.trail.as_mut(), trail_points) {
             trail.step(b, tip, active);
         }
+        // `0x009D5F00` / `0x009D5F80`: the frame hooks. DEVIATION: the exe
+        // runs the object update inside `0x009D5F00` (`0x00F416F0` → vtable
+        // `+0x14`); here it ran above, so the hooks come after it with its
+        // count (the same `+0xC8` / `+0xCC` / `DAT_01BEA084` results).
+        let mut hooks = frame::SystemHooks { list: &mut self.list_thread, counted };
+        frame::frame_start(&mut self.frame_globals, 0, &mut hooks);
+        frame::frame_end(&self.frame_globals, &mut hooks);
         self.frame += 1;
-        // `0x009F2540` -> `0x009D1CA0`: the call timers run on real frames.
+        // `0x009F2540`: the latch countdown and the frame's list, then
+        // `0x009D1CA0`: the call timers run on real frames.
+        self.attr_latch.tick();
         self.call_ban.advance(1.0);
     }
 
-    /// A complete attribute request (`0x009EC4B0` / `0x009F26B0`): the ban,
-    /// then the call's entry for `object` (`attr` None = `AttrAll`), spawned
-    /// at `transform` from the pack the entry names. False when nothing
-    /// started.
+    /// A hit's attribute request (`0x009EC4B0`) of `call` on `object`
+    /// (`attr` None = not traced: `AttrAll`): the attribute override, the
+    /// `FrameCallBan`, the entry (`0x009E5FD0`), the kind / radius test and
+    /// the latch (`attr_request::hit_request`), spawned at `transform` from
+    /// the pack the entry names. `value` is the request's `+0x40` (None: not
+    /// traced, no radius test). False when nothing started.
     pub fn attr_effect(&mut self, call: u32, attr: Option<u32>, object: &str, transform: Mat4) -> bool {
+        self.attr_request(call, attr, object, None, transform, false)
+    }
+
+    /// A cut face's attribute request (`0x009F26B0`, `attr_effect`'s
+    /// sibling): call 0 requests also keep the frame's object list and the
+    /// latch (`attr_request::cut_face_request`).
+    pub fn cut_face_effect(&mut self, call: u32, attr: Option<u32>, object: &str, value: Option<f32>, transform: Mat4) -> bool {
+        self.attr_request(call, attr, object, value, transform, true)
+    }
+
+    fn attr_request(&mut self, call: u32, attr: Option<u32>, object: &str, value: Option<f32>, transform: Mat4, cut_face: bool) -> bool {
         let Some(attrs) = self.attrs.clone() else { return false };
+        let target = crate::obj_id::name_to_id(object);
+        let attr = match attr {
+            Some(a) => Some(attr_request::override_attr(a, target, self.g060)),
+            None => (attr_request::override_attr(u32::MAX, target, self.g060) == attr_request::ATTR_OVERRIDE).then_some(attr_request::ATTR_OVERRIDE),
+        };
         // `0x009E5FD0` finds the call, runs its `FrameCallBan` (an accepted
         // request resets the timer) and only then looks for the entry.
         if !attrs.calls.contains_key(&call) || !self.attr_call_allowed(call) {
             return false;
         }
-        let Some(e) = attrs.entry(call, attr, object) else { return false };
+        let e = attrs.lookup(call, attr, target);
+        let found = e.map(|e| attr_request::Found { kind: e.kind, radius: e.radius });
+        let out = if cut_face { attr_request::cut_face_request(&mut self.attr_latch, call, target, found, value) } else { attr_request::hit_request(&self.attr_latch, call, found, value) };
+        let Some(e) = e.filter(|_| out == attr_request::Outcome::Spawn) else { return false };
         if e.data.is_empty() {
             return false;
         }
