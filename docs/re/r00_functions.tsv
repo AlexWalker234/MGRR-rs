@@ -185,7 +185,7 @@
 0x00417710	translated	
 0x004178E0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x00417B70	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00417DF0	documented	Small functions: free functions
+0x00417DF0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x00418090	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x004180D0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x00418130	replaced	Sam (`Em0020`): helpers and actions in 0x0041xxxx
@@ -210,31 +210,31 @@
 0x00418E10	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x00418EF0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x00419560	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x004198E0	documented	Small functions: free functions
-0x00419DB0	documented	Small functions: free functions
+0x004198E0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x00419DB0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x00419E00	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00419EC0	documented	Small functions: free functions
-0x0041A0C0	documented	Small functions: free functions
-0x0041A2B0	documented	Small functions: free functions
+0x00419EC0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x0041A0C0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x0041A2B0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x0041A2D0	translated	Sam (`Em0020`)
 0x0041A4D0	partial	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041A530	partial	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x0041AB80	documented	Small functions: free functions
+0x0041AB80	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x0041B200	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041B240	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041B310	partial	
 0x0041B630	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041B760	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x0041B980	documented	Small functions: free functions
+0x0041B980	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x0041BA60	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041BAB0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041BB20	partial	
 0x0041BB80	partial	
-0x0041BC30	documented	Small functions: free functions
+0x0041BC30	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x0041BE30	partial	
 0x0041C0D0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041C1A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x0041C220	documented	Small functions: free functions
+0x0041C220	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x0041C500	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041C610	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041C670	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
@@ -549,110 +549,110 @@
 0x0043FE30	translated	
 0x0043FED0	documented	Engine helpers (0x0043Exxx..0x00445xxx)
 0x004427D0	documented	Engine helpers (0x0043Exxx..0x00445xxx)
-0x00442A40	documented	Small functions: free functions
+0x00442A40	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x00445B60	middleware	Engine helpers (0x0043Exxx..0x00445xxx)
 0x00445B90	middleware	Engine helpers (0x0043Exxx..0x00445xxx)
 0x00445CA0	middleware	Engine helpers (0x0043Exxx..0x00445xxx)
 0x00445CC0	middleware	Engine helpers (0x0043Exxx..0x00445xxx)
 0x00445D40	documented	Engine helpers (0x0043Exxx..0x00445xxx)
-0x00445DB0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x00448F50	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x00464930	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x00467850	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x00467870	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x00467B20	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x00445DB0	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x00448F50	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x00464930	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x00467850	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x00467870	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x00467B20	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
 0x00468830	replaced	Rust std collections / allocators
 0x00468840	replaced	Rust std collections / allocators
-0x00468850	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004688B0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x00468970	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x0046E870	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x0046EC90	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x0046ED30	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x00468850	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x004688B0	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x00468970	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x0046E870	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (player/qte_mash_event.rs)
+0x0046EC90	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (player/qte_mash_event.rs)
+0x0046ED30	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (player/qte_mash_event.rs)
 0x00471660	replaced	Rust std collections / allocators
 0x004716C0	replaced	Rust std collections / allocators
 0x00476CC0	replaced	Rust std collections / allocators
 0x004784C0	replaced	Rust std collections / allocators
 0x004784F0	replaced	Rust std collections / allocators
 0x0047ACA0	middleware	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x0047F430	documented	Small functions: free functions
-0x0047F460	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x0048AAF0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x0047F430	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x0047F460	replaced	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (handle lookup with discarded result: no effect)
+0x0048AAF0	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
 0x0049B700	middleware	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x0049CBF0	middleware	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x0049CC30	replaced	mgrr-formats BXM reader
 0x0049CC40	replaced	mgrr-formats BXM reader
-0x0049CF50	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x0049CFA0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x0049D0D0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x0049D100	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x0049D150	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004A1A50	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004A1A70	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004A1A90	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004AB4B0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004ADF40	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004B4C60	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004B5380	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004B53D0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004B6710	documented	Small functions: free functions
-0x004B6720	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004B6740	documented	Small functions: free functions
-0x004B6750	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004B6770	documented	Small functions: free functions
-0x004B7AC0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x0049CF50	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x0049CFA0	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x0049D0D0	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x0049D100	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x0049D150	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x004A1A50	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x004A1A70	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x004A1A90	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x004AB4B0	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x004ADF40	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x004B4C60	middleware	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (null-checked sound-system forwarder (Wwise))
+0x004B5380	replaced	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (handle to object: engine handle resolve)
+0x004B53D0	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x004B6710	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x004B6720	replaced	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (handle lookup with discarded result: no effect)
+0x004B6740	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x004B6750	replaced	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (handle lookup with discarded result: no effect)
+0x004B6770	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x004B7AC0	replaced	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (AttachRec50 Copy)
 0x004B7B70	replaced	Rust std collections / allocators
 0x004B7B80	translated	Small functions: shared default virtuals
-0x004B7C50	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004B7C50	replaced	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (allocator: Vec::with_capacity)
 0x004BDDD0	replaced	Rust std collections / allocators
 0x004BDE00	replaced	Rust std collections / allocators
-0x004BDE80	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004BDF70	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004BDE80	replaced	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (Vec::remove in attach_remove_by_id)
+0x004BDF70	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
 0x004CB8D0	middleware	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x004D1DA0	replaced	Rust std collections / allocators
 0x004D1DD0	replaced	Rust std collections / allocators
 0x004D1E00	replaced	Rust std collections / allocators
 0x004DDCD0	middleware	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004E1300	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004E1460	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004E14D0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004E2700	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004E3AB0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004E5AA0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004E1300	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (enemy/soldier_partner.rs)
+0x004E1460	replaced	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (handle resolve + class cast: PartnerHost::partner)
+0x004E14D0	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (enemy/soldier_partner.rs)
+0x004E2700	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (enemy/soldier_partner.rs)
+0x004E3AB0	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (enemy/soldier_partner.rs)
+0x004E5AA0	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (enemy/soldier_partner.rs)
 0x004EA4B0	replaced	Rust std collections / allocators
 0x004EC010	middleware	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004EC3A0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004EC3B0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004EC3A0	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x004EC3B0	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
 0x004EC3C0	translated	Small functions: shared default virtuals
 0x004EC3D0	replaced	trivial field getter (engine glue: the port has no vtable slot for it)
-0x004ECE70	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004ED830	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004ECE70	replaced	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (destructor: Drop)
+0x004ED830	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
 0x004ED840	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x004ED850	replaced	trivial field getter (engine glue: the port has no vtable slot for it)
-0x004ED860	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004ED860	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (default_virtuals.rs)
 0x004ED870	translated	Small functions: shared default virtuals
 0x004ED880	replaced	trivial constant (engine glue: the port has no vtable slot for it)
-0x004ED890	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004ED890	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
 0x004ED8C0	replaced	trivial field getter (engine glue: the port has no vtable slot for it)
 0x004ED8D0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x004ED8E0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x004ED8F0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
-0x004ED900	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004FB920	documented	Small functions: free functions
-0x004FB930	documented	Small functions: free functions
-0x004FBD50	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004ED900	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x004FB920	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x004FB930	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x004FBD50	replaced	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (dead range test: no effect)
 0x004FBD80	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
-0x004FBE50	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004FC8E0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004FEDE0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x0051B7E0	documented	Small functions: free functions
-0x0051BB40	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x0051BC40	documented	Small functions: free functions
-0x0051BC50	documented	Small functions: free functions
-0x0051BC60	documented	Small functions: free functions
-0x0051BC70	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x0051C090	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x00546E40	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004FBE50	replaced	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (allocator: Vec::with_capacity)
+0x004FC8E0	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x004FEDE0	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x0051B7E0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x0051BB40	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x0051BC40	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x0051BC50	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x0051BC60	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x0051BC70	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x0051C090	translated	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (small_obj_helpers.rs)
+0x00546E40	middleware	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx) (null-checked sound-system forwarder (Wwise))
 0x00546F50	partial	stops the `+0xDD0` effect slot (fade 10; RAY's effects end with its actions here)
 0x00547010	translated	handle set (Rust reference)
 0x005470E0	replaced	RAY's roof body (`Em020a`): small functions
@@ -739,34 +739,34 @@
 0x0055B4F0	translated	empty vtable slot
 0x0055B500	translated	empty vtable slot
 0x0055B520	translated	empty vtable slot
-0x0057D9D0	documented	Small functions: free functions
-0x0057D9E0	documented	Small functions: free functions
+0x0057D9D0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x0057D9E0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x0057E970	documented	Other objects in 0x0057xxxx..0x005Cxxxx
-0x0057E980	documented	Small functions: free functions
-0x0057E990	documented	Small functions: free functions
-0x0057E9A0	documented	Small functions: free functions
+0x0057E980	translated	Small functions: free functions (default_virtuals.rs)
+0x0057E990	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x0057E9A0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x005912B0	documented	Other objects in 0x0057xxxx..0x005Cxxxx
-0x0059F7C0	documented	Small functions: free functions
-0x0059F7D0	documented	Small functions: free functions
-0x0059F7E0	documented	Small functions: free functions
-0x0059F7F0	documented	Small functions: free functions
-0x0059F800	documented	Small functions: free functions
-0x0059FA90	documented	Small functions: free functions
-0x005ABBD0	documented	Small functions: free functions
-0x005AC240	documented	Small functions: free functions
-0x005AC9B0	documented	Small functions: free functions
-0x005ACE60	documented	Small functions: free functions
-0x005ACE70	documented	Small functions: free functions
-0x005AD240	documented	Small functions: free functions
-0x005AD680	documented	Small functions: free functions
+0x0059F7C0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x0059F7D0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x0059F7E0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x0059F7F0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x0059F800	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x0059FA90	translated	Small functions: free functions (default_virtuals.rs)
+0x005ABBD0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x005AC240	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x005AC9B0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x005ACE60	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x005ACE70	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x005AD240	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x005AD680	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x005AD690	documented	Other objects in 0x0057xxxx..0x005Cxxxx
 0x005AD6C0	documented	Other objects in 0x0057xxxx..0x005Cxxxx
-0x005AE530	documented	Small functions: free functions
-0x005AE7E0	documented	Small functions: free functions
-0x005AF6A0	documented	Small functions: free functions
-0x005AFE50	documented	Small functions: free functions
-0x005B0220	documented	Small functions: free functions
-0x005B04D0	documented	Small functions: free functions
+0x005AE530	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x005AE7E0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x005AF6A0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x005AFE50	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x005B0220	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
+0x005B04D0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x005CA030	translated	Et0006 zangekiEffect (player::et0006)
 0x005CA1A0	translated	Et0006 zangekiEffect (player::et0006)
 0x005CA1F0	translated	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
@@ -4306,9 +4306,9 @@
 0x00B2B900	translated	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2B970	translated	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2B9E0	translated	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
-0x00B2BA60	documented	Small functions: free functions
+0x00B2BA60	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x00B2BA90	translated	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
-0x00B2BAE0	documented	Small functions: free functions
+0x00B2BAE0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x00B2BB10	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B2BB20	translated	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2BB30	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
@@ -5065,7 +5065,7 @@
 0x00B7C830	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7C8A0	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
 0x00B7C900	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
-0x00B7C970	documented	Small functions: free functions
+0x00B7C970	translated	Small functions: free functions (default_virtuals.rs)
 0x00B7C980	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7C9C0	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7CA60	partial	Raiden vitals / air helpers (player/vitals.rs; pure fns, not wired to the controller)
@@ -5083,7 +5083,7 @@
 0x00B7D5B0	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7D710	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D760	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7D790	documented	Small functions: free functions
+0x00B7D790	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x00B7D840	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
 0x00B7D8B0	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D9E0	translated	Raiden: deflect window, glow, hit effects
@@ -5114,7 +5114,7 @@
 0x00B7E9B0	translated	
 0x00B7EBA0	translated	Raiden target handles (player/targeting.rs)
 0x00B7EC70	translated	Small functions: shared default virtuals
-0x00B7EC80	documented	Small functions: free functions
+0x00B7EC80	replaced	Small functions: free functions (thunk)
 0x00B7ED30	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7EDD0	translated	Raiden vitals / air helpers (player/vitals.rs; formats battle_param)
 0x00B7EE70	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -6527,8 +6527,8 @@
 0x00C20180	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C20290	translated	Enemy alert director
 0x00C20560	documented	HUD radar / ALERT (cRadarMap)
-0x00C206D0	documented	Small functions: free functions
-0x00C209F0	documented	Small functions: free functions
+0x00C206D0	replaced	Small functions: free functions (global singleton getter: systems passed by reference)
+0x00C209F0	replaced	Small functions: free functions (global singleton getter: systems passed by reference)
 0x00C21D60	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C22330	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C22910	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -7086,7 +7086,7 @@
 0x00D66830	partial	pa15 sub-phase entry script: effect areas 20 / 8 only (fx/mod.rs pa15_entry_areas)
 0x00D72650	translated	Small functions: CollisionUserData
 0x00D72670	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D72970	documented	Small functions: free functions
+0x00D72970	replaced	Small functions: free functions (global singleton getter: systems passed by reference)
 0x00D73030	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D73050	translated	Small functions: CollisionAttackData
 0x00D73060	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
@@ -7095,13 +7095,13 @@
 0x00D73120	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D73BD0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D771D0	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D771E0	documented	Small functions: free functions
-0x00D77200	documented	Small functions: free functions
+0x00D771E0	translated	Small functions: free functions (default_virtuals.rs)
+0x00D77200	translated	Small functions: free functions (small_free_fns.rs)
 0x00D77210	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77250	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77270	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77290	translated	Small functions: Collision
-0x00D773C0	documented	Small functions: free functions
+0x00D773C0	replaced	Small functions: free functions (global singleton getter: systems passed by reference)
 0x00D773D0	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77400	translated	Small functions: CollisionSphere
 0x00D77410	partial	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
@@ -7213,9 +7213,9 @@
 0x00D82410	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D82510	translated	Blade Mode
 0x00D82530	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D825C0	documented	Small functions: free functions
+0x00D825C0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x00D825D0	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D82640	documented	Small functions: free functions
+0x00D82640	translated	Small functions: free functions (small_free_fns.rs)
 0x00D82650	middleware	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D826C0	replaced	Rust std collections / allocators
 0x00D826D0	replaced	Rust std collections / allocators
@@ -7231,8 +7231,8 @@
 0x00D82BF0	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D82C40	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D82D10	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D82DE0	documented	Small functions: free functions
-0x00D82DF0	documented	Small functions: free functions
+0x00D82DE0	replaced	Small functions: free functions (thunk)
+0x00D82DF0	replaced	Small functions: free functions (thunk)
 0x00D82E20	replaced	Rust std collections / allocators
 0x00D82E90	replaced	Rust std collections / allocators
 0x00D82EC0	replaced	Rust std collections / allocators

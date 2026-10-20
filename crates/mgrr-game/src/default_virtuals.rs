@@ -18,11 +18,20 @@
 /// 0x0040DCA0, 0x0040DCB0, 0x0040DCC0, 0x0040DCD0, 0x0040DCE0, 0x0040DCF0,
 /// 0x0040DD00, 0x0040DD10, 0x0040DD20, 0x0040DD30, 0x0040DD40, 0x0040DD50,
 /// 0x0040DD60, 0x0040DD70, 0x0040DD90, 0x0040DDA0, 0x0040DDB0, 0x004EC3C0,
-/// 0x00B7A080, 0x00CB3880 (`RET`: no arguments, does nothing).
+/// 0x00B7A080, 0x00CB3880, 0x00417DF0, 0x004198E0, 0x00419DB0, 0x00419EC0,
+/// 0x0041A0C0, 0x0041A2B0, 0x0041AB80, 0x0041B980, 0x0041BC30, 0x0041C220,
+/// 0x00442A40, 0x0047F430, 0x004B6710, 0x004B6740, 0x004B6770, 0x004FB920,
+/// 0x004FB930, 0x0051B7E0, 0x0051BC40, 0x0051BC50, 0x0051BC60, 0x0057D9D0,
+/// 0x0057D9E0, 0x0057E990, 0x0057E9A0, 0x0059F7C0, 0x0059F7D0, 0x0059F7E0,
+/// 0x0059F7F0, 0x0059F800, 0x005ABBD0, 0x005AC240, 0x005AC9B0, 0x005ACE60,
+/// 0x005ACE70, 0x005AD240, 0x005AD680, 0x005AE530, 0x005AE7E0, 0x005AF6A0,
+/// 0x005AFE50, 0x005B0220, 0x005B04D0, 0x00B2BA60, 0x00B2BAE0 (`RET`: no
+/// arguments, does nothing; the last group from "Small functions: free
+/// functions").
 pub fn nop() {}
 
 /// Original: 0x0040D880, 0x0040D930, 0x0040DB00, 0x0040DB90, 0x0040E600,
-/// 0x0040E630, 0x004B7B80 (`RET 4`: one ignored argument).
+/// 0x0040E630, 0x004B7B80, 0x00B7D790 (`RET 4`: one ignored argument).
 pub fn nop_1(_a: u32) {}
 
 /// Original: 0x0040D900, 0x0040D920, 0x0040D980, 0x0040D9E0, 0x0040DB10,
@@ -32,6 +41,9 @@ pub fn nop_2(_a: u32, _b: u32) {}
 /// Original: 0x0040D9F0, 0x0040DBB0, 0x0040DDE0, 0x0040E5F0 (`RET 0xC`: three
 /// ignored arguments).
 pub fn nop_3(_a: u32, _b: u32, _c: u32) {}
+
+/// Original: 0x00D825C0 (`RET 0x10`: four ignored arguments).
+pub fn nop_4(_a: u32, _b: u32, _c: u32, _d: u32) {}
 
 // ---------------------------------------------------------------------------
 // Constant integer returns
@@ -111,7 +123,7 @@ pub fn ret_f32_6_5() -> f32 {
     6.5
 }
 
-/// Original: 0x0040DAE0, 0x0040DE00 (`FLD1; RET`).
+/// Original: 0x0040DAE0, 0x0040DE00, 0x0059FA90 (`FLD1; RET`).
 pub fn ret_f32_1_0() -> f32 {
     1.0
 }
@@ -152,6 +164,16 @@ pub fn get_4b0(obj: &[u8]) -> u32 {
     read_u32(obj, 0x4B0)
 }
 
+/// Original: 0x00B7C970 (Pl0000: returns the life at `this+0x870`).
+pub fn get_870(obj: &[u8]) -> u32 {
+    read_u32(obj, 0x870)
+}
+
+/// Original: 0x00D771E0 (returns the dword at `this+0x390`).
+pub fn get_390(obj: &[u8]) -> u32 {
+    read_u32(obj, 0x390)
+}
+
 /// Original: 0x00B7AD80 (Pl0000 slot 0x324: returns the dword at
 /// `this+0x8A0`).
 pub fn get_8a0(obj: &[u8]) -> u32 {
@@ -172,6 +194,7 @@ pub const SLOT_34C: usize = 0x34C;
 pub const SLOT_10: usize = 0x10;
 pub const SLOT_14: usize = 0x14;
 pub const SLOT_18: usize = 0x18;
+pub const SLOT_3F0: usize = 0x3F0;
 
 /// Original: 0x0040D990 (tail call to own slot +0x194; that slot's default is
 /// 0x0040D9B0, see [`ret_1`]).
@@ -179,7 +202,8 @@ pub fn forward_slot_194<R>(slot_194: impl FnOnce() -> R) -> R {
     slot_194()
 }
 
-/// Original: 0x004ED870 (tail call to own slot +0x34C).
+/// Original: 0x004ED870 (tail call to own slot +0x34C), 0x004ED860
+/// (BehaviorEmBase vt+0x108: calls `SetWait`, slot +0x34C).
 pub fn forward_slot_34c<R>(slot_34c: impl FnOnce() -> R) -> R {
     slot_34c()
 }
@@ -187,6 +211,11 @@ pub fn forward_slot_34c<R>(slot_34c: impl FnOnce() -> R) -> R {
 /// Original: 0x00D89870 (tail call to own slot +0x10).
 pub fn forward_slot_10<R>(slot_10: impl FnOnce() -> R) -> R {
     slot_10()
+}
+
+/// Original: 0x0057E980 (call to own slot +0x3F0).
+pub fn forward_slot_3f0<R>(slot_3f0: impl FnOnce() -> R) -> R {
+    slot_3f0()
 }
 
 /// Original: 0x00D89880 (tail call to own slot +0x14).
