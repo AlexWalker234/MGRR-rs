@@ -6354,3 +6354,26 @@ Raiden's `+0x1400`, else `+0x3AC`. `MultTables::attack_mult` / `attack_mult2`,
 `DAT_01BEA010` (the `+0x1DF8` row) is not live in the port: 0 is taken (inferred).
 `0x00A4AE60` returns the check (the earlier note said the result is dropped: fixed in
 `gfx_sys::current_phase_check`).
+
+### Batch 14 (light): the light manager's Work `+0x228` block and set-work gaps (2026-10-20)
+
+The "Work `+0x228` block" is `m_DirAng[8]` (property table `0x00A2B640`: `m_ShadowMove` `+0xC`,
+`m_DirAng` `+0x228`, `m_ShadowDirIdx` `+0xBE0` byte, `m_screenResolution` `+0xBE4`,
+`m_backLightRate` `+0xBE8`). It lives in each GAD Work record (no separate allocation); the
+manager's blended state is a Work at manager `+0x10`, so its angles are at `+0x238` and its
+shadow index at `+0xBF0`. The manager is the global at `0x01B83D20` (`+0x5A198` previous Work
+= `DAT_01BDDEB8`, `+0x5A19C` target = `DAT_01BDDEBC`, `+0x5BFA0` counter = `DAT_01BDFCC0`,
+`+0x5BFA4` fraction = `DAT_01BDFCC4`).
+
+| Address | Status | Notes |
+|---|---|---|
+| `0x00A424B0` | translated (`light.rs` `set_work`) | clears the fraction; same Work → nothing; with a target the blend length is arg 3 and arg 4 ("keep sun") overwrites the new Work record's `m_ShadowMove` and `m_DirAng[0..8]` with the target's (`GadWork::inherit_sun`, persistent); no previous Work or 0 frames → apply at once (`0x00A36590`), counter 1.0, previous = target = new; else counter = frames − counter (frames when negative; 0 is kept, the exe then divides by 0 but never steps), previous = target, deltas (`0x00A389E0`), and `+0xBF0` takes the new `m_ShadowDirIdx` when it differs and the new Work's angles at the old index differ from the blended ones; arg 4 = 0 → `0x00A1FCC0`. Caller `0x00A45590` passes `+0x35EC` (0 on the area path, 1 on the `+0x3628` override and the phase-0x340 case) |
+| `0x00A1FCC0` | translated (`light.rs` `room_pass`; also `hw_boot.rs`) | the table is the pool (`+0x20E0`, 0x400 × 0xB0: `+0x70` room, `+0x74` the adding Work's No, `+0x78` flags); the "current room" is the target Work's No (`+8`) |
+| `0x00A389E0` | translated | field check: deltas for amb colour `+0xB0`, the four 8 × 7-word apply-scale tables `+0x15C` / `+0x36C` / `+0x48C` / `+0x56C` (6 scales each, ÷ `_ftol(counter)`), dir angles `+0x238`, dir colour `+0x280`, spec / cube rates `+0x448` / `+0x468`, hemisphere `+0xAF0` / `+0xB70`, `+0xBF8` back light, `+0xBFC..C04` light-map shadow pow: the `LightState` set; flags / groups snap at the end |
+| `0x00A391A0` | translated | fraction > 0 with a target: every blended field = target − delta × (1 − fraction), counter untouched; else counter blend, at ≤ 0: apply the target, counter 0, previous = target |
+| `0x00A40E10` (ShadowMove part) | translated (`step_sun_move`, `light_dir`) | bit 0: `DAT_01BE7518` += time rate × light 0 polar, bit 7: `DAT_01BE7514` += time rate × light 0 azimuth, each back to 0 above 360; light 0's direction then uses them (no pole nudge). Only this function touches the two globals |
+| `0x00A45590` (event part) | partial (`set_event_blend`, not called) | `+0x360C` set: counter 1, fraction `+0x363C`, state = key Work when fraction < 1 / NaN else the event Work, previous = key Work, target = event Work, `0x00A389E0`, `0x00A1FCC0`. Who sets `+0x360C` / `+0x363C`, the override `+0x3628..+0x3630`, `+0x3640` / `+0x3644` and the phase-0x340 case were not traced |
+
+Live: `render/shadow.rs` reads `LightManager::shadow()` (now the blended `+0xBF0` index) and
+`light_dir` (with the sun move) every frame; `LightManager::frame` feeds the same directions to
+the per-draw light constants.

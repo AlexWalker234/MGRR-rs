@@ -164,6 +164,12 @@ pub struct LightState {
     pub hemi_ground: [Vec4; SLOTS],
     pub back_light_rate: f32,
     pub light_map_shadow_pow: Vec3,
+    /// `m_ShadowMove` (manager `+0x1C` = Work `+0xC`); not blended.
+    pub shadow_move: u32,
+    /// `m_ShadowDirIdx` (manager `+0xBF0` = Work `+0xBE0`, a byte): the
+    /// directional light the shadows follow; not blended, it changes when
+    /// a Work is applied and at the start of a blend (`0x00A424B0`).
+    pub shadow_dir: usize,
 }
 
 impl LightState {
@@ -195,6 +201,8 @@ impl LightState {
         }
         s.back_light_rate = w.back_light_rate;
         s.light_map_shadow_pow = w.light_map_shadow_pow;
+        s.shadow_move = w.shadow_move;
+        s.shadow_dir = w.shadow_dir;
         s
     }
 
@@ -308,6 +316,9 @@ pub struct PoolLight {
     pub priority: i32,
     /// Room the light belongs to (`+0x70`).
     pub room: i32,
+    /// The No of the Work that added it (`+0x74`, Work `+8`, `0x00A42890`);
+    /// the room pass `0x00A1FCC0` compares it with the target Work's.
+    pub no: i32,
     pub anm_cycle: f32,
     pub anm_range: f32,
     pub anm_phase: f32,
@@ -316,7 +327,7 @@ pub struct PoolLight {
 
 impl PoolLight {
     /// A Work's room light in the pool (`0x00A42890` → `0x00A380B0`).
-    pub fn room(l: &RoomLight, room: i32) -> PoolLight {
+    pub fn room(l: &RoomLight, room: i32, no: i32) -> PoolLight {
         PoolLight {
             pos: l.pos.truncate(),
             color: (l.color.truncate() * l.color.w).extend(1.0),
@@ -330,6 +341,7 @@ impl PoolLight {
             flags: l.flag | 8,
             priority: l.priority,
             room,
+            no,
             anm_cycle: l.anm_cycle,
             anm_range: l.anm_range,
             anm_phase: 0.0,
@@ -353,6 +365,10 @@ impl PoolLight {
             flags: 5,
             priority,
             room: -1,
+            // The exe leaves `+0x70` / `+0x74` as the slot held them
+            // (`0x00A2D8E0` does not reset them); here effect lights are
+            // dropped before the next room pass, so the value is unused.
+            no: 0,
             anm_cycle: 0.0,
             anm_range: 0.0,
             anm_phase: 0.0,
@@ -563,6 +579,15 @@ pub struct LightManager {
     pub previous: Option<usize>,
     /// Frames left of the blend (`+0x5BFA0`).
     pub counter: f32,
+    /// `+0x5BFA4` (`DAT_01BDFCC4`, the manager is the global at
+    /// `0x01B83D20`): the event fraction blend of `0x00A391A0`, runs while
+    /// > 0. Set by the event path of `0x00A45590` ([`Self::set_event_blend`]),
+    /// cleared by `0x00A424B0`.
+    pub fraction: f32,
+    /// The `m_ShadowMove` sun angles in degrees: (polar `DAT_01BE7518`,
+    /// azimuth `DAT_01BE7514`), globals only `0x00A40E10` reads and writes
+    /// (0 at start, never reset).
+    pub sun_move: [f32; 2],
     deltas: Vec<f32>,
     /// Room lights of the target Work plus this frame's effect lights.
     pub pool: Vec<PoolLight>,
@@ -606,35 +631,89 @@ impl LightManager {
         (self.find_work(self.common_room, 0), DEFAULT_BLEND_FRAMES)
     }
 
-    /// Original: 0x00A424B0 (+ 0x00A389E0): starts blending towards Work `w` over
-    /// `frames`; the first Work (or 0 frames) is copied at once.
-    pub fn set_work(&mut self, w: usize, frames: f32) {
+    /// Original: 0x00A424B0 (+ 0x00A389E0): selects Work `w`.
+    ///
+    /// Clears [`Self::fraction`]. Nothing happens when `w` is already the
+    /// target. With a current target the blend length is `frames` (else
+    /// 0), and `keep_sun` (arg 4) makes `w` inherit the target Work's
+    /// `m_ShadowMove` / `m_DirAng` block ([`GadWork::inherit_sun`]).
+    /// Without a previous Work or with 0 frames the Work is applied at once
+    /// (`0x00A36590`) with the counter at 1 (the next [`Self::step_blend`]
+    /// ends it). Otherwise the counter becomes `frames − counter` (`frames`
+    /// when negative; 0 leaves the blend stopped where it is), the deltas
+    /// are taken (`0x00A389E0`), and the shadow light index moves to `w`'s
+    /// at once when it differs and the light it names now is going to turn
+    /// (the new Work's angles for that index differ from the blended
+    /// ones). Without `keep_sun` the pool's room pass runs last
+    /// ([`Self::room_pass`], `0x00A1FCC0`).
+    pub fn set_work(&mut self, w: usize, frames: f32, keep_sun: bool) {
+        self.fraction = 0.0;
         if self.target == Some(w) {
             return;
         }
-        let first = self.target.is_none();
-        self.previous = self.target;
-        self.target = Some(w);
-        self.register_room_lights();
+        let mut f = 0.0;
+        if let Some(t) = self.target {
+            f = frames;
+            if keep_sun {
+                let prev = self.works[t].work.clone();
+                self.works[w].work.inherit_sun(&prev);
+            }
+        }
         let target = LightState::from_work(&self.works[w].work);
-        if first || frames == 0.0 {
-            self.counter = 0.0;
+        if self.previous.is_none() || f == 0.0 {
+            self.counter = 1.0;
             self.current = target;
-            return;
+            self.previous = Some(w);
+            self.target = Some(w);
+            self.register_room_lights();
+        } else {
+            let c = f - self.counter;
+            self.counter = if c < 0.0 { f } else { c };
+            self.previous = self.target;
+            self.target = Some(w);
+            self.register_room_lights();
+            self.deltas = if self.counter == 0.0 {
+                // The exe divides by 0 here; the blend step never runs
+                // with the counter at 0, so the deltas are never read.
+                Vec::new()
+            } else {
+                let c = self.counter;
+                let whole = (c as i32).max(1) as f32; // `_ftol` truncates
+                // Apply scales divide by the integer frame count, the rest by `c`.
+                self.current.flat().into_iter().zip(target.flat()).map(|((a, scale), (b, _))| if scale { (b - a) / whole } else { (b - a) / c }).collect()
+            };
+            let idx = self.current.shadow_dir;
+            if idx != target.shadow_dir {
+                // The exe reads 8-byte pairs at `idx` (a byte); clamped to
+                // the 8 slots here as in [`Self::shadow`].
+                let k = idx.min(SLOTS - 1);
+                if target.dir_ang[k] != self.current.dir_ang[k] {
+                    self.current.shadow_dir = target.shadow_dir;
+                }
+            }
         }
-        let mut c = frames - self.counter;
-        if c < 0.0 {
-            c = frames;
+        if !keep_sun {
+            self.room_pass();
         }
-        if c <= 0.0 {
-            self.counter = 0.0;
-            self.current = target;
-            return;
+    }
+
+    /// Original: 0x00A1FCC0 (room pass over the 0x400 pool lights): a used
+    /// light (bit 0) added by Work No 0 of a room below 0xF000 is global
+    /// and loses flag 0x20; one whose Work No is the target Work's loses it
+    /// too; any other gets 0x20 (out of room, skipped by [`Self::frame`])
+    /// and, when it is an effect light (bit 2), is switched off.
+    pub fn room_pass(&mut self) {
+        let cur = self.target.map(|t| self.works[t].work.no as i32);
+        for l in self.pool.iter_mut().filter(|l| l.flags & 1 != 0) {
+            if (l.no == 0 && l.room < 0xF000) || cur == Some(l.no) {
+                l.flags &= !0x20;
+            } else {
+                if l.flags & 4 != 0 {
+                    l.flags &= !1;
+                }
+                l.flags |= 0x20;
+            }
         }
-        self.counter = c;
-        let whole = (c as i32).max(1) as f32; // `_ftol` truncates
-        // Apply scales divide by the integer frame count, the rest by `c`.
-        self.deltas = self.current.flat().into_iter().zip(target.flat()).map(|((a, scale), (b, _))| if scale { (b - a) / whole } else { (b - a) / c }).collect();
     }
 
     /// `0x00A42890`: the target Work's room lights (`m_flag` bit 0 set) in
@@ -643,12 +722,48 @@ impl LightManager {
         self.pool.retain(|l| l.flags & 8 == 0);
         let Some(t) = self.target else { return };
         let room = self.works[t].room;
-        let lights: Vec<PoolLight> = self.works[t].work.room_lights.iter().filter(|l| l.flag & 1 != 0 && l.flag & 2 == 0).map(|l| PoolLight::room(l, room)).collect();
+        let no = self.works[t].work.no as i32;
+        let lights: Vec<PoolLight> = self.works[t].work.room_lights.iter().filter(|l| l.flag & 1 != 0 && l.flag & 2 == 0).map(|l| PoolLight::room(l, room, no)).collect();
         self.pool.extend(lights);
     }
 
-    /// Original: 0x00A391A0 (one frame of the blend).
+    /// Original: 0x00A45590 (the event lighting part, manager `+0x360C`
+    /// set): `a` = the area / key Work (`+0x35FC`, `+0x3600`), `b` = the
+    /// event's Work, `f` = the event fraction (`+0x363C`). The counter
+    /// becomes 1 and the fraction `f`; the state is `a`'s while `f` < 1
+    /// (or NaN), else `b`'s (`0x00A36590`); `a` is the previous Work, `b`
+    /// the target; the deltas are taken (`0x00A389E0`, so `b` − state) and
+    /// the room pass runs (`0x00A1FCC0`). The next [`Self::step_blend`]
+    /// then shows `a` → `b` at `f`. Nothing calls it yet: the event path
+    /// (who sets `+0x360C` / `+0x363C`) is not traced.
+    pub fn set_event_blend(&mut self, a: usize, b: usize, f: f32) {
+        self.counter = 1.0;
+        self.fraction = f;
+        let from = if f.is_nan() || f < 1.0 { a } else { b };
+        self.current = LightState::from_work(&self.works[from].work);
+        self.previous = Some(a);
+        self.target = Some(b);
+        let t = LightState::from_work(&self.works[b].work);
+        self.deltas = self.current.flat().into_iter().zip(t.flat()).map(|((x, _), (y, _))| y - x).collect();
+        self.room_pass();
+    }
+
+    /// Original: 0x00A391A0 (one frame of the blend). With
+    /// [`Self::fraction`] > 0 and a target every blended field is set to
+    /// target − delta × (1 − fraction) and the counter is left alone;
+    /// otherwise the counter blend below.
     pub fn step_blend(&mut self) {
+        if let (true, Some(t)) = (self.fraction > 0.0, self.target) {
+            let k = 1.0 - self.fraction;
+            let target = LightState::from_work(&self.works[t].work).flat();
+            let mut i = 0;
+            let deltas = &self.deltas;
+            self.current.visit(|x, _| {
+                *x = target[i].0 - deltas.get(i).copied().unwrap_or(0.0) * k;
+                i += 1;
+            });
+            return;
+        }
         if self.counter <= 0.0 {
             return;
         }
@@ -661,9 +776,10 @@ impl LightManager {
         self.deltas = deltas;
         self.counter -= 1.0;
         if self.counter <= 0.0 {
-            self.counter = 0.0;
             if let Some(t) = self.target {
                 self.current = LightState::from_work(&self.works[t].work);
+                self.counter = 0.0;
+                self.previous = Some(t);
             }
         }
     }
@@ -674,9 +790,13 @@ impl LightManager {
         let (w, frames) = self.area_work(player);
         if let Some(w) = w {
             self.blend_frames = frames;
-            self.set_work(w, frames);
+            // Arg 4 is the manager's `+0x35EC`, 0 on the
+            // area path (1 only on the `+0x3628` override and the phase
+            // 0x340 case of `0x00A45590`, not ported here).
+            self.set_work(w, frames, false);
         }
         self.step_blend();
+        self.step_sun_move(time_rate);
         // Effect lights live one frame (`+0x60` = 1).
         self.pool.retain(|l| l.flags & 4 == 0);
         for l in &mut self.pool {
@@ -699,24 +819,57 @@ impl LightManager {
     }
 
     /// The current Work's shadow parameters and shadow light
-    /// (`0x00A45590` → `0x00A33CF0`; light index `+0xBF0`).
+    /// (`0x00A45590` → `0x00A33CF0`; light index = the manager's
+    /// `+0xBF0`, i.e. the blended state's, which `0x00A424B0` moves).
     pub fn shadow(&self) -> Option<(crate::gad::ShadowParam, usize)> {
         let w = &self.works[self.target?].work;
-        Some((w.shadow?, w.shadow_dir.min(SLOTS - 1)))
+        Some((w.shadow?, self.current.shadow_dir.min(SLOTS - 1)))
+    }
+
+    /// Original: 0x00A40E10 (the `m_ShadowMove` part): with bit 0 the sun
+    /// polar angle grows by light 0's polar angle × the time rate each
+    /// frame, with bit 7 the azimuth by light 0's azimuth; either goes back
+    /// to 0 once above 360.
+    pub fn step_sun_move(&mut self, time_rate: f32) {
+        let mv = self.current.shadow_move;
+        let [polar, az] = self.current.dir_ang[0];
+        if mv & 1 != 0 {
+            self.sun_move[0] += time_rate * polar;
+        }
+        if mv & 0x80 != 0 {
+            self.sun_move[1] += time_rate * az;
+        }
+        for a in &mut self.sun_move {
+            if *a > 360.0 {
+                *a = 0.0;
+            }
+        }
     }
 
     /// World-space direction towards directional light `i` of the blended
-    /// state (`0x00A40E10`: polar / azimuth in degrees, the poles nudged).
+    /// state (`0x00A40E10`: polar / azimuth in degrees, the poles nudged;
+    /// light 0 takes the [`Self::sun_move`] angles that `m_ShadowMove`
+    /// turns on, bit 0 polar and bit 7 azimuth, without the nudge).
     pub fn light_dir(&self, i: usize) -> Vec3 {
         const DEG: f32 = 0.017_453_292;
-        let [polar, az] = self.current.dir_ang[i.min(SLOTS - 1)];
-        let el = if polar == 0.0 {
+        let i = i.min(SLOTS - 1);
+        let [polar, mut az] = self.current.dir_ang[i];
+        let mut el = if polar == 0.0 {
             0.000_174_532_92
         } else if polar == 180.0 {
             3.139_847_3
         } else {
             polar * DEG
         };
+        if i == 0 {
+            let mv = self.current.shadow_move;
+            if mv & 1 != 0 {
+                el = self.sun_move[0] * DEG;
+            }
+            if mv & 0x80 != 0 {
+                az = self.sun_move[1];
+            }
+        }
         let az = az * DEG;
         Vec3::new(az.sin() * el.sin(), el.cos(), az.cos() * el.sin())
     }
@@ -897,5 +1050,163 @@ mod tests {
         let picked: Vec<_> = s[1..].iter().map(|x| x.light.unwrap()).collect();
         assert_eq!(picked, vec![6, 5, 4, 3, 2]);
         assert!(s[0].light.is_none());
+    }
+}
+
+#[cfg(test)]
+mod set_work_tests {
+    use super::*;
+    use crate::gad::DirLight;
+
+    fn dir(polar: f32, az: f32) -> DirLight {
+        DirLight { angles: [polar, az], color: Vec4::ONE, apply_flag: 0, apply_scale: [1.0; 6], spec_rate: 0.0, spec_apply_scale: [1.0; 6], cube_rate: 0.0, cube_apply_scale: [1.0; 6] }
+    }
+
+    fn work(no: u32, dirs: Vec<DirLight>, shadow_move: u32, shadow_dir: usize) -> WorkEntry {
+        WorkEntry {
+            room: 0xA00,
+            work: GadWork {
+                no,
+                dir: dirs,
+                ambient: Vec::new(),
+                hemisphere_sky: Vec::new(),
+                hemisphere_ground: Vec::new(),
+                back_light_rate: 0.0,
+                light_map_shadow_pow: Vec3::ONE,
+                shadow_move,
+                room_lights: Vec::new(),
+                shadow_dir,
+                noise_param: Vec4::ZERO,
+                noise_col: Vec4::ZERO,
+                fog: Vec::new(),
+                filter: None,
+                dof: None,
+                shadow: None,
+            },
+        }
+    }
+
+    fn manager() -> LightManager {
+        LightManager::new(vec![work(0, vec![dir(30.0, 10.0), dir(60.0, 20.0)], 0, 0), work(1, vec![dir(90.0, 40.0), dir(60.0, 20.0)], 1, 1), work(2, vec![dir(30.0, 10.0)], 0, 1)], Vec::new(), 0xA00)
+    }
+
+    #[test]
+    fn first_work_applies_at_once_with_counter_one() {
+        let mut m = manager();
+        m.fraction = 0.5;
+        m.set_work(0, 60.0, false);
+        assert_eq!(m.fraction, 0.0);
+        assert_eq!(m.counter, 1.0);
+        assert_eq!((m.target, m.previous), (Some(0), Some(0)));
+        m.step_blend();
+        assert_eq!(m.counter, 0.0);
+        assert_eq!(m.current, LightState::from_work(&m.works[0].work));
+    }
+
+    #[test]
+    fn blend_counter_and_shadow_index() {
+        let mut m = manager();
+        m.set_work(0, 60.0, false);
+        m.step_blend();
+        // Light 0 (the shadow light) turns towards Work 1: the index moves at once.
+        m.set_work(1, 60.0, false);
+        assert_eq!(m.counter, 60.0);
+        assert_eq!(m.current.shadow_dir, 1);
+        assert_eq!(m.current.dir_ang[0], [30.0, 10.0]);
+        m.step_blend();
+        assert_eq!(m.counter, 59.0);
+        // Back to Work 0 mid-blend: 60 − 59 = 1 frame.
+        m.set_work(0, 60.0, false);
+        assert_eq!(m.counter, 1.0);
+        // Same frames as the remaining counter: stopped at 0.
+        let mut m = manager();
+        m.set_work(0, 60.0, false);
+        m.step_blend();
+        m.counter = 60.0;
+        m.set_work(1, 60.0, false);
+        assert_eq!(m.counter, 0.0);
+        m.step_blend();
+        assert_eq!(m.current.dir_ang[0], [30.0, 10.0]);
+    }
+
+    #[test]
+    fn shadow_index_waits_while_its_light_keeps_still() {
+        let mut m = manager();
+        m.set_work(0, 60.0, false);
+        m.step_blend();
+        // Work 2 names light 1 but light 0 does not turn: the index stays
+        // until the blend applies Work 2.
+        m.set_work(2, 2.0, false);
+        assert_eq!(m.current.shadow_dir, 0);
+        m.step_blend();
+        m.step_blend();
+        assert_eq!(m.current.shadow_dir, 1);
+        assert_eq!(m.previous, Some(2));
+    }
+
+    #[test]
+    fn keep_sun_copies_the_angles_into_the_new_work() {
+        let mut m = manager();
+        m.set_work(1, 60.0, false);
+        m.step_blend();
+        m.set_work(2, 30.0, true);
+        let w = &m.works[2].work;
+        assert_eq!(w.shadow_move, 1);
+        assert_eq!(w.dir_angles()[..2], [[90.0, 40.0], [60.0, 20.0]]);
+        assert_eq!(w.dir[0].color, Vec4::ONE);
+        assert_eq!(w.dir[1].apply_scale, [1.0; 6]);
+        assert_eq!(m.counter, 30.0);
+    }
+
+    #[test]
+    fn room_pass_marks_lights_of_other_works() {
+        let mut m = manager();
+        m.set_work(1, 0.0, true);
+        let mut l = PoolLight::effect(Vec3::ZERO, [1.0, 2.0], Vec3::ONE, 0, 0x1F, 0, [1.0; 6]);
+        let mut global = l.clone();
+        global.flags = 1 | 8 | 0x20;
+        global.room = 0xA00;
+        l.no = 3;
+        let mut own = global.clone();
+        own.no = 1;
+        let mut other = global.clone();
+        other.no = 2;
+        m.pool = vec![l, global, own, other];
+        m.room_pass();
+        let f: Vec<u32> = m.pool.iter().map(|l| l.flags).collect();
+        assert_eq!(f, vec![4 | 0x20, 9, 9, 9 | 0x20]);
+    }
+
+    #[test]
+    fn shadow_move_turns_light_zero() {
+        let mut m = manager();
+        m.set_work(0, 0.0, false);
+        m.step_blend();
+        m.current.shadow_move = 0x81;
+        m.current.dir_ang[0] = [100.0, 50.0];
+        for _ in 0..4 {
+            m.step_sun_move(1.0);
+        }
+        assert_eq!(m.sun_move, [0.0, 200.0]);
+        let d = m.light_dir(0);
+        assert!(d.y.abs() > 0.99, "{d:?}");
+        m.current.shadow_move = 0;
+        let az = 50.0f32.to_radians();
+        let el = 100.0f32.to_radians();
+        assert!((m.light_dir(0) - Vec3::new(az.sin() * el.sin(), el.cos(), az.cos() * el.sin())).length() < 1e-5);
+    }
+
+    #[test]
+    fn event_fraction_lerps_between_two_works() {
+        let mut m = manager();
+        m.set_event_blend(0, 1, 0.25);
+        m.step_blend();
+        assert_eq!(m.current.dir_ang[0], [45.0, 17.5]);
+        assert_eq!(m.counter, 1.0);
+        m.set_event_blend(0, 1, 1.0);
+        assert_eq!(m.current.dir_ang[0], [90.0, 40.0]);
+        // A normal selection clears the fraction.
+        m.set_work(2, 0.0, false);
+        assert_eq!(m.fraction, 0.0);
     }
 }
