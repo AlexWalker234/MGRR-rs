@@ -1,5 +1,5 @@
 //! The Blade Mode root state (`Zangeki`) enter: the context fields it resets and
-//! the camera / velocity requests, as a pure function for `Controller::enter_blade`.
+//! the camera / velocity requests, as a pure function for `Controller::zangeki_enter`.
 
 /// The Zangeki context fields the root enter writes.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

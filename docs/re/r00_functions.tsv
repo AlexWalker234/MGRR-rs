@@ -5091,7 +5091,7 @@
 0x00B7DA60	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7DAB0	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7DF20	translated	Raiden: Et000d placement (Zangeki jump 7500 / vault 6062 with slow reset; zangeki_jump.rs / zangeki_vault.rs)
-0x00B7E090	translated	raiden: enter Blade Mode (controller/blade_in_out.rs enter_blade_mode, host calls in exe order; the controller's enter_blade keeps +0xBFC / action 0x45 itself)
+0x00B7E090	ported	raiden: Blade Mode enter / leave live on the Controller (controller/blade_in_out_live.rs BladeIo host: 0x00B7E090 blade_mode_in, 0x00B8A040 blade_mode_out, 0x00B95270+0x00B89F80 action_45_input, 0x00B89E20 blade_allowed_exe)
 0x00B7E1D0	replaced	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E1F0	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7E200	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -5556,10 +5556,10 @@
 0x00B89850	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B89A20	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B89C20	translated	event QTE request
-0x00B89E20	translated	raiden: Blade Mode allowed with the work side effects (blade_in_out::blade_allowed: state 0xB reset, work +0x2F0 hold dropped on LT release; pure form blade_work::blade_allowed)
+0x00B89E20	ported	raiden: Blade Mode enter / leave live on the Controller (controller/blade_in_out_live.rs BladeIo host: 0x00B7E090 blade_mode_in, 0x00B8A040 blade_mode_out, 0x00B95270+0x00B89F80 action_45_input, 0x00B89E20 blade_allowed_exe)
 0x00B89F30	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
-0x00B89F80	translated	Blade Mode
-0x00B8A040	translated	raiden: leave Blade Mode, resume (blade_in_out::leave_blade_resume: work +0x3EC/+0x3F0 resume, fall 0xB clears +0x890.. and sets +0x2C60; +0x89C takes an uninitialised stack word in the exe: DEVIATION 0)
+0x00B89F80	ported	raiden: Blade Mode enter / leave live on the Controller (controller/blade_in_out_live.rs BladeIo host: 0x00B7E090 blade_mode_in, 0x00B8A040 blade_mode_out, 0x00B95270+0x00B89F80 action_45_input, 0x00B89E20 blade_allowed_exe)
+0x00B8A040	ported	raiden: Blade Mode enter / leave live on the Controller (controller/blade_in_out_live.rs BladeIo host: 0x00B7E090 blade_mode_in, 0x00B8A040 blade_mode_out, 0x00B95270+0x00B89F80 action_45_input, 0x00B89E20 blade_allowed_exe)
 0x00B8A140	translated	raiden: leave Blade Mode to an action (blade_in_out::leave_blade_to)
 0x00B8A1D0	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8A4C0	partial	raiden: free-run allowed (raiden_action_work::free_run_allowed; live in the free-run input; other inputs' tail still the inferred run-held test; +0x3860 not modelled)
@@ -5783,7 +5783,7 @@
 0x00B94ED0	partial	raiden: air-attack flags reset (controller/air.rs reset_air_attacks: +0x2654/+0x2620/+0x268C; not: 0x00B88400, vt+0x39C, kind 3 sheath bone 0x701 (+0x1424), +0x2688, up vector 0x00B893E0((0,1,0),1) + DAT_01BEA560/5A0 frame copy, 0x00A81330, +0x27E4/+0x2C28/+0x2644, bone 0xF00 flag 0x1000)
 0x00B94FC0	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B95140	partial	event QTE return
-0x00B95270	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B95270	ported	raiden: Blade Mode enter / leave live on the Controller (controller/blade_in_out_live.rs BladeIo host: 0x00B7E090 blade_mode_in, 0x00B8A040 blade_mode_out, 0x00B95270+0x00B89F80 action_45_input, 0x00B89E20 blade_allowed_exe)
 0x00B95330	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B953A0	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B954D0	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
@@ -6161,7 +6161,7 @@
 0x00BD1D40	translated	Raiden: part-QTE aim (player/event_aim.rs)
 0x00BD2460	translated	Blade Mode
 0x00BD2570	partial	Zangeki root execute: ctx_tick + zangeki_ctx_fields (+0x3F4, +0x30C/+0x314, +0x504/+0x508, Raiden +0x40C4, facing gate, lock-on slot B root_lock -> Combat::target_mgr via target_mgr_wire::apply_root_lock; state +0x34 writer not found)
-0x00BD2F70	partial	Blade Mode: exit_blade (ZangekiCtx::exit incl. b8a1d0 reset_work_fields, DAT_01DC08BC, +0x330=0x26 after an event; ExitPlayerFields; guide plane 85def0 / spine a83990 x3 by dropping Blade); missing: d89e60(0x22/0x15) registry, c2ddc0 on DAT_01D616D0 (no manager access), ctx+0x190 vt+8(10,0,0), DAT_01bea9a0, ripper_exit3 inputs
+0x00BD2F70	partial	Blade Mode: Zangeki exit = Controller::zangeki_exit, run by the leave's machine reset 0x00D82DE0 (ZangekiCtx::exit incl. b8a1d0 reset_work_fields, +0x330=0x26 after an event); no action request in the exit
 0x00BD3340	translated	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BD3610	translated	Raiden: state type id
 0x00BD3620	translated	Raiden: wall pop / grabs (controller/parkour.rs, tick.rs; EST 0x22 at the pop, the grabs' let-go by the walk limit, foot fx via foot_effects; +0x41B4 consumer not traced)

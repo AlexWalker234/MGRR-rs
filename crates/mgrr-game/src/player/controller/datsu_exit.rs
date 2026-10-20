@@ -59,6 +59,8 @@ impl Controller {
             if let Some(b) = self.blade.as_mut() {
                 b.air = false;
             }
+            self.zctx.block.w062 = 0;
+            self.zctx.block.w0fb = 0;
             // `+0x890` = (0, 0, 0, 1).
             self.knock_vel = Vec3::ZERO;
             self.body.vel_y = 0.0;

@@ -19,7 +19,7 @@ fn ninja_run_hops_to_a_beam() {
 }
 
 /// Boxes as convex bodies (faces out), one body each.
-fn box_world(boxes: &[(Vec3, Vec3)]) -> CollisionWorld {
+pub(super) fn box_world(boxes: &[(Vec3, Vec3)]) -> CollisionWorld {
     use crate::collision::Tri;
     let mut w = CollisionWorld::default();
     for (body, &(lo, hi)) in boxes.iter().enumerate() {

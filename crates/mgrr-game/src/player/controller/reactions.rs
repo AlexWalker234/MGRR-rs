@@ -109,6 +109,10 @@ impl Controller {
         if self.act == Act::Blade {
             self.slow.end();
             self.blade = None;
+            // *inferred*: the resume slot `+0x3EC` / `+0x3F0` / `+0x188` is
+            // cleared as every traced leave does (`0x00B8A040`, `0x00B8C170`).
+            let b = &mut self.zctx.block;
+            (b.w0fb, b.w0fc, b.w062) = (0, 0, 0);
             sounds.push((0.0, "core_se_btl_zangeki_out".into()));
             sounds.extend(self.bgm_exit());
         }

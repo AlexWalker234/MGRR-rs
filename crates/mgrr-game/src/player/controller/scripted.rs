@@ -85,7 +85,9 @@ impl Controller {
     pub fn start_part_blade(&mut self) -> Vec<(f32, String)> {
         let mut out = TickOut::default();
         let yaw = self.yaw;
-        self.enter_blade(yaw, &mut out);
+        // The part's forced Blade Mode (`0x00BF5600` → `0x00BE8F50`): without
+        // a kind `+0x40C8`, `0x00B7E090(0)`.
+        self.blade_mode_in(0, &PadState::default(), yaw, &mut out);
         self.yaw = yaw;
         if let Some(b) = self.blade.as_mut() {
             b.aim_yaw = yaw;
@@ -149,7 +151,9 @@ impl Controller {
         self.slow.zan_disp = false;
         let mut out = TickOut::default();
         let yaw = self.yaw;
-        self.enter_blade(yaw, &mut out);
+        // Action 0x46 (`0x00B89C20`), then `Zangeki` (0x44).
+        self.set(Act::Blade);
+        self.zangeki_enter(yaw, &mut out);
         self.yaw = yaw;
         if let Some(b) = self.blade.as_mut() {
             b.aim_yaw = yaw;
@@ -163,7 +167,7 @@ impl Controller {
         // child request (event `0x24`: `ZangekiIdle` via `+0xDC`).
         let _ = crate::player::event_qte_state::event_enter(&mut self.zctx, true, event);
         // The exe's event QTE never enters `ZangekiReady` (its enter asks for
-        // the child itself), so the Ready enter flags `enter_blade` set are
+        // the child itself), so the Ready enter flags `zangeki_enter` set are
         // not there (`0x00BF1210` itself writes `+0x300` = 0).
         self.zctx.f2f8 = false;
         self.zctx.f300 = false;

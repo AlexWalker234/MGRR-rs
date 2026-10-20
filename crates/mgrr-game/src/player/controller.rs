@@ -80,6 +80,7 @@ mod raiden_msgs;
 mod raiden_stance;
 pub mod blade_resets;
 pub mod blade_in_out;
+mod blade_in_out_live;
 mod air_request;
 pub mod blade_exits;
 pub use datsu_chain::{CHAIN_BELOW, CHAIN_RADIUS};
@@ -616,6 +617,9 @@ pub struct Controller {
     pub et0006: super::et0006::Et0006,
     /// The Zangeki state context's fields (`player::blade_states`).
     pub zctx: super::blade_states::ZangekiCtx,
+    /// Raiden's fields the Blade Mode enter / leave (`0x00B7E090`,
+    /// `0x00B8A040`, `0x00B95270`) write and nothing in the port reads yet.
+    pub blade_fields: blade_in_out::BladeFields,
     /// Raiden's fields the Zangeki exit resets (`0x00BD2F70`).
     pub zexit: super::blade_states::ExitPlayerFields,
     /// The left-hand IK post-control (`+0x3BF0`, `player::hand_ik`).

@@ -13,10 +13,12 @@ impl Controller {
         }
     }
 
-    /// Enters Blade Mode (`ZangekiStatePl0010` enter `0x00BF1210`): the
-    /// slow mode, the ready motion, Raiden turned to the view.
-    pub(super) fn enter_blade(&mut self, cam_yaw: f32, out: &mut TickOut) {
-        self.set(Act::Blade);
+    /// The work state 0x44's enter (`ZangekiStatePl0010` enter `0x00BF1210`
+    /// and the child it picks): the slow mode, the ready motion, Raiden
+    /// turned to the view. Run by `0x00B7E090` (`blade_mode_in`) through
+    /// its `enter_work_state(0x44)`, or by the action-0x46 entries (event
+    /// QTEs, the Zangeki jump / vault), which set the action themselves.
+    pub(super) fn zangeki_enter(&mut self, cam_yaw: f32, out: &mut TickOut) {
         self.blade = Some(Blade::enter(&self.slow, &self.energy));
         // `0x00BF1210`'s child: no lock-on target and no flag-0x10 part in
         // the port's query (R-00 registers none), so Intercept stays out.
@@ -31,9 +33,6 @@ impl Controller {
         }
         // `ZangekiReady`'s enter (`0x00BE4C10`): context `+0x2F8` / `+0x300`.
         self.zctx.ready_enter();
-        // `0x00B7E090` (action 0x45, Blade Mode entered): Raiden's `+0xBFC`
-        // = 1, read once after a slash by `0x00B8C400`.
-        self.zctx.raiden_bfc = true;
         // Context `+0x528`: Blade Mode entered with a slow mode (`0x00BE5120`).
         self.zctx.f528[0] = self.blade.as_ref().is_some_and(|b| b.mode != blade::SlowMode::Off) as u32;
         info!("Blade Mode entered: {:?} (slow {:.0} frames left)", self.blade.as_ref().map(|b| b.mode), self.slow.timer);
@@ -85,11 +84,14 @@ impl Controller {
         // `0x00BE4C10`: the held `Et0006` (Raiden's `+0x4BC`) `+0x8D0` = 0.
         self.et0006.on = false;
         // `ZangekiReady` enter (`0x00BB8000`): off the ground the context's
-        // `+0x188` = 1 and the vertical velocity `+0x894` = 0.
+        // `+0x188` = 1, its resume slot `+0x3EC` = the fall `0xB` (taken by
+        // the leave `0x00B8A040`) and the vertical velocity `+0x894` = 0.
         if !self.body.grounded {
             if let Some(b) = self.blade.as_mut() {
                 b.air = true;
             }
+            self.zctx.block.w062 = 1;
+            self.zctx.block.w0fb = super::blade_in_out::ACTION_FALL;
             self.air.vel.y = 0.0;
             self.air.step = 3;
             self.air.rising = false;
@@ -137,20 +139,18 @@ impl Controller {
         Some((0.0, name.into()))
     }
 
-    /// Leaves Blade Mode (`0x00BD2F70`): the slow stops at once; the slash
-    /// effect (EST `0x5F`) fades out over 10 frames
-    /// (`0x00A8C9B0(0, 0x5F, 10, 0)`).
+    /// The work state 0x44's exit (`0x00BD2F70`), run by the machine reset
+    /// `0x00D82DE0` → `0x00D82D10` (every root node's exit, slot 8) that the
+    /// leaves `0x00B8A040` / `0x00B8A140` make: the slow stops at once; the
+    /// slash effect (EST `0x5F`) fades out over 10 frames
+    /// (`0x00A8C9B0(0, 0x5F, 10, 0)`). The action Raiden resumes is the
+    /// leave's (`blade_mode_out`), not the exit's.
     /// Original: 0x00BD2F70 (Zangeki exit)
-    pub(super) fn exit_blade(&mut self, pad: &PadState, cam_yaw: f32, out: &mut TickOut) {
+    pub(super) fn zangeki_exit(&mut self, out: &mut TickOut) {
         self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0, ctl: None });
         if self.slow.end() {
             out.sounds.push((0.0, "core_se_btl_slow_out".into()));
         }
-        // The action Blade Mode resumes (`0x00B8A040` / `0x00B8A140`: the
-        // context's `+0x3EC`, set to the fall `0xB` by `ZangekiReady`'s enter
-        // in the air and cleared by the landing's exit): the fall with the
-        // velocity cleared, else idle.
-        let resume_fall = self.blade.as_ref().is_some_and(|b| b.air) && !self.body.grounded;
         // The event QTE's exit (`0x00BCE980`): its flag block, `+0x330` =
         // 0x26, `+0x500` = 0.
         if self.blade.as_ref().is_some_and(|b| b.event.is_some()) {
@@ -180,12 +180,6 @@ impl Controller {
         self.player.slash = None;
         out.sounds.push((0.0, "core_se_btl_zangeki_out".into()));
         out.sounds.extend(self.bgm_exit());
-        if resume_fall {
-            self.air.vel = Vec3::ZERO;
-            self.enter(Act::Fall { ninja: false }, pad, cam_yaw);
-        } else {
-            self.enter(Act::Idle, pad, cam_yaw);
-        }
     }
 
     /// Starts a slash along a screen line (the enter of `ZangekiYoko`
@@ -348,7 +342,6 @@ impl Controller {
         // `+0x338C` × `0x00BC4C20` (0.24 while cell 0 is not full on
         // Normal; `player::energy`).
         self.energy_clock.blade_drain(&mut self.energy, &self.energy_params);
-        let cutting = matches!(b.phase, Phase::Slash { cut_done: false, .. });
         // `ZangekiChance` (`0x00BF89B0`): left, forced, whatever runs, when
         // the energy is gone (not in the prologue: `0x00BDA020` = 0) or the
         // slow's timer `+0x341C` is out; else the timer is held at its start
@@ -362,7 +355,12 @@ impl Controller {
         if let (blade::Child::Chance { held }, None) = (b.child, b.event) {
             let empty = !self.energy.prologue && self.energy.total() <= 0.0;
             if empty || self.slow.timer <= 0.0 {
-                self.exit_blade(pad, cam_yaw, out);
+                // *unresolved*: the exe asks for the work's `Dead` node
+                // (0xB, `0x00B92BE0(100, 1)`), which runs the Zangeki exit;
+                // what ends action 0x45 after it was not found (the 0x45
+                // input's `0x00B89F80` still waits for LT). The port leaves
+                // through `0x00B8A040(0, 0, 0)` as the LT release does.
+                self.blade_mode_out(false, false, pad, cam_yaw, out);
                 return;
             }
             if held > 0.0 {
@@ -387,21 +385,22 @@ impl Controller {
         }
         // `0x00BD2570`: no life left (`+0x870` < 1) ends Blade Mode, forced,
         // except in an event QTE.
+        // *unresolved* as the Chance's leave above (`0x00B92BE0(100, 1)`
+        // to `Dead`); the port leaves through `0x00B8A040(0, 0, 0)`.
         if self.life <= 0.0 && b.event.is_none() {
-            self.exit_blade(pad, cam_yaw, out);
+            self.blade_mode_out(false, false, pad, cam_yaw, out);
             return;
         }
-        // An event QTE (kind `+0x40C8` = 8, child 0x34, not `ZangekiChance`)
-        // is ended by its event (`end_event_blade`), not by letting go of LT.
-        // The leave check `0x00B89F80` (input 0x45, `0x00B95270`) ends in
-        // `!0x00B7A500` (`blade_wanted`). Not ported, none reachable in R-00's
-        // free play: its forced leaves (global `0x01BEA090` bit 0x8000,
-        // `+0x3BCC`, the `+0x7D0` context's flag), its holds (kind `+0x40C8`
-        // = 4, global bit 0x20000000, `0x00606DE0` without `0x00B83E50`) and
-        // the `+0x3860` leave.
-        if !self.blade_wanted && !cutting && b.event.is_none() {
-            self.exit_blade(pad, cam_yaw, out);
-            return;
+        // Action 0x45's input (`0x00B95270`): `+0x26D8` = 1 and the leave
+        // check `0x00B89F80`; when it fires `+0x3188` = 180, vtable `+0x388(0)`
+        // and `0x00B8A040(0, 0, 0)`. An event QTE / the Zangeki jump / vault
+        // run under action 0x46 (`0x00B89C20`), whose input is not this one:
+        // they are ended by their events (`end_event_blade`).
+        if b.event.is_none() {
+            let kind = crate::player::blade_states::kind_40c8(false, b.on_parts, matches!(b.child, blade::Child::Chance { .. }));
+            if self.action_45_input(kind, pad, cam_yaw, out) {
+                return;
+            }
         }
         // Zandatsu (`ZangekiDatsu*`, B / F): an exposed spine in reach.
         if pad.pressed(action::INTERACT) {
@@ -962,6 +961,9 @@ impl Controller {
                     b.air = false;
                     b.landed = false;
                 }
+                // The exit's `+0x188` / `+0x3EC` = 0 (no fall to resume).
+                self.zctx.block.w062 = 0;
+                self.zctx.block.w0fb = 0;
                 self.air.vel = Vec3::ZERO;
                 self.play_id_fade(blade::anim::AIR_LANDING, 1.0);
             }

@@ -165,7 +165,9 @@ impl Controller {
         // `Et0006`'s effect size: 2 at the set-up (`0x00BCF000`), 0.65 at the
         // event's enter (`0x00BCDBC0`), both this frame.
         self.et0006.set_size_scale(2.0);
-        self.enter_blade(yaw, out);
+        // Action 0x46 (`0x00B89C20`), then `Zangeki` (0x44).
+        self.set(Act::Blade);
+        self.zangeki_enter(yaw, out);
         self.et0006.set_size_scale(0.65);
         self.yaw = yaw;
         if let Some(b) = self.blade.as_mut() {
@@ -183,7 +185,7 @@ impl Controller {
         // the child is `ZangekiIdle`, as set above).
         let _ = crate::player::event_qte_state::event_enter(&mut self.zctx, true, EVENT);
         // The exe's event QTE never enters `ZangekiReady` (its enter asks for
-        // the child itself), so the Ready enter flags `enter_blade` set are
+        // the child itself), so the Ready enter flags `zangeki_enter` set are
         // not there (`0x00BF1210` itself writes `+0x300` = 0).
         self.zctx.f2f8 = false;
         self.zctx.f300 = false;
