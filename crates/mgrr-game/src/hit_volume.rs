@@ -88,6 +88,38 @@ pub trait IdClass {
     fn class_9f9400(&self, id: u32) -> bool;
 }
 
+/// The exe's id-class predicates.
+pub struct ExeIds;
+
+/// The ids `0x009D1E40` accepts (class 0xD0000 / 0xE0000 objects).
+pub const IDS_9D1E40: [u32; 20] = [
+    0xD000F, 0xD0080, 0xD0084, 0xD0085, 0xD00CD, 0xD00ED, 0xD0171, 0xD017B, 0xD01F1, 0xD01F2, 0xD0226, 0xD0315, 0xD0316, 0xD0504, 0xD00E6, 0xD00E7, 0xD00EE, 0xE0084,
+    0xE0085, 0xE0086,
+];
+
+impl IdClass for ExeIds {
+    /// Original: 0x009D1E40
+    fn class_9d1e40(&self, id: u32) -> bool {
+        IDS_9D1E40.contains(&id)
+    }
+    /// Original: 0x009F9500 (a DLC id: high byte set, not −1)
+    fn class_9f9500(&self, id: u32) -> bool {
+        id != u32::MAX && id & 0xFF00_0000 != 0
+    }
+    /// Original: 0x009F9350 (class 0x10000, `pl`)
+    fn class_9f9350(&self, id: u32) -> bool {
+        id & 0xF_0000 == 0x1_0000
+    }
+    /// Original: 0x009F93B0 (class 0x20000, `em`)
+    fn class_9f93b0(&self, id: u32) -> bool {
+        id & 0xF_0000 == 0x2_0000
+    }
+    /// Original: 0x009F9400 (class 0x30000, `wp`)
+    fn class_9f9400(&self, id: u32) -> bool {
+        id & 0xF_0000 == 0x3_0000
+    }
+}
+
 /// Pick one of eight table pointers (0 = none) for a target id; slot 0 is
 /// the fallback.
 ///

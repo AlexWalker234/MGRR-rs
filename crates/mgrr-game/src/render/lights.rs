@@ -264,18 +264,21 @@ fn step_lights(
 /// The final pass's noise registers, once a game frame (`0x00A20B10`).
 /// The light block `0x01B83D30` is a whole copy of one Work (`0x00A36590`
 /// from `0x00A45590`: the target once the blend value reaches 1, *inferred*
-/// direction). `DAT_01F6C938` sums a speed handle (`0x01BE9454`,
-/// `0x00A4B610`) once a frame; here the world rate (*inferred*: the
-/// handle's group not traced).
+/// direction). `t` (`DAT_01F6C938`, `filter::noise_time`) is the noise
+/// clock, which adds the value of the channel-3 speed handle `0x01BE9454`
+/// once a frame (`0x00A4B610`). *inferred*: channel 3 (the time group of
+/// ordinary objects, e.g. `BehaviorAppBase`) runs at the world rate. The
+/// port has no event mode 3 (movies), so `t` is always the clock.
 fn step_noise(lights: Res<StageLights>, time: Option<Res<crate::blade::TimeScale>>, mut filter: ResMut<super::filter::FilterFrame>) {
     let Some((from, to, t)) = lights.fog_works() else { return };
     let w = if t >= 1.0 { to } else { from };
     let f = &mut *filter;
-    f.noise_t += time.map_or(1.0, |t| t.world);
+    f.noise_t = super::filter::accumulate_noise_time(f.noise_t, time.map_or(1.0, |t| t.world));
+    let t = super::filter::noise_time(false, None, f.noise_t);
     // `DAT_018D1F70`: `render::glare` draws exactly while a stage filter is
     // set. Nothing here sets the freeze bit of `DAT_01BEA080` (flags 0).
     let glare = f.params.is_some();
-    f.noise[0] = super::filter::final_pass_noise(glare, 0, f.noise_t, w.noise_param, f.noise[0]);
+    f.noise[0] = super::filter::final_pass_noise(glare, 0, t, w.noise_param, f.noise[0]);
     f.noise[1] = w.noise_col;
 }
 

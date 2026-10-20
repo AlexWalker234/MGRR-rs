@@ -2476,7 +2476,7 @@
 0x009D18A0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D18F0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D1CA0	translated	Effects: EffectAttr requests (FrameCallBan, call entry)
-0x009D1E40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009D1E40	translated	Effects: id-class predicates (hit_volume::ExeIds)
 0x009D1F40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D2B00	replaced	Engine: Math and containers
 0x009D2F00	translated	Engine: Math and containers
@@ -2484,10 +2484,10 @@
 0x009D4730	translated	Engine: Effect controller / effect start-stop
 0x009D4750	translated	Engine: Effect controller / effect start-stop
 0x009D4780	translated	Engine: Effect controller / effect start-stop
-0x009D5B00	partial	Engine: effect enable test (mgrr_fx::esp_enable::enable_test full port); missing: sim::step feeds only AR, pause test 0x009D58F0 unported
-0x009D5EA0	partial	Engine: effect frame hooks (fx::frame, pure ports); missing: callees 0x00F80F10, pool vtable +0x10, 0x00EC8050, 0x00F40EF0/0x00F40F60/0x00F40F20, 0x00EC6FF0 not wired
-0x009D5F00	partial	Engine: effect frame hooks (fx::frame, pure ports); missing: callees 0x00F80F10, pool vtable +0x10, 0x00EC8050, 0x00F40EF0/0x00F40F60/0x00F40F20, 0x00EC6FF0 not wired
-0x009D5F80	partial	Engine: effect frame hooks (fx::frame, pure ports); missing: callees 0x00F80F10, pool vtable +0x10, 0x00EC8050, 0x00F40EF0/0x00F40F60/0x00F40F20, 0x00EC6FF0 not wired
+0x009D5B00	translated	Engine: effect enable test + pause test (mgrr_fx::esp_enable, run per object by sim::step; owner-set env defaults)
+0x009D5EA0	partial	Engine: effect frame hooks, run by Effects::step (fx::frame::SystemHooks); missing: pools' vtable +0x10 unresolved, 0x00F80F10 replaced (no D3D9 shaders)
+0x009D5F00	partial	Engine: effect frame start, run by Effects::step after the update (SystemHooks: +0xC8, +0xCC count, bit 0x200); missing: 0x00EC8050 texture list, 0x00F416F0 camera block, 0x00EC6FF0 records, DAT_01B78868
+0x009D5F80	partial	Engine: effect frame end, run by Effects::step; 0x00F40F20 = EspListThread +0x18 (0x00F436C0 sound lists) no-op: sims post cues directly
 0x009D6140	translated	Engine: EspControllerBullet dtor (fx::frame::bullet_delete over esp_controller::hitstrip_dtor)
 0x009DBCF0	translated	Engine: Hit / attack volumes and collision queries
 0x009DBD40	translated	Engine: Hit / attack volumes and collision queries
@@ -2498,12 +2498,12 @@
 0x009E02A0	translated	Engine: Effect controller / effect start-stop
 0x009E5D90	partial	attr effect matrix: hit frame + position, scale 1 (enemy/gun.rs hit_matrix; record frame inferred)
 0x009E5E80	partial	Engine: Hit / attack volumes and collision queries
-0x009E5FD0	partial	Effects: EffectAttr call lookup + FrameCallBan (ban before entry lookup, fx::Effects::attr_effect); missing: fallbacks 0x009DC560 / 0x009E5E80 not compared
+0x009E5FD0	translated	Effects: EffectAttr call lookup (AttrTable::lookup: ban, AttrList ObjId/0x009DC560 by id, AttrAll 0x009E5E80; slot names inferred)
 0x009E7B70	replaced	Engine: Math and containers
 0x009E85D0	translated	Engine: Effect controller / effect start-stop
-0x009EC4B0	partial	Effects: EffectAttr request; missing: +0x44 from player +0x4BC, attr 0x13 override (0x009F9350/93B0 + DAT_01BEA060&0x40), entry +0x14 threshold vs +0x40, once-latch DAT_01B78850 for call DAT_0188F5E0
+0x009EC4B0	partial	Effects: hit EffectAttr request (fx::attr_request::hit_request, Effects::attr_effect: override, latch, kind/radius); missing: +0x3C bone default, queue limit DAT_01B7A890, callers pass no +0x40 value / +0x44 player default
 0x009EC6B0	translated	Engine: Hit / attack volumes and collision queries
-0x009F26B0	partial	Effects: EffectAttr request (cut faces); missing: +0x44/+0x3C defaults, attr 0x13 override, call-0 object dedupe list 0x01B7A974 + latch DAT_01B78850, threshold +0x14
+0x009F26B0	partial	Effects: cut-face EffectAttr request (fx::attr_request::cut_face_request, Effects::cut_face_effect: list 0x01B7A974, latch, kind/radius); missing: face attr/value (+0x28/+0x40), +0x3C bone default
 0x009F79C0	translated	Engine: Object base
 0x009F7A90	documented	Engine: Object base
 0x009F7B80	documented	Engine: Object base
@@ -2533,16 +2533,16 @@
 0x009F92A0	translated	Engine: Object base
 0x009F92F0	translated	Engine: Object base
 0x009F9320	translated	Engine: Object base
-0x009F9350	translated	Engine: Object base
+0x009F9350	translated	Effects: id-class predicates (hit_volume::ExeIds)
 0x009F9370	translated	
-0x009F93B0	translated	Engine: Object base
-0x009F9400	translated	Engine: Object base
+0x009F93B0	translated	Effects: id-class predicates (hit_volume::ExeIds)
+0x009F9400	translated	Effects: id-class predicates (hit_volume::ExeIds)
 0x009F9420	translated	Engine: Object base
 0x009F9460	translated	Engine: Object base
 0x009F9480	translated	Engine: Object base
 0x009F94A0	translated	Engine: Object base
 0x009F94C0	translated	Engine: Object base
-0x009F9500	translated	Engine: Object base
+0x009F9500	translated	Effects: id-class predicates (hit_volume::ExeIds)
 0x009F95C0	translated	Engine: Object base
 0x009F9670	translated	Engine: Object base
 0x009F96E0	translated	Engine: Object base
@@ -2897,7 +2897,7 @@
 0x00A20440	partial	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
 0x00A205F0	documented	render HDAO draw (unreachable on PC: DAT_01BE5550 never set)
 0x00A208E0	partial	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
-0x00A20B10	partial	Post chain: final pass (render::filter final_pass_noise); missing: speed handle 0x01BE9454 behind t (world rate used)
+0x00A20B10	partial	Post chain: final pass (render::filter final_pass_noise, noise_time 0x00A28830 part); missing: event mode 3 time (no movies), channel-3 speed = world rate inferred
 0x00A21070	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A21100	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A21250	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -2917,7 +2917,7 @@
 0x00A28280	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A28680	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A28820	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A28830	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A28830	partial	Graphics: frame setup; the DAT_01F6C938 noise time part ported (render::filter::noise_time); rest not
 0x00A289A0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A28B40	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A28B50	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -2990,7 +2990,7 @@
 0x00A475D0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A497E0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A49D40	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A4A2D0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4A2D0	translated	Effects: 3-byte stub XOR EAX,EAX;RET (L: listing) -> 0: EffectAttr remap 0x01B7A938 never runs on PC (fx::attr_request::stage_remap_on)
 0x00A4A320	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4A350	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4A3D0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -8890,9 +8890,9 @@
 0x00F400D0	replaced	port renderer / engine (wgpu, Bevy)
 0x00F405C0	replaced	Engine: effect system (functions.md engine pass)
 0x00F40EA0	replaced	Engine: effect system (functions.md engine pass)
-0x00F40EF0	replaced	Engine: effect system (functions.md engine pass)
+0x00F40EF0	translated	Effects: EspListThread +0xC8/+0xCC words (fx::frame::EspListThread)
 0x00F40F20	replaced	Engine: effect system (functions.md engine pass)
-0x00F40F60	replaced	Engine: effect system (functions.md engine pass)
+0x00F40F60	translated	Effects: EspListThread +0xC8/+0xCC words (fx::frame::EspListThread)
 0x00F416F0	translated	Effects: tex LOD camera block (fx/tex_lod.rs CameraBlock::update)
 0x00F41B10	translated	Engine: Effect controller / effect start-stop
 0x00F422C0	replaced	Engine: effect system (functions.md engine pass)

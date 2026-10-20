@@ -51,11 +51,81 @@ pub trait FrameHooks {
     fn pool_slot4(&mut self, i: usize);
 }
 
+/// The words of the effect manager's `EspListThread` (`+0x1E70`, built by
+/// `0x00F44140`, vftable `0x016DFCC8`) the frame hooks read and write.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct EspListThread {
+    /// `+0xC8` (`0x00F40EF0`).
+    pub c8: u32,
+    /// `+0xCC`: objects the enable test counted (`0x00F40F40`).
+    pub cc: u32,
+}
+
+impl EspListThread {
+    /// Original: 0x00F40EF0 (`+0xC8` = arg)
+    pub fn set_c8(&mut self, v: u32) {
+        self.c8 = v;
+    }
+    /// Original: 0x00F40F60 (`+0xCC`)
+    pub fn counted(&self) -> u32 {
+        self.cc
+    }
+    /// The enable test's count (`+0x34` bit 0x800000 objects;
+    /// interlocked in the exe).
+    ///
+    /// Original: 0x00F40F40
+    pub fn count(&mut self, n: u32) {
+        self.cc = self.cc.wrapping_add(n);
+    }
+    /// The start of the object update, vtable `+0x14` (called by the
+    /// camera block `0x00F416F0`): `+0xCC` = 0, then the live list is
+    /// split into five buckets for the update job (`LAB_00F41530`).
+    ///
+    /// Original: 0x00F42220 (the counter reset; the job is `sim::step`)
+    pub fn begin_update(&mut self) {
+        self.cc = 0;
+    }
+}
+
+/// The frame hooks over the parts the port has: the `EspListThread`
+/// words, and the count of this frame's object update (which the exe runs
+/// inside `0x00F416F0` through vtable `+0x14`). Not modelled (no state in
+/// the port): `0x00EC8050`'s texture list (`tex_lod::update_tex_lod` has no
+/// registered textures), the camera block of `0x00F416F0`
+/// (`tex_lod::CameraBlock`), the light records of `0x00EC6FF0` (the sims
+/// emit their lights directly), vtable `+0x18` (`0x00F436C0`: each live
+/// object's `+0x2C` sound list posted through `0x009327A0` unless
+/// `DAT_01BEA060 & 0x10000000`; the sims hand their cues to the sound queue
+/// instead), the 12 pools' slot `+0x10` and the generic shader reset
+/// `0x00F80F10` (replaced: the port has no D3D9 shader objects).
+pub struct SystemHooks<'a> {
+    pub list: &'a mut EspListThread,
+    /// `+0x34` bit 0x800000 objects the update counted.
+    pub counted: u32,
+}
+
+impl FrameHooks for SystemHooks<'_> {
+    fn ec8050(&mut self) {}
+    fn f40ef0(&mut self, arg: u32) {
+        self.list.set_c8(arg);
+    }
+    fn f416f0(&mut self) {
+        self.list.begin_update();
+        self.list.count(self.counted);
+    }
+    fn f40f60(&mut self) -> bool {
+        self.list.counted() != 0
+    }
+    fn ec6ff0(&mut self) {}
+    fn f40f20(&mut self) {}
+    fn f80f10(&mut self) {}
+    fn pool_slot4(&mut self, _i: usize) {}
+}
+
 /// Effect pools per-frame step: the shader reset, then slot `+0x10` of each
 /// of the 12 pools in address order (two runs of six).
 ///
 /// Original: 0x009D5EA0
-#[allow(dead_code)] // tested pure port; the pools and the shader reset are not modelled
 pub fn pools_step<H: FrameHooks>(h: &mut H) {
     h.f80f10();
     for i in 0..POOL_COUNT {
@@ -69,7 +139,6 @@ pub fn pools_step<H: FrameHooks>(h: &mut H) {
 /// bit 0x200 from `0x00F40F60`, then the light requests.
 ///
 /// Original: 0x009D5F00
-#[allow(dead_code)] // tested pure port; the callees are not modelled
 pub fn frame_start<H: FrameHooks>(g: &mut FrameGlobals, b78868: u32, h: &mut H) {
     if b78868 != 0 {
         g.f084 |= F084_B78868;
@@ -93,7 +162,6 @@ pub fn frame_start<H: FrameHooks>(g: &mut FrameGlobals, b78868: u32, h: &mut H) 
 /// Effect system frame end: `0x00F40F20` unless the system is off.
 ///
 /// Original: 0x009D5F80
-#[allow(dead_code)] // tested pure port; 0x00F40F20 is not modelled
 pub fn frame_end<H: FrameHooks>(g: &FrameGlobals, h: &mut H) {
     if g.f09c & SYS_FX_OFF == 0 {
         h.f40f20();
@@ -292,6 +360,18 @@ mod tests {
         fn pool_slot4(&mut self, i: usize) {
             self.calls.push(format!("pool{i}"));
         }
+    }
+
+    #[test]
+    fn system_hooks_count_and_flag() {
+        let mut list = EspListThread { c8: 0, cc: 7 };
+        let mut g = FrameGlobals::default();
+        frame_start(&mut g, 0, &mut SystemHooks { list: &mut list, counted: 0 });
+        assert_eq!(list, EspListThread { c8: 1, cc: 0 });
+        assert_eq!(g.f084 & F084_F40F60, 0);
+        frame_start(&mut g, 1, &mut SystemHooks { list: &mut list, counted: 2 });
+        assert_eq!(list.cc, 2);
+        assert_eq!(g.f084, F084_F40F60 | F084_B78868);
     }
 
     #[test]
