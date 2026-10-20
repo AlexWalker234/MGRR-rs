@@ -245,9 +245,35 @@ pub enum GutOp {
     CurrentFrame,
     /// `0x009FB990`: cloth on.
     ClothOn,
+    /// `0x00A9E290(name, 0, blend, 1.0, 0, -1.0, 1.0)`: play a motion by name.
+    PlayMotion { name: &'static str, blend: f32 },
+    /// `0x00A9F2B0(name, 0, 0, 1.0, 0, -1.0, 1.0)`: play a motion, no blend.
+    PlayMotionCut(&'static str),
+    /// `0x00A9F710(name)`: nonzero while that motion plays.
+    IsPlaying(&'static str),
+    /// `0x00A94C20(name)`: the motion's index, -1 when missing.
+    MotionIndex(&'static str),
+    /// `0x00A96030(0, rate)`: slot 0's playback rate.
+    SetRate(f32),
+    /// `0x00E049B0` on the timer object at this address: its time scale.
+    TimeScale(u32),
+    /// `0x00DE4550("_1_0_clp.bxm", 0)`: the cloth parameters; nonzero = found.
+    ClothParams,
+    /// `0x00DD3500(0xBE0, ..)` + `0x009FAD80`: create the cloth; nonzero = ok
+    /// (stored at `+0x76C`).
+    CreateCloth,
+    /// `0x00DD5650(DAT_01665048, +0x4B0)`: the cloth-creation failure log.
+    ClothLog,
+    /// `0x00A04230(params, 0x00A7C800(self, 0.5), self, 0.5)`: cloth set-up.
+    ClothSetup,
+    /// Cloth `+0xBAC` = 1.
+    ClothBac,
+    /// `0x004039A0(est, self, 0)` then `0x00A8C930(0x00E00B40(+0x4B0), ..)`:
+    /// start EST `est` of the gut's pack at its object.
+    StartEst(u32),
 }
 
-type Call<'a> = &'a mut dyn FnMut(GutOp) -> f32;
+pub(crate) type Call<'a> = &'a mut dyn FnMut(GutOp) -> f32;
 
 /// Original: 0x00ACDF10 (BehaviorDatsu init, vtable +0x40). Returns false
 /// when one of the base inits fails (the fields set before it stay set).
@@ -354,7 +380,7 @@ pub fn gut_release(g: &mut GutObj, call: Call) {
 
 /// The tail of the kind 1 / 2 updates: at step 3 disarm and delete (with a
 /// log line when `0x00A81410` fails).
-fn delete_at_step3(g: &mut GutObj, call: Call) {
+pub(crate) fn delete_at_step3(g: &mut GutObj, call: Call) {
     if g.step != DELETE_STEP {
         return;
     }

@@ -54,18 +54,27 @@ impl Controller {
     }
 
     pub(super) fn foot_effects(&mut self, pad: &PadState, frame_before: f32) {
+        use super::super::foot_fx::{parkour_tail, tail_runs, FootAt};
         let held = pad.held(action::NINJA_RUN);
-        // The parkour states' executes call the foot effects (`0x00BD3910(0xB,
-        // 10)` with the button, `0x00BD39D0(10)` at the contact points; the
-        // other contact pair `+0x59C` / `+0x5A0` with 0xC / 0xD is not
-        // tracked); MiddleCatLeap only with the button (`0x00BDF590`).
-        let parkour = matches!(self.act, Act::DiveRoll | Act::WallPop | Act::WallGrab { .. } | Act::UnevenCliff | Act::CatLeap) || (self.act == Act::MiddleCatLeap && held);
-        if parkour || matches!(self.act, Act::NinjaRun | Act::Land | Act::Vault) {
+        // The parkour executes end with the four foot-effect helpers
+        // (`0x00BD3730(0xD, 0xC)`, `0x00BD37F0(0xD)`, `0x00BD3910(0xB, 10)`,
+        // `0x00BD39D0(10)`); LowOverJump (`0x00BDF470`) and MiddleCatLeap
+        // (`0x00BDF590`) only with the button. The second contact pair
+        // (`+0x59C` / `+0x5A0`) is never set in the exe: false here.
+        let low_over_jump = self.act == Act::Vault && !self.vault.middle && !self.vault.avoid;
+        let wrapped = low_over_jump || self.act == Act::MiddleCatLeap;
+        let parkour = matches!(self.act, Act::DiveRoll | Act::WallPop | Act::WallGrab { .. } | Act::UnevenCliff | Act::CatLeap | Act::MiddleCatLeap | Act::Vault);
+        if (parkour && tail_runs(wrapped, held)) || matches!(self.act, Act::NinjaRun | Act::Land) {
+            let mut contacts = [false; 4];
             for foot in std::mem::take(&mut self.player.steps_fired) {
-                self.fx.push(FxEvent { est: 10, at: FxAt::Contact(foot), ctl: None });
-                if held {
-                    self.fx.push(FxEvent { est: if foot == 0 { 10 } else { 11 }, at: FxAt::Root, ctl: None });
-                }
+                contacts[(foot as usize).min(1)] = true;
+            }
+            for f in parkour_tail(&contacts, held) {
+                let at = match f.at {
+                    FootAt::Actor => FxAt::Root,
+                    FootAt::Point(i) => FxAt::Contact(i),
+                };
+                self.fx.push(FxEvent { est: f.est, at, ctl: None });
             }
         }
         let start = [anim::NINJA_START, anim::NINJA_START_MIRROR].iter().any(|&id| self.lib.map.get(id).is_some_and(|u| self.player.is(&u.motion)));
