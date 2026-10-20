@@ -1122,7 +1122,7 @@
 0x008D8050	documented	Engine: Motion player / animation (map mirror -> play flag 0x40)
 0x008D87E0	replaced	Engine: Math and containers
 0x008D90B0	replaced	Engine: Math and containers
-0x008D93A0	documented	Engine: Loaders and resources
+0x008D93A0	translated	Engine: Loaders and resources (res_lookup.rs)
 0x008D9490	replaced	Engine: Math and containers
 0x008DCE10	partial	Engine: scene setup effect part (Effects::scene_setup_effects); callees identified (DAT_01BEA188 = NinjaRunEventManagerImplement vt 0x016A710C: +0x24 0x00C5F1C0, +0x34 0x00C5F010, +0x4C 0x00C1BC30, +0x64 0x00C2CD70, +0x84 0x00C2CFF0, +0x88 0x00C2D020, +0x0C 0x00C1BBF0); missing: the manager, 0x00D89E60/0x00A00A60 calls, objects 0xF0033..36, first event's garbled args
 0x008E0A30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -2594,12 +2594,12 @@
 0x009FDDE0	translated	Engine: Object base
 0x009FDE20	translated	Engine: Object base
 0x009FDE60	translated	Engine: Object base
-0x009FE180	documented	Engine: Loaders and resources
-0x009FE410	documented	Engine: Loaders and resources
-0x009FE620	documented	Engine: Loaders and resources
-0x009FE6B0	documented	Engine: Loaders and resources
-0x009FE710	documented	Engine: Loaders and resources
-0x009FE7D0	documented	Engine: Loaders and resources
+0x009FE180	translated	Engine: Loaders and resources (obj_res.rs)
+0x009FE410	translated	Engine: Loaders and resources (obj_res.rs)
+0x009FE620	translated	Engine: Loaders and resources (obj_res.rs)
+0x009FE6B0	translated	Engine: Loaders and resources (obj_res.rs)
+0x009FE710	translated	Engine: Loaders and resources (obj_res.rs)
+0x009FE7D0	translated	Engine: Loaders and resources (obj_res.rs)
 0x009FEB00	translated	Engine: Object base
 0x009FEDD0	translated	Engine: Object base
 0x009FF550	translated	Engine: Object base
@@ -2618,11 +2618,11 @@
 0x00A00730	documented	Engine: Object base
 0x00A0076F	documented	Engine: Object base
 0x00A008C0	documented	Engine: Object base
-0x00A00A60	documented	Engine: Loaders and resources
-0x00A00BD0	documented	Engine: Loaders and resources
-0x00A00CA0	documented	Engine: Loaders and resources
-0x00A00F80	documented	Engine: Loaders and resources
-0x00A01170	documented	Engine: Loaders and resources
+0x00A00A60	translated	Engine: Loaders and resources (obj_res.rs)
+0x00A00BD0	translated	Engine: Loaders and resources (obj_res.rs)
+0x00A00CA0	translated	Engine: Loaders and resources (obj_res.rs)
+0x00A00F80	translated	Engine: Loaders and resources (obj_res.rs)
+0x00A01170	translated	Engine: Loaders and resources (obj_res.rs)
 0x00A01300	translated	Engine: Object base
 0x00A01350	documented	Engine: Object base
 0x00A039E0	documented	Engine: chain physics / cParts (functions.md a0 pass)
@@ -7595,39 +7595,39 @@
 0x00DE34C0	translated	Engine: Math and containers
 0x00DE3530	replaced	Engine: Other functions in these ranges
 0x00DE3540	replaced	Engine: Other functions in these ranges
-0x00DE3550	documented	Engine: Loaders and resources
+0x00DE3550	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
 0x00DE3560	replaced	Engine: Other functions in these ranges
-0x00DE3570	documented	Engine: Loaders and resources
-0x00DE3580	documented	Engine: Loaders and resources
-0x00DE3590	documented	Engine: Loaders and resources
+0x00DE3570	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE3580	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE3590	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
 0x00DE3610	replaced	Engine: Other functions in these ranges
-0x00DE3670	documented	Engine: Loaders and resources
-0x00DE36A0	documented	Engine: Loaders and resources
-0x00DE3730	documented	Engine: Loaders and resources
-0x00DE37A0	documented	Engine: Loaders and resources
-0x00DE3850	documented	Engine: Loaders and resources
-0x00DE38D0	documented	Engine: Loaders and resources
-0x00DE3C20	documented	Engine: Loaders and resources
-0x00DE3CF0	documented	Engine: Loaders and resources
-0x00DE3D30	documented	Engine: Loaders and resources
-0x00DE3D80	documented	Engine: Loaders and resources
-0x00DE3DD0	documented	Engine: Loaders and resources
-0x00DE3E90	documented	Engine: Loaders and resources
-0x00DE3EE0	documented	Engine: Loaders and resources
-0x00DE3F20	documented	Engine: Loaders and resources
-0x00DE3FD0	documented	Engine: Loaders and resources
-0x00DE4130	documented	Engine: Loaders and resources
+0x00DE3670	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE36A0	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE3730	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE37A0	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE3850	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE38D0	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE3C20	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE3CF0	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE3D30	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE3D80	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE3DD0	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE3E90	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE3EE0	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE3F20	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE3FD0	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE4130	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
 0x00DE43C0	replaced	Engine: Other functions in these ranges
-0x00DE4420	documented	Engine: Loaders and resources
-0x00DE44B0	documented	Engine: Loaders and resources
-0x00DE4500	documented	Engine: Loaders and resources
-0x00DE4550	documented	Engine: Loaders and resources
-0x00DE46D0	documented	Engine: Loaders and resources
-0x00DE47A0	documented	Engine: Loaders and resources
-0x00DE4820	documented	Engine: Loaders and resources
-0x00DE4850	documented	Engine: Loaders and resources
-0x00DE48A0	documented	Engine: Loaders and resources
-0x00DE4C10	documented	Engine: Loaders and resources
+0x00DE4420	translated	Engine: Loaders and resources (obj_read/registry.rs)
+0x00DE44B0	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE4500	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE4550	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE46D0	translated	Engine: Loaders and resources (mgrr-formats dat_query.rs)
+0x00DE47A0	translated	Engine: Loaders and resources (obj_read/registry.rs)
+0x00DE4820	translated	Engine: Loaders and resources (obj_read/registry.rs)
+0x00DE4850	translated	Engine: Loaders and resources (obj_read/registry.rs)
+0x00DE48A0	translated	Engine: Loaders and resources (obj_read/registry.rs)
+0x00DE4C10	translated	Engine: Loaders and resources (obj_read/registry.rs)
 0x00DE4DC0	partial	Engine: Camera states
 0x00DE4EC0	translated	Engine: Camera states
 0x00DE5170	translated	Engine: Camera states
@@ -8614,12 +8614,12 @@
 0x00E7A5F0	documented	Sound manager over Wwise, listener presets, event slots (0x00E50140..0x00E7A6E0)
 0x00E7A6E0	documented	Sound manager over Wwise, listener presets, event slots (0x00E50140..0x00E7A6E0)
 0x00E7EBE0	documented	Engine: motion camera tracks (motion_cam.rs)
-0x00E86520	documented	Engine: file / object read system (functions.md engine pass)
+0x00E86520	translated	Engine: file / object read system (functions.md engine pass) (res_lookup.rs)
 0x00E91320	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
 0x00E91360	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
 0x00E913A0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
 0x00E913D0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
-0x00E91420	documented	Engine: file / object read system (functions.md engine pass)
+0x00E91420	replaced	Engine: file / object read system (functions.md engine pass): BXM reader replaced by mgrr_formats::bxm
 0x00E916F0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
 0x00E91740	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
 0x00E91810	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
@@ -8670,73 +8670,73 @@
 0x00E99730	replaced	Rust std collections / allocators
 0x00E99CA0	replaced	Rust std collections / allocators
 0x00E99CF0	replaced	Rust std collections / allocators
-0x00E9C100	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9C110	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9C120	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9C170	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9C520	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9C5E0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9C7B0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9C8F0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9C940	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9CBC0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9CC50	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9CD30	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9CDC0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9CE80	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9CEE0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9CF60	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9D0B0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9D120	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9D1E0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9D2C0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9D3C0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9D660	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9D6A0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9D710	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9D7A0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9D860	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9D9A0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9DA20	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9DAA0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9DBC0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9DF40	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9E0A0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9E170	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9E260	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9E570	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9E630	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9E750	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9E780	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9E7C0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9E810	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9E8F0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9E9D0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9EA80	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9EB50	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9EBB0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9EEB0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9EFB0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9F140	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9F150	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9F380	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9C100	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9C110	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9C120	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9C170	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9C520	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9C5E0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9C7B0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9C8F0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9C940	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9CBC0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9CC50	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9CD30	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9CDC0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9CE80	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9CEE0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9CF60	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9D0B0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9D120	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9D1E0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9D2C0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9D3C0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9D660	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9D6A0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9D710	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9D7A0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9D860	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9D9A0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9DA20	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9DAA0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9DBC0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9DF40	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9E0A0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9E170	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9E260	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9E570	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9E630	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9E750	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9E780	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9E7C0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9E810	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9E8F0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9E9D0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9EA80	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9EB50	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9EBB0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9EEB0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9EFB0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9F140	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9F150	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9F380	replaced	Engine: file / object read system (functions.md engine pass): listener dtor, Rust Drop
 0x00E9F4A0	replaced	Rust std (functions.md engine pass)
-0x00E9F5E0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9F7A0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9FA60	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9FAC0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9FBD0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9FD40	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9FD70	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9FE60	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9FE70	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9FEB0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9FED0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9FEF0	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9FF30	documented	Engine: file / object read system (functions.md engine pass)
-0x00E9FF50	documented	Engine: file / object read system (functions.md engine pass)
-0x00EA0A50	documented	Engine: file / object read system (functions.md engine pass)
-0x00EA0A60	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9F5E0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9F7A0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9FA60	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9FAC0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9FBD0	translated	Engine: file / object read system (functions.md engine pass) (obj_read/)
+0x00E9FD40	replaced	Engine: file / object read system (functions.md engine pass): CRI sound_stream file system, mgrr-vfs open_loose_cpk
+0x00E9FD70	replaced	Engine: file / object read system (functions.md engine pass): CRI file system shutdown, mgrr-vfs
+0x00E9FE60	replaced	Engine: file / object read system (functions.md engine pass): camera getters, the port passes the camera to mgrr-fx
+0x00E9FE70	replaced	Engine: file / object read system (functions.md engine pass): camera getters, the port passes the camera to mgrr-fx
+0x00E9FEB0	replaced	Engine: file / object read system (functions.md engine pass): camera getters, the port passes the camera to mgrr-fx
+0x00E9FED0	replaced	Engine: file / object read system (functions.md engine pass): camera getters, the port passes the camera to mgrr-fx
+0x00E9FEF0	replaced	Engine: file / object read system (functions.md engine pass): camera getters, the port passes the camera to mgrr-fx
+0x00E9FF30	replaced	Engine: file / object read system (functions.md engine pass): camera getters, the port passes the camera to mgrr-fx
+0x00E9FF50	replaced	Engine: file / object read system (functions.md engine pass): camera getters, the port passes the camera to mgrr-fx
+0x00EA0A50	translated	Engine: file / object read system (functions.md engine pass): empty
+0x00EA0A60	translated	Engine: file / object read system (functions.md engine pass): empty
 0x00EA10E0	replaced	Rust std (functions.md engine pass)
 0x00EA1210	replaced	Rust std (functions.md engine pass)
 0x00EA1CD0	replaced	Rust std (functions.md engine pass)

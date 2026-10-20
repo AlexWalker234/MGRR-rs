@@ -3775,13 +3775,13 @@ by the exe.
 | `0x00E9C170` | 32-byte key equality | |
 | `0x00E9C520`, `0x00E9CDC0` | ObjReadSystem work: unregister / register the loaded data with the resource system (`0x00DE3530`, `0x00932820` / `0x00932810`, the 0x1C-byte `+8/+0x14/+0x18` record), bit 31 of `+4` = registered | warnings `DAT_016D1C20` / `016D1BDC` / `016D1DD0` / `016D1D90` when the work's flags are wrong |
 | `0x00E9C5E0`, `0x00E9CE80` | `ObjReadSystem::Work` slots 3 / 2: a file of the work finished / was released: clear the matching handle (`+0xC` or `+0x10`, flags `4` / `8`, `0x00DE3570(0, 0 or 1)`); slot 3 deletes the work when both are gone | |
-| `0x00E9C7B0` | load watchdog: while any work in state 1 has flag 4, count frames `+0x84`; after 90 frames flag the highest-priority (`+0x48`) loading work with bit 8 (= read it first, inferred), subtract 30 and log once (`DAT_016D1CAC`); otherwise clear bit 8 everywhere | |
+| `0x00E9C7B0` | load watchdog: while any work in state 1 has flag 4 (allocation failed), count frames `+0x84` (reset when no live work has idle frames `+0x48`); at 90 the live work with the most idle frames gets bit 8 (evict: state 6 → 8 → 9 drops its data and goes back to state 1, which waits while bit 8 is set), subtract 30 and log once (`DAT_016D1CAC`); nothing starved → counters and every bit 8 cleared | |
 | `0x00E9C8F0`, `0x00E9C940` | find a live work (state `+0x4C` ≠ 0) by name key / by id `+0x28` | |
 | `0x00E9CBC0`, `0x00E9CC50` | file work "attach" / "detach" (bit 2 of `+0x3C`): for kinds 1..3 load / release the data (`0x00DE4420` / `0x00DE48A0` + `0x00F4B4E0` effect release), notify the listener `+0x58` (slot 1 / 2), register with `0x00932660` / `0x009326B0` | |
 | `0x00E9CD30`, `0x00E9CEE0` | pools: 0x200 `ObjReadSystemWork` (0x24 bytes), 0x400 `FileReadWork` (0x5C bytes) + 0x400 list; clears the counters `+0x7C..+0x9C` | |
 | `0x00E9CF60` | "id not loading": false while the work of that id is in state 1..5, 8 or 9 | used by the stage / enemy loaders |
 | `0x00E9D0B0` | data of a loaded work (state 6) by id, else 0 | |
-| `0x00E9D120` | per frame: the watchdog unless paused (`+0x80` ≠ 0 → clear bit 8 and the counters) | |
+| `0x00E9D120` | per frame: the watchdog while the mask `+0x80` is set (`0x00A01170` sets bit 1); mask 0 → clear bit 8 and the counters | |
 | `0x00E9D1E0` | file work finish: with data (`+0x40` / `+0x44` > 0 and not flag 1) attach and go to state 6 once `0x00DEBC80` reports ready; else state 4 | |
 | `0x00E9D2C0` | ObjReadSystem work ready: its file (`+0xC`) is not loading and, with flag 1, its second id `+0x10` neither | |
 
@@ -3816,6 +3816,13 @@ two reference counts, `+0x48` frames idle, `+0x4C` state, `+0x50` wait frames, `
 | `0x00E9F5E0`, `0x00E9F7A0` | `ObjReadSystem::Work` / file work constructors | |
 | `0x00E9FD40` | start the sound streaming file system (`"sound_stream"`, 2 slots) | |
 | `0x00E9FD70` | file system shutdown thunk (`0x00DEBB00` + CRT cleanup) | |
+
+Port (2026-10-19): `mgrr-game` `obj_read/` (file works `file_work.rs`, object works
+`object_work.rs`, registry `registry.rs`, `VfsHooks` = the file system over `mgrr-vfs`),
+object resources `obj_res.rs`, DAT member lookups `mgrr-formats` `dat_query.rs`. Replaced:
+`0x00E91420` (BXM reader: `mgrr_formats::bxm`), `0x00E9F380` (listener dtor), `0x00E9FD40` /
+`0x00E9FD70` (CRI file system start / stop: `mgrr-vfs`), `0x00E9FE60`–`0x00E9FF50` (the port
+passes the camera to the effect code). File work flag 1 is never set by these functions.
 
 #### Current camera matrices, CRC, number parsing (`0x00E9FE60`–`0x00EA1CD0`)
 
@@ -5053,53 +5060,53 @@ Havok internals `replaced` (the port uses Rapier).
 
 | Address | Status | What it does |
 |---|---|---|
-| `0x008D93A0` | documented | interned string pool: find by hash key or add (a copy of the text, refcount `+0x18`), under a critical section (~17 callers) |
+| `0x008D93A0` | translated (`res_lookup.rs`) | interned string pool: find by hash key or add (a copy of the text, refcount `+0x18`), under a critical section (~17 callers) |
 | `0x00982310` | replaced | mount the sound stream CPKs (`sound/stream..`, "Sound Mount File[%s]", "%s.cpk") |
 | `0x00982480` | replaced | mount the data CPKs: patches (kinds 5..8 as `.edat`), else ROM / HDD ("Cpk Mount File[..]") |
 | `0x009825F0` | replaced | file system start-up: 10 / 0x80 / 0x2800 / 0x80 limits, mount CPKs ("Unused Cpk Mode!!" without) |
 | `0x00982690` | replaced | file system shutdown (thunk) |
 | `0x009826A0` | replaced | file system per-frame step (thunk) |
-| `0x009FE180` | documented | object file path: `<prefix>\<prefix><id %04x><lang><ext>` (`pl\pl0010.dat`), the `_us` language suffix for listed ids (and 0x1E012 / 0x1FFF2 / 0x1E013 / 0x1FFF3) unless `DAT_01BEA064` bit 15, DLC prefixes |
-| `0x009FE410` | documented | the language-variant file record of an object (table `DAT_0189EAB8`, 0x40 entries) |
-| `0x009FE620` | documented | the second linked file record of an object |
-| `0x009FE6B0` | documented | object resource present (always-loaded ids `DAT_0189E7B8`, or the resource manager `0x00E9E8F0`) |
-| `0x009FE710` | documented | release an object's resources (main, linked, language) |
-| `0x009FE7D0` | documented | release an object's resources (second form) |
-| `0x00A00A60` | documented | request an object's resources (main, linked list from the creation table, language, second) (~35 callers) |
-| `0x00A00BD0` | documented | wait / finish an object's resource load |
-| `0x00A00CA0` | documented | object resources loaded |
-| `0x00A00F80` | documented | object resources ready (second test) |
-| `0x00A01170` | documented | load an object's resources synchronously (warning when it fails) (~13 callers) |
-| `0x00DE3550` | documented | pair: second word |
-| `0x00DE3570` | documented | DAT archive table: set slot n |
-| `0x00DE3580` | documented | DAT archive table: slot n |
-| `0x00DE3590` | documented | DAT: file count of the first archive |
-| `0x00DE3670` | documented | DAT: member size by index (archive in the top 4 bits, `+0x14` sizes) |
-| `0x00DE36A0` | documented | DAT: index of the n-th member with an extension (`+0xC` 4-byte extensions) in archive k |
-| `0x00DE3730` | documented | DAT: index of a member by name (case-insensitive, `+0x10` name table) in archive k |
-| `0x00DE37A0` | documented | DAT: index of a member by hash (`+0x18` hash table: shift, bucket table, sorted hashes, indices) in archive k |
-| `0x00DE3850` | documented | DAT: index of the n-th member whose name matches a pattern (`0x00FDBBD0`) in archive k |
-| `0x00DE38D0` | documented | DAT: member name by index |
-| `0x00DE3C20` | documented | DAT: extension of member n |
-| `0x00DE3CF0` | documented | DAT: member data by index (`+8` offsets) (~40 callers) |
-| `0x00DE3D30` | documented | DAT: data of the n-th member with an extension in archive k |
-| `0x00DE3D80` | documented | DAT: data of a member by name in archive k (empty name → the archive) |
-| `0x00DE3DD0` | documented | DAT: data of the n-th pattern match in archive k |
-| `0x00DE3E90` | documented | DAT: data of a member by hash in archive k (~23 callers) |
-| `0x00DE3EE0` | documented | DAT: member size by index |
-| `0x00DE3F20` | documented | DAT: n-th member with an extension over the two archives (dat, dtt) |
-| `0x00DE3FD0` | documented | DAT: member by name over both archives |
-| `0x00DE4130` | documented | DAT: n-th pattern match over both archives |
-| `0x00DE4420` | documented | file registry: add an entry (two words and a 32-char name) |
-| `0x00DE44B0` | documented | DAT: data of the n-th member with an extension (~22 callers) |
-| `0x00DE4500` | documented | DAT: data of a member by name (~90 callers) |
-| `0x00DE4550` | documented | DAT: data of the n-th member matching a pattern (e.g. `_col.hkx`) (~160 callers) |
-| `0x00DE46D0` | documented | DAT: size of the n-th pattern match |
-| `0x00DE47A0` | documented | file registry entry: match a path prefix (either slash), then the member under it |
-| `0x00DE4820` | documented | file registry clear |
-| `0x00DE4850` | documented | file registry: find a loaded file by path (`dir/member`) |
-| `0x00DE48A0` | documented | file registry: remove an entry |
-| `0x00DE4C10` | documented | file registry: free every entry |
+| `0x009FE180` | translated (`obj_res.rs`) | object file path: `<prefix>\<prefix><id %04x><lang><ext>` (`pl\pl0010.dat`), the `_us` language suffix for listed ids (and 0x1E012 / 0x1FFF2 / 0x1E013 / 0x1FFF3) unless `DAT_01BEA064` bit 15, DLC prefixes |
+| `0x009FE410` | translated (`obj_res.rs`) | the language-variant file record of an object (table `DAT_0189EAB8`, 0x40 entries) |
+| `0x009FE620` | translated (`obj_res.rs`) | the second linked file record of an object |
+| `0x009FE6B0` | translated (`obj_res.rs`) | object resource present (always-loaded ids `DAT_0189E7B8`, or the resource manager `0x00E9E8F0`) |
+| `0x009FE710` | translated (`obj_res.rs`) | use an object: second reference (`0x00E9E9D0`) on its files, its dependencies (by the aliased id), its language variant and second object |
+| `0x009FE7D0` | translated (`obj_res.rs`) | drop the uses taken by `0x009FE710` (`0x00E9EA80`) |
+| `0x00A00A60` | translated (`obj_res.rs`) | request an object's resources (main, linked list from the creation table, language, second) (~35 callers) |
+| `0x00A00BD0` | translated (`obj_res.rs`) | wait / finish an object's resource load |
+| `0x00A00CA0` | translated (`obj_res.rs`) | object resources loaded |
+| `0x00A00F80` | translated (`obj_res.rs`) | object resources ready (second test) |
+| `0x00A01170` | translated (`obj_res.rs`) | load an object's resources synchronously (warning when it fails) (~13 callers) |
+| `0x00DE3550` | translated (`mgrr-formats dat_query.rs`) | pair: second word |
+| `0x00DE3570` | translated (`mgrr-formats dat_query.rs`) | DAT archive table: set slot n |
+| `0x00DE3580` | translated (`mgrr-formats dat_query.rs`) | DAT archive table: slot n |
+| `0x00DE3590` | translated (`mgrr-formats dat_query.rs`) | DAT: file count of the first archive |
+| `0x00DE3670` | translated (`mgrr-formats dat_query.rs`) | DAT: member size by index (archive in the top 4 bits, `+0x14` sizes) |
+| `0x00DE36A0` | translated (`mgrr-formats dat_query.rs`) | DAT: index of the n-th member with an extension (`+0xC` 4-byte extensions) in archive k |
+| `0x00DE3730` | translated (`mgrr-formats dat_query.rs`) | DAT: index of a member by name (case-insensitive, `+0x10` name table) in archive k |
+| `0x00DE37A0` | translated (`mgrr-formats dat_query.rs`) | DAT: index of a member by hash (`+0x18` hash table: shift, bucket table, sorted hashes, indices) in archive k |
+| `0x00DE3850` | translated (`mgrr-formats dat_query.rs`) | DAT: index of the n-th member whose name matches a pattern (`0x00FDBBD0`) in archive k |
+| `0x00DE38D0` | translated (`mgrr-formats dat_query.rs`) | DAT: member name by index |
+| `0x00DE3C20` | translated (`mgrr-formats dat_query.rs`) | DAT: extension of member n |
+| `0x00DE3CF0` | translated (`mgrr-formats dat_query.rs`) | DAT: member data by index (`+8` offsets) (~40 callers) |
+| `0x00DE3D30` | translated (`mgrr-formats dat_query.rs`) | DAT: data of the n-th member with an extension in archive k |
+| `0x00DE3D80` | translated (`mgrr-formats dat_query.rs`) | DAT: data of a member by name in archive k (empty name → the archive) |
+| `0x00DE3DD0` | translated (`mgrr-formats dat_query.rs`) | DAT: data of the n-th pattern match in archive k |
+| `0x00DE3E90` | translated (`mgrr-formats dat_query.rs`) | DAT: data of a member by hash in archive k (~23 callers) |
+| `0x00DE3EE0` | translated (`mgrr-formats dat_query.rs`) | DAT: member size by index |
+| `0x00DE3F20` | translated (`mgrr-formats dat_query.rs`) | DAT: n-th member with an extension over the two archives (dat, dtt) |
+| `0x00DE3FD0` | translated (`mgrr-formats dat_query.rs`) | DAT: member by name over both archives |
+| `0x00DE4130` | translated (`mgrr-formats dat_query.rs`) | DAT: n-th pattern match over both archives |
+| `0x00DE4420` | translated (`obj_read/registry.rs`) | file registry: add an entry (two words and a 32-char name) |
+| `0x00DE44B0` | translated (`mgrr-formats dat_query.rs`) | DAT: data of the n-th member with an extension (~22 callers) |
+| `0x00DE4500` | translated (`mgrr-formats dat_query.rs`) | DAT: data of a member by name (~90 callers) |
+| `0x00DE4550` | translated (`mgrr-formats dat_query.rs`) | DAT: data of the n-th member matching a pattern (e.g. `_col.hkx`) (~160 callers) |
+| `0x00DE46D0` | translated (`mgrr-formats dat_query.rs`) | DAT: size of the n-th pattern match |
+| `0x00DE47A0` | translated (`obj_read/registry.rs`) | file registry entry: match a path prefix (either slash), then the member under it |
+| `0x00DE4820` | translated (`obj_read/registry.rs`) | file registry clear |
+| `0x00DE4850` | translated (`obj_read/registry.rs`) | file registry: find a loaded file by path (`dir/member`) |
+| `0x00DE48A0` | translated (`obj_read/registry.rs`) | file registry: remove an entry |
+| `0x00DE4C10` | translated (`obj_read/registry.rs`) | file registry: free every entry |
 | `0x00DE7C30` | replaced | file log ring (256 × 0x38): the last path parts of a loaded file |
 | `0x00DE7E50` | replaced | `Hw` directory iterator: FindFirstFile with "\*" for directories |
 | `0x00DE8100` | replaced | `Hw::cDvdFst` free its tables |

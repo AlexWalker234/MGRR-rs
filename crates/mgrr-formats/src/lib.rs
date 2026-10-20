@@ -9,6 +9,7 @@ pub mod bxm;
 pub mod cpk;
 pub mod crilayla;
 pub mod dat;
+pub mod dat_query;
 pub mod dds;
 pub mod eff;
 pub mod est;
