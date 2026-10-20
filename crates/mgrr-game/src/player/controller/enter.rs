@@ -171,6 +171,9 @@ impl Controller {
                     self.play_id(id, 0.0);
                 }
                 self.gear = 2;
+                // In the free run `+0x5080` is 0 (`0x00B8A510`); the Idle's enter
+                // sets it only without a stop unit (`0x00BAB440`), never here.
+                self.idle_5080 = 0;
             }
             Act::Jump => {
                 // `Pl0000` action 4 (`0x00BBF670` step 0): the take-off

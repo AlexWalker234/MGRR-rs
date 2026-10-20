@@ -78,11 +78,11 @@ controller's jump buffer / free strong / strong branches; the Dash body state's
 `raiden_action_work::free_run_allowed`; in the run `+0x5080` = 0), `0x00B7E410`
 (`vitals::jump_pressed`; `+0x41E0` = 1 on the ground, inferred from the port's grounded
 run), `0x00B86A90` (modes 0 / 5: the listing's `JZ` at `0x00B86AB6` passes mode 5
-without `+0x1400`), `0x00B80980` (mode 5 with `+0x1400`), `0x00D82980(8)` (body state 8
-= the dash), `0x00A9F760(0xAB)` (the vault). Not live: the phase-area list of
+without `+0x1400`), `0x00B80980` (mode 5 with `+0x1400`), `0x00D82980(8)` (body root 8,
+active in the Dash and the free-run Idle), `0x00A9F760(0xAB)` (the vault). Not live: the phase-area list of
 `0x00C4FD00` (no loader caller), the kept mark `+0x12B4` of `0x00B90920`, actions 6 /
 `0x60` / `0xB1` (no `Act`), the player manager (mode 0 taken), `+0x3860`. `Act::NinjaStop`
-keeps `ground_choice`. The `0x00C4FD00` hit also calls `0x00B8A620` (was missing).
+runs it too, with the Idle's `+0x5080` (functions.md "Free-run Idle → walk / run"). The `0x00C4FD00` hit also calls `0x00B8A620` (was missing).
 
 ## Open
 

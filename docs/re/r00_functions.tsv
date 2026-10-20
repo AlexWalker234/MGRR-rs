@@ -6117,7 +6117,7 @@
 0x00BCA190	partial	Raiden: dive roll post (calls no foot effects; +0x560 fall velocity inferred from the roll displacement)
 0x00BCA480	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCA620	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
-0x00BCA750	partial	raiden: IdleStatePl0010 execute: live in Act::NinjaStop (body_wire.rs): units 8..11 / +0xB74 gate, window+stick, 0x32/0x19/0x4B requests, 0x16 MiddleCatLeap / 0x15 LowOverJump height requests (records 8/5); unit 7 tail in Act::Idle; hip branch not (activity +0x4254/+0x4250 not live)
+0x00BCA750	partial	raiden: IdleStatePl0010 execute: live in Act::NinjaStop (body_wire.rs): units 8..11 / +0xB74 gate, window+stick, 0x32/0x19/0x4B requests, +0x5080 -> free-run input leaves to Pl0000 idle (walk/run), 0x16/0x15 height requests; hip branch not (activity +0x4254/+0x4250)
 0x00BCAA10	partial	Landing [14]: parkour / dash / idle requests
 0x00BCAC70	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BCADE0	translated	LowOverJump end: FreeFall / dash / idle

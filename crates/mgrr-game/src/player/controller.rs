@@ -860,6 +860,10 @@ pub struct Controller {
     unit_id: Option<u32>,
     /// `IdleStatePl0010`'s work (`0x00BCA750`, `player::raiden_body_states`).
     idle_w: crate::player::raiden_body_states::IdleWork,
+    /// `Pl0000 +0x5080` as the free-run Idle sets it (`0x00BCA750`, its requests ran);
+    /// the free-run input `0x00C07A90` reads it the next frame (the machine runs in the
+    /// post-update `0x00BBDEC0`) and leaves the free run. `0x00B8A510` clears it.
+    idle_5080: u32,
     /// `DashStatePl0010`'s work (`0x00B90D00` / `0x00BC9C70` / `0x00BAA0F0`).
     dash_w: crate::player::raiden_body_states::DashWork,
 }

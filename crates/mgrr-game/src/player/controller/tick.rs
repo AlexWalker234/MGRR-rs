@@ -253,32 +253,30 @@ impl Controller {
                 // stick past `kLowerLimitOfWalk`; the height requests 0x16 / 0x15
                 // (100) with the run button up. Priorities: 100, the turn 0x4B,
                 // the parkour 0x32, the dash 0x19.
-                let req = self.body_idle_execute(pad);
-                let run_held = moving && pad.held(action::NINJA_RUN);
-                let parkour = req.parkour.then(|| self.parkour_kind(pad)).flatten();
-                let turn = req.turn && run_held && self.idle_turned != Some(self.tick) && target_yaw.is_some_and(|t| wrap_angle(t - self.yaw).abs() >= std::f32::consts::FRAC_PI_4);
-                let height = req.top().and_then(|(id, _)| super::body_wire::height_kind(id));
-                let (f0, _) = self.player.flags();
-                let unit_cancel = self.cancel_frame_reached();
-                // inferred: the exe leaves the free-run Idle for the `Pl0000`
-                // actions (attacks, jumps, walking) by a path not traced; the
-                // port keeps its move-cancel gate for those, never the dash.
-                let other = self.ground_choice(pad).filter(|n| *n != Act::NinjaRun);
-                if let Some(kind) = height {
-                    self.start_over_jump(kind);
-                } else if turn {
-                    self.yaw = target_yaw.unwrap_or(self.yaw);
-                    self.idle_turned = Some(self.tick + 1);
-                } else if let Some(kind) = parkour {
-                    self.start_over_jump(kind);
-                } else if req.dash_or_idle && run_held {
-                    self.enter(Act::NinjaRun, pad, cam_yaw);
-                } else if let Some(next) = other.filter(|_| f0 & flag0::MOVE_CANCEL != 0 || unit_cancel || self.act_time > 0.25) {
-                    self.enter(next, pad, cam_yaw);
-                } else if self.player.finished() && !(self.act == Act::NinjaStop && self.prologue && self.drawn && self.player.overlay.is_some()) {
-                    // (`0x00BAB570`: in the prologue the stop's end waits
-                    // for the sheathe on layer 3 to end, or the blade in.)
-                    self.enter(Act::Idle, pad, cam_yaw);
+                // The free-run input `0x00C07A90` runs first (the action's input in
+                // the main update; the machine's states in the post-update
+                // `0x00BBDEC0` → `0x00D82A20`): the jump, the strong with the run,
+                // the attack chooser on a released run button, Blade Mode, and with
+                // the Idle's `+0x5080` of the last frame it leaves the free run
+                // (`0x00B8A620`, `vtable +0x388(0)`): `Pl0000`'s idle, whose input
+                // starts the walk / run (`Act::Idle`).
+                let left = self.exe_action_input(super::exe_inputs::ExeInput::FreeRun, 0, pad, cam_yaw);
+                if !left {
+                    let req = self.body_idle_execute(pad);
+                    let run_held = moving && pad.held(action::NINJA_RUN);
+                    let parkour = req.parkour.then(|| self.parkour_kind(pad)).flatten();
+                    let turn = req.turn && run_held && self.idle_turned != Some(self.tick) && target_yaw.is_some_and(|t| wrap_angle(t - self.yaw).abs() >= std::f32::consts::FRAC_PI_4);
+                    let height = req.top().and_then(|(id, _)| super::body_wire::height_kind(id));
+                    if let Some(kind) = height {
+                        self.start_over_jump(kind);
+                    } else if turn {
+                        self.yaw = target_yaw.unwrap_or(self.yaw);
+                        self.idle_turned = Some(self.tick + 1);
+                    } else if let Some(kind) = parkour {
+                        self.start_over_jump(kind);
+                    } else if req.dash_or_idle && run_held {
+                        self.enter(Act::NinjaRun, pad, cam_yaw);
+                    }
                 }
             }
             Act::NinjaRun => {

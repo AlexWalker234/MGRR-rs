@@ -144,6 +144,7 @@ impl Controller {
             unit_id: None,
             dash_w: Default::default(),
             idle_w: crate::player::raiden_body_states::IdleWork { f24: -1, f34: -1, ..Default::default() },
+            idle_5080: 0,
         };
         c.player.blend_root = true;
         c.player.mirror_pairs = &MIRROR_PAIRS;

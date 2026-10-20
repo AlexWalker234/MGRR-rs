@@ -1290,6 +1290,20 @@ mod tests {
     }
 
     #[test]
+    fn free_run_idle_5080_leaves() {
+        // The free-run Idle's `+0x5080` (its requests ran) leaves the free run even
+        // with the run allowed; without it the run stays.
+        let mut w = RaidenWork::default();
+        let mut e = E { free: true, ..Default::default() };
+        w.free_run_input(&mut e);
+        assert!(!e.log.iter().any(|l| l == "leave"));
+        w.inputs.f5080 = 1;
+        let mut e = E { free: true, ..Default::default() };
+        w.free_run_input(&mut e);
+        assert_eq!(e.log.iter().filter(|l| *l == "leave").count(), 1);
+    }
+
+    #[test]
     fn duel_motion_cycle() {
         let mut w = RaidenWork::default();
         let g = GameFlags::default();

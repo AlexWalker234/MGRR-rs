@@ -160,6 +160,9 @@ impl Controller {
         bs::idle_execute(&mut w, &b, &mut f5080, &mut e);
         let out = e.out;
         self.idle_w = w;
+        if f5080 != 0 {
+            self.idle_5080 = 1;
+        }
         out
     }
 
