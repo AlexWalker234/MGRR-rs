@@ -640,9 +640,8 @@ impl Gekko {
         if self.stunned > 0.0 {
             self.stunned -= dt;
         }
-        // `+0xDE8` (*inferred*: counted while positive, the compare's
-        // direction not traced).
-        if self.stuck_timer > 0.0 {
+        // `+0xDE8`, counted while not negative (`0x00B6FC90`).
+        if self.stuck_timer >= 0.0 {
             self.stuck_timer -= dt;
         }
         if self.stagger_timer > 0.0 {
@@ -715,6 +714,12 @@ impl Gekko {
     /// The per-action brain (`0x00B73B40`).
     fn think(&mut self, input: &TickIn, out: &mut TickOut) {
         let t = input.target;
+        // `0x00B619D0`, the think of `0x50008`: no target → `SetWait`
+        // (its hit body switch past step 1 has no counterpart here).
+        if self.action == action::JUMP_SLAM && !t.present {
+            self.set_wait();
+            return;
+        }
         if !t.present || self.caution != Caution::Battle {
             return;
         }

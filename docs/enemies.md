@@ -10,6 +10,12 @@ Code:
   blade attacks, rifle bursts, rockets, hit reactions, knock-down, limbs, death);
 * `enemy/em0030.rs`: `Gekko`, the `Em0030` action machine (walk, kicks, stomp, combo,
   jump slam, stagger, leg cuts, legless states, death with the core explosion);
+  `enemy/em0030/exec_states.rs` holds the smaller bodies it falls through to (waits
+  `0x10001` / `0x10002` / `0x10008`, steps `0x40004..0x40006`, the turn `0x40001`, the
+  parried `0x30003` / `0x30004`, `0x50006`, the crawl `0x5000B`, the leg-stuck family
+  `0x70000..0x70006` with the `+0xDE8` timer, the legless drop `0xB0004`). Requests run the
+  side test `0x00B62770` (`rules::side_test`): bit 31 of the leg state and the motion mirror
+  `+0xE50`, used by the two-part attacks, `0x30002`, the crawl and the legless bodies;
 * `enemy/brain.rs`: the `Brain` component over both classes;
 * `enemy/gun.rs`: bullets and rockets in flight (tracers, deflection, explosions);
 * `enemy/mod.rs`: `EnemyPlugin` (spawning, `--spawn`, waves, the per-tick

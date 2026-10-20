@@ -4825,7 +4825,7 @@
 0x00B61810	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00B61880	partial	Em0030 (Gekko): 0x00A8D280() not ported
 0x00B61920	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B619D0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B619D0	partial	Em0030 (Gekko): 0x50008 think live (no target → SetWait); hit body switch not ported
 0x00B61A30	partial	Em0030 (Gekko): 0x00A8D280() not ported
 0x00B61C30	translated	Em0030 (Gekko): exec_states bodies (no requester in the rewrite yet)
 0x00B61CF0	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
