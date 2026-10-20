@@ -378,6 +378,7 @@ mod tests {
                 set_rtn: rtn,
                 hp: 55,
                 path_no: -1,
+                bezier_no: -1,
                 initial_rtn: 0,
                 initial_pos: Vec3::ZERO,
                 reflex_view: (60.0, 15.0, 15.0),

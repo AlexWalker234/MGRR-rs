@@ -258,6 +258,12 @@ impl Brain {
         }
     }
 
+    /// The time-group channel the enemy's frame time comes from (`0x00A92FB0`
+    /// → `0x00E049B0`): every enemy class is bound to channel 2.
+    pub fn time_channel(&self) -> u32 {
+        crate::blade::ENEMY_CHANNEL
+    }
+
     /// The enemy's own time rate (the soldiers' hit stop).
     pub fn time_scale(&self) -> f32 {
         match self {

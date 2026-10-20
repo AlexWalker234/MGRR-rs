@@ -169,7 +169,7 @@ mod tests {
         let body = EnemyBody::load(&vfs, 0x20010).unwrap();
         let info = crate::enemy::set::SetInfo {
             corps: usize::MAX, group: 0, set_no: 0, id: 0x20010, trans: Vec3::ZERO, rotation: 0.0, set_type: 0, kind: 0, set_flag: 0, set_rtn: 0, hp: 55,
-            path_no: -1, initial_rtn: 0, initial_pos: Vec3::ZERO, reflex_view: (60.0, 15.0, 15.0), scout_view: (60.0, 20.0, 25.0), item_alias: 0, free0: -1,
+            path_no: -1, bezier_no: -1, initial_rtn: 0, initial_pos: Vec3::ZERO, reflex_view: (60.0, 15.0, 15.0), scout_view: (60.0, 20.0, 25.0), item_alias: 0, free0: -1,
             drop_item_normal: 0, drop_item_stealth: 0, viscera_table_no: 0,
         };
         let new = || Soldier::new(class.motion_lib(mgrr_anim::Skeleton::from_wmb(&body.wmb)).unwrap(), std::sync::Arc::new(class.params.clone()), &info, 7, 1);

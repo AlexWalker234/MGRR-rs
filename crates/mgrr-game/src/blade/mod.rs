@@ -80,6 +80,22 @@ impl Default for TimeScale {
     }
 }
 
+/// The time-group channel enemies are bound to (`BehaviorEmBase`).
+pub const ENEMY_CHANNEL: u32 = 2;
+
+impl TimeScale {
+    /// Original: 0x00E087F0 (time manager: refresh the channels): each
+    /// channel is its scale times the previous channel's product, so with
+    /// the slow's scales (group 0 = world, 1 = player / world, 2 = its
+    /// inverse) channel 0 = world, 1 = player, 2 and 3 = world again.
+    pub fn channel(&self, n: u32) -> f32 {
+        match n {
+            1 => self.player,
+            _ => self.world,
+        }
+    }
+}
+
 /// Counters for logs and captures.
 #[derive(Resource, Debug, Default, Clone, Copy)]
 pub struct BladeStats {
