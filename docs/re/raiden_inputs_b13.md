@@ -8,10 +8,13 @@ counters, the jump / damage / sub-weapon helpers), `player/raiden_action_work.rs
 the fifth word of entries 6..53), `player/target_mgr.rs`. Engine calls stay behind
 traits in exe order.
 
-Live wiring (`controller/pad_work.rs`): `Controller::work` runs `0x00B93700` and the pad
-update `0x00B93790` at the start of every tick (the order of the two is inferred), the
-action-input tail calls `0x00B94500` (the frame's press, no buffer; `vtable +0x3EC`
-answers true, inferred), the hit path calls `0x00B94640` (rate 1.0), and the free-run
+Live wiring (`controller/pad_work.rs`): `Controller::work` runs the pad update `0x00B93790`
+(`vtable +0x3C0`, first call of `0x00C064C0` / `0x00ABB300`) and then `0x00B93700` (called
+later, right before `vtable +0x3C4` / `+0x3C8`) at the start of every tick, the
+action-input tail calls `0x00B94500` (checked: the raw press `+0xCFC & +0xE18`, no
+counter; the free run first, on the held run button `+0xCF8 & +0xE48`; `0x00A9A4C0` is
+the base `Pl0000` pad update and keeps no jump counter either; `vtable +0x3EC` answers
+true, inferred), the hit path calls `0x00B94640` (rate 1.0), and the free-run
 strong test reads `+0x256C` / `+0x40CC` from the pad work. The other functions are
 typed but not yet called: the controller has no exe action-id -> `Act` map.
 

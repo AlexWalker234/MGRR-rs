@@ -5756,7 +5756,7 @@
 0x00B932B0	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B93330	translated	Raiden VR wall check
 0x00B93680	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B93700	translated	Raiden pad work: runs every tick before the state update (player/raiden_pad.rs RaidenWork::frame_clears via controller/pad_work.rs)
+0x00B93700	translated	Raiden pad work: player/raiden_pad.rs RaidenWork::frame_clears via controller/pad_work.rs, after the pad update (vtable +0x3C0) as in 0x00C064C0
 0x00B93790	partial	Raiden pad update: runs every tick (player/raiden_pad.rs RaidenPad::update via controller/pad_work.rs); missing: key-config masks +0xE14/E28/E30/E34/E5C..E68 (0), engine answers 0x00B7A260/B84E50/vt354/vt1fc/416910/416D50/9C5600/A1D280/action 0x4E; light/dodge/AR consumers still read the controller buffers
 0x00B94140	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
 0x00B94200	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)

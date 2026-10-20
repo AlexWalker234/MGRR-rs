@@ -62,8 +62,10 @@ impl PadEngine for DamageView<'_> {
 }
 
 impl Controller {
-    /// `0x00B93700` then the pad update `0x00B93790` (slot 240), `frames` the `+0x910`
-    /// step. The order of the two is inferred (both run before the state update).
+    /// The pad update `0x00B93790` (slot 240, `vtable +0x3C0`), then `0x00B93700`;
+    /// `frames` is the `+0x910` step. The main update `0x00C064C0` (and `0x00ABB300`)
+    /// calls `+0x3C0` first and `0x00B93700` later, just before the state updates
+    /// `vtable +0x3C4` / `+0x3C8`.
     pub(super) fn pad_work_tick(&mut self, pad: &PadState, cam_yaw: f32, frames: f32) {
         let block = PadBlock {
             held: pad.held,
@@ -76,12 +78,14 @@ impl Controller {
             ..Default::default()
         };
         let mut v = PadView { block, blade: self.act == Act::Blade, cam_yaw };
-        self.work.frame_clears(frames, &mut v);
         self.work.pad.update(&self.game_flags, self.yaw, frames, &mut v);
+        self.work.frame_clears(frames, &mut v);
     }
 
     /// `0x00B94500(jump, free_run, _)`: `Some(Act::Jump)` (action 4) or
-    /// `Some(Act::NinjaRun)` (`0x00B8A510`).
+    /// `Some(Act::NinjaRun)` (`0x00B8A510`). The exe tests the raw press
+    /// `+0xCFC & +0xE18` (no counter: the pad update keeps none for the jump) and, first,
+    /// the run button held `+0xCF8 & +0xE48` (callers pass motion flags 0x1C / 0x11).
     pub(super) fn jump_input(&mut self, jump: bool, free_run: bool) -> Option<Act> {
         let mut v = JumpView { free_run: false };
         match self.work.jump_input(&self.game_flags, jump, free_run, &mut v) {
