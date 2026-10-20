@@ -2624,7 +2624,7 @@
 0x00A00F80	translated	Engine: Loaders and resources (obj_res.rs)
 0x00A01170	translated	Engine: Loaders and resources (obj_res.rs)
 0x00A01300	translated	Engine: Object base
-0x00A01350	partial	Engine: Object base
+0x00A01350	partial	Engine: Object base (cloth_step.rs, cloth_solve.rs: all stages, debug draw left)
 0x00A039E0	translated	Engine: chain physics / cParts (chain_setup.rs)
 0x00A040E0	translated	Engine: chain physics / cParts (chain_setup.rs)
 0x00A04230	translated	Engine: chain physics / cParts (chain_setup.rs)

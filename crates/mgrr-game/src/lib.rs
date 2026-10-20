@@ -118,6 +118,7 @@ pub mod save_work;
 pub mod cobj_e3;
 pub mod cloth_capsules;
 pub mod cloth_step;
+pub mod cloth_solve;
 pub mod lockon_cam;
 pub mod model_draw;
 pub mod motion_tracks;

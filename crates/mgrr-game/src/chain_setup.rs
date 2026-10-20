@@ -90,6 +90,9 @@ pub struct ChainNode {
     /// `+0xF8`: per-step weight (1 each step; 0.25 past 1.25 × the
     /// rotation limit).
     pub weight: f32,
+    /// `+0xD8`: twist fix-up toward the link bone after the bone write-back
+    /// (0x00A01350); setup zeroes it and no ported code sets it.
+    pub twist: bool,
 }
 
 impl Default for ChainNode {
@@ -130,6 +133,7 @@ impl Default for ChainNode {
             va0: [0.0; 4],
             fixed: false,
             weight: 0.0,
+            twist: false,
         }
     }
 }
