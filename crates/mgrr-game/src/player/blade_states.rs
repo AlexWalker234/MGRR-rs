@@ -61,10 +61,12 @@ pub struct ZangekiCtx {
     /// `+0x500`: while set the slashes take no chained button cut and the
     /// free cut decides nothing in its window. Its only writer of 1 is the
     /// event QTE's execute `0x00BFCA80` (while the event's `+0x334` is
-    /// set; cleared there otherwise, and by the other event-QTE phase
-    /// executes `0x00BF0C10`..`0x00BFF6B0`); the port's event QTE does not
-    /// run that phase, so it stays 0.
+    /// set) and the dispatch `0x00C05F10` (the target's `+0x878`); every
+    /// event execute's end path and the exit `0x00BCE980` clear it
+    /// (`event_qte_state`).
     pub f500: bool,
+    /// The event QTE's fields (`+0xD8..+0x100`, `+0x32C`, `+0x334`).
+    pub ev: super::event_qte_state::EventQteFields,
     /// `+0x330`: the event kind, written by the event QTE's enter
     /// `0x00BCDBC0` (see [`event_kind_330`]) and its exit `0x00BCE980`
     /// (0x26). `0x00B92F30` tests 0x20, `0x00BBBEF0` 0x13.

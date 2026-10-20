@@ -1187,6 +1187,40 @@ cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/exampl
   # prints each cut (tick, plane normal, slow world / player, energy)
 ```
 
+## Event QTE context and the `+0x500` handshake (`player/event_qte_state.rs`)
+
+* Enter `0x00BCDBC0`: clears the flag block `+0xD8..+0xF0` and `+0x334`,
+  Raiden's kind `+0x40C8` = 8, `+0x330` from his event `+0x3DF0` (1, 3..0x24
+  kept, else 0x25; 0x26 when his action is not 0x46). Per event: flags
+  (`enter_flags`), the slow (`enter_slow`: none / hold `0x00BBC2A0` / Blade
+  Mode slow `0x00BBC0E0(0.3, 180, 1)` / fixed `0x00B85350` for 9 and 0x12,
+  0x1E..0x20), `DAT_01BEA060 |= 0x400`, the execute state's `+0x1E0` = 1.
+  Child (unless `+0xD8`): 4 / 5 → 0x3D, 0x1D → 0x3C, `+0xF0` (not 3 / 10) →
+  0x36, else `+0xDC` (`0x00B93090`) → 0x3D, 0x43 without.
+* Execute `0x00C05F10`: Raiden's `+0x3E24..+0x3E5C` reset, `+0x500` = 1 when
+  the state's target has `+0x878` (set by `0x00B80AC0` when its life `+0x870`
+  runs out), the handler by `+0x330` (`exec_handler`), then the blade length
+  `+0x10C` to the cutter's `+0x38C` / `+0x390`. Every handler sets
+  `DAT_01BEA9A0` = 1 while it runs; its end path sets `+0x500` = 0,
+  `DAT_01BEA9A0` = 0, `+0x32C` = 1 and asks 0xB. `0x00BFCA80` (event 0x14)
+  holds `+0x500` = 1 while `+0x334` is set (writer `0x00B89DF0`, called from
+  `0x00538A90` only, not ported) and asks the burst `0x00B85350(10, 0.05,
+  0.05, 0, 0, 0.3)` once.
+* Exit `0x00BCE980`: flag block cleared but `+0xE8` = 1, `+0xF4..+0x100` = 0,
+  kind 0, `+0x330` = 0x26, `+0x500` = 0, `DAT_01BEA060 &= ~0x408`.
+* `Zangeki` enter `0x00BF1210`: modes `+0x528/52C/530` from the running slow /
+  `[0xD14]` / `0x0085C0E0`; child by kind (`zangeki_enter_child`): Chance 0x30,
+  EventQte 0x34, 0x42 (lock-on), Intercept 0x3E (query hit, reach `+0x574` ×
+  36), else Normal 0x41.
+* Gates: Ready enter `0x00BB8000` (Idle for kind 4 / 0x11 unless 0x25, or
+  event 3), move `0x00BD6CA0` (not kinds 8 / 9 / 0xF), landing `0x00BBB430`
+  (`+0x2F4..+0x300` clear, `+0x304` < 1, `+0x5D8` ≤ 0, kind not 8 / 0xF,
+  `+0x3C4`); Ready's exit `0x00BD2460` clears `+0x2F8` / `+0x300`.
+* `ZangekiChance`: execute `0x00BF89B0` pitch limits 35 / −40 (−65 with an
+  object 0x2070A), the `+0x30` timer (20 on Raiden `+0xCFC` bit 0x20, minus
+  `+0x910`); exit `0x00BCD2C0` slow timer / kind / `+0x4058` = 0, velocity
+  cleared when entered in the air.
+
 ## Deviations and inferred values
 
 | Item | Exe | Here |

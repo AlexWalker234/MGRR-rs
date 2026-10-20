@@ -161,6 +161,14 @@ impl Controller {
             b.stroke_cuts = 0;
             b.cut_count = 0;
         }
+        // `0x00BCDBC0` case 8: the context's event fields (`+0xDC` / `+0xE0`;
+        // the child is `ZangekiIdle`, as set above).
+        let _ = crate::player::event_qte_state::event_enter(&mut self.zctx, true, EVENT);
+        // The exe's event QTE never enters `ZangekiReady` (its enter asks for
+        // the child itself), so the Ready enter flags `enter_blade` set are
+        // not there (`0x00BF1210` itself writes `+0x300` = 0).
+        self.zctx.f2f8 = false;
+        self.zctx.f300 = false;
         if let Some(u) = self.lib.map.get(UNIT).cloned() {
             self.play_motion_m(&u.motion, u.looping, 0.0, UNIT_START, Vec3::ONE, u.mirror);
         } else {

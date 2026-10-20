@@ -65,11 +65,25 @@ impl Controller {
             self.air.rising = false;
         }
         out.sounds.push((0.0, "core_se_btl_zangeki_in".into()));
-        // `ZangekiChance` init (`0x00BCD120`): the previous exit BGM, then the
-        // enter BGM of kind 0.
-        out.sounds.extend(self.bgm_exit());
-        self.bgm_kind = 0;
-        out.sounds.push((0.0, "bgm_Zangeki_Enter".into()));
+        // `ZangekiChance` init (`0x00BCD120`): with the context's `+0x52C` /
+        // `+0x530` the SP enter BGM (kind 1), else the plain one (kind 0),
+        // each only when another kind plays (the previous one's exit BGM
+        // first, `0x00B92D70`). *inferred*: `ZangekiNormal`'s init was not
+        // read; it keeps the plain enter BGM.
+        let chance = self.blade.as_ref().is_some_and(|b| matches!(b.child, blade::Child::Chance { .. }));
+        let special = chance && (self.zctx.f528[1] != 0 || self.zctx.f528[2] != 0);
+        let mut kind = self.bgm_kind as i32;
+        let bgm = if chance {
+            crate::player::zangeki_event_rows::chance_init(special, &mut kind).bgm
+        } else {
+            kind = 0;
+            Some(crate::player::zangeki_event_rows::BGM_ENTER)
+        };
+        if let Some(name) = bgm {
+            out.sounds.extend(self.bgm_exit());
+            self.bgm_kind = kind as u8;
+            out.sounds.push((0.0, name.into()));
+        }
         debug!("blade mode: {:?}", self.blade.as_ref().map(|b| b.mode));
     }
 
@@ -104,9 +118,16 @@ impl Controller {
         // in the air and cleared by the landing's exit): the fall with the
         // velocity cleared, else idle.
         let resume_fall = self.blade.as_ref().is_some_and(|b| b.air) && !self.body.grounded;
-        // The event QTE's exit (`0x00BCE980`): the event kind `+0x330` = 0x26.
+        // The event QTE's exit (`0x00BCE980`): its flag block, `+0x330` =
+        // 0x26, `+0x500` = 0.
         if self.blade.as_ref().is_some_and(|b| b.event.is_some()) {
-            self.zctx.f330 = 0x26;
+            crate::player::event_qte_state::event_exit(&mut self.zctx);
+        }
+        // `ZangekiChance`'s exit (`0x00BCD2C0`): entered in the air
+        // (`+0x188`), Raiden's velocity is cleared (the slow timer and the
+        // kind are reset by the slow's end and the exit above).
+        if self.blade.as_ref().is_some_and(|b| matches!(b.child, blade::Child::Chance { .. }) && crate::player::event_qte_state::chance_exit(b.air).clear_velocity) {
+            self.air.vel = Vec3::ZERO;
         }
         self.blade = None;
         // `0x00BD2F70`: the context's lists and fields, Raiden's fields.
@@ -185,12 +206,8 @@ impl Controller {
         // The shared tail (`+0x5C4`, the Intercept query `0x00C58E90`, the
         // cut sound `0x00B92F30(0)`, Cut's list head dropped `0x00BB9840`,
         // `+0x2F8`, the four listener slots; the deflect window above).
-        // The event kind `+0x330` the event QTE's enter (`0x00BCDBC0`) wrote
-        // (Raiden's action is 0x46 there); set here, where the port first
-        // reads it.
-        if let Some(e) = self.blade.as_ref().and_then(|b| b.event) {
-            self.zctx.f330 = crate::player::blade_states::event_kind_330(true, e);
-        }
+        // The event kind `+0x330` is the event QTE's enter's
+        // (`event_qte_state::event_enter`).
         self.zctx.slash_enter(kind);
         // `0x00BB9F50`'s globals: the power is Raiden's vtable `+0x270`
         // (`+0x392C`, set to 3 by the set-up itself); the screen ray within
@@ -280,6 +297,22 @@ impl Controller {
             }
             if held > 0.0 {
                 self.slow.timer = held;
+            }
+        }
+        // The event QTE's execute (`0x00C05F10`): the prelude (Raiden's
+        // `+0x3E24..+0x3E5C`; `+0x500` from the target's `+0x878`, which the
+        // port's event targets `Et000d` do not have: false), then the
+        // handler's shared flags; event 0x14 (`0x00BFCA80`) holds `+0x500`
+        // while `+0x334` is set. The end paths run in `end_event_blade`.
+        if b.event.is_some() {
+            use crate::player::event_qte_state as eqs;
+            eqs::exec_prelude(&mut self.zctx, &mut self.zexit, false);
+            if self.zctx.f330 == 0x14 {
+                if let Some(burst) = eqs::bfca80_frame(&mut self.zctx, false) {
+                    debug!("event 0x14 burst {burst:?} (0x00B85350 not wired)");
+                }
+            } else {
+                eqs::exec_flags(&mut self.zctx, false);
             }
         }
         // `0x00BD2570`: no life left (`+0x870` < 1) ends Blade Mode, forced,
@@ -377,7 +410,9 @@ impl Controller {
         // the aim stick's |x + y| above 100 and no lock-on target.
         // Its other test: standing (`0x00BBB570`) or not entered in the air
         // (the context's `+0x188`).
-        let move_ok = pad.held(crate::input::pad::L3) && !self.combat.locked && (pad.left.x + pad.left.y).abs() > blade::moving::STICK_MIN && (b.landed || !b.air);
+        // Not for Raiden's kinds 8 / 9 / 0xF (event QTE, on parts).
+        let kind_40c8 = crate::player::blade_states::kind_40c8(b.event.is_some(), b.on_parts, matches!(b.child, blade::Child::Chance { .. }));
+        let move_ok = !matches!(kind_40c8, 8 | 9 | 0xF) && pad.held(crate::input::pad::L3) && !self.combat.locked && (pad.left.x + pad.left.y).abs() > blade::moving::STICK_MIN && (b.landed || !b.air);
         let mut ask = |p: u32, r: Req| {
             if req.is_none_or(|(q, _)| p >= q) {
                 req = Some((p, r));
@@ -390,11 +425,20 @@ impl Controller {
             ask(100, Req::Forbid);
         }
         // `0x00BBB430` (Ready / Idle / Hold / Cut / Tate / Yoko, priority
-        // 100): entered in the air and touched down, with no cut running
-        // (`+0x2F4..+0x304`; *inferred*: a slash whose cut has been made) →
-        // the landing.
-        let cutting = matches!(b.phase, Phase::Slash { cut_done: false, .. });
-        if b.air && b.landed && !cutting && !matches!(b.phase, Phase::Landing | Phase::Forbid | Phase::Move) {
+        // 100): entered in the air and touched down (`+0x3C4`), the context's
+        // `+0x2F4` / `+0x2F8` / `+0x300` clear, `+0x5D8` ≤ 0 and Raiden's kind
+        // not 8 / 0xF → the landing. `+0x2FC` / `+0x304` have no port
+        // (*unresolved*: no writer read), passed clear.
+        let mut gate = crate::player::event_qte_state::LandingGate {
+            f2f4: self.zctx.f2f4,
+            f2f8: self.zctx.f2f8,
+            f300: self.zctx.f300,
+            f5d8: self.zctx.f5d8,
+            kind_40c8,
+            landed_3c4: b.air && b.landed,
+            ..Default::default()
+        };
+        if !matches!(b.phase, Phase::Landing | Phase::Forbid | Phase::Move) && crate::player::event_qte_state::landing_request(&mut gate) {
             ask(100, Req::Landing);
         }
         // The machine's state ids (`+0x24` keeps the one before): Cut 0x31,
@@ -779,8 +823,13 @@ impl Controller {
         }
         // `0x00BD2460` (Ready's exit): left before the ready slow's end, the
         // Blade Mode slow starts there (180 frames, ease 0.1).
+        // It also clears the context's `+0x2F8` / `+0x300`.
         if req.is_some() {
             if let Some(b) = self.blade.as_mut() {
+                if b.phase == Phase::Ready {
+                    self.zctx.f2f8 = false;
+                    self.zctx.f300 = false;
+                }
                 if b.phase == Phase::Ready && b.ready_slow_due {
                     b.ready_slow_due = false;
                     b.arm_slow(&self.blade_params, &mut self.slow, 0.1);
