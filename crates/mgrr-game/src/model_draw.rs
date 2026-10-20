@@ -8,6 +8,7 @@
 pub mod batches;
 pub mod bounds;
 pub mod helpers;
+pub mod materials;
 /// Level-of-detail table (`this` of `0x00A10850`): switch distances at +0x0..+0x8,
 /// cull distance +0xC, cull scale +0x14, highest allowed level +0x1C.
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -3996,18 +3996,18 @@ behaviour worth keeping.
 |---|---|---|
 | `0x00F92220`, `0x00F92330`, `0x00F93460`, `0x00F93790`, `0x00F93A90` | `cModelShaderFixedDepth` / `WeightDepth` / `Fixed` / `Fixed_I` / `Weight` reset (handles −1) | replaced |
 | `0x00F92600`, `0x00F92A80` | fixed / skinned model shader set-up: `g_WorldViewProj` or `g_WorldArray`, `g_MatrialColor`, `g_Sampler0`, optional `g_SetTangent` / `g_SetNormal` / `g_SetColor` | replaced |
-| `0x00F95E50`, `0x00F95E80`, `0x00F95E90`, `0x00F95EB0`, `0x00F95F40`, `0x00F95F60`, `0x00F95FA0`, `0x00F96060`, `0x00F96100`, `0x00F96110`, `0x00F961D0`, `0x00F96220`, `0x00F96230`, `0x00F962E0`, `0x00F96420`, `0x00F96440`, `0x00F96550`, `0x00F96580`, `0x00F96E50`, `0x00F96F20`, `0x00F98A40`, `0x00F98A70`, `0x00F98A80`, `0x00F98A90`, `0x00F98AA0`, `0x00F98B40`, `0x00F98B50`, `0x00F98C30`, `0x00F98C40`, `0x00F98CD0`, `0x00F98E50`, `0x00F98F20`, `0x00F97DD0` | empty bodies / constant getters (debug and platform hooks compiled out; the getters return a register value Ghidra does not show, e.g. the screen width / height for `0x00F98A90` / `0x00F98AA0`) | no behaviour |
+| `0x00F95E50`, `0x00F95E80`, `0x00F95E90`, `0x00F95EB0`, `0x00F95F40`, `0x00F95F60`, `0x00F95FA0`, `0x00F96060`, `0x00F96100`, `0x00F96110`, `0x00F961D0`, `0x00F96220`, `0x00F96230`, `0x00F962E0`, `0x00F96420`, `0x00F96440`, `0x00F96550`, `0x00F96580`, `0x00F96E50`, `0x00F96F20`, `0x00F98A40`, `0x00F98A70`, `0x00F98A80`, `0x00F98A90`, `0x00F98AA0`, `0x00F98B40`, `0x00F98B50`, `0x00F98C30`, `0x00F98C40`, `0x00F98CD0`, `0x00F98E50`, `0x00F98F20`, `0x00F97DD0` | empty bodies / constant getters (debug and platform hooks compiled out; the getters return a register value Ghidra does not show, e.g. the screen width / height for `0x00F98A90` / `0x00F98AA0`) | `frame_pacing.rs` `stubs` / `HwGlobals`: 0x00F96420 / 0x00F96440 return 0; 0x00F97DD0, 0x00F98C30, 0x00F98C40, 0x00F98CD0, 0x00F98E50 return 1; 0x00F96E50 / 0x00F96F20 the object's first word; 0x00F98A40 / A70 / A80 / A90 / AA0 return `DAT_01F204DC` / `01F20584` / `01F20580` / `01F206DC` / `01F206E0` |
 | `0x00F96FC0` | vertex declaration → usage mask (position 1, blend weight 0x10, indices 0x20, normal 2, texcoord n 0x100 << n, tangent 4, colour 0x10000) | replaced |
 | `0x00F97120`, `0x00F971F0` | create a 2D / cube texture from a file in memory (`D3DXCreate…FromFileInMemoryEx`; width rounded up to 4; mips all or 1) into a `Hw::cTexture` | replaced |
 | `0x00F972C0`, `0x00F972E0`, `0x00F972F0` | `Hw::cTexture` ctor / dtor / clear | replaced |
 | `0x00F97440`, `0x00F974A0`, `0x00F97510` | lock a texture (read-only / discard) → pointer and pitch; unlock (warning on failure) | replaced |
 | `0x00F97540`, `0x00F97580`, `0x00F975C0` | `Hw::cRenderTargetInfo`: dtor; set colour target n (< 4); set depth | replaced |
 | `0x00F97A10`, `0x00F97B10`, `0x00F97CF0` | draw packet queue (see `0x00F9AEA0`): free / allocate two buffers of passes × slots (≤ 128) with 0x20-byte packets; split the filled cells into ≤ 6 sort jobs (cell index: pass in bits 30.., slot in bits 23..) | replaced |
-| `0x00F97DE0`, `0x00F97DF0` | clear / set a pointer | |
+| `0x00F97DE0`, `0x00F97DF0` | clear / set a pointer | `frame_pacing.rs` `stubs` |
 | `0x00F97F90` | `Present`; device lost (`D3DERR_DEVICELOST`) or a pending reset sets `DAT_01F206F4`; warning "present failed." | replaced |
-| `0x00F98000` | the time in ticks (QPC × `DAT_016B6980`) | |
-| `0x00F98070` | frame end: present, then wait until the frame interval `DAT_01F206EC` has passed since the last frame (sleeping a third of the remainder per try) | frame cap |
-| `0x00F98AD0` | frame interval: mode 1 → 1/30 s, else 1/60 s (× the tick rate) | 30 / 60 fps |
+| `0x00F98000` | the time in ticks of 1/3 ms: counter since start-up × the f32 ms per count (`DAT_01DD4F14` = 1000 / QPF, from `0x00DF8110`) × the double `DAT_016B6980` = 3.0, chopped | `frame_pacing.rs` |
+| `0x00F98070` | frame end: present, then wait until the frame interval `DAT_01F206EC` has passed since the last frame end `DAT_01F206F0` (`Sleep(remaining ticks / 3)` = the remaining ms per try), then store the new time | `frame_pacing.rs` (not wired: Bevy FixedUpdate paces the port) |
+| `0x00F98AD0` | frame interval: mode 1 → 1/30 s, else 1/60 s, × 1000 (`DAT_016C5358`) × 3 (`DAT_016B6980`), chopped: 100 / 50 ticks; mode in `DAT_01F206D0` | `frame_pacing.rs` |
 | `0x00F981C0`, `0x00F98250` | the windowed / fullscreen present parameters (back buffer size `DAT_01F206DC` × `DAT_01F206E0`, format 0x15 / 0x16, refresh 60 for fullscreen) | replaced |
 | `0x00F98300`, `0x00F98960` | device reset handling (`TestCooperativeLevel`, switching windowed / fullscreen parameters) | replaced |
 | `0x00F98510`, `0x00F98BF0`, `0x00F98C00` | scissor rectangle on / off | replaced |
@@ -5705,6 +5705,8 @@ override.
 
 | Address | What | Notes |
 |---|---|---|
+Ported in `model_draw/materials.rs` (2026-10-19): `Material` (the record above), the blend table with its wgpu mapping, texture load / shader bind / override / resolve, the per-frame parameters (unlit: parameter 1 = parameter 2; lit: parameters 0 / 1 = the light value unless flag 1, parameter 0 doubled, 1 and 2 swapped), UV scroll, group material lists, bones, query release and the draw-start / opaque flags. `0x00A07CF0` keeps the inverse-matrix segment set-up with the caller (partial).
+
 | `0x00A07960` | a 9-word record: four −1 values (or given), 0.85, `+0x1C` from the source | |
 | `0x00A07AC0` | bone matrix with the inverse bind offset (bind world position negated and added) | |
 | `0x00A07BE0` | model GAD set refresh: when asked (flag 1) or forced (`DAT_01BEA084` bit 28) re-pick the light set (`0x00A33360`) and its record (`0x00EBA270`), flag 4 when it changed | |
@@ -6136,3 +6138,9 @@ small object functions" (descriptions in `docs/re/r00_level.md`):
 | `0x00A7F600` | translated (`obj_list.rs`) | first object with an id |
 | `0x00A7F660` | translated (`obj_list.rs`) | first object with an id within a range |
 | `0x00A7F7B0` | translated (`obj_list.rs`) | nearest object with an id (< 10000) |
+
+### Batch 13 engine pass 2 (2026-10-19): graphics / phase helpers ported
+
+- `render/gfx_sys.rs`: `0x00A2DC20` object light scales (4 tables at manager `+0x15C` / `+0x36C` / `+0x48C` / `+0x56C`, 8 slots × 7 words; object slot bytes `+0x374..+0x377` (8 → 0), column `+0x44D` → `+0x440`, outputs `+0x37C` scales and words 4 / 5 at `+0x38C` / `+0x39C`; game mode (`0x00E6B900` = 3) picks one slot for all four from the group key `+0x444` among the manager's 8 group bytes `+0x360`, else the first free one, `+0x448`); `0x00A497E0` room key → group base (low byte down to a multiple of 0x20, ≥ 0xE0 / < 0x100 → −1); `0x00A4C980` common room (first of 8 words at `+0x214` that is a room key with low byte 0..0xC0 step 0x20); phase checks `0x00A4A320` (0xC08 / 0xC09, 0xEF3..0xEF7), `0x00A4A350` (0xD20 / 0xD21, 0xE00..0xEFF, 0xC00..0xC0F, 0xC71..0xC7F, 0xD20..0xD2F, 0xD71..0xD7F), `0x00A4A3D0` (0xD20 / 0xD21); `0x00A4A6B0` / `0x00A4A6D0` `DAT_01BEA060` bit 14; `0x00A49D40` system word reset; `0x00A4B150` speed manager at 60 Hz then channel resets 0, 1, 2, 3, 3, 0; `0x00A4A4E0` start-up order; `0x00A4BF60` / `0x00A4C810` slot table idle check (busy kinds 2..0xC, 0xE..0x13); `0x00A28B50`.
+- `mgrr-stage` `light.rs`: `find_keyed` for the manager's five keyed lists (`0x00A331D0`..`0x00A33310`: exact (a, b), else the **last** entry with b = 0, else the list's default record; `find_work` used the first before); `pick_light_set` (`0x00A33360`: areas of kind ≠ 1, top-byte flags only when asked, `round(room) << 8 + round(No)`, else default room `+0x35E4` << 8); `release_lights` (`0x00A2D740`: free pool lights whose flags share a bit with the mask).
+- Left `documented`: `0x00A2D8E0` / `0x00A2D9A0` / `0x00A36040` / `0x00A36510` / `0x00A380B0` (pool light reset / copies / alloc / fill), `0x00A35200` (Work state reset, ~400 words), `0x00A381F0`, `0x00A40C60`, `0x00A4C6C0`. `0x00A424B0` / `0x00A389E0` / `0x00A391A0` are `partial` (the existing `set_work` / `step_blend`).

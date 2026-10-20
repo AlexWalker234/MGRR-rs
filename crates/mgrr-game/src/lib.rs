@@ -99,6 +99,7 @@ pub mod chain_setup;
 pub mod cparts;
 pub mod obj_attach;
 pub mod follow_cam;
+pub mod frame_pacing;
 pub mod motion_cam;
 pub mod fx;
 pub mod game;
