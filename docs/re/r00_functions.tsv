@@ -946,11 +946,11 @@
 0x00708E60	translated	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00711D10	not R-00	class not created in R-00 (other chapters / DLC)
 0x00808650	documented	Engine: Blend nodes
-0x00808850	documented	Engine: Other functions in these ranges
-0x00808870	documented	Engine: Other functions in these ranges
-0x0085BF90	documented	Engine: Game system
+0x00808850	translated	Engine: Other functions in these ranges (engine_misc_e3.rs)
+0x00808870	translated	Engine: Other functions in these ranges (engine_misc_e3.rs)
+0x0085BF90	translated	Engine: Game system (engine_misc_e3.rs)
 0x0085C0E0	translated	raiden: Blade Mode energy state / total
-0x0085C1B0	documented	Engine: Game system
+0x0085C1B0	translated	Engine: Game system (engine_misc_e3.rs)
 0x0085C270	translated	Engine: Raiden-side helpers (zangeki_tick::datsu_in)
 0x0085C300	translated	Engine: Raiden-side helpers
 0x0085C430	replaced	Engine: Raiden-side helpers
@@ -984,9 +984,9 @@
 0x00860820	replaced	Rust std collections / allocators
 0x00860830	replaced	Rust std collections / allocators
 0x008609B0	replaced	Engine: Math and containers
-0x00860A80	documented	Engine: Game system
-0x00860B50	documented	Engine: Game system
-0x00860B80	documented	Engine: Game system
+0x00860A80	translated	Engine: Game system (engine_misc_e3.rs)
+0x00860B50	translated	Engine: Game system (engine_misc_e3.rs)
+0x00860B80	translated	Engine: Game system (engine_misc_e3.rs)
 0x00860C00	replaced	Engine: Math and containers
 0x00860DE0	translated	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00860E40	translated	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
@@ -1043,7 +1043,7 @@
 0x0089D610	translated	Engine: Raiden-side helpers
 0x0089D880	not R-00	class not created in R-00 (other chapters / DLC)
 0x0089F120	not R-00	class not created in R-00 (other chapters / DLC)
-0x008A0770	documented	Engine: Game system
+0x008A0770	translated	Engine: Game system (engine_misc_e3.rs)
 0x008A07C0	documented	Engine: Lock-on entries and enemy caution helpers
 0x008A20E0	translated	Engine: Raiden-side helpers
 0x008A23D0	translated	Engine: Items and possessions
@@ -2393,8 +2393,8 @@
 0x00982BF0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
 0x00982F00	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
 0x009832C0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
-0x00983FD0	documented	Engine: Game system
-0x009841C0	documented	Engine: Game system
+0x00983FD0	translated	Engine: Game system (engine_misc_e3.rs)
+0x009841C0	translated	Engine: Game system (engine_misc_e3.rs)
 0x00984620	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
 0x00984650	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
 0x00984670	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
@@ -2404,7 +2404,7 @@
 0x00985150	replaced	Engine: Math and containers
 0x009853F0	replaced	Engine: Math and containers
 0x009855F0	replaced	Engine: Math and containers
-0x00987DD0	documented	Engine: Game system
+0x00987DD0	translated	Engine: Game system (engine_misc_e3.rs)
 0x009880B0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
 0x00989190	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
 0x009891A0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
@@ -2412,41 +2412,41 @@
 0x0098E6D0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
 0x0098E6E0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
 0x0099A2E0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
-0x0099A390	documented	Engine: Other functions in these ranges
-0x0099A460	documented	Engine: Other functions in these ranges
+0x0099A390	translated	Engine: Other functions in these ranges (engine_misc_e3.rs)
+0x0099A460	translated	Engine: Other functions in these ranges (engine_misc_e3.rs)
 0x009C3BA0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
-0x009C3E30	documented	Engine: Game system
-0x009C4020	documented	Engine: Game system
-0x009C4120	documented	Engine: Game system
+0x009C3E30	translated	Engine: Game system (save_work.rs)
+0x009C4020	translated	Engine: Game system (save_work.rs)
+0x009C4120	translated	Engine: Game system (save_work.rs)
 0x009C42F0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
-0x009C44E0	documented	Engine: Game system
-0x009C4980	documented	Engine: Game system
+0x009C44E0	translated	Engine: Game system (save_work.rs)
+0x009C4980	translated	Engine: Game system (save_work.rs)
 0x009C4B00	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
 0x009C4B40	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
 0x009C4BF0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
 0x009C5300	translated	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x009C5530	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
 0x009C5600	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
-0x009C56D0	documented	Engine: Game system
+0x009C56D0	translated	Engine: Game system (save_work.rs)
 0x009C5F50	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C6470	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C6540	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C66E0	documented	Engine: Game system
-0x009C6770	documented	Engine: Game system
+0x009C66E0	translated	Engine: Game system (save_work.rs)
+0x009C6770	translated	Engine: Game system (save_work.rs)
 0x009C6930	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C7170	documented	Engine: Game system
+0x009C7170	translated	Engine: Game system (save_work.rs)
 0x009C7930	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C7A20	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C7B50	documented	Engine: Game system
-0x009C7C00	documented	Engine: Game system
-0x009C7C20	documented	Engine: Game system
+0x009C7B50	partial	Engine: Game system (save_work.rs; missing the zeroed save globals DAT_01B54280.. / DAT_01B5D1D0..)
+0x009C7C00	translated	Engine: Game system (save_work.rs)
+0x009C7C20	translated	Engine: Game system (save_work.rs)
 0x009C7E10	partial	raiden: loadout by category (blade / sub-weapon slots; R-00 category 1: blade 9, both slots 0)
 0x009C8150	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C8280	documented	Engine: Game system
-0x009C8520	documented	Engine: Game system
-0x009C8B00	documented	Engine: Game system
-0x009C8BA0	documented	Engine: Game system
-0x009C8C00	documented	Engine: Game system
+0x009C8280	translated	Engine: Game system (save_work.rs)
+0x009C8520	translated	Engine: Game system (save_work.rs)
+0x009C8B00	partial	Engine: Game system (save_work.rs SaveHost::start_write; missing the DataSave thread body 0x009C8700)
+0x009C8BA0	translated	Engine: Game system (save_work.rs)
+0x009C8C00	translated	Engine: Game system (save_work.rs)
 0x009C9410	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
 0x009C9490	documented	Engine: Sound helpers
 0x009C94E0	documented	Engine: Sound helpers
@@ -7505,41 +7505,41 @@
 0x00DD8A10	replaced	Engine: Other functions in these ranges
 0x00DD8B70	replaced	Engine: Other functions in these ranges
 0x00DD8DA0	documented	Engine: Game system
-0x00DD93A0	documented	Engine: Other functions in these ranges
+0x00DD93A0	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
 0x00DD9400	translated	Effects: area 10 key switch (Enter/Tab)
 0x00DD9670	replaced	Engine: Other functions in these ranges
 0x00DD9710	replaced	Engine: Other functions in these ranges
-0x00DD9800	documented	Engine: Other functions in these ranges
-0x00DD99F0	documented	Engine: Other functions in these ranges
-0x00DD9A70	documented	Engine: Other functions in these ranges
-0x00DD9BF0	documented	Engine: Other functions in these ranges
+0x00DD9800	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
+0x00DD99F0	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
+0x00DD9A70	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
+0x00DD9BF0	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
 0x00DDA0E0	replaced	Engine: Other functions in these ranges
-0x00DDA210	documented	Engine: Other functions in these ranges
-0x00DDA270	documented	Engine: Other functions in these ranges
-0x00DDA2F0	documented	Engine: Other functions in these ranges
-0x00DDA340	documented	Engine: Other functions in these ranges
-0x00DDA360	documented	Engine: Other functions in these ranges
-0x00DDA410	documented	Engine: Other functions in these ranges
-0x00DDA450	documented	Engine: Other functions in these ranges
-0x00DDA460	documented	Engine: Other functions in these ranges
+0x00DDA210	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
+0x00DDA270	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
+0x00DDA2F0	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
+0x00DDA340	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
+0x00DDA360	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
+0x00DDA410	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
+0x00DDA450	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
+0x00DDA460	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
 0x00DDA500	translated	Effects: area 10 key switch (Enter/Tab)
 0x00DDA660	replaced	Engine: Other functions in these ranges
-0x00DDA710	documented	Engine: Other functions in these ranges
+0x00DDA710	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
 0x00DDA850	replaced	Engine: Other functions in these ranges
-0x00DDA900	documented	Engine: Other functions in these ranges
-0x00DDAAC0	documented	Engine: Other functions in these ranges
+0x00DDA900	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
+0x00DDAAC0	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
 0x00DDAF70	replaced	Engine: Other functions in these ranges
-0x00DDAFC0	documented	Engine: Other functions in these ranges
-0x00DDAFE0	documented	Engine: Other functions in these ranges
-0x00DDAFF0	documented	Engine: Other functions in these ranges
+0x00DDAFC0	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
+0x00DDAFE0	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
+0x00DDAFF0	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
 0x00DDB010	translated	Effects: area 10 key switch (Enter/Tab)
-0x00DDB020	documented	Engine: Other functions in these ranges
+0x00DDB020	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
 0x00DDB140	replaced	Engine: Other functions in these ranges
 0x00DDB230	replaced	Engine: Other functions in these ranges
-0x00DDB2A0	documented	Engine: Other functions in these ranges
-0x00DDB350	documented	Engine: Other functions in these ranges
+0x00DDB2A0	partial	Engine: Other functions in these ranges (pad_device.rs; missing 0x00DDB140 call)
+0x00DDB350	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
 0x00DDB3C0	replaced	Engine: Other functions in these ranges
-0x00DDB430	documented	Engine: Other functions in these ranges
+0x00DDB430	partial	Engine: Other functions in these ranges (pad_device.rs; missing DirectInput reads 0x00DD9670 / 0x00DD9710)
 0x00DDB500	replaced	Engine: Other functions in these ranges
 0x00DDB510	translated	round to centimetres
 0x00DDB590	translated	Engine: Math and containers
@@ -7573,7 +7573,7 @@
 0x00DDF0F0	replaced	Engine: Math and containers
 0x00DDF270	replaced	Engine: Math and containers
 0x00DDF460	translated	Engine: Math and containers
-0x00DDF520	documented	Engine: Other functions in these ranges
+0x00DDF520	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
 0x00DDF530	partial	Engine: Math and containers
 0x00DDF620	partial	Engine: Math and containers
 0x00DDFFF0	partial	Engine: Math and containers
@@ -7920,7 +7920,7 @@
 0x00DFCC80	replaced	Engine: Movie playback
 0x00DFCD00	replaced	Engine: Movie playback
 0x00DFCFC0	replaced	Engine: Movie playback
-0x00DFD140	documented	Engine: Other functions in these ranges
+0x00DFD140	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
 0x00DFD2D0	replaced	Engine: Other functions in these ranges
 0x00DFD500	replaced	Engine: Other functions in these ranges
 0x00DFD540	replaced	Engine: Other functions in these ranges

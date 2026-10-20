@@ -102,7 +102,8 @@ impl Keyboard {
         }
     }
 
-    /// Original: 0x00DDB010 (thunk of 0x00DDA710): one keyboard update.
+    /// Original: 0x00DDA710, 0x00DDB010 (thunk): one keyboard update; the
+    /// disabled branch is also 0x00DDAFF0 (clear the 0x7C-byte record).
     /// `enabled` is `DAT_018CDDE8`; `dik` is the DirectInput state array
     /// (`None` = no device).  Returns whether a device is present.
     pub fn update(&mut self, enabled: bool, dik: Option<&[u8; 256]>) -> bool {
