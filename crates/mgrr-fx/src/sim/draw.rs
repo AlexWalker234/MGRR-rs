@@ -287,7 +287,10 @@ impl EffectInstance {
                 continue;
             }
             // `0x00F2A550`: the beams' bands (`0x00EF1C70` positions,
-            // `0x00ED8B40` UVs, `0x00EFFA20` colour).
+            // `0x00ED8B40` UVs, `0x00EFFA20` colour), 2 · ((n − 4) · sub + 2)
+            // vertices. DEVIATION: the exe fills a D3D9 draw item (0x180-byte
+            // work, 12-byte position and 8-byte UV streams, `0x00EDC9E0`);
+            // here the same strip goes out as a `Ribbon` triangle list.
             if class_of(r.part.kind) == KindClass::Beam {
                 use crate::trail::RibbonVertex;
                 let Some(look) = Look::of(lib, self.pack, r) else { continue };
@@ -297,7 +300,9 @@ impl EffectInstance {
                         continue;
                     }
                     let Some(bp) = &p.beam else { continue };
-                    let color = p.esp.draw_color(&blocks.mv, p.esp.visibility(&blocks.tex, eye)) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
+                    // DEVIATION: the stage light scale `0x018D5DF0` is taken as 1
+                    // (as `esp_tile`), and the controller tint is not modelled.
+                    let color = crate::esp_beam::beam_color(&p.esp, p.esp.visibility(&blocks.tex, eye), 1.0, false, None, &blocks.tex) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
                     if color.w <= 0.0 {
                         continue;
                     }

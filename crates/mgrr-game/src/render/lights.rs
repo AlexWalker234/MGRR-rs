@@ -272,7 +272,10 @@ fn step_noise(lights: Res<StageLights>, time: Option<Res<crate::blade::TimeScale
     let w = if t >= 1.0 { to } else { from };
     let f = &mut *filter;
     f.noise_t += time.map_or(1.0, |t| t.world);
-    f.noise[0] = super::filter::step_noise_offset(f.noise_t, w.noise_param, f.noise[0]);
+    // `DAT_018D1F70`: `render::glare` draws exactly while a stage filter is
+    // set. Nothing here sets the freeze bit of `DAT_01BEA080` (flags 0).
+    let glare = f.params.is_some();
+    f.noise[0] = super::filter::final_pass_noise(glare, 0, f.noise_t, w.noise_param, f.noise[0]);
     f.noise[1] = w.noise_col;
 }
 
