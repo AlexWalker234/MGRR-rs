@@ -300,6 +300,12 @@ vertical velocity `+0x894` ≤ 0, a proxy `+0x764`, grounded (`0x008E2740`). The
 `+0x120` += `0x00DBFE60(target pos, ext, 0.05, 0.1)`, clamped to
 [0, `LockOnDistMax` (`+0x28`) − `LockOnDistMin` (`+0x24`)] of the group-2 record.
 It never decays otherwise (only the clamp).
+The update is skipped when `DAT_01BEA094 & 0x20000` is set and the player manager
+(`0x00C13920`) returns a player 1 (vt+0x28(1)); never in the one-player port
+(`LockOnCam::pull_frozen`). The rest of `0x00DC3B10` (base `+0x24` + 2 in the escape
+view, the escape fit `max(0x00DC0240, 0x00DBFFB0)` clamped 0..2 into `+0x128`, the
+`+0x124` line pull = `+0x64` above the `+0x60` screen line else × `PTR_0163B564` = 0,
+the eased distance) is `lockon_cam.rs` `step_dist` (translated, batch 13).
 
 `0x00DBFE60` (view `this`: eye `+0xA0`, target `+0xB0`): the target's top (pos.y +
 2 × ext.y) projected (`0x00DB6E20`), screen height H (`0x00F98AA0`); inside

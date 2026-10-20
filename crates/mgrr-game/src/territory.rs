@@ -11,6 +11,8 @@ use crate::cloth_bxm::Bxm;
 pub struct TerritoryDesc {
     /// Word 0: only bit 31 is set by the loader (`|= 0x80000000`); the
     /// other bits are whatever was on the stack.
+    // DEVIATION: the uninitialised low 31 bits of word 0 (stack contents,
+    // kept across children) are not modelled; words 1..6 are 0.
     pub flag: bool,
     /// Word 7: the shape record's byte offset in the buffer (the exe stores
     /// the record pointer).

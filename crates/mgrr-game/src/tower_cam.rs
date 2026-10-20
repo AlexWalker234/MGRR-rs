@@ -237,7 +237,7 @@ pub fn tick(f: &mut FollowCam, t: &mut TowerCam, s: &Subject, dt: f32) -> (Vec3,
     let goal_eye = f.target + frame * eye_offset(f.ax, f.yaw, DIST);
     f.cam_eye += (goal_eye - f.cam_eye) * EYE_RATE.powf(dt);
     // The up: the frame's up turned about the view axis by the roll
-    // (`0x00DDCFE0`; the sign as D3DX's, *inferred*).
+    // (`0x00DDCFE0`; D3DX quaternion matrix, the same turn as glam from_axis_angle).
     let axis = (f.target - f.cam_eye).try_normalize().unwrap_or(fwd);
     let up = Quat::from_axis_angle(axis, roll) * up;
     t.up = up;

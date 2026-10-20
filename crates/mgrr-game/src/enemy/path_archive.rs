@@ -38,13 +38,27 @@ pub struct PathHeader {
     pub data_type: i32,
     /// `+0x5C`: spare nodes (and 8 spare links each) reserved on load.
     pub append: u32,
-    /// `+0x94` (count `+0x114`): the rooms; `[-1]` by default.
-    pub rooms: Vec<i32>,
+    /// `+0x114`: the room count, kept as read (0 or less stays).
+    pub room_num: i32,
+    /// `+0x94`: the 32 room slots; `[-1, ..]` by default.
+    pub room_slots: [i32; ROOM_SLOTS],
+}
+
+/// The room slots at `+0x94..+0x114`.
+pub const ROOM_SLOTS: usize = 32;
+
+impl PathHeader {
+    /// The rooms in use: the first `room_num` slots (none when ≤ 0).
+    pub fn rooms(&self) -> &[i32] {
+        &self.room_slots[..self.room_num.clamp(0, ROOM_SLOTS as i32) as usize]
+    }
 }
 
 impl Default for PathHeader {
     fn default() -> Self {
-        PathHeader { data_type: 0, append: 0, rooms: vec![-1] }
+        let mut room_slots = [0; ROOM_SLOTS];
+        room_slots[0] = -1;
+        PathHeader { data_type: 0, append: 0, room_num: 1, room_slots }
     }
 }
 
@@ -54,7 +68,10 @@ impl Default for PathHeader {
 /// (the search limit) and `links + append·8` links; the spare nodes get id
 /// −1 and the spare links target −1. Each loaded node is put in the id
 /// order unless a node with its id is already there. A missing `roomNum`
-/// leaves one room. `relink` is `0x00C681D0(+0x28, +0x78)`, run after a load
+/// leaves one room (slot 0 = −1); a count of 0 or less is kept. The node
+/// order lookup is the lower bound `0x00C6D850` by id (`+0x0C`); the byte
+/// `+0x40` the exe passes along is the map's empty comparator and is never
+/// read. `relink` is `0x00C681D0(+0x28, +0x78)`, run after a load
 /// when `+0x90` is set. Returns false when a record fails.
 pub fn serialize_path(g: &mut PathGraph, h: &mut PathHeader, ar: &mut dyn PathArchive, relink: Option<&mut dyn FnMut(&mut PathGraph)>) -> bool {
     let reading = ar.reading();
@@ -80,13 +97,13 @@ pub fn serialize_path(g: &mut PathGraph, h: &mut PathHeader, ar: &mut dyn PathAr
         if !ar.has_parent() || !ar.extend_data() {
             return false;
         }
-        let mut n = h.rooms.len() as i32;
-        if !ar.i32("roomNum", &mut n) {
+        if !ar.i32("roomNum", &mut h.room_num) {
             return false;
         }
-        for r in h.rooms.iter_mut() {
+        // DEVIATION: the exe has no bound past the 32 slots.
+        for i in 0..h.room_num.clamp(0, ROOM_SLOTS as i32) as usize {
             // The save writes each room under "roomNum" too.
-            if !ar.i32("roomNum", r) {
+            if !ar.i32("roomNum", &mut h.room_slots[i]) {
                 return false;
             }
         }
@@ -125,17 +142,18 @@ pub fn serialize_path(g: &mut PathGraph, h: &mut PathHeader, ar: &mut dyn PathAr
     if !ar.has_parent() || !ar.extend_data() {
         return false;
     }
-    let mut n = 1;
-    h.rooms = vec![-1];
-    if ar.i32("roomNum", &mut n) {
-        h.rooms = vec![-1; n.max(1) as usize];
-        for i in 0..n.max(0) as usize {
-            if !ar.i32("room", &mut h.rooms[i]) {
+    h.room_num = 1;
+    h.room_slots[0] = -1;
+    if ar.i32("roomNum", &mut h.room_num) {
+        // DEVIATION: the exe has no bound past the 32 slots. The slots
+        // after a failed read keep their old values, as in the exe.
+        for i in 0..h.room_num.clamp(0, ROOM_SLOTS as i32) as usize {
+            if !ar.i32("room", &mut h.room_slots[i]) {
                 break;
             }
         }
-        // DEVIATION: the exe keeps a count of 0 or less with room[0] = -1;
-        // the port keeps the one default room.
+    } else {
+        h.room_num = 1;
     }
     if let Some(f) = relink {
         f(g);
@@ -226,7 +244,7 @@ mod tests {
         assert_eq!(g.links.len(), 9);
         assert_eq!(g.links[0].target, 1);
         assert_eq!(g.links[8].target, u32::MAX);
-        assert_eq!((h.data_type, h.append, h.rooms.clone()), (2, 1, vec![4, 5]));
+        assert_eq!((h.data_type, h.append, h.rooms()), (2, 1, &[4, 5][..]));
         assert!(relinked);
     }
 
@@ -234,15 +252,28 @@ mod tests {
     fn missing_room_count_keeps_one_room() {
         let w = |n: &str, v: i64| (n.to_string(), v);
         let mut ar = Ar { reading: true, words: [w("version", 0), w("id", 0), w("dataType", 0), w("linkBufferSize", 0), w("append", 0)].into(), ..Default::default() };
-        let (mut g, mut h) = (PathGraph::default(), PathHeader { rooms: vec![7, 8], ..Default::default() });
+        let mut h = PathHeader { room_num: 2, ..Default::default() };
+        h.room_slots[..2].copy_from_slice(&[7, 8]);
+        let mut g = PathGraph::default();
         assert!(serialize_path(&mut g, &mut h, &mut ar, None));
-        assert_eq!(h.rooms, vec![-1]);
+        assert_eq!(h.rooms(), &[-1][..]);
+        assert_eq!(h.room_slots[1], 8);
+    }
+
+    #[test]
+    fn zero_room_count_is_kept() {
+        let w = |n: &str, v: i64| (n.to_string(), v);
+        let mut ar = Ar { reading: true, words: [w("version", 0), w("id", 0), w("dataType", 0), w("linkBufferSize", 0), w("append", 0), w("roomNum", 0)].into(), ..Default::default() };
+        let (mut g, mut h) = (PathGraph::default(), PathHeader::default());
+        assert!(serialize_path(&mut g, &mut h, &mut ar, None));
+        assert_eq!((h.room_num, h.rooms(), h.room_slots[0]), (0, &[][..], -1));
     }
 
     #[test]
     fn save_writes_header_and_ordered_nodes() {
         let mut g = PathGraph { nodes: vec![node(5), node(1)], order: vec![1, 0], links: vec![GraphLink::default(); 2], ..Default::default() };
-        let mut h = PathHeader { data_type: 3, append: 0, rooms: vec![9] };
+        let mut h = PathHeader { data_type: 3, ..Default::default() };
+        h.room_slots[0] = 9;
         let mut ar = Ar::default();
         assert!(serialize_path(&mut g, &mut h, &mut ar, None));
         let names: Vec<_> = ar.log.iter().map(|(n, v)| (n.as_str(), *v)).collect();

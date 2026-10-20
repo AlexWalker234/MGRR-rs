@@ -76,6 +76,9 @@ pub trait ZanHost {
 #[derive(Debug, Clone, Default)]
 pub struct ZanList {
     pub targets: Vec<ZanTarget>,
+    /// `+0xF4`: the record capacity `0x00C4B500` checks; `None` = not known
+    /// (its setter is not traced), no limit.
+    pub target_cap: Option<usize>,
     /// `+0x108`.
     pub id_cap: usize,
     /// `+0x118`.
@@ -156,7 +159,11 @@ impl ZanList {
         if host.double_size() {
             t.size += t.size;
         }
-        self.targets.push(t);
+        // 0x00C4B500: a full list drops the record; the id is still
+        // returned and the owner's slot still linked.
+        if self.target_cap.is_none_or(|c| self.targets.len() < c) {
+            self.targets.push(t);
+        }
         if claims {
             if let Some(o) = t.owner {
                 host.added(o);
