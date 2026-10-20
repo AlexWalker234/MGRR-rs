@@ -19,6 +19,7 @@ pub mod cutter_object;
 pub mod datsu_gut;
 pub mod datsu_gut_ops;
 pub mod datsu_gut_updates;
+pub mod datsu_live;
 pub mod datsu_table;
 pub mod debris;
 pub mod debris_budget;

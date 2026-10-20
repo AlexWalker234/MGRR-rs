@@ -22,6 +22,7 @@ pub mod noise;
 pub mod search;
 pub mod cut;
 pub mod cutinfo;
+pub mod cut_permit;
 pub mod em0010;
 pub mod em0020;
 pub mod em0030;
@@ -120,6 +121,10 @@ pub struct Enemy {
     /// Its blended material copies once its mesh alpha drops
     /// (`Brain::mesh_alpha`, `render::fade`).
     pub fade: crate::render::fade::MeshFade,
+    /// The cut control's gate words (`+0x370` `+0x00..+0x08`,
+    /// [`cut_permit`]): `None` when it has no cut control on this path
+    /// (no cut data, RAY, Sam).
+    pub cut_permit: Option<mgrr_cut::permit::CutPermit>,
 }
 
 /// A weapon held by an enemy.
@@ -1075,6 +1080,14 @@ fn spawn_enemy(
     }
     let mut cut_source = cut::CutSource::new(&wmb, &model, body.name.clone());
     cut_source.cut_info = body.cut_info.clone();
+    // The base init's cut control (`0x00AC7C10` → `0x009FD240`, only with
+    // cut data) and the class init's gate words (`cut_permit`). inferred:
+    // the Gekko model carries cut data (its body cut info is not loaded).
+    let cut_permit = match brain.class() {
+        Class::Soldier if cut_source.cut_info.is_some() => Some(cut_permit::soldier_startup(info.set_type)),
+        Class::Gekko => Some(cut_permit::gekko_startup()),
+        _ => None,
+    };
     let cut_source = Arc::new(cut_source);
     let mut mounts = Vec::new();
     for (w, bone) in weapons {
@@ -1121,6 +1134,7 @@ fn spawn_enemy(
             gut_taken: false,
             kill_counted: false,
             fade: Default::default(),
+            cut_permit,
         },
         brain,
         animator,

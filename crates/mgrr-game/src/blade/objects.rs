@@ -179,7 +179,14 @@ pub struct CuttableInstance {
     /// The object's `+0x364` bit 0x400000 (the cuttable draw pass the mesh
     /// pass selection `0x00A18040` reads): set at the cut control's creation
     /// unless `+0x4A0` bit 3 (`CutPermit::created_draw_flag`), cleared by
-    /// `CUTOFF`. Not read by this renderer yet.
+    /// `CUTOFF`. Not read by this renderer: `0x00A18040` reads it only for
+    /// a blend batch (draw entry word 1 = 2) at full camera alpha (`+0x45C`
+    /// ≥ 1) while bit 0x2C of the flag set `DAT_01BEA080` (`0x009CD310`)
+    /// is on, moving it from the sorted pass 0x51 to 0x40 (0x1B with mesh
+    /// `+0x460`) unless mesh `+0x51C` bit 0x80000; our renderer picks one
+    /// pipeline per material kind (`render::model`, no D3D9 pass table),
+    /// and the 0x2C bit's writers (`0x00A28830`, `0x00A49D40`,
+    /// `0x00D50BD0`, `0x00D57030`, `0x00DBD4B0`) are not traced.
     pub draw_flag: bool,
     /// The `DRInfo` damage state (`0x0092B680` / `0x0092BCD0`).
     pub work: DamageWork,

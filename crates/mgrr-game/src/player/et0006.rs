@@ -36,6 +36,16 @@ pub const EST_MODE1: u32 = 0xF1;
 pub const EST_MODE2: u32 = 0xEF;
 pub const EST_MODE3: u32 = 0x5F;
 
+/// Mode 0's EST choice (`0x005CA350` step 1): `0xF9` when the costume word
+/// `DAT_01BEA024` is 14 (the prologue's Standard Body) or 7, or the phase
+/// (`DAT_018B9174 & 0xF00`) is 0xC00 / 0xD00; else `0xF0`. R-00 runs
+/// costume 14, so its mode 0 is `0xF9`.
+///
+/// Original: 0x005CA350 (mode 0 EST)
+pub fn mode0_alt(costume: u32, phase: u32) -> bool {
+    matches!(costume, 14 | 7) || matches!(phase & 0xF00, 0xC00 | 0xD00)
+}
+
 /// What the object asks of the effect world this update.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Et0006Op {
@@ -280,6 +290,14 @@ impl Et0006 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mode0_alt_by_costume_and_phase() {
+        assert!(mode0_alt(14, 0xA00));
+        assert!(mode0_alt(7, 0x100));
+        assert!(mode0_alt(0, 0xC10) && mode0_alt(0, 0xD00));
+        assert!(!mode0_alt(0, 0xA00) && !mode0_alt(13, 0xB00));
+    }
 
     fn starts(ops: &[Et0006Op]) -> Vec<u32> {
         ops.iter().filter_map(|o| if let Et0006Op::Start { est, .. } = o { Some(*est) } else { None }).collect()

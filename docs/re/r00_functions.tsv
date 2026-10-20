@@ -773,14 +773,14 @@
 0x005CA220	translated	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
 0x005CA2A0	translated	Et0006 zangekiEffect (player::et0006)
 0x005CA330	translated	Et0006 zangekiEffect (player::et0006)
-0x005CA350	ported	Et0006 zangekiEffect (player::et0006; stroke branch and 0xF9 path ported; R-00 inputs are constant: phase 0xA00, default costume, so alt is false; 0x005CA330 is the size scale)
+0x005CA350	ported	Et0006 zangekiEffect (player::et0006; mode 0 0xF9 from costume DAT_01BEA024 14/7 or phase C00/D00: et0006::mode0_alt, live from the loadout, R-00 = 0xF9; 0x005CA330 is the size scale)
 0x005CBB20	translated	Et000d: action by Raiden's motion name (7500 -> 4, 6062 -> 9; et000d.rs)
 0x005CBEF0	translated	Et000d: step-2 wait by action (15 / 30 / 60)
 0x005CBF20	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
 0x005CC060	translated	Et000d: action 9 (6062; et000d.rs)
 0x005CCB80	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
 0x005D75A0	translated	Blade engine: Blade effect helpers
-0x005D7710	partial	Blade engine: blade effect start (blade/effect_helpers.rs: id, latch, placement); missing: 0x00E020F0(*(0x00A7C8A0()+0x4F0)) unresolved, vfuncs +0x6C/+0x88 caller's
+0x005D7710	translated	Blade engine: blade effect start (blade/effect_helpers.rs: id, latch, placement, owner = self via 0x00E020F0; vfuncs +0x6C/+0x88 + 0x00A17A40 are the caller's)
 0x005D8170	replaced	Blade engine: Debris objects
 0x005D8180	replaced	Blade engine: Debris objects
 0x005D81C0	replaced	Blade engine: Debris objects
@@ -2812,7 +2812,7 @@
 0x00A17B00	translated	Blade engine: Model drawing helpers
 0x00A17B70	translated	Blade engine: Model drawing helpers
 0x00A17C30	translated	Blade engine: Model drawing helpers
-0x00A18040	translated	Blade engine: Model drawing helpers
+0x00A18040	translated	Blade engine: Model drawing helpers (draw flag +0x364 0x400000 not wired: renderer has no pass table, DAT_01BEA080 bit 0x2C writers untraced; see blade/objects.rs draw_flag)
 0x00A183C0	translated	Blade engine: Model drawing helpers
 0x00A184C0	translated	Blade engine: Model drawing helpers
 0x00A18770	translated	Blade engine: Model drawing helpers
@@ -3122,7 +3122,7 @@
 0x00A6DD90	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A70E20	translated	Effects: area 10 key switch (Enter/Tab)
 0x00A7C740	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7C7E0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C7E0	translated	Main loop: process live flag (+0x28 & 3 == 0; enemy/cut_permit.rs process_live)
 0x00A7C7F0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A7C800	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A7C810	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
@@ -3642,7 +3642,7 @@
 0x00A9F710	documented	Blade engine: Object base
 0x00A9F760	documented	Blade engine: Object base
 0x00A9F7D0	documented	Blade engine: Object base
-0x00A9F890	partial	Enemy cutting: cut permission (mgrr_cut::permit::cut_test); missing: owner-ready callees 0x00C1D6C0/0x00A7C7E0, enemy hit path not routed through it
+0x00A9F890	translated	Enemy cutting: cut permission (mgrr_cut::permit::cut_test; enemy/cut_permit.rs enemy_cut_test routes combat's soldier/Gekko cut entries; inferred: Pl001c record selector +0xEC=0 / cutter +0xF0, model data +0xD4 writer untraced)
 0x00A9F960	partial	Collision: attack-collision builder, shapes (combat::volume; sweep/scale/No 0 path not)
 0x00AA07C0	translated	hit effect: attribute 230 / 231 by hit flags, call = record +0x84, at record +0x100 (gun.rs deflect_fx)
 0x00AA0920	documented	Blade engine: Object base
@@ -3931,7 +3931,7 @@
 0x00AC8710	partial	Enemy cutting: kill registration (enemy/kill_reg.rs); missing: area set slots (0x00C1A4B0/0x00C1A530) not wired to enemies, GameWork::kill takes no kind
 0x00AC87B0	translated	Blade engine: Enemy caution / lock-on helpers
 0x00AC8930	documented	Blade engine: Object base
-0x00AC89D0	documented	Blade engine: Object base
+0x00AC89D0	partial	Blade engine: Object base (owner = parent process cast to DAT_01BE9CA0; not resolved live: R-00 enemies have no owner, inferred)
 0x00AC8A30	documented	Blade engine: Object base
 0x00AC8A50	documented	Blade engine: Object base
 0x00AC8A80	documented	Blade engine: Object base
@@ -3942,7 +3942,7 @@
 0x00AC8BB0	documented	Blade engine: Object base
 0x00AC8BE0	documented	Blade engine: Object base
 0x00AC8C70	documented	Blade engine: Object base
-0x00AC8CD0	partial	Enemy cutting: cut permission (mgrr_cut::permit::cut_test); missing: owner-ready callees 0x00C1D6C0/0x00A7C7E0, enemy hit path not routed through it
+0x00AC8CD0	translated	Enemy cutting: cut permission (mgrr_cut::permit::cut_test; enemy/cut_permit.rs enemy_cut_test routes combat's soldier/Gekko cut entries; inferred: Pl001c record selector +0xEC=0 / cutter +0xF0, model data +0xD4 writer untraced)
 0x00AC8D00	partial	Blade engine: Object base
 0x00AC8D40	documented	Blade engine: Object base
 0x00AC8D80	translated	Blade engine: Object base
@@ -4119,9 +4119,9 @@
 0x00ADFEE0	documented	Blade engine: Object base
 0x00AE0150	documented	Blade engine: Object base
 0x00AE0640	partial	
-0x00AE11F0	partial	BehaviorDatsu ride on the cut piece (enemy/cut.rs spine; cloth not)
+0x00AE11F0	partial	BehaviorDatsu ride on the cut piece (live: enemy/cut.rs Spine follow, gated by datsu_live ride); missing: the cut-box search (+0xA08 bone/+0xA0C box/+0xA10 depth scoring), 0.15 offset kinds 0/3, +0xA14 yaw, +0xBFC/0x00941570
 0x00AE1C40	partial	enemies
-0x00AE2430	translated	BehaviorDatsu glow effect set-up (blade/datsu_gut_updates.rs gut_setup)
+0x00AE2430	translated	BehaviorDatsu glow effect set-up (blade/datsu_gut_updates.rs gut_setup; live via blade/datsu_live.rs Setup)
 0x00AE24F0	translated	BehaviorDatsu effect by kind (datsu_chain.rs)
 0x00AE2910	partial	BehaviorBulletBase hit-record dispatch by kind (enemy/gun.rs, boss/missile.rs per kind)
 0x00AE2BC0	partial	
@@ -4129,9 +4129,9 @@
 0x00AE2DF0	partial	
 0x00AE32E0	partial	
 0x00AE4000	translated	Blade engine: DatsuSetTable
-0x00AE4160	translated	BehaviorDatsu update kind 0 (blade/datsu_gut_updates.rs gut_update_k0, cloth ops)
+0x00AE4160	translated	BehaviorDatsu update kind 0 (gut_update_k0; live: blade/datsu_live.rs; cloth not simulated: cloth params answer 0)
 0x00AE4390	translated	Blade engine: DatsuSetTable
-0x00AE4460	translated	BehaviorDatsu update kind 3 (blade/datsu_gut_updates.rs gut_update_k3)
+0x00AE4460	translated	BehaviorDatsu update kind 3 (gut_update_k3; live: blade/datsu_live.rs)
 0x00AE45B0	translated	Blade engine: DatsuSetTable
 0x00AE4660	partial	Blade engine: DatsuSetTable (gut attach, datsu_chain.rs)
 0x00AE4860	replaced	RAY hands: Em0200RightHand body chains (Havok compound body -> one Rapier hull per group, DEVIATION in boss/hand_break.rs)
@@ -4141,7 +4141,7 @@
 0x00AE5AD0	partial	
 0x00AE78B0	partial	bullet kinds 0x2F / 0x30 (sticky charge; creator not traced, not ported)
 0x00AE8970	partial	
-0x00AE8B50	translated	BehaviorDatsu update dispatcher (blade/datsu_gut_updates.rs dispatch; call order)
+0x00AE8B50	translated	BehaviorDatsu update dispatcher (dispatch; live mode 0: datsu_live::gut_tick runs update by kind + follow)
 0x00AE8D00	partial	RAY part-QTE glow stop (the glow on +0x1B10 is not drawn)
 0x00AE8D70	partial	Em0200 route setup (RAY's set has no route)
 0x00AE8DB0	partial	Em0200 position hook keeping +0x1CA0 / +0x1CB0 in step (tail chain not ported)
