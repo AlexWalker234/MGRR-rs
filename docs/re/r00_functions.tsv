@@ -171,13 +171,13 @@
 0x00416DB0	translated	raiden: Blade Mode energy state / total
 0x00416E30	translated	
 0x00416F50	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x004170E0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00417120	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00417160	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x004171A0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004170E0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x00417120	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x00417160	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x004171A0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x004171E0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x00417210	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00417250	partial	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00417250	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x00417370	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x004174A0	translated	
 0x004175D0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
@@ -190,7 +190,7 @@
 0x004180D0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x00418130	replaced	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x00418220	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x00418280	partial	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418280	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x004183F0	partial	
 0x00418510	translated	
 0x004185B0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
@@ -217,8 +217,8 @@
 0x0041A0C0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x0041A2B0	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x0041A2D0	translated	Sam (`Em0020`)
-0x0041A4D0	partial	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x0041A530	partial	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041A4D0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x0041A530	partial	Raiden side of Sam's grab (sam_struggle.rs): camera/HUD calls, end-of-frame test after unit start not built
 0x0041AB80	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x0041B200	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041B240	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
@@ -226,7 +226,7 @@
 0x0041B630	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041B760	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041B980	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
-0x0041BA60	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041BA60	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0041BAB0	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041BB20	partial	
 0x0041BB80	partial	
@@ -236,9 +236,9 @@
 0x0041C1A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0041C220	replaced	Small functions: free functions (empty virtual: default_virtuals::nop*)
 0x0041C500	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x0041C610	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x0041C670	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
-0x0041C6D0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041C610	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x0041C670	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x0041C6D0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0041C730	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041C810	translated	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041C890	replaced	Rust std collections / allocators
@@ -249,32 +249,32 @@
 0x0041CD00	documented	Engine helpers (0x0041Cxxx)
 0x0041CDB0	documented	Engine helpers (0x0041Cxxx)
 0x0041CF30	translated	
-0x0041D070	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041D210	partial	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D070	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x0041D210	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0041D320	partial	
-0x0041D5B0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041D5E0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041D610	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D5B0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x0041D5E0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x0041D610	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0041D6B0	translated	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041D700	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D700	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0041D750	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041D7C0	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041D7E0	partial	
 0x0041D8B0	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041D920	translated	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041D980	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D980	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0041DA40	partial	
 0x0041DBB0	translated	
-0x0041DC50	partial	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041DC50	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0041DD40	translated	
-0x0041DE60	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041E8D0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041EC40	partial	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041DE60	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x0041E8D0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x0041EC40	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0041EE70	translated	
-0x0041F350	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041F350	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0041F470	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041F4B0	translated	Sam (`Em0020`): set-up, thinks and the QTE
-0x0041F500	partial	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041F500	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0041F620	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041F670	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041F710	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -283,12 +283,12 @@
 0x0041FB30	replaced	Rust std collections / allocators
 0x0041FEE0	documented	Engine helpers (0x0041Cxxx)
 0x0041FF10	translated	
-0x00420150	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x004202B0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00420150	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x004202B0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x00420370	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x00420490	translated	
-0x00420530	partial	Sam (`Em0020`): set-up, thinks and the QTE
-0x004206E0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00420530	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x004206E0	partial	Sam: slash wave constants only; spawn point/aim euler math not ported
 0x004209B0	replaced	Rust std collections / allocators
 0x00420A20	replaced	Rust std collections / allocators
 0x00420A50	replaced	Rust std collections / allocators
@@ -305,14 +305,14 @@
 0x00421A40	translated	
 0x00421B90	partial	
 0x00421C60	translated	
-0x00422050	partial	Sam (`Em0020`): set-up, thinks and the QTE
-0x004222A0	partial	Sam (`Em0020`): set-up, thinks and the QTE
+0x00422050	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x004222A0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x00422410	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x00422440	translated	Sam (`Em0020`)
 0x00422950	translated	
-0x004229C0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00422DB9	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00422E80	documented	Sam +0x1A4 attack result (R-00: 0x00422E80, 0x2000 no reaction)
+0x004229C0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/leap.rs)
+0x00422DB9	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/leap.rs)
+0x00422E80	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x00422F50	partial	
 0x00423110	translated	
 0x004231F0	translated	Sam (`Em0020`): set-up, thinks and the QTE
@@ -354,8 +354,8 @@
 0x004253F0	translated	
 0x004254E0	translated	Sam (`Em0020`): set-up, thinks and the QTE
 0x00425630	translated	Sam (`Em0020`)
-0x00425760	partial	Sam (`Em0020`)
-0x004259F0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x00425760	partial	Sam: struggle think ported (finish2.rs); effect point euler round trip left to caller
+0x004259F0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x00425EB0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x00426760	translated	
 0x00426830	translated	
@@ -380,33 +380,33 @@
 0x00427DC0	translated	
 0x00427FF0	translated	
 0x004280D0	partial	
-0x00428880	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
-0x00428D30	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x00428880	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x00428D30	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x00428EE0	translated	
 0x00428FD0	translated	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x00429070	translated	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
-0x004290A0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x004290A0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x00429D20	translated	
 0x0042A6A0	translated	
-0x0042A770	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
-0x0042AA10	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
-0x0042AD40	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042A770	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x0042AA10	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x0042AD40	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0042B7E0	translated	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
-0x0042B810	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042B810	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0042B9F0	translated	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
-0x0042BAE0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042BAE0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0042BD20	translated	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
-0x0042BE00	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
-0x0042BFC0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042BE00	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x0042BFC0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0042C180	translated	
 0x0042C220	translated	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x0042C2C0	translated	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x0042C360	translated	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x0042C400	translated	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x0042C4B0	translated	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
-0x0042C560	partial	Sam (`Em0020`)
-0x0042C740	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
-0x0042C800	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042C560	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x0042C740	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x0042C800	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0042CA40	translated	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x0042CBD0	translated	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x0042CBF0	translated	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
@@ -442,9 +442,9 @@
 0x0042DCD0	translated	
 0x0042DE10	translated	
 0x0042DF40	translated	
-0x0042DFF0	partial	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042DFF0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0042E1C0	translated	
-0x0042E3D0	partial	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042E3D0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x0042E600	partial	
 0x0042E970	translated	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x0042E9D0	partial	
@@ -477,18 +477,18 @@
 0x00430BF0	translated	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00430D10	translated	
 0x00430DB0	translated	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
-0x00430F60	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
-0x004312B0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
-0x00431610	partial	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
-0x00431700	partial	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00430F60	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x004312B0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x00431610	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x00431700	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x00431850	translated	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00431910	translated	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00431A50	translated	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
-0x00431A80	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
-0x00431AE0	documented	Sam +0x1A4 attack result (R-00: 0x00422E80, 0x2000 no reaction)
+0x00431A80	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x00431AE0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x00431CB0	translated	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00431D40	translated	Sam (`Em0020`)
-0x004320F0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x004320F0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x00432330	translated	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00432480	partial	
 0x00432570	translated	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
@@ -497,8 +497,8 @@
 0x004329F0	translated	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00432AB0	translated	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00432BD0	translated	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
-0x00432D20	partial	Sam (`Em0020`)
-0x00433120	partial	Sam (`Em0020`)
+0x00432D20	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
+0x00433120	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x004334E0	translated	
 0x00433C90	translated	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00433DE0	translated	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
@@ -517,10 +517,10 @@
 0x00434D20	translated	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00434F00	partial	
 0x00435470	partial	
-0x004357E0	partial	Em0020 Sam startup (lock part latch ported: em0020.rs Sam::lock_part)
+0x004357E0	partial	Sam startup: lock latch + param tail (battle2::startup_params); field init and lock-on registration not
 0x00435C70	translated	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00435CB0	partial	
-0x00435DC0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00435DC0	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x00436300	translated	
 0x004363C0	translated	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00437160	translated	
@@ -7079,7 +7079,7 @@
 0x00D4F0B0	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
 0x00D4F120	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
 0x00D4F160	translated	phase manager: entered-by-phase-start bit
-0x00D51790	documented	Sam / pa50 phase script
+0x00D51790	translated	Sam (`Em0020`): exe-order port over SamOps (em0020/ops.rs)
 0x00D59630	partial	RAY's roof props: btl_ray02_2_start script
 0x00D59E90	partial	pa15 btl_ray02_3_start script: Raiden's side (Controller::start_tower_run / tower_face_up); the rest for crate::boss
 0x00D60590	partial	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
