@@ -1070,6 +1070,95 @@ pub fn behavior_dtor(
     f9f88e0();
 }
 
+/// Physics calls of the object-base physics switch and post-update.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PhysCall {
+    /// `0x008E6C60(on)`: the physics proxy `+0x764`.
+    Proxy,
+    /// Rigid-body collision `+0x7B0` vfunc `+0xDC(on)`.
+    Collision,
+    /// `0x0091ACF0(on)`: the rigid body `+0x7B4`.
+    Body,
+    /// `0x00D829E0(+0x7D0)`.
+    D829e0,
+    /// `+0x768` call (Ghidra's `switchD_0080dbae::default`, an empty stub).
+    Stub768,
+    /// `0x00A96F60`: the local matrix update.
+    LocalMatrix,
+    /// `0x0091EA00`: key the body from the object.
+    BodyKey,
+    /// `0x008F3CB0`: `RigidBodyCollision::applyTransformFromObject`.
+    CollisionApply,
+    /// `0x008F5990`: the collision follow (when `+0x8A8` is set).
+    CollisionFollow,
+}
+
+/// Physics on / off (vfunc +0xC8): the proxy when `+0x764`, then the
+/// collision `+0x7B0` and the body `+0x7B4` — the exe runs that pair twice.
+///
+/// Original: 0x00A8F690
+pub fn physics_switch(proxy_764: bool, collision_7b0: bool, body_7b4: bool) -> Vec<PhysCall> {
+    let mut v = Vec::new();
+    if proxy_764 {
+        v.push(PhysCall::Proxy);
+    }
+    for _ in 0..2 {
+        if collision_7b0 {
+            v.push(PhysCall::Collision);
+        }
+        if body_7b4 {
+            v.push(PhysCall::Body);
+        }
+    }
+    v
+}
+
+/// Words the physics post-update reads.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PhysPost {
+    pub w7cc: u32,
+    pub w7d0: u32,
+    pub w768: u32,
+    pub w76c: u32,
+    pub w770: u32,
+    pub flags_4c0: u32,
+    pub w8a4: u32,
+    pub w8a8: u32,
+    pub collision_7b0: bool,
+    pub body_7b4: bool,
+}
+
+/// Physics post-update: `0x00D829E0(+0x7D0)` when `+0x7CC` and `+0x7D0`;
+/// the `+0x768` stub when `+0x76C` or `+0x770`; the local matrix
+/// (`0x00A96F60`); then with `+0x4C0` bit 0 and `+0x8A4`: `+0x8A8` 0 keys
+/// the body and applies the collision from the object, else the
+/// collision follows (`0x008F5990`).
+///
+/// Original: 0x00AA15C0
+pub fn physics_post_update(w: &PhysPost) -> Vec<PhysCall> {
+    let mut v = Vec::new();
+    if w.w7cc != 0 && w.w7d0 != 0 {
+        v.push(PhysCall::D829e0);
+    }
+    if (w.w76c != 0 || w.w770 != 0) && w.w768 != 0 {
+        v.push(PhysCall::Stub768);
+    }
+    v.push(PhysCall::LocalMatrix);
+    if w.flags_4c0 & 1 != 0 && w.w8a4 != 0 {
+        if w.w8a8 == 0 {
+            if w.body_7b4 {
+                v.push(PhysCall::BodyKey);
+            }
+            if w.collision_7b0 {
+                v.push(PhysCall::CollisionApply);
+            }
+        } else if w.collision_7b0 {
+            v.push(PhysCall::CollisionFollow);
+        }
+    }
+    v
+}
+
 /// Scalar-deleting wrapper: runs `dtor`, then frees the object
 /// (`0x00DD4920`) when bit 0 of `flags` is set. The `Behavior` scalar
 /// destructors 0x00AA9010, 0x00AB7970, 0x00AB7BA0, 0x00AB7C80, 0x00AB7D10 and
@@ -1172,6 +1261,21 @@ impl<A: BufAllocator> AllocBuf<A> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn physics_switch_and_post() {
+        use PhysCall::*;
+        assert_eq!(physics_switch(true, true, true), [Proxy, Collision, Body, Collision, Body]);
+        assert_eq!(physics_switch(false, false, true), [Body, Body]);
+        let mut w = PhysPost { flags_4c0: 1, w8a4: 1, collision_7b0: true, body_7b4: true, ..Default::default() };
+        assert_eq!(physics_post_update(&w), [LocalMatrix, BodyKey, CollisionApply]);
+        w.w8a8 = 1;
+        w.w76c = 1;
+        w.w768 = 1;
+        assert_eq!(physics_post_update(&w), [Stub768, LocalMatrix, CollisionFollow]);
+        w.flags_4c0 = 0;
+        assert_eq!(physics_post_update(&w), [Stub768, LocalMatrix]);
+    }
+
     use super::*;
 
     fn first_free(pool: &mut Vec<ListNode>) -> Option<usize> {

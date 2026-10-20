@@ -343,6 +343,14 @@ impl ObjAc {
         obj.map_or(0, |o| (o.flags_4c0 >> 4) & 1)
     }
 
+    /// `Wpc001` / `Wpb004` vfunc +0x318 (the effect-attr sound post): 0 when
+    /// `+0x8E4` is 0xFFFF (no sound entry), else the post `0x00C76DB0` of the
+    /// record (`post`, [`crate::gamework::sound_table::SoundTable::post_params`]).
+    /// Original: 0x00AC59C0
+    pub fn wp_effect_attr_post<T>(word_8e4: u32, post: impl FnOnce() -> T) -> Option<T> {
+        (word_8e4 != 0xFFFF).then(post)
+    }
+
     /// Sets +0xA48 then forwards to the owner (or self) via `forward`.
     /// Original: 0x00AC8D00
     pub fn set_a48_and_forward(&mut self, forward: impl FnOnce(&mut ObjAc)) {
@@ -435,6 +443,12 @@ pub fn global_bit15(dat_01bea074: u32) -> u32 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn wp_effect_attr_post_gate() {
+        assert_eq!(ObjAc::wp_effect_attr_post(0xFFFF, || 1), None);
+        assert_eq!(ObjAc::wp_effect_attr_post(3, || 1), Some(1));
+    }
+
     use super::*;
 
     #[test]

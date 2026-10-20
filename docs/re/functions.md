@@ -2898,7 +2898,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00AC57B0` | translated | `BehaviorBalkan` / `Pl1500Knife` +0x50: follow the owner's bone |
 | `0x00AC5880` | translated | `BehaviorBalkan` / `Pl1500Knife` +0x54 late update |
 | `0x00AC58F0` | translated | `Wpc001` / `Wpb004` +0x310: path ray (`0x00C770C0`) |
-| `0x00AC59C0` | documented | `Wpc001` / `Wpb004` +0x318 |
+| `0x00AC59C0` | translated (`ObjAc::wp_effect_attr_post`) | `Wpc001` / `Wpb004` +0x318 |
 | `0x00AC59F0` | translated | `Wpc001` / `Wpb004` +0x31C |
 | `0x00AC5AA0` | documented | bullet kind 0x36 second step: request action 100 |
 | `0x00AC5BA0` | documented | bullet kind 0x3A update (dispatch `0x00AE8970`) |
@@ -3279,7 +3279,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00941A90` | partial | (ported: the centre at add, taken from the piece's own position instead of the owner's; not: the room) `DebrisHandleList::addHandle`: the first handle sets the slot up from the object (`+0x83C` owner id, class `+0x4BC`, `0x0093E4F0` parameters, timers, the room, the centre (`0x005D9B40` for debris, else `+0x40`)); later ones add `addFrame` to the wait up to `waitFrame`, and a new class resets it; the handle (with its room and the cut-request flag) is appended (vfunc +8, "no blank, failure" when full); then `+0x80` = 30 frames and every debris's age `+0x884` reset unless faded / overridden; `+8` = 300 under `0x00D466F0` |
 | `0x00942E00` | partial | add a debris handle to the manager (~14 callers, the cut code `0x00ACEB90`, `0x00A964F0`, ..): its owner id `+0x83C` picks the slot with that id not closed (`+0xA4`), else the first empty slot; marks the slot's id in the 12-entry list |
 | `0x009432A0` | documented | collect the handles of the owner's slot into an array (caller `0x00AE11F0`) |
-| `0x00ACEB90` | documented | `BehaviorEmBase` +0x334: room, the owner id `+0x51C` → `+0x83C`, the debris handle registered (`0x00942E00`), the parent enemy's `+0xBFC` / `+0xC00` / `+0xC04` (debris kinds); `+0xC04` → `0x0093E3F0` |
+| `0x00ACEB90` | translated (`obj_base_ac2::EmBase::debris_child_init`) | `BehaviorEmBase` +0x334: room, the owner id `+0x51C` → `+0x83C`, the debris handle registered (`0x00942E00`), the parent enemy's `+0xBFC` / `+0xC00` / `+0xC04` (debris kinds); `+0xC04` → `0x0093E3F0` |
 
 ### DRInfo damage levels (`DamageRigidList`: `Lv0`..`Lv4`, `ColList`, `MeshList`, `Command`)
 
@@ -3357,7 +3357,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00AC67C0` | documented | gut rise sequence, kind 2 (`BehaviorDatsu` update `0x00AE8B50`) |
 | `0x00AC68A0` | documented | gut rise sequence, kind 3 (`BehaviorDatsu` update `0x00AE8B50`) |
 | `0x00AC6980` | documented | gut rise sequence, kind 4 (6000 threshold) (`BehaviorDatsu` update `0x00AE8B50`) |
-| `0x00AC6A70` | documented | gut glow colours by kind: `blue_dai` / `blue_tyu` / `light_mesh` meshes, a 30-frame rainbow cycle (caller `0x00AE8B50`) |
+| `0x00AC6A70` | translated (`datsu_gut::glow_apply`; +0x884 = 0 also sets bit 0 of mesh +0x38 on exact "naizou_dai" (DAT_0169F640) / "blue_dai") | gut glow colours by kind: `blue_dai` / `blue_tyu` / `light_mesh` meshes, a 30-frame rainbow cycle (caller `0x00AE8B50`) |
 | `0x00ACDF10` | partial | `BehaviorDatsu` +0x40 gut init (`blade::datsu_gut_ops::gut_init`; missing: the 0x9B4..0x9BC effect-work words): base inits, timers (30, −1), effect works, kind `+0x870` by id (0x40520 → 3, the first → 1 test is overwritten; 0x40521 → 2), colour `+0x87C` = random 0..5, life 120, random tilt 0..30° on x / y, three 100 values, 20 / 20, ids −1 |
 | `0x00ACE260` | translated | (`gut_cleanup`) `BehaviorDatsu` +0x44 cleanup: its phantom, effects by kind (`0x00AC6FC0`), attached objects, base cleanup |
 | `0x00ACE2A0` | documented | gut rise sequence by kind `+0x870` (`0x00AC66E0` .. `0x00AC6980`) |
@@ -5933,7 +5933,7 @@ R-00 Zangeki helpers / damage pass (helper, partial): `player/zangeki_helpers.rs
 
 Ported in `crates/mgrr-game/src/blade/datsu_table.rs` and `datsu_gut.rs`.
 - 0x0093BDD0 partial: the reward by colour is returned as an ordered action list; applying it to the player work (+0x13E0..0x13F0) and the engine calls is the caller's.
-- 0x00AC6A70 partial: colour and timer are ported; the per-mesh tint iteration needs the model's mesh table.
+- 0x00AC6A70 translated 2026-10-20 (`glow_apply`: per-mesh tint by substring, exact-name flag pass); the spine renderer does not consume the tints yet.
 - 0x00ACDF10, 0x00ACE260, 0x00ACE4A0, 0x00AD2EA0, 0x00AE4000, 0x00AE4390, 0x00AE45B0 (left on 2026-10-13) ported 2026-10-19 in `blade/datsu_gut_ops.rs`: the gut's fields in `GutObj`, every engine call through a `GutOp` callback in exe order; 0x00ACDF10 partial (0x9B4..0x9BC effect-work words not modelled), the rest translated.
 - Whether core.dat stores unit values as BXM children or attributes is not recorded in the exe; the parser accepts both (inferred).
 - Raiden-side helpers 0x0088FAA0 / 0x008C23E0 partial: per-candidate guts filter ported (`raiden_helpers_85c::gut_candidate_ok`); entity iteration and result-list append are engine state.
