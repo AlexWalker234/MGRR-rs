@@ -166,11 +166,12 @@ impl InputsEngine for CtlInputs<'_> {
     fn start_blade(&mut self) {
         self.request(Next::Enter(Act::Blade));
     }
-    /// `0x00B86B00(a, b, c, d)`: `a` lets the light, `c` the strong through.
-    /// inferred: `b` is not traced; the light goes on in the string while a `0x5B`
-    /// plays (`air_attack_choice`'s `again`), as the port's aerial code had it.
-    fn b86b00(&mut self, a: u32, _b: u32, c: u32, _d: u32) -> bool {
-        let again = self.c.act == (Act::AirAttack { action: 0x5B });
+    /// `0x00B86B00(a, b, c)`: `a` lets the light, `c` the strong through; `b`
+    /// set starts the light string over (`+0x2620` = 0) and blocks a second
+    /// light this jump (`+0x2654` bit 1). The fourth word the callers pass
+    /// is not read by the exe.
+    fn b86b00(&mut self, a: u32, b: u32, c: u32, _d: u32) -> bool {
+        let again = b == 0;
         match self.c.air_attack_choice(self.pad, a != 0, again, c != 0) {
             Some(x) => {
                 self.request(Next::Air(x, again));
