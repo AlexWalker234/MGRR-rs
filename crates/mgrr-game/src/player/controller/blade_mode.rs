@@ -434,6 +434,24 @@ impl Controller {
                 // the landing is asked.
                 b.ready_ticks += 1;
                 let first = b.ready_ticks <= 1;
+                // `+0x34`: the Blade Mode button pressed during Ready
+                // (no reader found in Ready's execute).
+                if pad.pressed(action::BLADE_MODE) {
+                    b.ready_press = true;
+                }
+                // `+0x44` / Raiden `+0x40BC`: the motion passed frame 12
+                // with the context's slow mode (`+0x528`).
+                if !first && !b.ready_past12 && frame >= blade::READY_GATE {
+                    b.ready_past12 = true;
+                    self.zctx.f2f8 = false;
+                    if b.mode != blade::SlowMode::Off {
+                        self.zexit.f40bc = 1;
+                    }
+                }
+                // The Blade Mode button release timer (`+0x84` → `+0x300`).
+                if crate::player::blade_hold::ready_release(&mut b.ready_release, pad.held(action::BLADE_MODE), self.slow.world_rate()) {
+                    self.zctx.f300 = false;
+                }
                 let open = frame >= self.blade_params.ready_to || (b.mode == blade::SlowMode::Off && f0 & flag0::COMBO != 0);
                 if !first && open {
                     b.push_stick(pad.right);
@@ -467,13 +485,21 @@ impl Controller {
                 if b.phase == Phase::Hold {
                     // `0x00BE2560`: the countdown, then the IK fades in.
                     b.hold_fade.tick(step, &mut self.hand_ik.fader);
-                    match b.hold_tick(pad.right, self.blade_params.hold_snap) {
+                    let hin = crate::player::blade_hold::HoldInputs {
+                        kind_40c8: crate::player::blade_states::kind_40c8(b.event.is_some(), b.on_parts, matches!(b.child, blade::Child::Chance { .. })),
+                        f330: self.zctx.f330,
+                        motion_frame: frame,
+                        ..Default::default()
+                    };
+                    match b.hold_tick(pad.right, self.blade_params.hold_snap, &hin) {
                         None => ask(25, Req::Idle),
                         Some(a) => hold_pose = Some((a, b.hold)),
                     }
                     if move_ok {
                         ask(50, Req::Move);
                     }
+                    // `0x00BE2560`'s tail: the guide plane, as `ZangekiMove`'s.
+                    b.guide_plane = Some((blade::move_plane(root, b.pitch, b.angle), blade::PLANE_LIFE));
                 } else {
                     if move_ok {
                         ask(25, Req::Move);

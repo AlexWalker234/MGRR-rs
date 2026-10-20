@@ -6247,7 +6247,7 @@
 0x00BE18E0	partial	Blade Mode: Cut execute (SlashExec window -> 85c270 datsu_in + bbbef0 zandatsu_slow, +0x3E0 first hit -> frame-60 slow/restore b8bd70, late re-arm (+0x5D8=10, bbc0e0 once +0x5CC<0), +0x500 gate + Zandatsu cancel (b8bd70, b7ab80, bbc0e0 0.1), rumble counter (switch [0x1023] unresolved, 0)); missing: bd5700 plane effect (+0x520 never set in R-00), frame windows clearing +0x2F8 (kind 9), c1c880()+0xC second restore, DAT_01BEA090 test (passed 0)
 0x00BE2090	partial	event set-up
 0x00BE2410	translated	Blade Mode
-0x00BE2560	partial	Blade Mode: Hold execute (hold_tick + hold_fade, blade_pre Hold; b8c400 face_check wired after a slash via ZangekiCtx::track_state); missing: event-QTE per-kind angles (+0x330), [0x102d] snap, DAT_01d618e0 matrix, amount>0.1 counter +0x4c..+0x50
+0x00BE2560	partial	Blade Mode: Hold execute (hold_tick + hold_fade, blade_pre Hold, b8c400 face check, guide plane, event-QTE centred-stick per-kind angles in blade_hold, +0x330=0xF mirror, +0x4C/+0x50 counter = immediate since +0x50 stays 0); missing: DAT_01D61AB0 / ctx +0x324/+0x328 have no port (passed 0), 0x005CA1A0 on the held target
 0x00BE32A0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE34F0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE3740	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
@@ -6258,7 +6258,7 @@
 0x00BE3F10	partial	Blade Mode: Idle execute (blade_pre Idle; b8c400 face_check wired after a slash, Raiden +0xBFC set at Blade Mode entry); missing: +0x330==1 a92f90/e36ac0 call
 0x00BE4030	translated	Blade Mode
 0x00BE4C10	partial	Blade Mode: Ready enter (Blade::enter + ZangekiCtx::ready_enter +0x2F8/+0x300; Raiden +0xBFC from 0x00B7E090); missing: bd6530 motion 0xED pick via bbc780, held target +0x8D0 clear (no target field)
-0x00BE4D00	partial	Blade Mode: Ready execute (blade_pre Ready + ready_slows; b8c400 face_check wired); missing: +0x34 latch, +0x40bc, chance-slow b85350/+0x341c details, hit-stop ease +0x4c/+0x50, LT-release timer +0x84 -> +0x300, target +0x8D0 clear
+0x00BE4D00	partial	Blade Mode: Ready execute (blade_pre Ready, ready_slows, b8c400, +0x34 press latch, +0x44 gate -> +0x2F8 / Raiden +0x40BC, LT-release timer +0x84 -> +0x300); +0x4C/+0x50 ease dead (+0x50 only zeroed), +0x8C/+0x90 write-only; missing: held target +0x8D0 clear (Et0006 not modelled)
 0x00BE5120	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE5280	partial	Blade Mode: Tate enter (start_slash_line, next_tate wrap, slash_enter, cut unit + b93000 cut request); missing: Intercept query not served, listener objects / event bus, a7c7f0/a7c960 handle copy target unresolved
 0x00BE5640	partial	Blade Mode: Tate execute (SlashExec window -> datsu_in + zandatsu_slow, +0x3E0 -> frame-60 slow / b8bd70 restore, late re-arm, 2F4 clear, +0x500 gate, +0x2F8 clear, rumble counter); missing: bd5700 (+0x520 not set in R-00), rumble switch [0x1023] source (0x00C02660 vt+0x24) unresolved, DAT_01BEA090 test (0); hold uses stick_out, not raw 200
