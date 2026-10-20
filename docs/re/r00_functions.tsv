@@ -2307,7 +2307,7 @@
 0x00976410	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009764D0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00976640	translated	Blade Mode mesh cutting (mgrr-cut)
-0x00976700	partial	Enemy cutting: pieces → main piece
+0x00976700	partial	Enemy cutting: pieces -> main piece (mgrr_cut::box_states pure port); missing: game uses vertex-inferred states, cluster lists not loaded
 0x009768F0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00976B00	replaced	Blade Mode mesh cutting (mgrr-cut)
 0x00976BE0	replaced	Blade Mode mesh cutting (mgrr-cut)
@@ -2355,7 +2355,7 @@
 0x0097F600	translated	Blade Mode cutter / debris
 0x0097F830	translated	Blade Mode cutter / debris
 0x00980110	ported	Engine: Mesh cut work
-0x00980430	partial	Blade Mode mesh cutting (mgrr-cut)
+0x00980430	partial	Blade Mode mesh cutting (mgrr_cut::jobs::piece_build); builders 0x0097E810/0x0097BAF0 partial
 0x009804B0	ported	Engine: Mesh cut work
 0x009809A0	ported	Engine: Mesh cut work
 0x00980A70	partial	Blade Mode mesh cutting (mgrr-cut)
@@ -2582,7 +2582,7 @@
 0x009FCDB0	translated	Engine: Object base
 0x009FD040	documented	Engine: Motion player / animation
 0x009FD1E0	documented	Engine: Object base
-0x009FD240	partial	Blade Mode cutter / debris: cut control creation (load_cuttables); missing: +0x4A0 bit 3 (+0x364 0x400000 kept off), cut control word 0 reader (DRInfo CUTOFF sets it)
+0x009FD240	partial	Blade Mode cutter / debris: cut control creation (load_cuttables; gate words CutPermit::CREATED); missing: +0x4A0 bit 3 and the +0x364 0x400000 draw-pass flag (read by 0x00A18040) not set on stage objects
 0x009FD350	documented	Engine: Object base
 0x009FD5E0	documented	Engine: Object base
 0x009FD630	translated	Engine: Object base
@@ -2842,12 +2842,12 @@
 0x00A1A480	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1A540	replaced	Blade Mode cutter / debris: ModelCutCtrl_execute
 0x00A1AA20	translated	Blade Mode mesh cutting (mgrr-cut)
-0x00A1AB40	partial	Blade Mode mesh cutting (mgrr-cut)
+0x00A1AB40	partial	Blade Mode mesh cutting (mgrr_cut::jobs::job_worker); workers 0x00A1A8E0/0x00A1A980/0x00A1AAA0/0x00973F30 not ported
 0x00A1ABE0	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1AC70	ported	Blade engine: MeshCut_* mesh cutting
 0x00A1AD60	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1AF00	translated	Blade Mode mesh cutting (mgrr-cut)
-0x00A1B020	partial	Enemy cutting: cut permission
+0x00A1B020	translated	Enemy cutting: cut permission (mgrr_cut::permit; stage objects honour DRInfo CUTOFF)
 0x00A1B0B0	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1B1F0	partial	Blade Mode mesh cutting (mgrr-cut)
 0x00A1B2B0	partial	Blade Mode mesh cutting (mgrr-cut)
@@ -3642,7 +3642,7 @@
 0x00A9F710	documented	Blade engine: Object base
 0x00A9F760	documented	Blade engine: Object base
 0x00A9F7D0	documented	Blade engine: Object base
-0x00A9F890	partial	Enemy cutting: cut permission
+0x00A9F890	partial	Enemy cutting: cut permission (mgrr_cut::permit::cut_test); missing: owner-ready callees 0x00C1D6C0/0x00A7C7E0, enemy hit path not routed through it
 0x00A9F960	partial	Collision: attack-collision builder, shapes (combat::volume; sweep/scale/No 0 path not)
 0x00AA07C0	translated	hit effect: attribute 230 / 231 by hit flags, call = record +0x84, at record +0x100 (gun.rs deflect_fx)
 0x00AA0920	documented	Blade engine: Object base
@@ -3928,7 +3928,7 @@
 0x00AC8570	documented	Blade engine: Object base
 0x00AC85C0	documented	Blade engine: Object base
 0x00AC8660	documented	Blade engine: Object base
-0x00AC8710	partial	Enemy cutting: kill registration
+0x00AC8710	partial	Enemy cutting: kill registration (enemy/kill_reg.rs); missing: area set slots (0x00C1A4B0/0x00C1A530) not wired to enemies, GameWork::kill takes no kind
 0x00AC87B0	translated	Blade engine: Enemy caution / lock-on helpers
 0x00AC8930	documented	Blade engine: Object base
 0x00AC89D0	documented	Blade engine: Object base
@@ -3942,12 +3942,12 @@
 0x00AC8BB0	documented	Blade engine: Object base
 0x00AC8BE0	documented	Blade engine: Object base
 0x00AC8C70	documented	Blade engine: Object base
-0x00AC8CD0	partial	Enemy cutting: cut permission
+0x00AC8CD0	partial	Enemy cutting: cut permission (mgrr_cut::permit::cut_test); missing: owner-ready callees 0x00C1D6C0/0x00A7C7E0, enemy hit path not routed through it
 0x00AC8D00	partial	Blade engine: Object base
 0x00AC8D40	documented	Blade engine: Object base
 0x00AC8D80	translated	Blade engine: Object base
 0x00AC8DD0	documented	Blade engine: Object base
-0x00AC8E10	translated	Blade engine: Object base
+0x00AC8E10	translated	Blade engine: Object base (cut on/off: cut-off word + 0x364 0x400000 draw flag; mgrr_cut::permit)
 0x00AC8EB0	translated	Blade engine: Object base
 0x00AC8F80	translated	Blade engine: Model drawing helpers
 0x00AC8FD0	translated	Blade engine: Model drawing helpers
@@ -4025,7 +4025,7 @@
 0x00ACF0B0	partial	Blade engine: Object base
 0x00ACF150	partial	Blade engine: Object base
 0x00ACF190	partial	Blade engine: Object base
-0x00ACF1D0	partial	Enemy cutting: pieces → main piece
+0x00ACF1D0	partial	Enemy cutting: pieces -> main piece (cutinfo::main_piece); missing: record +0x20 priority override (writer not traced), entity lookup 0x00A81330 / class from entity +0x4B4, owner check 0x00AC89D0
 0x00ACF600	partial	Blade engine: Object base
 0x00ACF6E0	partial	items (enemy drops)
 0x00ACF8B0	partial	

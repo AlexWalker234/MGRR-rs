@@ -268,9 +268,10 @@ pub struct DamageWork {
     pub effect_timer: f32,
     /// `CUTOFF`: when the owner has its cut control (`+0x370`, created by
     /// `0x009FD240`, which clears its word 0 and sets `+0x364` 0x400000),
-    /// word 0 of it = 1 and `+0x364` 0x400000 off. `0x00AC8E10` (noted as
-    /// shadow on / off) writes the same pair; what word 0 gates in the cut
-    /// path is not traced, so nothing reads this yet.
+    /// word 0 of it = 1 and `+0x364` 0x400000 off (the cut-off word,
+    /// `mgrr_cut::permit`; `0x00AC8E10` writes the same pair). The
+    /// permission `0x00A1B020` then refuses every unforced cut; the stage
+    /// objects copy it into `CuttableInstance::permit`.
     pub cut_off: bool,
     /// `DELAL`: the owner's `+0x364` 0x100000 off (meaning not resolved).
     pub owner_flag_100000_off: bool,
