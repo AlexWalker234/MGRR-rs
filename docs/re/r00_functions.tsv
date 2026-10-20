@@ -3612,62 +3612,62 @@
 0x00A9CC10	translated	Blade engine: Object base
 0x00A9CCB0	partial	Blade engine: Object base (partial: rotation multiplication order inferred (stack-mangled decompile))
 0x00A9CEF0	partial	Blade engine: Object base (partial: rotation multiplication order inferred (stack-mangled decompile))
-0x00A9D130	documented	Blade engine: Object base
-0x00A9D2F0	documented	Blade engine: Object base
-0x00A9D380	documented	Blade engine: Object base
+0x00A9D130	translated	Blade engine: Object base
+0x00A9D2F0	translated	Blade engine: Object base
+0x00A9D380	translated	Blade engine: Object base
 0x00A9D3D0	translated	Blade engine: Object base
-0x00A9D3E0	documented	Blade engine: Object base
-0x00A9D8A0	documented	Blade engine: Object base
-0x00A9D9A0	documented	Blade engine: Object base
-0x00A9DAC0	documented	Blade engine: Object base
-0x00A9DD90	documented	Blade engine: Object base
-0x00A9E060	documented	Blade engine: Object base
-0x00A9E0D0	documented	Blade engine: Object base
-0x00A9E120	documented	Blade engine: Object base
-0x00A9E140	documented	Blade engine: Object base
-0x00A9E160	documented	Blade engine: Object base
-0x00A9E1E0	documented	Blade engine: Object base
-0x00A9E290	documented	Blade engine: Object base
-0x00A9E440	documented	Blade engine: Object base
-0x00A9E6A0	documented	Blade engine: Object base
-0x00A9EFB0	documented	Blade engine: Object base
-0x00A9F0E0	documented	Blade engine: Object base
-0x00A9F2B0	documented	Blade engine: Object base
-0x00A9F2F0	documented	Blade engine: Object base
-0x00A9F3C0	documented	Blade engine: Object base
-0x00A9F4C0	documented	Blade engine: Object base
-0x00A9F560	documented	Blade engine: Object base
-0x00A9F600	documented	Blade engine: Object base
-0x00A9F6B0	documented	Blade engine: Object base
-0x00A9F710	documented	Blade engine: Object base
+0x00A9D3E0	translated	Blade engine: Object base
+0x00A9D8A0	translated	Blade engine: Object base
+0x00A9D9A0	translated	Blade engine: Object base
+0x00A9DAC0	translated	Blade engine: Object base
+0x00A9DD90	translated	Blade engine: Object base
+0x00A9E060	translated	Blade engine: Object base
+0x00A9E0D0	translated	Blade engine: Object base
+0x00A9E120	translated	Blade engine: Object base
+0x00A9E140	translated	Blade engine: Object base
+0x00A9E160	translated	Blade engine: Object base
+0x00A9E1E0	translated	Blade engine: Object base
+0x00A9E290	translated	Blade engine: Object base
+0x00A9E440	translated	Blade engine: Object base
+0x00A9E6A0	translated	Blade engine: Object base
+0x00A9EFB0	translated	Blade engine: Object base
+0x00A9F0E0	translated	Blade engine: Object base
+0x00A9F2B0	translated	Blade engine: Object base
+0x00A9F2F0	translated	Blade engine: Object base
+0x00A9F3C0	translated	Blade engine: Object base
+0x00A9F4C0	translated	Blade engine: Object base
+0x00A9F560	translated	Blade engine: Object base
+0x00A9F600	translated	Blade engine: Object base
+0x00A9F6B0	translated	Blade engine: Object base
+0x00A9F710	translated	Blade engine: Object base
 0x00A9F760	documented	Blade engine: Object base
 0x00A9F7D0	documented	Blade engine: Object base
 0x00A9F890	translated	Enemy cutting: cut permission (mgrr_cut::permit::cut_test; enemy/cut_permit.rs enemy_cut_test routes combat's soldier/Gekko cut entries; inferred: Pl001c record selector +0xEC=0 / cutter +0xF0, model data +0xD4 writer untraced)
 0x00A9F960	partial	Collision: attack-collision builder, shapes (combat::volume; sweep/scale/No 0 path not)
 0x00AA07C0	translated	hit effect: attribute 230 / 231 by hit flags, call = record +0x84, at record +0x100 (gun.rs deflect_fx)
-0x00AA0920	documented	Blade engine: Object base
-0x00AA09C0	documented	Blade engine: Object base
-0x00AA0BA0	documented	Blade engine: Object base
-0x00AA0C30	documented	Blade engine: Object base
-0x00AA0C90	documented	Blade engine: Object base
-0x00AA0CB0	documented	Blade engine: Object base
-0x00AA0DE0	documented	Blade engine: Object base
+0x00AA0920	translated	Blade engine: Object base
+0x00AA09C0	translated	Blade engine: Object base
+0x00AA0BA0	translated	Blade engine: Object base
+0x00AA0C30	translated	Blade engine: Object base
+0x00AA0C90	translated	Blade engine: Object base
+0x00AA0CB0	translated	Blade engine: Object base
+0x00AA0DE0	translated	Blade engine: Object base
 0x00AA0F30	translated	Blade engine: Object base
 0x00AA1040	translated	Blade engine: Object base
 0x00AA1290	translated	Blade engine: Object base
 0x00AA12A0	translated	Blade engine: Object base
-0x00AA12D0	documented	Blade engine: Object base
-0x00AA14B0	documented	Blade engine: Object base
+0x00AA12D0	translated	Blade engine: Object base
+0x00AA14B0	translated	Blade engine: Object base
 0x00AA15C0	partial	Blade engine: Object base
 0x00AA1660	translated	Blade engine: Object base
 0x00AA16C0	translated	Blade engine: Object base
 0x00AA16F0	translated	Blade engine: Object base
 0x00AA1760	translated	Blade engine: Object base
 0x00AA18A0	translated	Blade engine: Object base
-0x00AA1C50	documented	Blade engine: Object base
-0x00AA1CE0	documented	Blade engine: Object base
-0x00AA1D30	documented	Blade engine: Object base
-0x00AA2970	documented	Blade engine: Object base
+0x00AA1C50	translated	Blade engine: Object base
+0x00AA1CE0	translated	Blade engine: Object base
+0x00AA1D30	translated	Blade engine: Object base
+0x00AA2970	translated	Blade engine: Object base
 0x00AA2A20	replaced	Rust std collections / allocators
 0x00AA2A50	translated	Blade engine: Object base
 0x00AA2AC0	replaced	Rust std collections / allocators
@@ -3684,12 +3684,12 @@
 0x00AA3170	translated	Blade engine: Object base
 0x00AA3680	translated	Blade engine: Object base
 0x00AA3690	translated	Blade engine: Object base
-0x00AA36F0	documented	Blade engine: Object base
+0x00AA36F0	translated	Blade engine: Object base
 0x00AA3920	translated	Blade engine: Object base
 0x00AA39C0	translated	Blade engine: Object base
-0x00AA3A10	documented	Blade engine: Object base
-0x00AA3A90	documented	Blade engine: Object base
-0x00AA3CE0	documented	Blade engine: Object base
+0x00AA3A10	translated	Blade engine: Object base
+0x00AA3A90	translated	Blade engine: Object base
+0x00AA3CE0	translated	Blade engine: Object base
 0x00AA3EB0	translated	Blade engine: Object base
 0x00AA3F60	translated	Blade engine: Object base
 0x00AA4080	translated	Blade engine: Object base
@@ -3700,11 +3700,11 @@
 0x00AA45F0	translated	Blade engine: Object base
 0x00AA4940	translated	Blade engine: Object base
 0x00AA4980	translated	Blade engine: Object base
-0x00AA4AC0	documented	Blade engine: Object base
+0x00AA4AC0	translated	Blade engine: Object base
 0x00AA4D20	translated	Blade engine: Object base
-0x00AA51D0	documented	Blade engine: Object base
+0x00AA51D0	translated	Blade engine: Object base
 0x00AA52C0	translated	Blade engine: Object base
-0x00AA5700	documented	Blade engine: Object base
+0x00AA5700	translated	Blade engine: Object base
 0x00AA58C0	replaced	Rust std collections / allocators
 0x00AA5900	replaced	Rust std collections / allocators
 0x00AA5A50	replaced	Rust std collections / allocators
@@ -3722,7 +3722,7 @@
 0x00AA68C0	translated	Blade engine: Object base
 0x00AA68F0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AA6BD0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
-0x00AA7000	documented	Blade engine: Object base
+0x00AA7000	translated	Blade engine: Object base
 0x00AA7180	partial	Blade engine: Object base
 0x00AA78A0	partial	Blade engine: Object base
 0x00AA8F60	translated	Blade engine: Object base
@@ -3745,9 +3745,9 @@
 0x00AABC30	translated	Blade engine: Object base
 0x00AABC60	translated	Blade engine: Object base
 0x00AABC90	translated	Blade engine: Object base
-0x00AABCC0	documented	Blade engine: Object base
+0x00AABCC0	translated	Blade engine: Object base
 0x00AAC060	translated	Blade engine: Object base
-0x00AAC070	documented	Blade engine: Object base
+0x00AAC070	translated	Blade engine: Object base
 0x00AAC1C0	translated	Blade engine: Object base
 0x00AAC1D0	translated	Blade engine: Object base
 0x00AAC690	replaced	trivial constant (engine glue: the port has no vtable slot for it)
@@ -3757,23 +3757,23 @@
 0x00AAC6D0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AAC6E0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AAC6F0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
-0x00AAC700	documented	Blade engine: Object base
+0x00AAC700	translated	Blade engine: Object base
 0x00AAE1A0	translated	Blade engine: Object base
 0x00AAE1B0	translated	Blade engine: Object base
 0x00AAE1C0	translated	Blade engine: Object base
 0x00AAE1D0	translated	Blade engine: Object base
-0x00AAE1E0	documented	Blade engine: Object base
+0x00AAE1E0	translated	Blade engine: Object base
 0x00AAE620	translated	Blade engine: Object base
 0x00AAE630	translated	Blade engine: Object base
 0x00AAE640	translated	Blade engine: Object base
 0x00AAE650	translated	Blade engine: Object base
-0x00AAE660	documented	Blade engine: Object base
+0x00AAE660	translated	Blade engine: Object base
 0x00AAEFD0	translated	Blade engine: Object base
 0x00AAF150	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AAF200	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AAF210	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00AAF310	translated	Blade engine: Object base
-0x00AAFF30	documented	Blade engine: Object base
+0x00AAFF30	translated	Blade engine: Object base
 0x00AAFF90	translated	Blade engine: Object base
 0x00AB0040	translated	RAY's roof props: Ba0017 ctor
 0x00AB0080	translated	RAY's roof props: Ba0017 type
@@ -3799,24 +3799,24 @@
 0x00AB7C80	translated	Blade engine: Object base
 0x00AB7CF0	partial	Blade engine: Object base
 0x00AB7D10	translated	Blade engine: Object base
-0x00AB7D80	documented	Blade engine: Object base
+0x00AB7D80	translated	Blade engine: Object base
 0x00AB84C0	documented	Blade engine: Enemy debris
-0x00AB8D90	documented	Blade engine: Object base
+0x00AB8D90	translated	Blade engine: Object base
 0x00AB8E00	translated	RAY's roof props: Ba0017 destructor
 0x00AB97C0	translated	RAY's roof props: Ba0105 destructor
 0x00ABA170	not R-00	class not created in R-00 (other chapters / DLC)
 0x00ABA870	not R-00	class not created in R-00 (other chapters / DLC)
 0x00ABA990	not R-00	Blade engine: Object base
 0x00ABABD0	translated	Blade engine: Object base
-0x00ABAD90	documented	Blade engine: Object base
-0x00ABAEC0	documented	Blade engine: Object base
+0x00ABAD90	translated	Blade engine: Object base
+0x00ABAEC0	partial	Blade engine: Object base; missing: the attack direction comes from the +0x60 record copy (0x0043E160, stack words only); rest of the 0x150-byte record layout
 0x00ABB300	partial	raiden: object update: the homing displacement (× 0.7^r)
 0x00ABBB30	not R-00	Blade engine: Object base
 0x00ABC750	translated	Blade engine: Object base
 0x00ABC7C0	translated	Blade engine: Object base
 0x00ABC930	translated	Blade engine: Object base
 0x00ABCA20	translated	Blade engine: Object base
-0x00AC0A70	documented	Blade engine: Object base
+0x00AC0A70	translated	Blade engine: Object base
 0x00AC0A80	translated	Blade engine: Object base
 0x00AC0AA0	translated	Blade engine: Object base
 0x00AC0AB0	translated	Blade engine: Object base
@@ -3840,113 +3840,113 @@
 0x00AC0D70	translated	Blade engine: Object base
 0x00AC0D80	translated	Raiden: vtable +0x3F0 AR allowed (ar_mode)
 0x00AC13C0	replaced	Blade engine: Object base
-0x00AC1EE0	documented	Blade engine: Object base
-0x00AC1F70	documented	Blade engine: Object base
-0x00AC2010	documented	Blade engine: Object base
-0x00AC2080	documented	Blade engine: Object base
+0x00AC1EE0	translated	Blade engine: Object base
+0x00AC1F70	translated	Blade engine: Object base
+0x00AC2010	translated	Blade engine: Object base
+0x00AC2080	translated	Blade engine: Object base
 0x00AC31B0	not R-00	Blade engine: Object base
-0x00AC3220	documented	Blade engine: Object base
-0x00AC3280	documented	Blade engine: Object base
+0x00AC3220	translated	Blade engine: Object base
+0x00AC3280	translated	Blade engine: Object base
 0x00AC3300	replaced	Rust std collections / allocators
 0x00AC3320	replaced	Rust std collections / allocators
-0x00AC35D0	documented	Blade engine: Object base
-0x00AC4140	documented	Blade engine: Object base
-0x00AC4160	documented	Blade engine: Object base
-0x00AC4190	documented	Blade engine: Object base
+0x00AC35D0	translated	Blade engine: Object base
+0x00AC4140	translated	Blade engine: Object base
+0x00AC4160	translated	Blade engine: Object base
+0x00AC4190	translated	Blade engine: Object base
 0x00AC41B0	partial	Blade engine: Object base
 0x00AC4490	translated	Blade engine: Object base
-0x00AC45B0	documented	Blade engine: Object base
+0x00AC45B0	translated	Blade engine: Object base
 0x00AC46D0	translated	Blade engine: Object base
-0x00AC4710	documented	Blade engine: Object base
+0x00AC4710	translated	Blade engine: Object base
 0x00AC4770	translated	Blade engine: Object base
-0x00AC4780	documented	Blade engine: Object base
-0x00AC4790	documented	Blade engine: Object base
-0x00AC4820	documented	Blade engine: Object base
+0x00AC4780	translated	Blade engine: Object base
+0x00AC4790	translated	Blade engine: Object base
+0x00AC4820	translated	Blade engine: Object base
 0x00AC48E0	translated	Blade engine: Object base
-0x00AC48F0	documented	Blade engine: Object base
-0x00AC4B50	documented	Blade engine: Object base
-0x00AC4B90	documented	Blade engine: Object base
+0x00AC48F0	translated	Blade engine: Object base
+0x00AC4B50	translated	Blade engine: Object base
+0x00AC4B90	translated	Blade engine: Object base
 0x00AC4BA0	translated	Blade engine: Object base
 0x00AC4BB0	translated	Blade engine: Object base
-0x00AC4BD0	documented	Blade engine: Object base
+0x00AC4BD0	translated	Blade engine: Object base
 0x00AC4C20	translated	items (enemy drops)
-0x00AC4C70	documented	Blade engine: Object base
+0x00AC4C70	translated	Blade engine: Object base
 0x00AC4D60	translated	Blade engine: Object base
 0x00AC4F70	translated	Blade engine: Object base
 0x00AC5020	translated	Blade engine: Object base
-0x00AC5490	documented	Blade engine: Object base
-0x00AC54E0	documented	Blade engine: Object base
-0x00AC5540	documented	Blade engine: Object base
-0x00AC55A0	documented	Blade engine: Object base
-0x00AC55C0	documented	Blade engine: Object base
+0x00AC5490	translated	Blade engine: Object base
+0x00AC54E0	translated	Blade engine: Object base
+0x00AC5540	translated	Blade engine: Object base
+0x00AC55A0	translated	Blade engine: Object base
+0x00AC55C0	translated	Blade engine: Object base
 0x00AC5700	translated	Blade engine: Object base
-0x00AC5790	documented	Blade engine: Object base
-0x00AC57B0	documented	Blade engine: Object base
-0x00AC5880	documented	Blade engine: Object base
-0x00AC58F0	documented	Blade engine: Object base
+0x00AC5790	translated	Blade engine: Object base
+0x00AC57B0	translated	Blade engine: Object base
+0x00AC5880	translated	Blade engine: Object base
+0x00AC58F0	translated	Blade engine: Object base
 0x00AC59C0	partial	Blade engine: Object base
-0x00AC59F0	documented	Blade engine: Object base
+0x00AC59F0	translated	Blade engine: Object base
 0x00AC5AA0	translated	Blade engine: Object base
 0x00AC5BA0	partial	Blade engine: Object base
-0x00AC5C10	documented	Blade engine: Object base
-0x00AC5C40	documented	Blade engine: Object base
-0x00AC5C60	documented	Blade engine: Object base
+0x00AC5C10	translated	Blade engine: Object base
+0x00AC5C40	translated	Blade engine: Object base
+0x00AC5C60	translated	Blade engine: Object base
 0x00AC5CE0	translated	Blade engine: Object base
 0x00AC5D00	partial	Blade engine: Items
-0x00AC5E20	documented	Blade engine: Object base
-0x00AC5EA0	documented	Blade engine: Object base
-0x00AC66D0	documented	Blade engine: Object base
+0x00AC5E20	translated	Blade engine: Object base
+0x00AC5EA0	translated	Blade engine: Object base
+0x00AC66D0	translated	Blade engine: Object base
 0x00AC66E0	translated	Blade engine: DatsuSetTable
 0x00AC67C0	translated	Blade engine: DatsuSetTable
 0x00AC68A0	translated	Blade engine: DatsuSetTable
 0x00AC6980	translated	Blade engine: DatsuSetTable
 0x00AC6A70	partial	Blade engine: DatsuSetTable
-0x00AC6F30	documented	Blade engine: Object base
+0x00AC6F30	translated	Blade engine: Object base
 0x00AC6FC0	translated	Blade engine: Object base
 0x00AC7060	documented	Blade engine: Behaviour utilities
 0x00AC70A0	documented	Blade engine: Behaviour utilities
 0x00AC70B0	documented	Blade engine: Behaviour utilities
 0x00AC7100	documented	Blade engine: Behaviour utilities
-0x00AC7150	documented	Blade engine: Object base
-0x00AC7700	documented	Blade engine: Object base
-0x00AC7740	documented	Blade engine: Object base
-0x00AC7C10	documented	Blade engine: Object base
-0x00AC7E90	documented	Blade engine: Object base
-0x00AC8050	documented	Blade engine: Object base
+0x00AC7150	translated	Blade engine: Object base
+0x00AC7700	translated	Blade engine: Object base
+0x00AC7740	translated	Blade engine: Object base
+0x00AC7C10	partial	Blade engine: Object base; missing: the +0x89C word (stored from an uninitialised stack word in the decompile)
+0x00AC7E90	translated	Blade engine: Object base
+0x00AC8050	translated	Blade engine: Object base
 0x00AC80A0	translated	Blade engine: Object base
-0x00AC8120	documented	Blade engine: Object base
+0x00AC8120	translated	Blade engine: Object base
 0x00AC8170	translated	Blade engine: Object base
-0x00AC8190	documented	Blade engine: Object base
-0x00AC81F0	documented	Blade engine: Object base
-0x00AC8270	documented	Blade engine: Object base
-0x00AC82F0	documented	Blade engine: Object base
-0x00AC8350	documented	Blade engine: Object base
-0x00AC8410	documented	Blade engine: Object base
+0x00AC8190	translated	Blade engine: Object base
+0x00AC81F0	translated	Blade engine: Object base
+0x00AC8270	translated	Blade engine: Object base
+0x00AC82F0	translated	Blade engine: Object base
+0x00AC8350	translated	Blade engine: Object base
+0x00AC8410	translated	Blade engine: Object base
 0x00AC8470	translated	target in a ninja run (vtable +0x330)
-0x00AC84D0	documented	Blade engine: Object base
-0x00AC8520	documented	Blade engine: Object base
-0x00AC8570	documented	Blade engine: Object base
-0x00AC85C0	documented	Blade engine: Object base
-0x00AC8660	documented	Blade engine: Object base
+0x00AC84D0	translated	Blade engine: Object base
+0x00AC8520	translated	Blade engine: Object base
+0x00AC8570	translated	Blade engine: Object base
+0x00AC85C0	translated	Blade engine: Object base
+0x00AC8660	translated	Blade engine: Object base
 0x00AC8710	partial	Enemy cutting: kill registration (enemy/kill_reg.rs); missing: area set slots (0x00C1A4B0/0x00C1A530) not wired to enemies, GameWork::kill takes no kind
 0x00AC87B0	translated	Blade engine: Enemy caution / lock-on helpers
-0x00AC8930	documented	Blade engine: Object base
+0x00AC8930	translated	Blade engine: Object base
 0x00AC89D0	partial	Blade engine: Object base (owner = parent process cast to DAT_01BE9CA0; not resolved live: R-00 enemies have no owner, inferred)
-0x00AC8A30	documented	Blade engine: Object base
-0x00AC8A50	documented	Blade engine: Object base
-0x00AC8A80	documented	Blade engine: Object base
-0x00AC8AB0	documented	Blade engine: Object base
-0x00AC8AD0	documented	Blade engine: Object base
-0x00AC8B20	documented	Blade engine: Object base
-0x00AC8B80	documented	Blade engine: Object base
-0x00AC8BB0	documented	Blade engine: Object base
-0x00AC8BE0	documented	Blade engine: Object base
-0x00AC8C70	documented	Blade engine: Object base
+0x00AC8A30	translated	Blade engine: Object base
+0x00AC8A50	translated	Blade engine: Object base
+0x00AC8A80	translated	Blade engine: Object base
+0x00AC8AB0	translated	Blade engine: Object base
+0x00AC8AD0	translated	Blade engine: Object base
+0x00AC8B20	translated	Blade engine: Object base
+0x00AC8B80	translated	Blade engine: Object base
+0x00AC8BB0	translated	Blade engine: Object base
+0x00AC8BE0	translated	Blade engine: Object base
+0x00AC8C70	translated	Blade engine: Object base
 0x00AC8CD0	translated	Enemy cutting: cut permission (mgrr_cut::permit::cut_test; enemy/cut_permit.rs enemy_cut_test routes combat's soldier/Gekko cut entries; inferred: Pl001c record selector +0xEC=0 / cutter +0xF0, model data +0xD4 writer untraced)
 0x00AC8D00	partial	Blade engine: Object base
-0x00AC8D40	documented	Blade engine: Object base
+0x00AC8D40	translated	Blade engine: Object base
 0x00AC8D80	translated	Blade engine: Object base
-0x00AC8DD0	documented	Blade engine: Object base
+0x00AC8DD0	translated	Blade engine: Object base
 0x00AC8E10	translated	Blade engine: Object base (cut on/off: cut-off word + 0x364 0x400000 draw flag; mgrr_cut::permit)
 0x00AC8EB0	translated	Blade engine: Object base
 0x00AC8F80	translated	Blade engine: Model drawing helpers
