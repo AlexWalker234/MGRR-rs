@@ -6236,7 +6236,7 @@
 0x00BE03C0	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE0670	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE08F0	translated	
-0x00BE09A0	partial	raiden: free-run Run execute: typed raiden_body_states::run_execute (0xE fall, turn 0.3/30deg, blend param, 0x16 after 1/6 s / 0x15 height requests, dash/idle 0x19); not wired; state ids 0x15/0x16 unnamed
+0x00BE09A0	partial	raiden: free-run Run execute: typed raiden_body_states::run_execute (0xE fall, turn 0.3/30deg, blend param, 0x16 MiddleCatLeap after 1/6 s / 0x15 LowOverJump requests, dash/idle 0x19); not wired: no body Run (0x24) state live (Act::Run is Pl0000's run; the dash release asks Idle)
 0x00BE0C60	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
 0x00BE0D50	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE0E30	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)
