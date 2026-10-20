@@ -62,6 +62,7 @@ impl Controller {
             up: Vec3::Y,
             roll: 0.0,
             knock_vel: Vec3::ZERO,
+            knock_hang: Default::default(),
             duel: false,
             duel_count: 0,
             wall_popped: false,

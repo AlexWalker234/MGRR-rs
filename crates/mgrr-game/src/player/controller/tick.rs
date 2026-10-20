@@ -1488,19 +1488,21 @@ impl Controller {
             // The jump Zandatsu places Raiden itself (`datsu_jump.rs`).
             Act::Zandatsu if !self.zandatsu_short => self.datsu_jump_move(delta, world, dt, gravity),
             Act::Damage if matches!(self.damage_action, 0xD1 | 0xD2 | 0xD3) => {
-                // The knock-flying velocity (m a frame) through the proxy
-                // with its gravity (*inferred*: the exe's integration of
-                // `+0x890` for these actions was not traced; `0xD3` sets its
-                // own fall, so no gravity there).
-                if self.damage_action == 0xD3 {
-                    self.body.vel_y = self.knock_vel.y * FRAMES_PER_SECOND;
-                    physics::move_body(world, &mut self.body, Vec3::new(self.knock_vel.x, 0.0, self.knock_vel.z), dt, 0.0);
-                } else {
-                    if self.knock_vel.y != 0.0 {
-                        self.body.vel_y = self.knock_vel.y * FRAMES_PER_SECOND;
-                        self.knock_vel.y = 0.0;
-                    }
-                    physics::move_body(world, &mut self.body, Vec3::new(self.knock_vel.x, 0.0, self.knock_vel.z), dt, gravity);
+                // The integrator `0x00B7ADE0` (`knock_air`): the rise less 0.01 a
+                // frame, the apex hang armed by `0xD1`, the damped fall; descending
+                // and standing stops it; the proxy takes the speed plus its own
+                // gravity for the frame (as the jump); standing, x / z × 0.7.
+                let rate = dt * FRAMES_PER_SECOND;
+                self.knock_vel.y = crate::player::knock_air::integrate_vy(self.knock_vel.y, &mut self.knock_hang, rate);
+                if self.knock_vel.y < 0.0 && self.body.grounded {
+                    self.knock_vel.y = 0.0;
+                }
+                self.body.vel_y = self.knock_vel.y * FRAMES_PER_SECOND;
+                let step = Vec3::new(self.knock_vel.x, 0.0, self.knock_vel.z) * rate;
+                physics::move_body(world, &mut self.body, step, dt, gravity);
+                if self.body.grounded {
+                    self.knock_vel.x *= crate::player::knock_air::GROUND_KEEP;
+                    self.knock_vel.z *= crate::player::knock_air::GROUND_KEEP;
                 }
             }
             // Held on a boss part by the boss module (`ZangekiOnParts`'s

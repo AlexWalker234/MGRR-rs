@@ -169,6 +169,8 @@ impl Controller {
                 self.play_id_fade(dmg::KNOCK_FLY[0], 0.0);
                 self.invincible = dmg::REACTION_INVINCIBLE;
                 self.knock_vel = Vec3::new(0.0, dmg::KNOCK_FLY_UP[0], 0.0);
+                // The apex hang: 15 frames (22 after a launch: not tracked).
+                self.knock_hang.arm(false);
                 self.set_up(Vec3::Y);
                 self.body.grounded = false;
             }

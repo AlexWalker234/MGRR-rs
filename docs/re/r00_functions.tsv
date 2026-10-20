@@ -6302,10 +6302,10 @@
 0x00BF26F0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF2740	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates
 0x00BF2CC0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates
-0x00BF4070	partial	Raiden: knock-flying reactions 0xD1..0xD4 (player/controller.rs; +0x890 integration inferred)
-0x00BF4280	partial	Raiden: knock-flying reactions 0xD1..0xD4 (player/controller.rs; +0x890 integration inferred)
-0x00BF4480	partial	Raiden: knock-flying reactions 0xD1..0xD4 (player/controller.rs; +0x890 integration inferred)
-0x00BF4570	partial	Raiden: knock-flying reactions 0xD1..0xD4 (player/controller.rs; +0x890 integration inferred)
+0x00BF4070	partial	Raiden: knock-flying reactions 0xD1..0xD4 (controller/reactions.rs; +0x890 integration 0x00B7ADE0 + apex hang live: player/knock_air.rs); not: launch flag +0x3BC0 (0.54 / 22-frame hang), HUD manager 0x00C1B9A0 vt+0x30, the matrix copy DAT_01BEA560
+0x00BF4280	partial	Raiden: knock-flying reactions 0xD1..0xD4 (controller/reactions.rs; +0x890 integration 0x00B7ADE0 + apex hang live: player/knock_air.rs); not: the push +0x2800 (not tracked, zero)
+0x00BF4480	partial	Raiden: knock-flying reactions 0xD1..0xD4 (controller/reactions.rs; +0x890 integration 0x00B7ADE0 + apex hang live: player/knock_air.rs); not: HUD manager 0x00C1B9A0 vt+0x30, +0x13F8 = 0 when sheathed
+0x00BF4570	partial	Raiden: knock-flying reactions 0xD1..0xD4 (controller/reactions.rs; +0x890 integration 0x00B7ADE0 + apex hang live: player/knock_air.rs); not: 0x00B895D0 (unread), +0x13F8 = 0 when sheathed
 0x00BF46D0	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
 0x00BF4950	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
 0x00BF4A00	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
