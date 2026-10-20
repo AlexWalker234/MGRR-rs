@@ -36,6 +36,7 @@ impl Controller {
             zangeki_vault_due: false,
             vault_message: None,
             et000d_vault: None,
+            sai: None,
             et0006: Default::default(),
             zctx: crate::player::blade_states::ZangekiCtx::new(),
             zexit: Default::default(),

@@ -6213,3 +6213,32 @@ Ported from the `b13_ui` group (117 rows; 65 translated, 16 partial, 22 replaced
 | `0x00BE6000` / `0x00BE5640` / `0x00BE18E0` | slash per-cut speed set | (was read as a pad rumble): with Raiden `[0x1023]` (`+0x408C`) set, `+0xB4` due and `+0xB0` < `[0x1024]`: Raiden vtable `+0x214` (`0x00B87120`) with `(ftol [0x1025], [0x1026], ftol [0x1027])`, `+0xB0` += 1, `+0xB4` = 0. `[0x1023..0x1027]` come from `0x00C02660`: battle-parameter record 0x100 through the `+0x754` table's vtable `+0x24` (`0x00D755E0`, int 4 by id) / `+0x2C` (`0x00D75660`, int 5) / `+0x34` / `+0x3C` / `+0x44` (floats 0..2). Retail pl0010: on, 1 per slash, (3, 0.01, 0) → `0x00E04A00(0.01, 3, 0)` now on Raiden and his attached models: a 3-frame speed drop to 0.01. Rust: `blade_states::CutStopParams`, `SlashExec::cut_stop`, `gates_b86::ColourSet::set` |
 | `0x00BD2570` | Zangeki root execute (lock-on) | Raiden's lock-on handle `+0x3230` resolved (`0x00A81330`, object `0x00A7C8A0`): `wrap(atan2(dx, dz) − yaw +0x94)²` ≤ 0.6168503 ((π/4)²) → state `+0x30` = 1 and `TargetManagerImplement` (`0x00C26530`) vtable `+0x24` = `0x00C26C40` (slot B) with the target; while state `+0x34` is set: `+0x24(0)`, `+0x2C(0)` (`0x00C26D30`, slot C), `+0x1C(0)` (`0x00C26B60`, slot A). No writer of the root state's `+0x34` found. Rust: `zangeki_ctx_fields::root_lock` (slot B kept in `ZangekiCtx::lock_b`; the manager is not live) |
 | `0x005EFA10` | `Pl001c` hit callback | now called from `Controller::blade_cut_entered` (flag 0x100 inferred for a Blade Mode cut entry): first hit of the cut request → `SlashFirstHit` 0x13 → context `+0x3E0` |
+### Sai spawn / equip, OvercomeBridge state (batch 14, raiden 1)
+
+- Equip: `0x009C7E10` output `[1]` is weapon slot 2 (the saved custom weapon `0x01B7588C`;
+  category 1 → 0, 4 / 5 / 7 → 5, 8 / 9 → 0), `[2]` slot 3 (`0x01B75890`, the DLC saves
+  `0x01B75990` / `0x01B759A4` while a DLC character runs; categories 1 / 4..7 → 0);
+  `0x00C23E90` stores them in `0x01BE9FD8` / `0x01BE9FEC` (bit 31 for categories 8 / 9).
+  `0x00C245E0` channel 0 loads `0x018A99F0[index]` (index × 4 added in 32 bits, so bit 31
+  drops out): `wp10f0`, `wp2010`, `wp2000`, **`wp2030` = the Sai**, `wp2020`, `wp2040`.
+  R-00 (category 1) loads `wp10f0`: the Sai never appears in the prologue.
+- Create: the object factory rows at `0x018A33D0..` are `{id, create, 4, class name}`;
+  `0x32030` → `0x00ABDA40` "cPl0000SaiWeapon" (not a Ghidra function: found by a byte scan for
+  `JMP 0x00AAF280`): allocates 0xDE0 bytes aligned 0x20 (`0x00DD29B0(0xDE0, 0x20, 0, 0)`),
+  zeroes them, tail-jumps to the constructor `0x00AAF280`. `0x310B0`,
+  `0x310C0`, `0x32000`, `0x32010`, `0x32020`, `0x32040` use `0x00AAAA30` "cPl0000Weapon".
+  `0x00AAF310` (slot 2) returns the class id `DAT_01BE9DD0`, registered under
+  `cPl0000Weapon` (`DAT_01BE9DBC`) by `0x014B0960`; `0x00D5A6xx` casts Raiden's attached
+  object (`0x00B7D0C0`) to it.
+- Spawn: `0x00B948D0` takes slot 2's id only once its load is settled (`0x01BE9FDC` = 0 and
+  next = current), else −1, creates "Pl0010_SUBWEP1" from it (`0x00A82090`), attaches it
+  at slot 5 to bone `+0x1424`, calls its vtable `+0x20` and sets its `+0x518` = Raiden.
+  Port: `player/sai_weapon.rs` (`spawn_subwep1`, `Controller::sai`, ticked through
+  `0x00BEC5A0` each frame). The action handlers (`0x00BDC120` / `0x00BDC370` / `0x00B90050`
+  / `0x00BA5E90`) are still host calls.
+- OvercomeBridge (state 0x1D): `player/overcome_bridge.rs` holds the node and its path
+  (enter builds it with `0x00A5E090`, execute / landed post follow it 0.3 m with
+  `0x00A581B0`, `0x00A54A60` is the end test, exit frees it). No requester found: no
+  `PUSH 0x1D` before a `0x00D82510` call and no `+0x24` store of 0x1D in the exe's Raiden
+  code (the `PUSH 0x1d` sites in `0x00B7..0x00C3` are event / unit ids); `0x004056B0`
+  ("_bridge_start", Ba0105) does not request it. Not live.

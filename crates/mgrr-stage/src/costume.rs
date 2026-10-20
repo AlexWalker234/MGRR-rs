@@ -124,12 +124,21 @@ pub struct SaveLoadout {
     pub wig: i32,
     /// Equipped blade number (index into `BLADES`).
     pub blade: usize,
+    /// Equipped custom (sub) weapon, slot 2 (`0x01B7588C`): index into
+    /// [`WEP2_IDS`] (3 = the Sai, `wp2030`).
+    pub wep2: i32,
+    /// Slot 3 (`0x01B75890`; Sam's / Wolf's DLC saves `0x01B75990` /
+    /// `0x01B759A4`): index into [`WEP3_IDS`].
+    pub wep3: i32,
+    /// Slot 3 of the Jetstream Sam / Blade Wolf saves (`0x01B75990` / `0x01B759A4`).
+    pub wep3_sam: i32,
+    pub wep3_wolf: i32,
 }
 
 impl Default for SaveLoadout {
     /// A new game: Custom Body, default hair, HF blade.
     fn default() -> Self {
-        SaveLoadout { costume: 0, wig: 0, blade: 0 }
+        SaveLoadout { costume: 0, wig: 0, blade: 0, wep2: 0, wep3: 0, wep3_sam: 0, wep3_wolf: 0 }
     }
 }
 
@@ -145,6 +154,57 @@ pub struct Loadout {
     pub hair_group: usize,
     /// Category 1: the prologue flag (`0x01BEA090` bit 31).
     pub prologue: bool,
+    /// Weapon slot 2 / 3 indices (`0x01BE9FD8` / `0x01BE9FEC`), bit 31 set
+    /// for the DLC categories 8 / 9 (`0x00C23E90`).
+    pub wep2: i32,
+    pub wep3: i32,
+}
+
+/// Weapon slot 2 object ids (`0x018A99F0`, read by `0x00C245E0` channel 0):
+/// `wp10f0`, `wp2010`, `wp2000`, `wp2030` (the Sai, `cPl0000SaiWeapon`),
+/// `wp2020`, `wp2040`.
+pub const WEP2_IDS: [u32; 6] = [0x310F0, 0x32010, 0x32000, 0x32030, 0x32020, 0x32040];
+/// Weapon slot 3 object ids (`0x018A9A08`).
+pub const WEP3_IDS: [u32; 12] = [
+    0x31000, 0x31010, 0x31030, 0x31040, 0x31050, 0x31000, 0x310E0, 0x310A0, 0x310B0, 0x310C0, 0x11503, 0x1D503,
+];
+
+/// Original: 0x009C7E10 (the slot 2 / slot 3 outputs `[1]` / `[2]`) and
+/// 0x00C23E90 (bit 31 for categories 8 / 9).
+///
+/// Slot 2: the saved one; category 1 (the prologue) 0; 4 / 5 / 7 → 5; 8 / 9 → 0.
+/// Slot 3: the saved one (category 8 / 9: the DLC save's; the exe also picks
+/// those while `0x00D46780` / `0x00D467A0` report a DLC character, which only
+/// the DLC categories run: inferred); 1 / 4 / 5 / 6 / 7 → 0.
+pub fn weapon_slots(category: u32, save: &SaveLoadout) -> (i32, i32) {
+    let mut w2 = save.wep2;
+    let mut w3 = match category {
+        8 => save.wep3_sam,
+        9 => save.wep3_wolf,
+        _ => save.wep3,
+    };
+    match category {
+        1 | 8 | 9 => w2 = 0,
+        4 | 5 | 7 => w2 = 5,
+        _ => {}
+    }
+    if matches!(category, 1 | 4 | 5 | 6 | 7) {
+        w3 = 0;
+    }
+    if matches!(category, 8 | 9) {
+        w2 |= i32::MIN;
+        w3 |= i32::MIN;
+    }
+    (w2, w3)
+}
+
+/// The slot 2 object id `0x00C245E0` channel 0 loads for index `i`: the exe
+/// adds `i × 4` to the table address in 32 bits, so bit 31 drops out.
+pub fn wep2_object(i: i32) -> Option<u32> {
+    if i == -1 {
+        return None;
+    }
+    WEP2_IDS.get((i as u32).wrapping_mul(4) as usize / 4).copied()
 }
 
 impl Loadout {
@@ -167,7 +227,8 @@ impl Loadout {
             _ if save.blade == 8 => 0,
             _ => save.blade,
         };
-        Loadout::with_costume(category, costume.min(COSTUMES.len() - 1), wig, blade)
+        let (wep2, wep3) = weapon_slots(category, save);
+        Loadout { wep2, wep3, ..Loadout::with_costume(category, costume.min(COSTUMES.len() - 1), wig, blade) }
     }
 
     /// A loadout for an explicit costume (costume previews, `--costume`).
@@ -179,7 +240,7 @@ impl Loadout {
             _ => 0,
         };
         let wig = if costume >= 15 { -1 } else { wig };
-        Loadout { category, costume, blade: blade.min(BLADES.len() - 1), wig, hair_group, prologue: category == 1 }
+        Loadout { category, costume, blade: blade.min(BLADES.len() - 1), wig, hair_group, prologue: category == 1, wep2: 0, wep3: 0 }
     }
 
     fn part(&self, slot: usize) -> Option<u32> {
@@ -192,6 +253,11 @@ impl Loadout {
 
     pub fn blade_id(&self) -> u32 {
         BLADES[self.blade]
+    }
+
+    /// The slot 2 (custom weapon) object id.
+    pub fn wep2_id(&self) -> Option<u32> {
+        wep2_object(self.wep2)
     }
 
     /// The wig object whose textures replace the hair placeholders.
@@ -348,4 +414,21 @@ mod tests {
         let l = Loadout::for_phase(0xA10, &SaveLoadout::default());
         assert_eq!(l.hair_texture_swaps(), vec![(0x5D09295A, 0x554C7EF2), (0x4FBC86B4, 0x47F9D11C), (0x7700E1D1, 0x7F45B679)]);
     }
+
+    #[test]
+    fn weapon_slots_by_category() {
+        let save = SaveLoadout { wep2: 3, wep3: 2, ..SaveLoadout::default() };
+        // The prologue: slot 2 index 0 (wp10f0), never the Sai.
+        let l = Loadout::for_phase(0xA10, &save);
+        assert_eq!((l.wep2, l.wep3), (0, 0));
+        assert_eq!(l.wep2_id(), Some(0x310F0));
+        // A story chapter keeps the saved Sai.
+        let l = Loadout::for_phase(0x100, &save);
+        assert_eq!(l.wep2_id(), Some(0x32030));
+        assert_eq!(l.wep3, 2);
+        assert_eq!(weapon_slots(5, &save), (5, 0));
+        assert_eq!(weapon_slots(8, &save), (i32::MIN, i32::MIN));
+        assert_eq!(wep2_object(i32::MIN), Some(0x310F0));
+    }
+
 }
