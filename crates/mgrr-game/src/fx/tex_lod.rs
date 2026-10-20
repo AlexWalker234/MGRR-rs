@@ -83,6 +83,10 @@ pub fn update_tex_lod(entries: &mut [TexLodEntry], loaded: &dyn Fn(u32) -> u32, 
     }
 }
 
+/// The ten category bits `0x00F416F0` merges into each mask word:
+/// `0x8000_0000 >> i` for `i` in `0..10`.
+pub const CATEGORY_BITS: u32 = 0xFFC0_0000;
+
 /// The per-frame camera block the effect renderer reads.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CameraBlock {
@@ -185,10 +189,11 @@ impl CameraBlock {
         self.eased += (cam.ease_goal - self.eased) * 0.1;
         self.frame_tag = cam.frame_tag;
         fill(&mut self.categories);
-        // DEVIATION: the exe also merges ten category bits into word 0 here;
-        // that step is not decoded yet and is left out.
+        // The merge walks bits 0..10 of word 0 of each mask (bit `i` is
+        // `0x8000_0000 >> i`) and sets the bit when any of the group's five
+        // words has it; the low 22 bits never reach the masks.
         for (m, group) in self.masks.iter_mut().zip(self.categories.chunks(5)) {
-            *m |= group.iter().fold(0, |a, w| a | w);
+            *m |= group.iter().fold(0, |a, w| a | w) & CATEGORY_BITS;
         }
     }
 }
@@ -262,15 +267,16 @@ mod tests {
         };
         let mut pre = 0;
         b.update(&cam, &mut || pre += 1, &mut |c| {
-            c[0] = 1;
-            c[4] = 2;
-            c[7] = 8;
-            c[14] = 16;
+            c[0] = 0x8000_0001;
+            c[4] = 0x0040_0000;
+            c[7] = 0x0020_0000;
+            c[14] = 0x1000_0000;
         });
         assert_eq!(pre, 1);
         assert_eq!(b.flag_1ed0, 1.0);
         assert_eq!(b.pitch_fade, 1.0);
-        assert_eq!(b.masks, [3, 8, 16]);
+        // Only bits 31..22 merge: bit 21 (c[7]) and bit 0 (c[0]) are dropped.
+        assert_eq!(b.masks, [0x8040_0000, 0, 0x1000_0000]);
         assert_eq!(b.eased, 1.0);
         assert_eq!(b.frame_tag, 42);
         // Straight up fades out; 0.8 sine is half way.

@@ -109,6 +109,23 @@ pub fn step_noise_offset(t: f32, param: Vec4, offset: Vec4) -> Vec4 {
     Vec4::new(param.x, param.y, wrap(param.z * s + offset.z), wrap(param.w * s + offset.w))
 }
 
+/// `DAT_01BEA080` bit that freezes the noise offset (`0x00A20B10` skips
+/// the step while it is set; no setter traced).
+pub const FLAG_NOISE_FREEZE: u32 = 0x0010_0000;
+
+/// The noise half of the final pass driver: with the glare drawn this frame
+/// (`DAT_018D1F70`) the offset steps unless [`FLAG_NOISE_FREEZE`] is set in
+/// `flags_080`; without it the pass is a plain copy (`0x00EB76A0`) and the
+/// offset is left alone. The offset starts at zero (the guarded first-use
+/// init of `0x01BE6710..0x01BE671C`).
+/// Original: 0x00A20B10
+pub fn final_pass_noise(glare_drawn: bool, flags_080: u32, t: f32, param: Vec4, offset: Vec4) -> Vec4 {
+    if !glare_drawn || flags_080 & FLAG_NOISE_FREEZE != 0 {
+        return offset;
+    }
+    step_noise_offset(t, param, offset)
+}
+
 /// The translated `filter03.pso` (the luminance average), when it translated.
 #[derive(Resource, Clone)]
 pub struct LumaShader(pub Handle<Shader>);
@@ -696,6 +713,15 @@ fn map_luma(feed: Option<Res<LumaFeed>>, mut rb: ResMut<LumaReadbacks>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn final_pass_noise_gates() {
+        let p = Vec4::new(1.0, 2.0, 0.5, 0.5);
+        let o = Vec4::new(0.0, 0.0, 0.25, -0.25);
+        assert_eq!(final_pass_noise(false, 0, 1.0, p, o), o);
+        assert_eq!(final_pass_noise(true, FLAG_NOISE_FREEZE, 1.0, p, o), o);
+        assert_eq!(final_pass_noise(true, 0, 1.0, p, o), step_noise_offset(1.0, p, o));
+    }
 
     #[test]
     fn noise_offset_steps_and_wraps() {
