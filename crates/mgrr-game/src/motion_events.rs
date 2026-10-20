@@ -1,6 +1,8 @@
 //! Motion event-key tables and frame quantisation (batch 10, "Engine:
 //! motion runtime" rows 0x00E2D7E0..0x00E2E1C0). Window tests that call
-//! 0x00E25F70 / 0x00E260C0 (not ported yet) take them as closures.
+//! 0x00E25F70 / 0x00E260C0 take them as closures
+//! ([`crate::motion_node_ops::frame_crossed`] / [`crate::motion_node_ops::range_crossed`],
+//! the ranged lerp 0x00E263A0 is [`crate::motion_node_ops::ranged_value`]).
 #![allow(dead_code)]
 
 /// Disabled bit in an event key's flag word.

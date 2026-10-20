@@ -458,6 +458,8 @@ mod tests {
             cancel_start: -1,
             cancel_valid: 0,
             mirror: false,
+            y_translate_ease_off: false,
+            z_translate_ease_off: false,
             cancel_to_landing: true,
             cancel_to_free_fall: true,
         };

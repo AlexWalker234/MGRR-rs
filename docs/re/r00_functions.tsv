@@ -1104,22 +1104,22 @@
 0x008D1370	translated	Engine: Raiden-side helpers
 0x008D3810	not R-00	class not created in R-00 (other chapters / DLC)
 0x008D4910	not R-00	class not created in R-00 (other chapters / DLC)
-0x008D7570	documented	Engine: Motion player / animation
+0x008D7570	translated	Engine: Motion player / animation (player/anim_map_query.rs)
 0x008D7B20	replaced	Engine: Math and containers
 0x008D7B70	replaced	Engine: Math and containers
 0x008D7BC0	replaced	Engine: Math and containers
-0x008D7D10	documented	Engine: Motion player / animation
-0x008D7D70	documented	Engine: Motion player / animation
-0x008D7DB0	documented	Engine: Motion player / animation
-0x008D7DF0	documented	Engine: Motion player / animation
-0x008D7E50	documented	Engine: Motion player / animation
-0x008D7EB0	documented	Engine: Motion player / animation
-0x008D7F00	documented	Engine: Motion player / animation
-0x008D7F50	documented	Engine: Motion player / animation
-0x008D7F90	documented	Engine: Motion player / animation
-0x008D7FD0	documented	Engine: Motion player / animation
-0x008D8010	documented	Engine: Motion player / animation
-0x008D8050	documented	Engine: Motion player / animation (map mirror -> play flag 0x40)
+0x008D7D10	translated	Engine: Motion player / animation (player/anim_map_query.rs)
+0x008D7D70	translated	Engine: Motion player / animation (player/anim_map_query.rs)
+0x008D7DB0	translated	Engine: Motion player / animation (player/anim_map_query.rs)
+0x008D7DF0	translated	Engine: Motion player / animation (player/anim_map_query.rs)
+0x008D7E50	translated	Engine: Motion player / animation (player/anim_map_query.rs)
+0x008D7EB0	translated	Engine: Motion player / animation (player/anim_map_query.rs)
+0x008D7F00	translated	Engine: Motion player / animation (player/anim_map_query.rs)
+0x008D7F50	translated	Engine: Motion player / animation (player/anim_map_query.rs)
+0x008D7F90	translated	Engine: Motion player / animation (player/anim_map_query.rs)
+0x008D7FD0	translated	Engine: Motion player / animation (player/anim_map_query.rs)
+0x008D8010	translated	Engine: Motion player / animation (player/anim_map_query.rs)
+0x008D8050	translated	Engine: Motion player / animation (player/anim_map_query.rs)
 0x008D87E0	replaced	Engine: Math and containers
 0x008D90B0	replaced	Engine: Math and containers
 0x008D93A0	translated	Engine: Loaders and resources (res_lookup.rs)
@@ -2580,7 +2580,7 @@
 0x009FCBD0	translated	Engine: Object base
 0x009FCD20	translated	Engine: Object base
 0x009FCDB0	translated	Engine: Object base
-0x009FD040	documented	Engine: Motion player / animation
+0x009FD040	translated	Engine: Motion player / animation (motion_basics.rs)
 0x009FD1E0	documented	Engine: Object base
 0x009FD240	partial	Blade Mode cutter / debris: cut control creation (CutPermit::creates_control / created_draw_flag; CuttableInstance::draw_flag); missing: stage objects' +0x4A0 value (descriptor word via 0x00A005F0, inferred 0), 0x00A1BEF0
 0x009FD350	documented	Engine: Object base
@@ -2625,38 +2625,38 @@
 0x00A01170	translated	Engine: Loaders and resources (obj_res.rs)
 0x00A01300	translated	Engine: Object base
 0x00A01350	documented	Engine: Object base
-0x00A039E0	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A040E0	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A04230	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A04420	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A04490	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A04500	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A04670	documented	Engine: chain physics / cParts (functions.md a0 pass)
+0x00A039E0	translated	Engine: chain physics / cParts (chain_setup.rs)
+0x00A040E0	translated	Engine: chain physics / cParts (chain_setup.rs)
+0x00A04230	translated	Engine: chain physics / cParts (chain_setup.rs)
+0x00A04420	translated	Engine: chain physics / cParts (chain_setup.rs)
+0x00A04490	translated	Engine: chain physics / cParts (chain_setup.rs)
+0x00A04500	partial	Engine: chain physics / cParts (cparts.rs; warnings skip the exe's name-format success check)
+0x00A04670	translated	Engine: chain physics / cParts (cparts.rs)
 0x00A047A0	replaced	port renderer / Rust std (functions.md a0 pass)
 0x00A04840	replaced	Blade Mode mesh cutting (mgrr-cut)
 0x00A048E0	replaced	Blade Mode mesh cutting (mgrr-cut)
 0x00A04A40	replaced	port renderer / Rust std (functions.md a0 pass)
-0x00A04E50	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A04E70	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A04F60	documented	Engine: chain physics / cParts (functions.md a0 pass)
+0x00A04E50	translated	Engine: chain physics / cParts (cparts.rs)
+0x00A04E70	translated	Engine: chain physics / cParts (cparts.rs)
+0x00A04F60	translated	Engine: chain physics / cParts (cparts.rs)
 0x00A05D20	translated	Blade Mode mesh cutting (mgrr-cut)
-0x00A06470	documented	Engine: chain physics / cParts (functions.md a0 pass)
+0x00A06470	translated	Engine: chain physics / cParts (cparts.rs)
 0x00A06520	replaced	port renderer / Rust std (functions.md a0 pass)
-0x00A06CD0	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A06DE0	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A06E70	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A06EC0	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A06F30	documented	Engine: chain physics / cParts (functions.md a0 pass)
+0x00A06CD0	translated	Engine: chain physics / cParts (cparts.rs)
+0x00A06DE0	translated	Engine: chain physics / cParts (cparts.rs)
+0x00A06E70	translated	Engine: chain physics / cParts (cparts.rs)
+0x00A06EC0	translated	Engine: chain physics / cParts (cparts.rs)
+0x00A06F30	translated	Engine: chain physics / cParts (cparts.rs)
 0x00A06F70	replaced	Blade Mode mesh cutting (mgrr-cut)
-0x00A071E0	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A07310	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A07410	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A074D0	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A07600	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A07660	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A07750	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A07820	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A07870	documented	Engine: chain physics / cParts (functions.md a0 pass)
+0x00A071E0	translated	Engine: chain physics / cParts (cparts.rs)
+0x00A07310	translated	Engine: chain physics / cParts (cparts.rs)
+0x00A07410	translated	Engine: chain physics / cParts (cparts.rs Parts::default)
+0x00A074D0	translated	Engine: chain physics / cParts (cparts.rs)
+0x00A07600	translated	Engine: chain physics / cParts (cparts.rs)
+0x00A07660	translated	Engine: chain physics / cParts (cparts.rs)
+0x00A07750	translated	Engine: chain physics / cParts (cparts.rs)
+0x00A07820	translated	Engine: chain physics / cParts (cparts.rs)
+0x00A07870	translated	Engine: chain physics / cParts (cparts.rs)
 0x00A07960	documented	Engine: model materials / draw batches (functions.md a0 pass)
 0x00A07AC0	documented	Engine: model materials / draw batches (functions.md a0 pass)
 0x00A07BE0	documented	Engine: model materials / draw batches (functions.md a0 pass)
@@ -7588,8 +7588,8 @@
 0x00DE2070	replaced	Engine: Math and containers
 0x00DE2190	replaced	Engine: Math and containers
 0x00DE21A0	partial	Anim: rotation sampling (mgrr-anim motion.rs)
-0x00DE2760	documented	Engine: Motion player / animation
-0x00DE2850	documented	Engine: Motion player / animation
+0x00DE2760	partial	Engine: Motion player / animation (motion_basics.rs; quat->Euler via mgrr-anim quat_to_euler_near, 0x00DE13C0 not ported)
+0x00DE2850	partial	Engine: Motion player / animation (motion_basics.rs; quat->Euler via mgrr-anim quat_to_euler_near, 0x00DE13C0 not ported)
 0x00DE28E0	translated	Engine: Math and containers
 0x00DE2BC0	translated	
 0x00DE34C0	translated	Engine: Math and containers
@@ -8132,56 +8132,56 @@
 0x00E23960	translated	Engine: motion track channel tests (Motion::channel_bits)
 0x00E239D0	translated	Engine: motion camera tracks (motion_cam.rs)
 0x00E23AC0	translated	animation: root translation sample (Motion::sample_root)
-0x00E23BB0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E23F00	documented	Engine: motion nodes (functions.md motion pass)
-0x00E23FD0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E240C0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E240F0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E23BB0	translated	Engine: motion nodes (motion_basics.rs)
+0x00E23F00	translated	Engine: motion nodes (motion_basics.rs)
+0x00E23FD0	translated	Engine: motion nodes (motion_basics.rs)
+0x00E240C0	translated	Engine: motion nodes (motion_basics.rs)
+0x00E240F0	translated	Engine: motion nodes (motion_basics.rs)
 0x00E24230	translated	Anim: frame split floor / ceil, bit 0 = whole frame (mgrr-anim rotation_frames)
 0x00E24360	translated	animation: MOT Hermite segment (mgrr_formats::mot::hermite)
-0x00E24400	documented	Engine: motion nodes (functions.md motion pass)
+0x00E24400	translated	Engine: motion nodes (motion_basics.rs)
 0x00E24700	translated	animation: pghalf decode (mgrr_formats::mot)
 0x00E24990	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
-0x00E24B50	documented	Engine: motion nodes (functions.md motion pass)
-0x00E24CB0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E24CD0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E24E20	documented	Engine: motion nodes (functions.md motion pass)
-0x00E24FF0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E250E0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E24B50	translated	Engine: motion nodes (motion_basics.rs)
+0x00E24CB0	translated	Engine: motion nodes (motion_basics.rs)
+0x00E24CD0	translated	Engine: motion nodes (motion_basics.rs)
+0x00E24E20	partial	Engine: motion nodes (motion_basics.rs; function 4 = unidentified 0x00FE090A hook, bad-call result slot not modelled)
+0x00E24FF0	translated	Engine: motion nodes (motion_basics.rs)
+0x00E250E0	translated	Engine: motion nodes (motion_basics.rs)
 0x00E25400	documented	Engine: Animation::HandIk (player::hand_ik)
 0x00E25450	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
 0x00E25500	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
 0x00E25520	translated	Engine: Animation::HandIk (player::hand_ik)
 0x00E25720	documented	Engine: Animation::HandIk (player::hand_ik)
 0x00E257C0	documented	Engine: Animation::HandIk (player::hand_ik)
-0x00E257F0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E258F0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E259B0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E259D0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E25A20	documented	Engine: motion nodes (functions.md motion pass)
-0x00E25AA0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E25B50	documented	Engine: motion nodes (functions.md motion pass)
-0x00E25BB0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E25D10	documented	Engine: motion nodes (functions.md motion pass)
-0x00E25E50	documented	Engine: motion nodes (functions.md motion pass)
-0x00E25F70	documented	Engine: motion nodes (functions.md motion pass)
-0x00E260C0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E263A0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E26430	documented	Engine: motion nodes (functions.md motion pass)
-0x00E26500	documented	Engine: motion nodes (functions.md motion pass)
-0x00E26540	documented	Engine: motion nodes (functions.md motion pass)
-0x00E26550	documented	Engine: motion nodes (functions.md motion pass)
-0x00E26560	documented	Engine: motion nodes (functions.md motion pass)
-0x00E265E0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E26680	documented	Engine: motion nodes (functions.md motion pass)
-0x00E26690	documented	Engine: motion nodes (functions.md motion pass)
-0x00E26760	documented	Engine: motion nodes (functions.md motion pass)
-0x00E26780	documented	Engine: motion nodes (functions.md motion pass)
-0x00E267A0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E267C0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E267D0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E26820	documented	Engine: motion nodes (functions.md motion pass)
-0x00E26830	documented	Engine: motion nodes (functions.md motion pass)
+0x00E257F0	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E258F0	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E259B0	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E259D0	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E25A20	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E25AA0	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E25B50	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E25BB0	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E25D10	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E25E50	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E25F70	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E260C0	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E263A0	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E26430	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E26500	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E26540	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E26550	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E26560	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E265E0	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E26680	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E26690	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E26760	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E26780	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E267A0	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E267C0	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E267D0	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E26820	translated	Engine: motion nodes (motion_node_ops.rs)
+0x00E26830	translated	Engine: motion nodes (motion_node_ops.rs)
 0x00E26850	translated	Engine: motion runtime (functions.md motion pass)
 0x00E26870	translated	Engine: motion runtime (functions.md motion pass)
 0x00E26880	translated	Engine: motion runtime (functions.md motion pass)
@@ -8287,18 +8287,18 @@
 0x00E2F6E0	translated	Engine: motion runtime
 0x00E2F720	translated	Engine: motion runtime
 0x00E2F750	translated	animation: NodeRingBlend weights (ring_blend_weights)
-0x00E2FC30	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2FC30	translated	Engine: motion runtime (motion_runtime_ops.rs)
 0x00E2FD20	translated	Engine: motion runtime
 0x00E30000	translated	Engine: motion runtime
 0x00E30070	translated	Engine: motion runtime
 0x00E30140	translated	Engine: motion runtime
-0x00E30220	documented	Engine: motion runtime (functions.md motion pass)
-0x00E30480	documented	Engine: motion runtime (functions.md motion pass)
-0x00E30490	documented	Engine: motion runtime (functions.md motion pass)
-0x00E304B0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30220	partial	Engine: motion runtime (motion_runtime_ops.rs; yaw axis and Z*Y*X*base product order inferred, decompiled operands lost)
+0x00E30480	translated	Engine: motion runtime (motion_basics.rs key_dequant_table thunk)
+0x00E30490	translated	Engine: motion runtime (motion_runtime_ops.rs)
+0x00E304B0	translated	Engine: motion runtime (motion_runtime_ops.rs)
 0x00E30580	documented	Engine: Animation::HandIk (player::hand_ik)
 0x00E307A0	translated	Engine: motion runtime
-0x00E308C0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E308C0	translated	Engine: motion runtime (motion_runtime_ops.rs)
 0x00E30950	translated	Engine: motion runtime
 0x00E30A10	translated	Engine: motion camera tracks (motion_cam.rs)
 0x00E30C80	translated	Engine: motion runtime
@@ -8306,8 +8306,8 @@
 0x00E30DE0	translated	Engine: motion runtime
 0x00E32520	translated	Engine: Animation::HandIk (player::hand_ik)
 0x00E33270	translated	Engine: motion runtime
-0x00E332B0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E33350	documented	Engine: motion runtime (functions.md motion pass)
+0x00E332B0	translated	Engine: motion runtime (motion_runtime_ops.rs)
+0x00E33350	translated	Engine: motion runtime (motion_node_ops.rs BindingSlots::free_all)
 0x00E333A0	translated	Engine: motion runtime
 0x00E33580	translated	Engine: motion runtime
 0x00E33780	translated	Engine: motion runtime
@@ -8315,9 +8315,9 @@
 0x00E338F0	translated	Engine: motion runtime
 0x00E339B0	translated	Engine: motion runtime
 0x00E33A10	partial	Engine: motion runtime
-0x00E33B60	documented	Engine: motion runtime (functions.md motion pass)
-0x00E33C00	documented	Engine: motion runtime (functions.md motion pass)
-0x00E33CF0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33B60	translated	Engine: motion runtime (motion_runtime_ops.rs)
+0x00E33C00	translated	Engine: motion runtime (motion_runtime_ops.rs)
+0x00E33CF0	translated	Engine: motion runtime (motion_runtime_ops.rs)
 0x00E33D50	translated	Engine: motion runtime
 0x00E33DB0	translated	Engine: motion runtime
 0x00E33DF0	translated	Engine: motion runtime
@@ -8332,21 +8332,21 @@
 0x00E342F0	translated	Engine: motion camera tracks (motion_cam.rs)
 0x00E34620	documented	Engine: motion camera tracks (motion_cam.rs)
 0x00E34A80	documented	Engine: motion camera tracks (motion_cam.rs)
-0x00E34CC0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E34CC0	translated	Engine: motion runtime (motion_runtime_ops.rs)
 0x00E34D10	translated	Engine: motion runtime
 0x00E34DF0	translated	Engine: motion runtime
 0x00E34E60	translated	Engine: motion runtime
-0x00E35080	documented	Engine: motion runtime (functions.md motion pass)
-0x00E35190	documented	Engine: motion runtime (functions.md motion pass)
-0x00E352E0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E35340	documented	Engine: motion runtime (functions.md motion pass)
+0x00E35080	translated	Engine: motion runtime (motion_runtime_ops.rs)
+0x00E35190	translated	Engine: motion runtime (motion_runtime_ops.rs)
+0x00E352E0	translated	Engine: motion runtime (motion_runtime_ops.rs)
+0x00E35340	translated	Engine: motion runtime (motion_runtime_ops.rs)
 0x00E355E0	translated	Engine: motion runtime
 0x00E356A0	translated	Engine: motion runtime
 0x00E35750	translated	Engine: motion runtime
-0x00E35AB0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E35AE0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E35AB0	translated	Engine: motion runtime (motion_runtime_ops.rs)
+0x00E35AE0	translated	Engine: motion runtime (motion_runtime_ops.rs)
 0x00E35B70	translated	Engine: motion runtime
-0x00E35C60	documented	Engine: motion runtime (functions.md motion pass)
+0x00E35C60	translated	Engine: motion runtime (motion_runtime_ops.rs)
 0x00E35DE0	translated	Engine: motion runtime
 0x00E36060	translated	Engine: motion runtime
 0x00E36390	partial	Engine: motion runtime
@@ -8365,7 +8365,7 @@
 0x00E36B50	translated	Engine: motion runtime
 0x00E36B80	translated	Engine: motion runtime
 0x00E36C20	translated	Engine: motion runtime
-0x00E36D20	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36D20	translated	Engine: motion runtime (motion_runtime_ops.rs)
 0x00E36F60	documented	Engine: motion camera tracks (motion_cam.rs)
 0x00E37190	translated	Engine: motion runtime
 0x00E37790	translated	Engine: motion runtime
@@ -8412,8 +8412,8 @@
 0x00E3D170	translated	Engine: motion runtime
 0x00E3D1F0	translated	Engine: motion runtime
 0x00E3E620	translated	Engine: motion runtime
-0x00E3E690	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3E820	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3E690	translated	Engine: motion runtime (motion_runtime_ops.rs)
+0x00E3E820	translated	Engine: motion runtime (motion_runtime_ops.rs)
 0x00E3E9D0	translated	Engine: motion runtime
 0x00E3EAC0	translated	Engine: motion runtime
 0x00E3EAF0	translated	Engine: motion runtime
@@ -8434,7 +8434,7 @@
 0x00E3F940	translated	Engine: motion runtime
 0x00E3FA90	translated	Engine: motion runtime
 0x00E3FAC0	translated	Engine: motion runtime
-0x00E3FB10	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3FB10	translated	Engine: motion runtime (motion_runtime_ops.rs)
 0x00E3FC50	translated	Engine: motion runtime
 0x00E3FD90	translated	Engine: motion runtime
 0x00E3FEA0	translated	Engine: motion runtime

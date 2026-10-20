@@ -3,7 +3,9 @@
 //!
 //! Pure port of 0x00E30C80 / 0x00E30D90 / 0x00E30DE0; the operator table
 //! (0x00E24B50), the end test (0x00E24CB0) and the variable / function terms
-//! (0x00E24CD0, 0x00E24E20) are supplied by the caller through [`ExprHooks`].
+//! (0x00E24CD0, 0x00E24E20) are supplied by the caller through [`ExprHooks`]
+//! (their bodies: [`crate::motion_basics::apply_op`], `token_is_value`,
+//! `bone_value`, `call_function`).
 #![allow(dead_code)]
 
 use crate::motion_play::Warn;

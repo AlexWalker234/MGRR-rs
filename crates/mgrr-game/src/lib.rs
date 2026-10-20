@@ -89,6 +89,8 @@ pub mod param_block;
 pub mod cloth_work;
 pub mod cloth_wind;
 pub mod cloth_bxm;
+pub mod chain_setup;
+pub mod cparts;
 pub mod obj_attach;
 pub mod follow_cam;
 pub mod motion_cam;
@@ -118,6 +120,9 @@ pub mod motion_pose;
 pub mod motion_seq;
 #[allow(dead_code)]
 pub mod motion_pool;
+pub mod motion_basics;
+pub mod motion_node_ops;
+pub mod motion_runtime_ops;
 pub mod movie;
 pub mod phase_order;
 pub mod player;
