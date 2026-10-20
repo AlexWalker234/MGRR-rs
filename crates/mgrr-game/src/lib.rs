@@ -60,6 +60,8 @@ pub mod obj_base_ac;
 pub mod obj_base_ac2;
 pub mod obj_base_aa;
 pub mod obj_base2;
+pub mod obj_base_a8;
+pub mod obj_base_a8b;
 pub mod obj_handle;
 #[allow(dead_code)]
 pub mod param_block;
