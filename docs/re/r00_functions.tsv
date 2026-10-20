@@ -5811,8 +5811,8 @@
 0x00BA4EC0	partial	Raiden: tower brake 0x38 / tower jump 0x39 (controller/tower_air.rs; camera values and +0x13FC/+0x3EA8.. not ported)
 0x00BA5250	partial	Raiden: tower run action 0x3A (player/controller.rs tower_run)
 0x00BA5D30	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00BA5E90	partial	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BA65D0	partial	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA5E90	partial	Raiden: Sai weapon carry swing / grab hit (carried_object.rs); not live: the Sai weapon object is not ticked (sai_update unwired); 0x00B90310 turn and the +0xB90 placement matrix are host calls
+0x00BA65D0	partial	Raiden: Sai weapon carry swing / grab hit (carried_object.rs); not live: the Sai weapon object is not ticked (sai_update unwired); 0x00B90310 turn and the +0xB90 placement matrix are host calls
 0x00BA6810	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA83B0	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA83F0	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
@@ -5894,7 +5894,7 @@
 0x00BAEC70	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAED20	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAF6A0	translated	Raiden: repeated small functions (functions.md raiden pass)
-0x00BAF730	partial	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BAF730	partial	Raiden: OvercomeBridge execute (parkour_narrow.rs; push = the 0x00A581B0 path point, fixed b13); not live: no Overcome state / bridge path in the controller
 0x00BAF9C0	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAFC00	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAFCD0	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
