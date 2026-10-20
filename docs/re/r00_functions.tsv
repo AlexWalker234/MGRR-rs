@@ -5858,7 +5858,7 @@
 0x00BAB090	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BAB230	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAB310	partial	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BAB440	partial	raiden: IdleStatePl0010 enter (unit 5 / 4 by +0xB74; the 0x44 case not)
+0x00BAB440	partial	raiden: IdleStatePl0010 enter (unit 5 / 4 by +0xB74; not: state +0x2C == 0x44 (the Zangeki id) -> unit 6 and +0x30 = 1 -- the writer of state +0x2C not traced; the 0x00BAB310 unit when >= 0 (+0x34); +0x5080 = 1; DAT_01BEA090 bit 31 stops layers 5 / 4)
 0x00BAB570	translated	raiden: Idle update: sheathe end, unit 5 after a ninja stop
 0x00BAB720	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAB7C0	translated	raiden: Idle exit: a sheathe in progress ends
