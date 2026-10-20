@@ -43,8 +43,8 @@ pub fn seconds_to_frames(s: f32, snap: bool) -> f32 {
     }
 }
 
-/// Original: 0x00E2D8E0 (partial: the Ghidra body loses an x87 operand,
-/// the extra term is read as zero). With `rate != 0`, quantises
+/// Original: 0x00E2D8E0 (checked against the x87 listing in batch 14: the
+/// term the decompile lost is the constant 0 the compiler kept on the stack). With `rate != 0`, quantises
 /// `rate + frame` to 1/(60*512) and snaps it to 0 (rate <= 0) or to
 /// `len_1c` (rate > 0) when within 0.001; returns the distance from
 /// `frame` when it lies in the direction of `rate`, else `rate`.

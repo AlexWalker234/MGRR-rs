@@ -140,6 +140,7 @@ pub mod motion_seq;
 pub mod motion_pool;
 pub mod motion_basics;
 pub mod motion_node_ops;
+pub mod motion_node_defaults;
 pub mod motion_runtime_ops;
 pub mod movie;
 pub mod phase_order;

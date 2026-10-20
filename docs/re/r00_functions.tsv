@@ -7543,7 +7543,7 @@
 0x00DDB500	replaced	Engine: Other functions in these ranges
 0x00DDB510	translated	round to centimetres
 0x00DDB590	translated	Engine: Math and containers
-0x00DDB6B0	partial	Anim: rotation sampling (mgrr-anim motion.rs)
+0x00DDB6B0	translated	Engine: Math and containers (engine_math.rs)
 0x00DDBA30	translated	
 0x00DDBAA0	translated	Engine: Math and containers
 0x00DDBB50	translated	Engine: Math and containers
@@ -7555,7 +7555,7 @@
 0x00DDCCC0	replaced	Engine: Math and containers
 0x00DDCFE0	replaced	Engine: Math and containers
 0x00DDD140	translated	Engine: Math and containers
-0x00DDD1E0	translated	Engine: Math and containers
+0x00DDD1E0	translated	Engine: Math and containers (engine_math.rs; batch 14: modes 3/4/default atan2 numerators x -2.0 fixed from the listing)
 0x00DDD760	translated	Engine: Math and containers
 0x00DDE210	replaced	Engine: Math and containers
 0x00DDE290	replaced	Engine: Math and containers
@@ -7569,27 +7569,27 @@
 0x00DDEEC0	translated	Engine: Math and containers
 0x00DDEF20	translated	Engine: Math and containers
 0x00DDEF80	translated	Engine: Math and containers
-0x00DDEFE0	partial	Engine: Math and containers
+0x00DDEFE0	translated	Engine: Math and containers (engine_math.rs)
 0x00DDF0F0	replaced	Engine: Math and containers
 0x00DDF270	replaced	Engine: Math and containers
 0x00DDF460	translated	Engine: Math and containers
 0x00DDF520	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
-0x00DDF530	partial	Engine: Math and containers
-0x00DDF620	partial	Engine: Math and containers
-0x00DDFFF0	partial	Engine: Math and containers
-0x00DE0190	partial	Engine: Math and containers
+0x00DDF530	translated	Engine: Math and containers (engine_math.rs)
+0x00DDF620	translated	Engine: Math and containers (engine_math.rs)
+0x00DDFFF0	translated	Engine: Math and containers (engine_math.rs)
+0x00DE0190	translated	Engine: Math and containers (engine_math.rs)
 0x00DE01A0	translated	
-0x00DE05B0	partial	Engine: Math and containers
+0x00DE05B0	partial	Engine: Math and containers (look-at 0x00DE01A0 thunk; three degenerate fallbacks (|v|^2 < DAT_0163B564 -> warn DAT_0163D0AC, (0,1,0)) read; axis stores not traced (vectors in memory); camera_hw uses look_at_rh)
 0x00DE1080	translated	Engine: Math (rotation arc; player::hand_ik::arc)
 0x00DE13B0	translated	Engine: Math (rotation arc; player::hand_ik::arc)
-0x00DE13C0	partial	Engine: Math and containers
-0x00DE19D0	partial	Engine: Math and containers
-0x00DE1CE0	partial	Engine: Math and containers
+0x00DE13C0	translated	Engine: Math and containers (engine_math.rs)
+0x00DE19D0	translated	Engine: Math and containers (engine_math.rs)
+0x00DE1CE0	translated	Engine: Math and containers (engine_math.rs)
 0x00DE2070	replaced	Engine: Math and containers
 0x00DE2190	replaced	Engine: Math and containers
 0x00DE21A0	partial	Anim: rotation sampling (mgrr-anim motion.rs)
-0x00DE2760	partial	Engine: Motion player / animation (motion_basics.rs; quat->Euler via mgrr-anim quat_to_euler_near, 0x00DE13C0 not ported)
-0x00DE2850	partial	Engine: Motion player / animation (motion_basics.rs; quat->Euler via mgrr-anim quat_to_euler_near, 0x00DE13C0 not ported)
+0x00DE2760	translated	Engine: Motion player / animation (motion_basics.rs; 0x00DDB6B0 / 0x00DE13C0 order 5 via engine_math)
+0x00DE2850	translated	Engine: Motion player / animation (motion_basics.rs; 0x00DDB6B0 / 0x00DE13C0 order 5 via engine_math)
 0x00DE28E0	translated	Engine: Math and containers
 0x00DE2BC0	translated	
 0x00DE34C0	translated	Engine: Math and containers
@@ -8148,12 +8148,12 @@
 0x00E24E20	partial	Engine: motion nodes (motion_basics.rs; function 4 = unidentified 0x00FE090A hook, bad-call result slot not modelled)
 0x00E24FF0	translated	Engine: motion nodes (motion_basics.rs)
 0x00E250E0	translated	Engine: motion nodes (motion_basics.rs)
-0x00E25400	documented	Engine: Animation::HandIk (player::hand_ik)
+0x00E25400	translated	Engine: Animation::HandIk (player::hand_ik HandIkSave)
 0x00E25450	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
 0x00E25500	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
 0x00E25520	translated	Engine: Animation::HandIk (player::hand_ik)
-0x00E25720	documented	Engine: Animation::HandIk (player::hand_ik)
-0x00E257C0	documented	Engine: Animation::HandIk (player::hand_ik)
+0x00E25720	translated	Engine: Animation::HandIk (player::hand_ik HandIkSave)
+0x00E257C0	translated	Engine: Animation::HandIk (player::hand_ik HandIkSave)
 0x00E257F0	translated	Engine: motion nodes (motion_node_ops.rs)
 0x00E258F0	translated	Engine: motion nodes (motion_node_ops.rs)
 0x00E259B0	translated	Engine: motion nodes (motion_node_ops.rs)
@@ -8211,8 +8211,8 @@
 0x00E29AB0	translated	Engine: motion camera tracks (motion_cam.rs)
 0x00E29E30	translated	Engine: motion runtime (functions.md motion pass)
 0x00E29E50	translated	Engine: motion runtime (functions.md motion pass)
-0x00E29F00	partial	Engine: motion runtime (functions.md motion pass)
-0x00E29F40	partial	Engine: motion runtime (functions.md motion pass)
+0x00E29F00	translated	Engine: motion runtime (motion_node_defaults.rs)
+0x00E29F40	translated	Engine: motion runtime (motion_node_defaults.rs)
 0x00E2B100	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
 0x00E2B180	translated	animation: MOT per-frame u16 curve, lerp floor / ceil
 0x00E2B260	translated	animation: MOT per-frame u8 curve (pghalf base / scale), lerp floor / ceil
@@ -8223,23 +8223,23 @@
 0x00E2BC70	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
 0x00E2C3E0	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2C450	translated	Engine: motion runtime (functions.md motion pass)
-0x00E2C4B4	partial	Engine: motion runtime (functions.md motion pass)
+0x00E2C4B4	partial	Engine: motion runtime (not a function entry: a tail inside 0x00E2C450's caller using ESI/EAX from the parent; port with that caller)
 0x00E2C500	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2C540	translated	Engine: motion runtime (functions.md motion pass)
-0x00E2C5D0	partial	Engine: motion runtime (functions.md motion pass)
+0x00E2C5D0	partial	Engine: motion runtime (vftable store of Animation::PostControl::Work only; no Rust type yet)
 0x00E2CD70	translated	Engine: Animation::HandIk (player::hand_ik)
-0x00E2CDB0	partial	Engine: motion runtime (functions.md motion pass)
+0x00E2CDB0	partial	Engine: motion runtime (vftable store of Animation::PostControl::Work only; no Rust type yet)
 0x00E2CDC0	translated	Engine: Animation::HandIk (player::hand_ik)
-0x00E2CE30	partial	Engine: motion runtime (functions.md motion pass)
+0x00E2CE30	translated	Engine: motion runtime (motion_node_defaults.rs)
 0x00E2CF80	translated	Engine: motion runtime (functions.md motion pass)
-0x00E2CFE0	partial	Engine: motion runtime (functions.md motion pass)
+0x00E2CFE0	translated	Engine: motion runtime (motion_node_defaults.rs)
 0x00E2D0E0	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2D3C0	translated	Engine: motion runtime (functions.md motion pass)
-0x00E2D400	partial	Engine: motion runtime (functions.md motion pass)
+0x00E2D400	translated	Engine: motion runtime (motion_node_defaults.rs)
 0x00E2D750	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2D7E0	translated	Engine: motion runtime
 0x00E2D850	partial	animation: seconds -> frames (x60); the 1/512 snap flag 0x100000 not ported
-0x00E2D8E0	partial	Engine: motion runtime (functions.md motion pass)
+0x00E2D8E0	translated	Engine: motion runtime (motion_events.rs; x87 listing checked)
 0x00E2DAA0	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2DBC0	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2DCC0	translated	Engine: motion runtime (functions.md motion pass)
@@ -8248,21 +8248,21 @@
 0x00E2E010	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2E0F0	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2E1C0	translated	Engine: motion runtime (functions.md motion pass)
-0x00E2E390	partial	Engine: motion runtime (functions.md motion pass)
-0x00E2E3E0	partial	Engine: motion runtime (functions.md motion pass)
+0x00E2E390	translated	Engine: motion runtime (motion_node_defaults.rs)
+0x00E2E3E0	translated	Engine: motion runtime (motion_node_defaults.rs)
 0x00E2E410	translated	Engine: motion runtime (functions.md motion pass)
-0x00E2E450	partial	Engine: motion runtime (functions.md motion pass)
-0x00E2E540	partial	Engine: motion runtime (functions.md motion pass)
-0x00E2E590	partial	Engine: motion runtime (functions.md motion pass)
-0x00E2E5C0	partial	Engine: motion runtime (functions.md motion pass)
-0x00E2E5F0	partial	Engine: motion runtime (functions.md motion pass)
-0x00E2E620	partial	Engine: motion runtime (functions.md motion pass)
+0x00E2E450	translated	Engine: motion runtime (motion_node_defaults.rs)
+0x00E2E540	translated	Engine: motion runtime (motion_node_defaults.rs)
+0x00E2E590	translated	Engine: motion runtime (motion_node_defaults.rs)
+0x00E2E5C0	translated	Engine: motion runtime (motion_node_defaults.rs)
+0x00E2E5F0	translated	Engine: motion runtime (motion_node_defaults.rs)
+0x00E2E620	translated	Engine: motion runtime (motion_node_defaults.rs)
 0x00E2E650	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2E690	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2E770	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2E7B0	translated	Engine: motion runtime (functions.md motion pass)
-0x00E2E860	partial	Engine: motion runtime (functions.md motion pass)
-0x00E2E890	partial	Engine: motion runtime (functions.md motion pass)
+0x00E2E860	translated	Engine: motion runtime (motion_node_defaults.rs)
+0x00E2E890	translated	Engine: motion runtime (motion_node_defaults.rs)
 0x00E2E8D0	translated	Engine: motion blend node fraction sync (motion::Lean)
 0x00E2E950	translated	Engine: motion blend node fraction sync (motion::Lean)
 0x00E2E9E0	translated	Engine: motion runtime (functions.md motion pass)
@@ -8271,16 +8271,16 @@
 0x00E2EB10	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2EB40	translated	Engine: motion runtime (slash_root / angle pose fade)
 0x00E2ED00	translated	Engine: motion runtime (slash_root / angle pose fade)
-0x00E2F000	partial	Engine: motion runtime (functions.md motion pass)
+0x00E2F000	translated	Engine: motion runtime (motion_node_defaults.rs)
 0x00E2F020	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2F130	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2F1B0	translated	Engine: motion runtime (functions.md motion pass)
-0x00E2F1E0	partial	Engine: motion runtime (functions.md motion pass)
-0x00E2F230	partial	Engine: motion runtime (functions.md motion pass)
+0x00E2F1E0	translated	Engine: motion runtime (motion_node_defaults.rs)
+0x00E2F230	translated	Engine: motion runtime (motion_node_defaults.rs)
 0x00E2F280	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2F370	translated	Engine: motion runtime (functions.md motion pass)
-0x00E2F4F0	partial	Engine: motion runtime (functions.md motion pass)
-0x00E2F510	partial	Engine: motion runtime (functions.md motion pass)
+0x00E2F4F0	translated	Engine: motion runtime (motion_node_defaults.rs)
+0x00E2F510	translated	Engine: motion runtime (motion_node_defaults.rs)
 0x00E2F580	translated	Engine: motion runtime
 0x00E2F5D0	translated	Engine: motion runtime
 0x00E2F650	translated	Engine: motion runtime
@@ -8296,7 +8296,7 @@
 0x00E30480	translated	Engine: motion runtime (motion_basics.rs key_dequant_table thunk)
 0x00E30490	translated	Engine: motion runtime (motion_runtime_ops.rs)
 0x00E304B0	translated	Engine: motion runtime (motion_runtime_ops.rs)
-0x00E30580	documented	Engine: Animation::HandIk (player::hand_ik)
+0x00E30580	documented	Engine: Animation::HandIk (player::hand_ik; 481-byte angle rebuild after the solve not ported: hand_ik::solve rebuilds the pose each frame)
 0x00E307A0	translated	Engine: motion runtime
 0x00E308C0	translated	Engine: motion runtime (motion_runtime_ops.rs)
 0x00E30950	translated	Engine: motion runtime

@@ -290,6 +290,42 @@ impl HoldFade {
     }
 }
 
+/// The HandIk work's saved chain angles: `+0x14..+0x1C` the three chain
+/// bones, `+0x20..+0x4C` their saved local angles (xyzw each), `+0x80` the
+/// target bone, `+0xE0` "angles saved". Bones are indices into `angles`
+/// (each bone's `+0x90..+0x9C`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct HandIkSave {
+    pub bones: [Option<usize>; 3],
+    pub saved: [[f32; 4]; 3],
+    pub target_80: u32,
+    pub has_saved_e0: bool,
+}
+
+impl HandIkSave {
+    /// Original: 0x00E25400 (set the target bone `+0x80`).
+    pub fn set_target(&mut self, bone: u32) {
+        self.target_80 = bone;
+    }
+
+    /// Original: 0x00E25720 (restore the angles): with saved angles, each
+    /// present chain bone gets its saved angles back, then the flag clears.
+    pub fn restore(&mut self, angles: &mut [[f32; 4]]) {
+        if !self.has_saved_e0 {
+            return;
+        }
+        for (b, s) in self.bones.iter().zip(self.saved.iter()) {
+            if let Some(a) = b.and_then(|b| angles.get_mut(b)) {
+                *a = *s;
+            }
+        }
+        self.has_saved_e0 = false;
+    }
+
+    /// Original: 0x00E257C0 (an empty HandIk slot).
+    pub fn nop(&self) {}
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -346,5 +382,19 @@ mod tests {
         let before = p.clone();
         solve(&s, &mut p, 0.0);
         assert_eq!(p.bones, before.bones);
+    }
+
+    #[test]
+    fn hand_ik_restore_once() {
+        let mut h = HandIkSave { bones: [Some(1), None, Some(0)], saved: [[1.0; 4], [2.0; 4], [3.0; 4]], target_80: 0, has_saved_e0: true };
+        let mut a = [[0.0; 4]; 2];
+        h.restore(&mut a);
+        assert_eq!(a, [[3.0; 4], [1.0; 4]]);
+        assert!(!h.has_saved_e0);
+        a = [[0.0; 4]; 2];
+        h.restore(&mut a);
+        assert_eq!(a, [[0.0; 4]; 2]);
+        h.set_target(7);
+        assert_eq!(h.target_80, 7);
     }
 }

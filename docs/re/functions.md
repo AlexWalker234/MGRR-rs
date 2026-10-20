@@ -6396,3 +6396,17 @@ the per-draw light constants.
 - `0x00BE4C10` / `0x00BE4D00`: the held `Et0006` (`+0x4BC`, class `DAT_01B35260`) gets `+0x8D0` = 0 at Ready's enter and every Ready frame until `+0x44` (motion past frame 12), after the parent's `0x00BBB050` refresh, so the Blade Mode effect starts only then. `0x00BBB050` itself runs in `ZangekiNormal` / `ZangekiChance` only while context `+0x2F4` = 0.
 - Raiden `+0x4058`: only ever stored 0 (`0x00BCD120`, `0x00BCD2C0`, `0x00BF1210` and the other characters' copies at `0x00887E10`..`0x008CD170`); no reader by operand in the exe.
 - `0x00BD2570` clears context `+0x304` every frame right after its decrement, so `0x00BBB430`'s `+0x304 < 1` always holds after the Zangeki execute.
+
+### Batch 14 engine pass (2026-10-20)
+
+- `0x00DDD1E0` quaternion to Euler: the x87 listing shows modes 3, 4 and the default branch scale both atan2 numerators by `DAT_016C4F58` (−2.0), not +2; `engine_math::quat_to_euler` fixed. With the fix every mode inverts `0x00DDB6B0` of the same mode (unit test).
+- `0x00DDB6B0` Euler to quaternion by mode: half-angle sin (`0x00FDEE60`) and cos (`0x00FDED30`) of x, y, z; mode 5 = `0x00DDB590`. Ported (`euler_to_quat_order`).
+- `0x00DE13C0`: the equivalent triple wins only when strictly nearer; w = 1.0 for the primary triple, the equivalent's w word is never written by the exe (stack leftover).
+- `0x00DDEFE0`: t ≤ 0 → a, t ≥ 1 or NaN → b, quaternion dot > 0.999 → a (all four words), else slerp and back with w = 1.
+- `0x00DDF530`: T(−pivot) × (axis rotation with translation row = pivot), i.e. (v − p)·R + p for row vectors.
+- `0x00DDFFF0`: row lengths l0..l2; x = atan2(−m6/l2, m5/l1), y = atan2(−m8/l0, m0/l0), z = 0 (traced; m6 over l2 as in the exe).
+- `0x00DE19D0`: degenerate segment (a == b word for word) → |p − a| and a; otherwise the clamped projection (traced).
+- `0x00E2D8E0`: the "lost" x87 operand is the constant 0 kept on the stack; `motion_events::step_to_boundary` matches the listing.
+- `0x00E2CFE0`: controllers at `+0x10 + 0xB0·k` (k = 0..5): fade 15 on 0 and 3, stop 0 and 3, release 5..0. `0x00E2D0E0` / `0x00E2D400`: life word `+0x9C` 0xABCDABCD alive, 0xDEEDBEEF dead, anything else warns `DAT_0163EEF4`.
+- `0x00E2C4B4` is not a function entry (uses the parent's ESI / EAX); `0x00E2C5D0` / `0x00E2CDB0` only store the `Animation::PostControl::Work` vftable.
+- `0x00DE05B0` (look-at, thunk of `0x00DE01A0`): three normalisations each fall back to (0, 1, 0) with warning `DAT_0163D0AC` when the squared length is below `PTR_0163B564`; the axis stores were not traced (the tracer loses the normalised vectors in memory).

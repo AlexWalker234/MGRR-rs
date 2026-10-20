@@ -102,6 +102,9 @@ pub fn scale_matrix(s: Vec3) -> Mat {
 pub fn quat_to_euler(q: [f32; 4], order: u32) -> Vec3 {
     let [x, y, z, w] = q;
     let at = |s: f32, c: f32| (2.0 * s).atan2(c);
+    // Modes 3, 4 and the default scale the atan2 numerators by -2.0
+    // (`DAT_016C4F58`; batch 14 engine fix from the x87 listing, was +2).
+    let atn = |s: f32, c: f32| (-2.0 * s).atan2(c);
     match order {
         1 => Vec3::new(
             at(x * w + z * y, 1.0 - 2.0 * (z * z + x * x)),
@@ -114,14 +117,14 @@ pub fn quat_to_euler(q: [f32; 4], order: u32) -> Vec3 {
             at(z * w + y * x, 1.0 - 2.0 * (z * z + x * x)),
         ),
         3 => Vec3::new(
-            at(z * y - x * w, 1.0 - 2.0 * (z * z + x * x)),
-            at(z * x - y * w, 1.0 - 2.0 * (y * y + z * z)),
+            atn(z * y - x * w, 1.0 - 2.0 * (z * z + x * x)),
+            atn(z * x - y * w, 1.0 - 2.0 * (y * y + z * z)),
             asin_clamped(2.0 * (y * x + w * z)),
         ),
         4 => Vec3::new(
             asin_clamped(2.0 * (w * x + z * y)),
-            at(x * z - y * w, 1.0 - 2.0 * (x * x + y * y)),
-            at(y * x - z * w, 1.0 - 2.0 * (z * z + x * x)),
+            atn(x * z - y * w, 1.0 - 2.0 * (x * x + y * y)),
+            atn(y * x - z * w, 1.0 - 2.0 * (z * z + x * x)),
         ),
         5 => Vec3::new(
             at(x * w + y * z, 1.0 - 2.0 * (y * y + x * x)),
@@ -129,9 +132,9 @@ pub fn quat_to_euler(q: [f32; 4], order: u32) -> Vec3 {
             at(z * w + y * x, 1.0 - 2.0 * (z * z + y * y)),
         ),
         _ => Vec3::new(
-            at(y * z - x * w, 1.0 - 2.0 * (y * y + x * x)),
+            atn(y * z - x * w, 1.0 - 2.0 * (y * y + x * x)),
             asin_clamped(2.0 * (z * x + w * y)),
-            at(y * x - z * w, 1.0 - 2.0 * (z * z + y * y)),
+            atn(y * x - z * w, 1.0 - 2.0 * (z * z + y * y)),
         ),
     }
 }
@@ -245,6 +248,129 @@ pub fn turn_root_toward(root: &Mat, target: Vec3, up: Vec3, rate: f32, max: f32)
     Some(rebuild_matrix_euler(&m))
 }
 
+// ---------------------------------------------------------------------------
+// Batch 14: Euler / quaternion converters by order, pivot rotation, matrix
+// angles, point to segment distance.
+// ---------------------------------------------------------------------------
+
+/// Original: 0x00DDB6B0 (Euler to quaternion by order). The half-angle sines
+/// and cosines of x, y and z (as `0x00DDB590`) are combined per mode 1..5;
+/// any other mode is the default branch. Mode 5 equals [`euler_to_quat`].
+pub fn euler_to_quat_order(e: Vec3, order: u32) -> [f32; 4] {
+    let (sx, cx) = (e.x * 0.5).sin_cos();
+    let (sy, cy) = (e.y * 0.5).sin_cos();
+    let (sz, cz) = (e.z * 0.5).sin_cos();
+    match order {
+        1 => [sx * cy * cz - cx * sz * sy, cx * sy * cz - sx * sz * cy, cx * sz * cy + sx * sy * cz, cx * cy * cz + sz * sy * sx],
+        2 => [cy * sx * cz + sy * cx * sz, sy * cx * cz - cy * sz * sx, cy * cx * sz - sy * sx * cz, sy * sz * sx + cy * cx * cz],
+        3 => [cy * sx * cz + sy * cx * sz, sy * cx * cz + cy * sz * sx, cy * cx * sz - sy * sx * cz, cy * cx * cz - sz * sx * sy],
+        4 => [cz * sx * cy - sz * cx * sy, cz * cx * sy + sz * sx * cy, sz * cx * cy + cz * sy * sx, cz * cx * cy - sy * sx * sz],
+        5 => euler_to_quat(e),
+        _ => [sx * cy * cz + cx * sz * sy, cx * sy * cz - sx * sz * cy, cx * sz * cy + sx * sy * cz, cx * cy * cz - sx * sz * sy],
+    }
+}
+
+/// Original: 0x00DE13C0 (Euler triple of a quaternion nearest a reference):
+/// the triple of `q` in `order` (0x00DDD1E0) and its equivalent (x + pi,
+/// pi - y, z + pi, each wrapped, as [`equivalent_euler`]); the equivalent is
+/// taken when its wrapped squared distance to `near` is strictly smaller.
+/// The w word is 1.0. DEVIATION: the exe leaves the equivalent's w word
+/// unwritten (a stack leftover); 1.0 here as well.
+pub fn quat_to_euler_near_order(q: [f32; 4], near: Vec3, order: u32) -> [f32; 4] {
+    let p = quat_to_euler(q, order);
+    let alt = equivalent_euler(p);
+    let d = |e: Vec3| {
+        let v = Vec3::new(wrap(e.x - near.x), wrap(e.y - near.y), wrap(e.z - near.z));
+        v.x * v.x + v.y * v.y + v.z * v.z
+    };
+    let e = if d(alt) < d(p) { alt } else { p };
+    [e.x, e.y, e.z, 1.0]
+}
+
+/// `D3DXQuaternionSlerp` on (x, y, z, w) words (shortest arc).
+fn slerp4(a: [f32; 4], b: [f32; 4], t: f32) -> [f32; 4] {
+    use bevy::prelude::Quat;
+    let (qa, qb) = (Quat::from_array(a), Quat::from_array(b));
+    let qb = if qa.dot(qb) < 0.0 { -qb } else { qb };
+    qa.slerp(qb, t).to_array()
+}
+
+/// Original: 0x00DDEFE0 (interpolate two Euler triples by `t`): `t` <= 0
+/// gives `a`, `t` >= 1 (or NaN) gives `b`; otherwise both become quaternions
+/// in `order` (0x00DDB6B0) and, when their dot is at most 0.999
+/// (`DAT_0163E0C0`), the slerp goes back to angles in `order` (0x00DDD1E0)
+/// with w = 1; a dot above 0.999 gives `a` unchanged (all four words).
+pub fn euler_lerp(a: [f32; 4], b: [f32; 4], t: f32, order: u32) -> [f32; 4] {
+    if t <= 0.0 {
+        return a;
+    }
+    if t.is_nan() || t >= 1.0 {
+        return b;
+    }
+    let qa = euler_to_quat_order(Vec3::new(a[0], a[1], a[2]), order);
+    let qb = euler_to_quat_order(Vec3::new(b[0], b[1], b[2]), order);
+    let dot = qa[0] * qb[0] + qa[1] * qb[1] + qa[2] * qb[2] + qa[3] * qb[3];
+    if dot > 0.999 {
+        return a;
+    }
+    let e = quat_to_euler(slerp4(qa, qb, t), order);
+    [e.x, e.y, e.z, 1.0]
+}
+
+/// `D3DXMatrixRotationQuaternion` (row layout).
+fn quat_rotation_matrix(q: [f32; 4]) -> Mat {
+    let [x, y, z, w] = q;
+    [
+        1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y + z * w), 2.0 * (x * z - y * w), 0.0,
+        2.0 * (x * y - z * w), 1.0 - 2.0 * (x * x + z * z), 2.0 * (y * z + x * w), 0.0,
+        2.0 * (x * z + y * w), 2.0 * (y * z - x * w), 1.0 - 2.0 * (x * x + y * y), 0.0,
+        0.0, 0.0, 0.0, 1.0,
+    ]
+}
+
+/// Original: 0x00DDF530 / 0x00DDF620 (thunk) (rotation by `angle` about
+/// `axis` around `pivot`): the translation by `pivot` x -1.0
+/// (`DAT_016C4358`), times the axis rotation (`D3DXQuaternionRotationAxis`
+/// then `D3DXMatrixRotationQuaternion`) whose translation row is `pivot`;
+/// for a row vector, `(v - pivot)·R + pivot`.
+pub fn rotate_about_pivot(axis: Vec3, angle: f32, pivot: Vec3) -> Mat {
+    let a = axis.normalize_or_zero();
+    let (s, c) = (angle * 0.5).sin_cos();
+    let mut r = quat_rotation_matrix([a.x * s, a.y * s, a.z * s, c]);
+    r[12] = pivot.x;
+    r[13] = pivot.y;
+    r[14] = pivot.z;
+    let mut t = IDENTITY;
+    t[12] = -pivot.x;
+    t[13] = -pivot.y;
+    t[14] = -pivot.z;
+    mul(&t, &r)
+}
+
+/// Original: 0x00DDFFF0 / 0x00DE0190 (thunk) (angles of a scaled matrix):
+/// with the row lengths l0, l1, l2 of the upper 3x3, x = atan2(-m6 / l2,
+/// m5 / l1), y = atan2(-m8 / l0, m0 / l0), z = 0. The exe divides m6 by
+/// the third row's length (traced from the listing); kept.
+pub fn matrix_angles(m: &Mat) -> Vec3 {
+    let len = |i: usize| (m[i] * m[i] + m[i + 1] * m[i + 1] + m[i + 2] * m[i + 2]).sqrt();
+    let (l0, l1, l2) = (len(0), len(4), len(8));
+    Vec3::new((-m[6] / l2).atan2(m[5] / l1), (-m[8] / l0).atan2(m[0] / l0), 0.0)
+}
+
+/// Original: 0x00DE19D0 / 0x00DE1CE0 (thunk) (distance from `p` to the
+/// segment `a`..`b`, and the nearest point): a segment with `a == b` (all
+/// three words equal) gives `|p - a|` and `a`; otherwise the projection
+/// fraction is clamped to 0..1.
+pub fn point_segment(p: Vec3, a: Vec3, b: Vec3) -> (f32, Vec3) {
+    if a == b {
+        return (p.distance(a), a);
+    }
+    let ab = b - a;
+    let t = ((p - a).dot(ab) / ab.length_squared()).clamp(0.0, 1.0);
+    let n = Vec3::new(a.x + t * ab.x, a.y + ab.y * t, t * ab.z + a.z);
+    (((p - a) - ab * t).length(), n)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -349,5 +475,52 @@ mod tests {
         // Full turn maps up onto the target direction (+X).
         let r = crate::camera_core::transform_normal(Vec3::Y, &m);
         assert!((r - Vec3::X).length() < 1e-4, "{r:?}");
+    }
+    #[test]
+    fn batch14_euler_order_round_trip() {
+        let e = Vec3::new(0.3, -0.4, 1.1);
+        for order in 1..=6u32 {
+            let q = euler_to_quat_order(e, order);
+            let n = (q.iter().map(|v| v * v).sum::<f32>()).sqrt();
+            assert!((n - 1.0).abs() < 1e-5, "order {order}");
+            let back = quat_to_euler_near_order(q, e, order);
+            assert!((Vec3::new(back[0], back[1], back[2]) - e).length() < 1e-4, "order {order}: {back:?}");
+        }
+    }
+
+    #[test]
+    fn batch14_euler_lerp_ends_and_close() {
+        let a = [0.1, 0.2, 0.3, 7.0];
+        let b = [0.5, 0.2, 0.3, 1.0];
+        assert_eq!(euler_lerp(a, b, 0.0, 5), a);
+        assert_eq!(euler_lerp(a, b, 1.0, 5), b);
+        assert_eq!(euler_lerp(a, [0.1001, 0.2, 0.3, 1.0], 0.5, 5), a);
+        let m = euler_lerp(a, b, 0.5, 5);
+        assert!((m[0] - 0.3).abs() < 1e-3 && m[3] == 1.0);
+    }
+
+    #[test]
+    fn batch14_pivot_rotation_keeps_pivot() {
+        let p = Vec3::new(1.0, 2.0, 3.0);
+        let m = rotate_about_pivot(Vec3::Y, 1.0, p);
+        let q = Vec3::new(
+            p.x * m[0] + p.y * m[4] + p.z * m[8] + m[12],
+            p.x * m[1] + p.y * m[5] + p.z * m[9] + m[13],
+            p.x * m[2] + p.y * m[6] + p.z * m[10] + m[14],
+        );
+        assert!((q - p).length() < 1e-5);
+    }
+
+    #[test]
+    fn batch14_point_segment() {
+        let (d, n) = point_segment(Vec3::new(0.0, 1.0, 5.0), Vec3::ZERO, Vec3::new(0.0, 0.0, 2.0));
+        assert!((d - 10f32.sqrt()).abs() < 1e-5 && n == Vec3::new(0.0, 0.0, 2.0));
+        let (d, n) = point_segment(Vec3::new(3.0, 4.0, 0.0), Vec3::ZERO, Vec3::ZERO);
+        assert_eq!((d, n), (5.0, Vec3::ZERO));
+    }
+
+    #[test]
+    fn batch14_matrix_angles_identity() {
+        assert_eq!(matrix_angles(&IDENTITY), Vec3::ZERO);
     }
 }

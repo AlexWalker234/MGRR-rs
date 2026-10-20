@@ -40,12 +40,9 @@ fn project_plane(p: Vec3, point: Vec3, n: Vec3) -> Vec3 {
     p - n * (p - point).dot(n)
 }
 
-/// Original: 0x00DE19D0 (distance from `p` to the segment `a`..`b`; degenerate branch unverified).
+/// Original: 0x00DE19D0 (distance from `p` to the segment `a`..`b`).
 fn dist_segment(p: Vec3, a: Vec3, b: Vec3) -> f32 {
-    let ab = b - a;
-    let l2 = ab.length_squared();
-    let t = if l2 > 0.0 { ((p - a).dot(ab) / l2).clamp(0.0, 1.0) } else { 0.0 };
-    p.distance(a + ab * t)
+    crate::engine_math::point_segment(p, a, b).0
 }
 
 /// The yaw (`0x00DA9820`) of the view from `eye` to `target`.

@@ -15,13 +15,12 @@ use bevy::prelude::{Quat, Vec3};
 
 fn q_of(e: [f32; 4]) -> Quat {
     // 0x00DDB6B0 order 5 (Rz·Ry·Rx).
-    Quat::from_rotation_z(e[2]) * Quat::from_rotation_y(e[1]) * Quat::from_rotation_x(e[0])
+    Quat::from_array(crate::engine_math::euler_to_quat_order(Vec3::new(e[0], e[1], e[2]), 5))
 }
 
 fn euler_near(q: Quat, near: [f32; 4]) -> [f32; 4] {
-    // 0x00DE13C0 order 5, the triple nearest `near`.
-    let e = mgrr_anim::motion::quat_to_euler_near(q, Vec3::new(near[0], near[1], near[2]));
-    [e.x, e.y, e.z, near[3]]
+    // 0x00DE13C0 order 5: the triple nearest `near`, w = 1.0.
+    crate::engine_math::quat_to_euler_near_order(q.to_array(), Vec3::new(near[0], near[1], near[2]), 5)
 }
 
 /// `D3DXQuaternionMultiply(a, b)`: rotation `a` then `b` (Hamilton `b·a`).
@@ -37,7 +36,7 @@ fn d3dx_slerp(a: Quat, b: Quat, t: f32) -> Quat {
 
 /// Original: 0x00DE2760 (additive Euler blend): `a` and `b` as quaternions
 /// (order 5), `a·b` (D3DX order), slerped from `a` by `t`, back to the
-/// triple nearest `a`.
+/// triple nearest `a` (0x00DE13C0 order 5; w = 1.0).
 pub fn euler_add(a: [f32; 4], b: [f32; 4], t: f32) -> [f32; 4] {
     let qa = q_of(a);
     let prod = d3dx_mul(qa, q_of(b));
