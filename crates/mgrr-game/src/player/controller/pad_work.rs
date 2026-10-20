@@ -9,6 +9,8 @@ struct PadView {
     block: PadBlock,
     blade: bool,
     cam_yaw: f32,
+    /// AR Mode on (the port's answer to `0x00416D50(0x19)`, as before the wire-up).
+    ar_on: bool,
 }
 
 impl PadEngine for PadView {
@@ -20,6 +22,9 @@ impl PadEngine for PadView {
     }
     fn camera_heading(&mut self) -> f32 {
         self.cam_yaw
+    }
+    fn key_416d50(&mut self, n: u32) -> bool {
+        n == 0x19 && self.ar_on
     }
     /// inferred: the camera-relative yaw `Controller::stick_dir` gives (the stick angle
     /// turned by the camera heading).
@@ -77,8 +82,10 @@ impl Controller {
             ry: pad.right.y,
             ..Default::default()
         };
-        let mut v = PadView { block, blade: self.act == Act::Blade, cam_yaw };
+        let mut v = PadView { block, blade: self.act == Act::Blade, cam_yaw, ar_on: self.ar_on };
         self.work.pad.update(&self.game_flags, self.yaw, frames, &mut v);
+        // The object update `0x00BF2740` runs the deflect (`vtable +0x3D0`) after it.
+        self.work.pad.deflect_timer(&self.game_flags, frames);
         self.work.frame_clears(frames, &mut v);
     }
 

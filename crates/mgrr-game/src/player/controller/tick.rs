@@ -41,13 +41,10 @@ impl Controller {
         let mut out = TickOut::default();
         // The exe pad update `0x00B93790`, then `0x00B93700` (`player::raiden_pad`).
         self.pad_work_tick(pad, cam_yaw, dt * FRAMES_PER_SECOND);
-        // The pad update's AR part (`0x00B93790`).
-        self.ar_pad(pad, self.ar_on);
-        // Input buffers (`0x00A9A4C0`).
-        self.light_buffer = self.light_buffer.saturating_sub(1);
-        self.strong_buffer = self.strong_buffer.saturating_sub(1);
+        // The light / strong presses (`+0x2568` / `+0x256C`), the parry buffer
+        // (`+0x2570`, yaw `+0x1070`) and the light hold (`+0xE84`) are the pad
+        // update's (`work.pad`); the jump keeps the controller's buffer.
         self.jump_buffer = self.jump_buffer.saturating_sub(1);
-        self.parry_buffer = self.parry_buffer.saturating_sub(1);
         // `0x00B7A500`: Blade Mode is wanted while LT is held; inside a QTE
         // area only once LT has been held for 15 frames (the area's own LT
         // press goes first). Not read: the `+0x3860` block.
@@ -69,19 +66,6 @@ impl Controller {
             self.last_stick_yaw = Some(d.x.atan2(d.z));
         }
         self.stick_cmd.update(pad.stick_len2(), pad.left.x.atan2(-pad.left.y), self.last_stick_yaw.unwrap_or(self.yaw));
-        self.light_held = if pad.held(action::LIGHT_ATTACK) { self.light_held + 1.0 } else { 0.0 };
-        if pad.pressed(action::LIGHT_ATTACK) {
-            self.light_buffer = BUFFER_TICKS;
-            if (1..15).contains(&self.stick_frames) {
-                if let Some(d) = Self::stick_dir(pad, cam_yaw) {
-                    self.parry_buffer = BUFFER_TICKS;
-                    self.parry_dir = d.x.atan2(d.z);
-                }
-            }
-        }
-        if pad.pressed(action::STRONG_ATTACK) {
-            self.strong_buffer = BUFFER_TICKS;
-        }
         if pad.pressed(action::JUMP) {
             self.jump_buffer = BUFFER_TICKS;
         }
@@ -349,7 +333,7 @@ impl Controller {
                     // `3F61` from 0.18 s), which caps how fast presses
                     // slash; until then the press waits in its buffer.
                     let slash_ready = self.player.overlay.as_ref().is_none_or(|t| !(t.name.ends_with("_3f60") || t.name.ends_with("_3f61")) || t.seq.flags_at(t.seconds()).0 & flag0::COMBO != 0);
-                    let pressed = self.light_buffer > 0 && slash_ready && !self.player.name().ends_with("_6000");
+                    let pressed = self.work.pad.counters.light_press > 0 && slash_ready && !self.player.name().ends_with("_6000");
                     // A slash ended without a new press: the blade stays
                     // drawn, the timer starts (2 s) and layers 4 / 5 fade
                     // over 5 frames.
@@ -359,7 +343,7 @@ impl Controller {
                         self.player.fade_aux(5, 5.0);
                     }
                     if pressed {
-                        self.light_buffer = 0;
+                        self.work.pad.counters.light_press = 0;
                         let id = if self.player.overlay_name().is_some_and(|n| n.ends_with("_3f60")) { anim::DASH_SLASH[1] } else { anim::DASH_SLASH[0] };
                         if let Some(t) = self.unit_track(id) {
                             // `0x00BDD4E0` also restarts layer 3 for a buffered
@@ -392,7 +376,7 @@ impl Controller {
                     // `0x00C07A90`: a strong press with the run button held
                     // and the stick pushed is action `0x7A`.
                     self.enter(Act::FreeStrong { second: false }, pad, cam_yaw);
-                } else if self.strong_buffer > 0 {
+                } else if self.work.pad.counters.strong_press > 0 {
                     self.enter(Act::Attack { chain: Chain::Strong, step: 0 }, pad, cam_yaw);
                 } else if leave {
                     let next = if moving { Act::Run } else { Act::NinjaStop };
@@ -1108,11 +1092,6 @@ impl Controller {
                 if a != 0x5D {
                     self.air_attack_turn(pad, target_yaw, h);
                 }
-                // `0x00B8D2F0`: a blow of the strong landed (`+0x27C0`) →
-                // vertical velocity 0.3.
-                if a == 0x5C && self.attack_hit {
-                    self.air.vel.y = 0.3;
-                }
                 if a == 0x5D {
                     // `0x00B99960`: the dive. Rising (steps 0 / 1) and its
                     // loop (3): horizontal × 0.97, vertical × 0.994; outside
@@ -1154,15 +1133,16 @@ impl Controller {
                         }
                     }
                 }
-                if self.blade_wanted {
+                if a == 0x5B || a == 0x5C {
+                    // The inputs `0x00B8D240` / `0x00B8D2F0`, typed: parry, Blade Mode
+                    // (`0x00B89F30`), the combo window's `0x00B86B00`, the strong's
+                    // bounce on a landed blow (`+0x27C0` → `+0x894` = 0.3). inferred:
+                    // phase 1 (step 0 ran when the attack was entered).
+                    use super::exe_inputs::ExeInput;
+                    let which = if a == 0x5B { ExeInput::AerialLight } else { ExeInput::AerialStrong };
+                    self.exe_action_input(which, 1, pad, cam_yaw);
+                } else if self.blade_wanted {
                     self.enter(Act::Blade, pad, cam_yaw);
-                } else if a != 0x5D && f0 & flag0::COMBO != 0 {
-                    // In the combo window `0x00B86B00(1, 0, 1)` (the light
-                    // goes on) / `(1, 1, 1)` (the strong).
-                    let again = a == 0x5B;
-                    if let Some(next) = self.air_attack_choice(pad, true, again, true) {
-                        self.start_air_attack(next, again, pad, cam_yaw);
-                    }
                 }
                 if matches!(self.act, Act::AirAttack { action: 0x5B | 0x5C }) && self.player.finished() {
                     // The unit's end: the fall `0xB`.
@@ -1272,7 +1252,7 @@ impl Controller {
             Act::Attack { chain, step } => 'attack: {
                 let (f0, _) = self.player.flags();
                 let (w1, w25) = (f0 & flag0::COMBO != 0, f0 & FLAG_SPECIAL != 0);
-                let (x, y) = (self.light_buffer > 0, self.strong_buffer > 0);
+                let (x, y) = (self.work.pad.counters.light_press > 0, self.work.pad.counters.strong_press > 0);
                 // Homing in the bit-5 window (the behaviours' state 1): toward
                 // the target (`0x00B7B270(0.3, .., 8°)`), else the stick
                 // (`vtable +0x308(0.3, 0.1°, 16°)`).
@@ -1307,7 +1287,7 @@ impl Controller {
                     self.action_input_tick(chain, step as u32, pad, cam_yaw);
                     break 'attack;
                 }
-                let parry = self.light_buffer > 0 && f0 & (flag0::COMBO | flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 && self.parry_wanted(pad);
+                let parry = self.work.pad.counters.light_press > 0 && f0 & (flag0::COMBO | flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 && self.parry_wanted(pad);
                 let next = if parry || (self.blade_wanted && self.body.grounded && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0) {
                     None
                 } else {
@@ -1318,7 +1298,7 @@ impl Controller {
                 }
                 if self.blade_wanted && self.body.grounded && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 {
                     self.enter(Act::Blade, pad, cam_yaw);
-                } else if self.light_buffer > 0 && f0 & (flag0::COMBO | flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 && self.parry_wanted(pad) {
+                } else if self.work.pad.counters.light_press > 0 && f0 & (flag0::COMBO | flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 && self.parry_wanted(pad) {
                     // Parry out of an attack (`0x00B8CD60` from the attack steps).
                     self.enter(Act::Guard, pad, cam_yaw);
                 } else if let Some(n) = next {

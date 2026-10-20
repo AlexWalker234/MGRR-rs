@@ -76,31 +76,18 @@ impl ArToggle {
 }
 
 impl Controller {
-    /// The AR part of the pad update: the press of this frame (`+0x53E8`).
-    /// Original: 0x00B93790 (the `+0x53E8` / `+0x53EC` part)
-    pub(super) fn ar_pad(&mut self, pad: &PadState, ar_on: bool) {
-        let allowed = std::mem::take(&mut self.ar_allowed);
-        let mut press = false;
-        if allowed && pad.pressed(crate::input::pad::DPAD_UP) {
-            press = !press;
-        }
-        if ar_on && !allowed {
-            press = !press;
-        }
-        self.ar_press = press;
-    }
-
     /// `vtable +0x3F0` from the action inputs that allow AR Mode.
     /// Original: 0x00AC0D80 (Pl0000_allowAr)
     pub(super) fn ar_allow(&mut self) {
         if matches!(self.act, Act::Idle | Act::Walk | Act::Run | Act::Stop | Act::Jump | Act::Fall { .. } | Act::Land) {
-            self.ar_allowed = true;
+            // `+0x53EC`, read (and cleared) by the next pad update `0x00B93790`.
+            self.work.pad.ar_prev = true;
         }
     }
 
-    /// The press the game work's toggle reads (`+0x53E8`).
+    /// The press the game work's toggle reads (`+0x53E8`, from the pad update).
     pub fn ar_press(&self) -> bool {
-        self.ar_press
+        self.work.pad.ar_toggle
     }
 
     /// The toggle's change: `+0x1E8` (glow start) / `+0x1EC` (glow stop:

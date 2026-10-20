@@ -35,6 +35,7 @@ mod bit {
 
 /// `Flag1` bit 11 (flag `0x2B`): the specials' air branch (set in `3500`,
 /// the `0x6B` unit `0x294`).
+#[allow(dead_code)]
 const AIR_BRANCH: u32 = 1 << 11;
 
 /// `0x00C09930`: more than 15 frames of light hold (`+0xE84`) turn the
@@ -59,8 +60,8 @@ impl Controller {
     ///
     /// The parry test the handlers start with: the light buffer, flag 31
     /// clear, the target within the parry angle.
-    fn parry_input(&self, pad: &PadState, f0: u32) -> bool {
-        self.light_buffer > 0 && f0 & bit::NO_PARRY == 0 && self.parry_wanted(pad)
+    pub(super) fn parry_input(&self, pad: &PadState, f0: u32) -> bool {
+        self.work.pad.counters.light_press > 0 && f0 & bit::NO_PARRY == 0 && self.parry_wanted(pad)
     }
 
     /// Original: 0x00B89F30
@@ -77,7 +78,7 @@ impl Controller {
     /// The chooser as these handlers call it: in the bit-1 window (or with
     /// `any`: the move-cancel tail). A strong press starts the strong tree
     /// over (`+0x263C` = −1).
-    fn chooser(&mut self, pad: &PadState, f0: u32, any: bool) -> Option<Act> {
+    pub(super) fn chooser(&mut self, pad: &PadState, f0: u32, any: bool) -> Option<Act> {
         if !any && f0 & bit::COMBO == 0 {
             return None;
         }
@@ -123,63 +124,47 @@ impl Controller {
     /// (the executes' `vtable +0x388(0)`).
     pub(super) fn action_input_tick(&mut self, chain: Chain, unit: u32, pad: &PadState, cam_yaw: f32) {
         use super::super::combo::{DASH_STRONG_UNIT, HOLD_LIGHT_UNIT, SPECIAL_X};
-        let (f0, f1) = self.player.flags();
-        let x = self.light_buffer > 0;
+        if chain != Chain::Directional {
+            // `0x00C0A340` / `0x00C0A9A0`, typed (`raiden_action_work`). inferred: phase
+            // 1 (the port does not run the hold follow-up's phases 6 / 7 of `0x00B9B1D0`).
+            use super::exe_inputs::ExeInput;
+            let which = if unit == DASH_STRONG_UNIT { ExeInput::C0A9A0 } else { ExeInput::C0A340 };
+            if !self.exe_action_input(which, 1, pad, cam_yaw) && self.player.finished() {
+                self.enter(Act::Idle, pad, cam_yaw);
+            }
+            return;
+        }
+        let (f0, _) = self.player.flags();
+        let x = self.work.pad.counters.light_press > 0;
         if self.parry_input(pad, f0) {
             self.enter(Act::Guard, pad, cam_yaw);
             return;
         }
-        let mut next = None;
-        if chain == Chain::Directional {
-            // `0x00C09930`.
-            if self.blade_gated(f0) {
-                self.enter(Act::Blade, pad, cam_yaw);
-                return;
-            }
-            // Phase 1 (the first unit), the combo window and a light press
-            // (`+0xCFC & +0xE20`, or the buffer `+0x2568`): phase 2, the
-            // follow-up.
-            if !self.dir_follow && f0 & bit::COMBO != 0 && x {
-                self.begin_directional_follow_up(pad, cam_yaw);
-                return;
-            }
-            // The bit-25 window with a light press: the special `0x6C`; with
-            // more than 15 frames of light hold the hold attack `0x53` (no
-            // skill test here).
-            if f0 & bit::SPECIAL != 0 && x {
-                if self.light_held > DIR_HOLD_FRAMES {
-                    self.light_held = 0.0;
-                    next = Some(Act::Attack { chain: Chain::Skill, step: HOLD_LIGHT_UNIT as usize });
-                } else {
-                    next = Some(Act::Attack { chain: Chain::Special, step: SPECIAL_X as usize });
-                }
+        // `0x00C09930`.
+        if self.blade_gated(f0) {
+            self.enter(Act::Blade, pad, cam_yaw);
+            return;
+        }
+        // Phase 1 (the first unit), the combo window and a light press
+        // (`+0xCFC & +0xE20`, or the buffer `+0x2568`): phase 2, the
+        // follow-up.
+        if !self.dir_follow && f0 & bit::COMBO != 0 && x {
+            self.begin_directional_follow_up(pad, cam_yaw);
+            return;
+        }
+        // The bit-25 window with a light press: the special `0x6C`; with
+        // more than 15 frames of light hold the hold attack `0x53` (no
+        // skill test here).
+        let next = if f0 & bit::SPECIAL != 0 && x {
+            if self.work.pad.light_hold > DIR_HOLD_FRAMES {
+                self.work.pad.light_hold = 0.0;
+                Some(Act::Attack { chain: Chain::Skill, step: HOLD_LIGHT_UNIT as usize })
             } else {
-                next = self.chooser(pad, f0, false);
-            }
-        } else if unit != DASH_STRONG_UNIT && f1 & AIR_BRANCH != 0 {
-            // `0x00C0A340` with flag `0x2B`: Blade Mode, and in the combo
-            // window the aerial attacks `0x00B86B00(1, 0, 1, 1)` (its fourth
-            // argument is not traced) instead of the chooser.
-            if self.blade_gated(f0) {
-                self.enter(Act::Blade, pad, cam_yaw);
-                return;
-            }
-            if f0 & bit::COMBO != 0 {
-                if let Some(a) = self.air_attack_choice(pad, true, false, true) {
-                    self.start_air_attack(a, false, pad, cam_yaw);
-                    return;
-                }
+                Some(Act::Attack { chain: Chain::Special, step: SPECIAL_X as usize })
             }
         } else {
-            // `0x00C0A340` (phases 0 / 1; the hold follow-up's phases 6 / 7
-            // take no input and are not in the port) and `0x00C0A9A0`
-            // (phases below 4): Blade Mode, the chooser.
-            if self.blade_gated(f0) {
-                self.enter(Act::Blade, pad, cam_yaw);
-                return;
-            }
-            next = self.chooser(pad, f0, false);
-        }
+            self.chooser(pad, f0, false)
+        };
         if let Some(n) = next.or_else(|| self.action_input_tail(pad, f0)) {
             self.enter(n, pad, cam_yaw);
         } else if self.player.finished() {
@@ -198,9 +183,9 @@ impl Controller {
         let unit = DIRECTIONAL[self.dir_side][self.dir_pair][1];
         // (`begin_attack` takes both buffers; the input clears only the
         // light one.)
-        let strong = self.strong_buffer;
+        let strong = self.work.pad.counters.strong_press;
         self.begin_attack(Chain::Directional, unit, FOLLOW_UP_BLEND, pad, cam_yaw);
-        self.strong_buffer = strong;
+        self.work.pad.counters.strong_press = strong;
         if let Some(t) = self.target_yaw(f32::MAX) {
             let goal = wrap_angle(t + DIRECTIONAL_OFFSET[self.dir_side]);
             self.yaw = turn_toward(self.yaw, goal, 1.0, std::f32::consts::PI, 0.000_174_532_92);

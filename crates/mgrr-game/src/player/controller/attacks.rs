@@ -94,24 +94,24 @@ impl Controller {
     /// The attack part of the chooser `0x00C070A0` (Sam's duel, the skill
     /// attacks, light, strong), from the buffered presses.
     pub(super) fn attack_choice(&self, pad: &PadState) -> Option<Act> {
-        if self.duel && (self.light_buffer > 0 || self.strong_buffer > 0) {
+        if self.duel && (self.work.pad.counters.light_press > 0 || self.work.pad.counters.strong_press > 0) {
             // `0x00C070A0` under `DAT_01BEA090 & 0x10`: a strong or light
             // press is `0x7B` (the parry is tested before the chooser).
-            if self.light_buffer > 0 && self.parry_wanted(pad) {
+            if self.work.pad.counters.light_press > 0 && self.parry_wanted(pad) {
                 return Some(Act::Guard);
             }
             return Some(Act::Attack { chain: Chain::Duel, step: 0 });
         }
-        if let Some(unit) = self.skill_attack(self.light_buffer > 0, self.strong_buffer > 0) {
+        if let Some(unit) = self.skill_attack(self.work.pad.counters.light_press > 0, self.work.pad.counters.strong_press > 0) {
             return Some(Act::Attack { chain: Chain::Skill, step: unit as usize });
         }
-        if self.light_buffer > 0 {
+        if self.work.pad.counters.light_press > 0 {
             if self.parry_wanted(pad) {
                 return Some(Act::Guard);
             }
             return Some(Act::Attack { chain: Chain::Light, step: 0 });
         }
-        if self.strong_buffer > 0 {
+        if self.work.pad.counters.strong_press > 0 {
             return Some(Act::Attack { chain: Chain::Strong, step: 0 });
         }
         None
@@ -200,8 +200,8 @@ impl Controller {
     pub(super) fn begin_attack(&mut self, chain: Chain, unit: u32, fade: f32, pad: &PadState, cam_yaw: f32) {
         self.act = Act::Attack { chain, step: unit as usize };
         self.drawn = true;
-        self.light_buffer = 0;
-        self.strong_buffer = 0;
+        self.work.pad.counters.light_press = 0;
+        self.work.pad.counters.strong_press = 0;
         // Attacks start facing the target (`vtable +0x308(1, .., π)`, a
         // snap) when one is near, else the stick direction.
         let stick = Self::stick_dir(pad, cam_yaw).filter(|_| self.moving(pad));
@@ -302,7 +302,7 @@ impl Controller {
             }
         }
         if light {
-            if self.light_held > HOLD_FRAMES && has(skill::HOLD_LIGHT) {
+            if self.work.pad.light_hold > HOLD_FRAMES && has(skill::HOLD_LIGHT) {
                 return Some(HOLD_LIGHT_UNIT);
             }
             if self.stick_cmd.forward > 0 && has(skill::DASH_LIGHT) {

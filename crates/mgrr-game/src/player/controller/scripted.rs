@@ -11,8 +11,8 @@ impl Controller {
         if self.slow.end() {
             sounds.push((0.0, "core_se_btl_slow_out".into()));
         }
-        self.light_buffer = 0;
-        self.strong_buffer = 0;
+        self.work.pad.counters.light_press = 0;
+        self.work.pad.counters.strong_press = 0;
         self.jump_buffer = 0;
         self.hit_stop = 0.0;
         self.event_rate = 1.0;

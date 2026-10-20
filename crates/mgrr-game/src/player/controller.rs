@@ -57,6 +57,7 @@ mod parkour;
 mod tower;
 mod freestrong;
 mod action_inputs;
+mod exe_inputs;
 mod zangeki_jump;
 mod zangeki_vault;
 pub mod avoid_vault;
@@ -580,8 +581,6 @@ pub struct Controller {
     /// `+0x2C08`: the window open (`cut_deflect`).
     cut_deflect: f32,
     cut_deflect_on: bool,
-    light_buffer: u32,
-    strong_buffer: u32,
     jump_buffer: u32,
     /// The ninja run's sheathe layer after its slashes is playing.
     dash_sheathing: bool,
@@ -799,10 +798,6 @@ pub struct Controller {
     /// `+0x2BD0`: the free-run deflect window (3 frames, renewed in
     /// action `0x47`; `0x00BC4200`).
     free_run_window: f32,
-    /// `+0x53E8`: the AR Mode press of this frame (`ar_mode`).
-    ar_press: bool,
-    /// `+0x53EC`: the last action input allowed AR Mode (`vtable +0x3F0`).
-    ar_allowed: bool,
     /// `+0x39E8..`: the glow sphere (`player::glow`).
     glow: crate::player::glow::Glow,
     /// `+0xCF0`: the duel arm is shown (`0x00C064C0`).
@@ -824,11 +819,9 @@ pub struct Controller {
     /// Difficulty 0 Easy .. 4 Revengeance (`0x009C4BF0`): the perfect
     /// parry window.
     pub difficulty: u8,
-    /// Frames the stick has been past `kLowerLimitOfWalk` (`+0x257C`), the
-    /// parry buffer (`+0x2570`) and the stick's yaw at the press (`+0x1070`).
+    /// Frames the stick has been past `kLowerLimitOfWalk` (`+0x257C`; the parry
+    /// buffer `+0x2570` and its yaw `+0x1070` are `work.pad`).
     stick_frames: u32,
-    parry_buffer: u32,
-    parry_dir: f32,
     /// The damage handler's counters (`super::damage`).
     pub damage: super::damage::DamageWork,
     /// The hit-reaction action playing (`0xC5`..`0xDA`) and its phase
@@ -844,8 +837,6 @@ pub struct Controller {
     pub stick_cmd: super::combo::StickCommands,
     /// Owned skills (`super::combo::skill`), 0 on a new save.
     pub skills: u32,
-    /// `+0xE84`: frames the light attack has been held.
-    light_held: f32,
     /// The directional attack's side (`+0xBF8`) and alternation (`+0xBF4`).
     dir_side: usize,
     dir_alt: usize,

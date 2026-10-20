@@ -27,8 +27,6 @@ impl Controller {
             deflect_timer: 0.0,
             cut_deflect: 0.0,
             cut_deflect_on: false,
-            light_buffer: 0,
-            strong_buffer: 0,
             jump_buffer: 0,
             dash_sheathing: false,
             pinned: false,
@@ -115,8 +113,6 @@ impl Controller {
             camera_reset_due: false,
             ar_on: false,
             free_run_window: -1.0,
-            ar_press: false,
-            ar_allowed: false,
             glow: Default::default(),
             duel_arm: false,
             combo_node: None,
@@ -128,8 +124,6 @@ impl Controller {
             rng: super::super::combo::Lcg(0),
             difficulty: 1,
             stick_frames: 0,
-            parry_buffer: 0,
-            parry_dir: 0.0,
             damage: super::super::damage::DamageWork::default(),
             damage_action: 0,
             damage_phase: 0,
@@ -138,7 +132,6 @@ impl Controller {
             rumble: None,
             stick_cmd: super::super::combo::StickCommands::default(),
             skills: 0,
-            light_held: 0.0,
             dir_side: 0,
             dir_alt: 0,
             dir_pair: 0,
@@ -267,7 +260,7 @@ impl Controller {
     /// (`0x00B87DF0(π/3)`) of the stick's direction at the press; not during
     /// a hit stop (`+0x343C`).
     pub(super) fn parry_wanted(&self, _pad: &PadState) -> bool {
-        if self.parry_buffer == 0 || self.slow.hit_frames > 0.0 {
+        if self.work.pad.counters.dodge == 0 || self.slow.hit_frames > 0.0 {
             return false;
         }
         let Some(p) = self.combat.target else { return false };
@@ -275,7 +268,7 @@ impl Controller {
         if to.length_squared() < 1e-6 {
             return false;
         }
-        crate::player::gates_b86::within_yaw(to.x, to.z, self.parry_dir, PARRY_ANGLE)
+        crate::player::gates_b86::within_yaw(to.x, to.z, self.work.pad.dodge_yaw, PARRY_ANGLE)
     }
 
     /// Yaw toward the auto-target if it is near (attacks home in on it).

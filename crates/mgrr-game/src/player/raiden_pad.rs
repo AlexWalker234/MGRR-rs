@@ -44,58 +44,90 @@ pub struct PadBlock {
     pub tail: [u32; 4],
 }
 
-/// The button mask words `+0xE08..+0xE68` (key config).
+/// The button mask words `+0xE08..+0xE68` (key config), in the pad's bit layout
+/// (`input::pad`: the port's bits are the exe's).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PadMasks {
-    /// `+0xE08`.
+    /// `+0xE08`: lock-on (RB).
     pub lock_on: u32,
+    /// `+0xE14` (RT): pressed with the stick at rest it holds the jump off 15 frames.
     pub e14: u32,
-    /// `+0xE18`.
+    /// `+0xE18` (A).
     pub jump: u32,
-    /// `+0xE20`.
+    /// `+0xE1C` (0).
+    pub e1c: u32,
+    /// `+0xE20` (X).
     pub light: u32,
-    /// `+0xE24`.
+    /// `+0xE24` (Y).
     pub strong: u32,
+    /// `+0xE28` (X): the parry / dodge press.
     pub e28: u32,
+    pub e2c: u32,
+    /// `+0xE30` (B): the side request.
     pub e30: u32,
+    /// `+0xE34` (B).
     pub e34: u32,
-    /// `+0xE38` (Zandatsu / grab / interact).
+    /// `+0xE38` (B: Zandatsu / grab / interact).
     pub interact: u32,
-    /// `+0xE3C` (sub-weapon stance).
+    /// `+0xE3C` (LB: sub-weapon stance).
     pub sub_weapon: u32,
-    /// `+0xE48`.
+    pub e40: u32,
+    pub e44: u32,
+    /// `+0xE48` (RT).
     pub run: u32,
-    /// `+0xE50`.
+    pub e4c: u32,
+    /// `+0xE50` (LT).
     pub blade: u32,
+    pub e54: u32,
+    pub e58: u32,
+    /// `+0xE5C` (B) / `+0xE60` (Y): the `+0xE74` pair.
     pub e5c: u32,
     pub e60: u32,
+    /// `+0xE64` (A) / `+0xE68` (X): the `+0xE70` pair.
     pub e64: u32,
     pub e68: u32,
 }
 
-impl Default for PadMasks {
-    /// The masks the port's key config knows (`input::action`); the others stay 0 until
-    /// their key-config entries are traced.
-    fn default() -> Self {
-        use crate::input::action;
+impl PadMasks {
+    /// The masks of pad layout `layout` (`DAT_01B77E30`): layouts 2 / 3 swap the
+    /// shoulder buttons (LB / RB, LT / RT).
+    /// Original: 0x00B79E20 (Pl0000 key config: the mask words `+0xE08..+0xE68`)
+    pub fn layout(layout: u32) -> Self {
+        use crate::input::pad;
+        let swap = layout == 2 || layout == 3;
+        let (lb, rb, lt, rt) = if swap { (pad::LT, pad::RT, pad::LB, pad::RB) } else { (pad::LB, pad::RB, pad::LT, pad::RT) };
         PadMasks {
-            lock_on: action::LOCK_ON,
-            e14: 0,
-            jump: action::JUMP,
-            light: action::LIGHT_ATTACK,
-            strong: action::STRONG_ATTACK,
-            e28: 0,
-            e30: 0,
-            e34: 0,
-            interact: action::INTERACT,
-            sub_weapon: action::SUB_WEAPON,
-            run: action::NINJA_RUN,
-            blade: action::BLADE_MODE,
-            e5c: 0,
-            e60: 0,
-            e64: 0,
-            e68: 0,
+            lock_on: rb,
+            e14: rt,
+            jump: pad::A,
+            e1c: 0,
+            light: pad::X,
+            strong: pad::Y,
+            e28: pad::X,
+            e2c: rt,
+            e30: pad::B,
+            e34: pad::B,
+            interact: pad::B,
+            sub_weapon: lb,
+            e40: rt,
+            e44: pad::B,
+            run: rt,
+            e4c: rt,
+            blade: lt,
+            e54: lt,
+            e58: pad::DPAD_DOWN,
+            e5c: pad::B,
+            e60: pad::Y,
+            e64: pad::A,
+            e68: pad::X,
         }
+    }
+}
+
+impl Default for PadMasks {
+    /// Layout 0.
+    fn default() -> Self {
+        Self::layout(0)
     }
 }
 
@@ -223,6 +255,9 @@ pub struct RaidenPad {
     pub e14_reload: i32,
     /// `+0x2BB8` / `+0x2BD8`: clear the light press (see [`RaidenPad::update`]).
     pub f2bb8: u32,
+    /// `+0x2BD8`: while >= 0 the light press `+0x2568` is dropped. Only `0x00BC4200`
+    /// writes it (-1.0 under `DAT_01BEA060 & 0x2000000`, else -`+0x910` while >= 0), so
+    /// it is 0 (inferred: the zeroed object) until the first deflect update, then < 0.
     pub f2bd8: f32,
 }
 
@@ -578,6 +613,17 @@ impl RaidenPad {
         self.e14_reload = 0xF;
         if self.counters.jump_hold_off != 0 && WALK_LEN2 < self.stick_len2 {
             self.counters.jump_hold_off = 0;
+        }
+    }
+
+    /// The `+0x2BD8` part of the deflect update (`vtable +0x3D0`, every frame from the
+    /// object update `0x00BF2740`, after the pad update; the rest is `controller` work).
+    /// Original: 0x00BC4200 (timer +0x2BD8 only)
+    pub fn deflect_timer(&mut self, g: &GameFlags, dt: f32) {
+        if g.f060 & 0x200_0000 != 0 {
+            self.f2bd8 = -1.0;
+        } else if 0.0 <= self.f2bd8 {
+            self.f2bd8 -= dt;
         }
     }
 
@@ -1131,5 +1177,30 @@ mod tests {
         w.sub_weapon2(&mut E::default());
         assert_eq!(w.sub_bone, 0x701);
         assert_eq!(w.f26dc, -1.0);
+    }
+
+    #[test]
+    fn key_config_layouts() {
+        let m = PadMasks::layout(0);
+        assert_eq!((m.lock_on, m.e14, m.jump, m.light, m.strong, m.e28), (0x2000, 0x4000, 0x10, 0x40, 0x80, 0x40));
+        assert_eq!((m.e30, m.e34, m.interact, m.sub_weapon, m.run, m.blade), (0x20, 0x20, 0x20, 0x400, 0x4000, 0x800));
+        assert_eq!((m.e5c, m.e60, m.e64, m.e68, m.e58), (0x20, 0x80, 0x10, 0x40, 4));
+        let m = PadMasks::layout(3);
+        assert_eq!((m.lock_on, m.e14, m.sub_weapon, m.run, m.blade, m.e40), (0x4000, 0x2000, 0x800, 0x2000, 0x400, 0x2000));
+        assert_eq!(PadMasks::default(), PadMasks::layout(0));
+    }
+
+    #[test]
+    fn deflect_timer_drops_below_zero() {
+        let mut p = RaidenPad::default();
+        let g = GameFlags::default();
+        p.deflect_timer(&g, 1.0);
+        assert_eq!(p.f2bd8, -1.0);
+        p.deflect_timer(&g, 1.0);
+        assert_eq!(p.f2bd8, -1.0);
+        let g = GameFlags { f060: 0x200_0000, ..Default::default() };
+        p.f2bd8 = 5.0;
+        p.deflect_timer(&g, 1.0);
+        assert_eq!(p.f2bd8, -1.0);
     }
 }

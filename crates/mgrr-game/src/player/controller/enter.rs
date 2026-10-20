@@ -411,14 +411,14 @@ impl Controller {
             Act::FreeStrong { second } => self.begin_free_strong(second),
             Act::Guard => {
                 self.drawn = true;
-                self.light_buffer = 0;
-                self.strong_buffer = 0;
+                self.work.pad.counters.light_press = 0;
+                self.work.pad.counters.strong_press = 0;
                 self.guard_frames = 0.0;
-                self.parry_buffer = 0;
+                self.work.pad.counters.dodge = 0;
                 // The stance (`0x00B96BD0` state 0): with the stick pushed, a
                 // snap to the parry direction (`vtable +0x308(1, 0.1°, π)`).
                 if self.moving(pad) {
-                    self.yaw = self.parry_dir;
+                    self.yaw = self.work.pad.dodge_yaw;
                 }
                 self.play_id_fade(anim::GUARD, 0.0);
             }
