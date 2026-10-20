@@ -6058,3 +6058,29 @@ effect id and `%4` gate are ported; the effect spawn is engine-bound), 0xBDA8A0 
   constructor (created through the class-info factory). The port has no sub-weapon
   equipment or Sai spawn, so `sai_update` (`0x00BEC5A0`) and its handlers
   (`0x00BA5E90`, `0x00BA65D0`) have no object to tick yet.
+
+## Small free functions / engine helpers 0x00445xxx..0x0051Cxxx ported (batch 13)
+
+The 114 `documented` rows of "Small functions: free functions" and "Engine helpers and
+small object functions" (descriptions in `docs/re/r00_level.md`):
+
+- `small_obj_helpers.rs`: the 0x148-byte attack description (`0x00445DB0` defaults, copies
+  `0x00448F50` / `0x004ADF40` / `0x004AB4B0` = `Clone`), the 0x18 record, the ray-cast
+  request (`0x00468970`) and ray step (`0x0048AAF0`), the fixed 1/60 updates, `Ba0120`
+  flag clear / stop (`0x0049CF50` / `0x0049CFA0`), restart words, teleport request
+  (`0x004FEDE0`), bone-or-root, attach link release / remove by id (`0x004B53D0` /
+  `0x004BDF70` on `AttachRec50`), BehaviorEmBase defaults.
+- `enemy/soldier_partner.rs`: request with partner (`0x004E14D0`), partner release /
+  break-off, hit flag words and the partner-variant hit reaction (`0x004E5AA0`). Listing
+  check: the reaction's flag word is a local cleared at entry (0x40 with hit flag
+  0x10000) and `0x004E2700` leaves EDX alone, so `+0x198` gets `extra | 1`.
+- `player/qte_mash_event.rs`: the QTE event objects `0x0046E870` / `0x0046EC90` /
+  `0x0046ED30`. Correction to the note: the count may go below 0 only from frame 35
+  (`0x00B7C970` is Raiden's life `+0x870`, not a mash count).
+- `default_virtuals.rs` / `small_free_fns.rs`: empty bodies, `FLD1` (`0x0059FA90`),
+  getters `+0x870` / `+0x390`, forwarders to slots `+0x34C` / `+0x3F0`, `+0x350` counter.
+- `replaced`: empty virtuals, singleton getters, thunks, discarded handle lookups, the
+  0x70 / 4-byte list allocators, the caution manager destructor, the array erase
+  (`Vec::remove`); `middleware`: the two null-checked sound forwarders.
+- Not wired: the port has no objects running these QTE event classes or the partner
+  soldier yet; the helpers are pure ports with host traits.

@@ -19,6 +19,7 @@
 pub mod arc_path;
 pub mod attack_collision;
 pub mod blade;
+pub mod qte_mash_event;
 pub mod combo;
 pub mod controller;
 pub mod damage;

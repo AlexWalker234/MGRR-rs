@@ -26,6 +26,7 @@ pub mod capture;
 pub mod cli;
 pub mod default_virtuals;
 pub mod small_free_fns;
+pub mod small_obj_helpers;
 pub mod area_shape;
 pub mod collision;
 pub mod collision_factories;

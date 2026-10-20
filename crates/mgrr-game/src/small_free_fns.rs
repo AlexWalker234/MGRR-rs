@@ -5,7 +5,7 @@
 //! (`words[i]` is offset `4·i`).
 #![allow(dead_code)]
 
-/// Original: 0x00C765B0, 0x00C76620
+/// Original: 0x00C765B0, 0x00C76620, 0x00D82640
 ///
 /// Byte-identical one-word constructors (called from 0x009F5840 and the
 /// 0x00AC5xxx / 0x00ACFE20 / 0x00AD2980 constructors): clears the first dword.
@@ -19,6 +19,13 @@ pub fn clear_first_word(words: &mut [u32]) {
 /// 0x005D07B0 / 0x005D0AD0).
 pub fn set_word_4(words: &mut [u32], v: u32) {
     words[1] = v;
+}
+
+/// Original: 0x00D77200
+///
+/// Increments the counter at `+0x350`.
+pub fn incr_350(words: &mut [u32]) {
+    words[0x350 / 4] = words[0x350 / 4].wrapping_add(1);
 }
 
 /// Original: 0x00CACFB0
@@ -39,5 +46,7 @@ mod tests {
         set_word_4(&mut w, 9);
         w[0xCC8 / 4] = 5;
         assert_eq!((w[0], w[1], word_cc8(&w)), (0, 9, 5));
+        incr_350(&mut w);
+        assert_eq!(w[0x350 / 4], 8);
     }
 }

@@ -150,71 +150,71 @@ tiny functions (≤ 10 bytes) were described from their instructions
 
 | Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
 |---|---|---|---|---|---|
-| `0x00417DF0` | FUN_00417df0 | 1 |  | empty virtual: does nothing | documented |
-| `0x004198E0` | FUN_004198e0 | 1 |  | empty virtual: does nothing | documented |
-| `0x00419DB0` | FUN_00419db0 | 1 |  | empty virtual: does nothing | documented |
-| `0x00419EC0` | FUN_00419ec0 | 1 |  | empty virtual: does nothing | documented |
-| `0x0041A0C0` | FUN_0041a0c0 | 1 |  | empty virtual: does nothing | documented |
-| `0x0041A2B0` | FUN_0041a2b0 | 1 |  | empty virtual: does nothing | documented |
-| `0x0041AB80` | FUN_0041ab80 | 1 |  | empty virtual: does nothing | documented |
-| `0x0041B980` | FUN_0041b980 | 1 |  | empty virtual: does nothing | documented |
-| `0x0041BC30` | FUN_0041bc30 | 1 |  | empty virtual: does nothing | documented |
-| `0x0041C220` | FUN_0041c220 | 1 |  | empty virtual: does nothing | documented |
-| `0x00442A40` | FUN_00442a40 | 1 |  | empty virtual: does nothing | documented |
-| `0x0047F430` | FUN_0047f430 | 1 |  | empty virtual: does nothing | documented |
-| `0x004B6710` | FUN_004b6710 | 1 |  | empty virtual: does nothing | documented |
-| `0x004B6740` | FUN_004b6740 | 1 |  | empty virtual: does nothing | documented |
-| `0x004B6770` | FUN_004b6770 | 1 |  | empty virtual: does nothing | documented |
-| `0x004FB920` | FUN_004fb920 | 1 |  | empty virtual: does nothing | documented |
-| `0x004FB930` | FUN_004fb930 | 1 |  | empty virtual: does nothing | documented |
-| `0x0051B7E0` | FUN_0051b7e0 | 1 |  | empty virtual: does nothing | documented |
-| `0x0051BC40` | FUN_0051bc40 | 1 |  | empty virtual: does nothing | documented |
-| `0x0051BC50` | FUN_0051bc50 | 1 |  | empty virtual: does nothing | documented |
-| `0x0051BC60` | FUN_0051bc60 | 1 |  | empty virtual: does nothing | documented |
-| `0x0057D9D0` | FUN_0057d9d0 | 1 |  | empty virtual: does nothing | documented |
-| `0x0057D9E0` | FUN_0057d9e0 | 1 |  | empty virtual: does nothing | documented |
-| `0x0057E980` | FUN_0057e980 | 10 |  | forwards to its own vtable slot `+0x3f0` | documented |
-| `0x0057E990` | FUN_0057e990 | 1 |  | empty virtual: does nothing | documented |
-| `0x0057E9A0` | FUN_0057e9a0 | 1 |  | empty virtual: does nothing | documented |
-| `0x0059F7C0` | FUN_0059f7c0 | 1 |  | empty virtual: does nothing | documented |
-| `0x0059F7D0` | FUN_0059f7d0 | 1 |  | empty virtual: does nothing | documented |
-| `0x0059F7E0` | FUN_0059f7e0 | 1 |  | empty virtual: does nothing | documented |
-| `0x0059F7F0` | FUN_0059f7f0 | 1 |  | empty virtual: does nothing | documented |
-| `0x0059F800` | FUN_0059f800 | 1 |  | empty virtual: does nothing | documented |
-| `0x0059FA90` | FUN_0059fa90 | 3 |  | returns 1.0 | documented |
-| `0x005ABBD0` | FUN_005abbd0 | 1 |  | empty virtual: does nothing | documented |
-| `0x005AC240` | FUN_005ac240 | 1 |  | empty virtual: does nothing | documented |
-| `0x005AC9B0` | FUN_005ac9b0 | 1 |  | empty virtual: does nothing | documented |
-| `0x005ACE60` | FUN_005ace60 | 1 |  | empty virtual: does nothing | documented |
-| `0x005ACE70` | FUN_005ace70 | 1 |  | empty virtual: does nothing | documented |
-| `0x005AD240` | FUN_005ad240 | 1 |  | empty virtual: does nothing | documented |
-| `0x005AD680` | FUN_005ad680 | 1 |  | empty virtual: does nothing | documented |
-| `0x005AE530` | FUN_005ae530 | 1 |  | empty virtual: does nothing | documented |
-| `0x005AE7E0` | FUN_005ae7e0 | 1 |  | empty virtual: does nothing | documented |
-| `0x005AF6A0` | FUN_005af6a0 | 1 |  | empty virtual: does nothing | documented |
-| `0x005AFE50` | FUN_005afe50 | 1 |  | empty virtual: does nothing | documented |
-| `0x005B0220` | FUN_005b0220 | 1 |  | empty virtual: does nothing | documented |
-| `0x005B04D0` | FUN_005b04d0 | 1 |  | empty virtual: does nothing | documented |
-| `0x00B2BA60` | FUN_00b2ba60 | 1 |  | empty virtual: does nothing | documented |
-| `0x00B2BAE0` | FUN_00b2bae0 | 1 |  | empty virtual: does nothing | documented |
-| `0x00B7C970` | FUN_00b7c970 | 7 |  | getter: returns the field `+0x870` | documented |
-| `0x00B7D790` | FUN_00b7d790 | 3 |  | empty virtual: does nothing (pops 1 argument) | documented |
-| `0x00B7EC80` | FUN_00b7ec80 | 10 |  | calls `0x009c4bf0` on the global object `0x1b5d1e0` | documented |
-| `0x00C206D0` | FUN_00c206d0 | 6 |  | returns the global `DAT_01BEA1A4` | documented |
-| `0x00C209F0` | FUN_00c209f0 | 6 |  | returns the global `DAT_01BEA1A8` | documented |
+| `0x00417DF0` | FUN_00417df0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x004198E0` | FUN_004198e0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x00419DB0` | FUN_00419db0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x00419EC0` | FUN_00419ec0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0041A0C0` | FUN_0041a0c0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0041A2B0` | FUN_0041a2b0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0041AB80` | FUN_0041ab80 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0041B980` | FUN_0041b980 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0041BC30` | FUN_0041bc30 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0041C220` | FUN_0041c220 | 1 |  | empty virtual: does nothing | replaced |
+| `0x00442A40` | FUN_00442a40 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0047F430` | FUN_0047f430 | 1 |  | empty virtual: does nothing | replaced |
+| `0x004B6710` | FUN_004b6710 | 1 |  | empty virtual: does nothing | replaced |
+| `0x004B6740` | FUN_004b6740 | 1 |  | empty virtual: does nothing | replaced |
+| `0x004B6770` | FUN_004b6770 | 1 |  | empty virtual: does nothing | replaced |
+| `0x004FB920` | FUN_004fb920 | 1 |  | empty virtual: does nothing | replaced |
+| `0x004FB930` | FUN_004fb930 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0051B7E0` | FUN_0051b7e0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0051BC40` | FUN_0051bc40 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0051BC50` | FUN_0051bc50 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0051BC60` | FUN_0051bc60 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0057D9D0` | FUN_0057d9d0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0057D9E0` | FUN_0057d9e0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0057E980` | FUN_0057e980 | 10 |  | forwards to its own vtable slot `+0x3f0` | translated |
+| `0x0057E990` | FUN_0057e990 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0057E9A0` | FUN_0057e9a0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0059F7C0` | FUN_0059f7c0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0059F7D0` | FUN_0059f7d0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0059F7E0` | FUN_0059f7e0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0059F7F0` | FUN_0059f7f0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0059F800` | FUN_0059f800 | 1 |  | empty virtual: does nothing | replaced |
+| `0x0059FA90` | FUN_0059fa90 | 3 |  | returns 1.0 | translated |
+| `0x005ABBD0` | FUN_005abbd0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x005AC240` | FUN_005ac240 | 1 |  | empty virtual: does nothing | replaced |
+| `0x005AC9B0` | FUN_005ac9b0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x005ACE60` | FUN_005ace60 | 1 |  | empty virtual: does nothing | replaced |
+| `0x005ACE70` | FUN_005ace70 | 1 |  | empty virtual: does nothing | replaced |
+| `0x005AD240` | FUN_005ad240 | 1 |  | empty virtual: does nothing | replaced |
+| `0x005AD680` | FUN_005ad680 | 1 |  | empty virtual: does nothing | replaced |
+| `0x005AE530` | FUN_005ae530 | 1 |  | empty virtual: does nothing | replaced |
+| `0x005AE7E0` | FUN_005ae7e0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x005AF6A0` | FUN_005af6a0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x005AFE50` | FUN_005afe50 | 1 |  | empty virtual: does nothing | replaced |
+| `0x005B0220` | FUN_005b0220 | 1 |  | empty virtual: does nothing | replaced |
+| `0x005B04D0` | FUN_005b04d0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x00B2BA60` | FUN_00b2ba60 | 1 |  | empty virtual: does nothing | replaced |
+| `0x00B2BAE0` | FUN_00b2bae0 | 1 |  | empty virtual: does nothing | replaced |
+| `0x00B7C970` | FUN_00b7c970 | 7 |  | getter: returns the field `+0x870` | translated |
+| `0x00B7D790` | FUN_00b7d790 | 3 |  | empty virtual: does nothing (pops 1 argument) | replaced |
+| `0x00B7EC80` | FUN_00b7ec80 | 10 |  | calls `0x009c4bf0` on the global object `0x1b5d1e0` | replaced |
+| `0x00C206D0` | FUN_00c206d0 | 6 |  | returns the global `DAT_01BEA1A4` | replaced |
+| `0x00C209F0` | FUN_00c209f0 | 6 |  | returns the global `DAT_01BEA1A8` | replaced |
 | `0x00C73E90` | FUN_00c73e90 | 5 |  | thunk: jumps to `0x00C73380` | partial |
 | `0x00C765B0` | FUN_00c765b0 | 9 |  | constructor: clears the first word, returns `this` | documented |
 | `0x00C76620` | FUN_00c76620 | 9 |  | constructor: clears the first word, returns `this` | documented |
 | `0x00C9DA60` | FUN_00c9da60 | 10 |  | setter: stores its argument in `+0x4` | documented |
 | `0x00CACFB0` | FUN_00cacfb0 | 7 |  | getter: returns the field `+0xCC8` | documented |
-| `0x00D72970` | FUN_00d72970 | 6 |  | returns the global `DAT_01DC5260` | documented |
-| `0x00D771E0` | FUN_00d771e0 | 7 |  | getter: returns the field `+0x390` | documented |
-| `0x00D77200` | FUN_00d77200 | 7 |  | increments the counter `+0x350` | documented |
-| `0x00D773C0` | FUN_00d773c0 | 6 |  | returns the global `DAT_01DC52EC` | documented |
-| `0x00D825C0` | FUN_00d825c0 | 3 |  | empty virtual: does nothing (pops 4 arguments) | documented |
-| `0x00D82640` | FUN_00d82640 | 9 |  | constructor: clears the first word, returns `this` | documented |
-| `0x00D82DE0` | FUN_00d82de0 | 7 |  | forwards to `0x00d82d10` on the object at `+0` | documented |
-| `0x00D82DF0` | FUN_00d82df0 | 7 |  | forwards to `0x00d82c40` on the object at `+0` | documented |
+| `0x00D72970` | FUN_00d72970 | 6 |  | returns the global `DAT_01DC5260` | replaced |
+| `0x00D771E0` | FUN_00d771e0 | 7 |  | getter: returns the field `+0x390` | translated |
+| `0x00D77200` | FUN_00d77200 | 7 |  | increments the counter `+0x350` | translated |
+| `0x00D773C0` | FUN_00d773c0 | 6 |  | returns the global `DAT_01DC52EC` | replaced |
+| `0x00D825C0` | FUN_00d825c0 | 3 |  | empty virtual: does nothing (pops 4 arguments) | replaced |
+| `0x00D82640` | FUN_00d82640 | 9 |  | constructor: clears the first word, returns `this` | translated |
+| `0x00D82DE0` | FUN_00d82de0 | 7 |  | forwards to `0x00d82d10` on the object at `+0` | replaced |
+| `0x00D82DF0` | FUN_00d82df0 | 7 |  | forwards to `0x00d82c40` on the object at `+0` | replaced |
 
 ### Small functions: shared default virtuals
 
@@ -709,67 +709,67 @@ Outside R-00 (`DAT_018B9174 - 0xA00 ≥ 0x100`) Sam has a beatable fight with hi
 
 | Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
 |---|---|---|---|---|---|
-| `0x00445DB0` | bullet description defaults (2) | 112 |  | base defaults, two handles reset, `+0x140` = 0.01, `+0x12C` = −1, `+0x144` = 0xB, `+0x130..+0x138` = 0 | documented |
-| `0x00448F50` | hit record copy (0x148 bytes) | 249 |  | the 0xF8 part (`0x0043E160`) plus the attacker / owner handles and tail words `+0x100..+0x144` | documented |
-| `0x004AB4B0` | hit record copy (variant) | 304 |  | as `0x0043E160` with the second handle copier | documented |
-| `0x004ADF40` | hit record copy (0x148, variant) | 249 |  | as `0x00448F50` with `0x004AB4B0` | documented |
-| `0x00464930` | `+0xDB0` is 2 or −1 | 25 |  | the object's link state test | documented |
-| `0x00467850` | object update (base, dt 1/60) | 32 |  | `0x00B7D8B0` then vt+0x320 with 1/60 | documented |
-| `0x00467870` | object update (base, dt 1/60) | 32 |  | same | documented |
-| `0x00467B20` | object update (base, dt 1/60) | 32 |  | same | documented |
-| `0x004A1A50` | object update (base, dt 1/60) | 32 |  | same | documented |
-| `0x004A1A70` | object update (base, dt 1/60) | 32 |  | same | documented |
-| `0x004A1A90` | object update (base, dt 1/60) | 32 |  | same | documented |
-| `0x0051BB40` | object update (dt 1/60) | 21 |  | vt+0x320 with 1/60 | documented |
-| `0x00468850` | 0x18-byte record copy (with ref) | 51 |  | copies a counted reference (`0x00910AB0`) and five words | documented |
-| `0x004688B0` | 0x18-byte record placement copy | 47 |  | copies six words into an existing slot | documented |
-| `0x00468970` | ray-cast request init | 121 |  | two ids, start / end vec4, seven parameters | documented |
-| `0x0046E870` | QTE event object: mash test A | 324 |  | base update; ends at once when Raiden's `+0x148A` bit 8 is set; otherwise after step 0, while the motion is before frame 45 and Raiden's mash count (`0x00B7C970`) is positive: the Y prompt (`0x00CBC8F0(0x4000)`), presses (`0x00B7A7C0`) subtract from `+0x940`; a full count before frame 35 succeeds: Raiden's event end (`0x00B96B30`), camera reset over 15 frames, action 0x11, vt+0x1C | documented |
-| `0x0046EC90` | QTE event object: skip test B | 157 |  | ends (as above) when Raiden's `+0x148A` bit 0x10 is set | documented |
-| `0x0046ED30` | QTE event object: mash test C | 324 |  | as `0x0046E870` with bits 0x18 | documented |
+| `0x00445DB0` | bullet description defaults (2) | 112 |  | base defaults, two handles reset, `+0x140` = 0.01, `+0x12C` = −1, `+0x144` = 0xB, `+0x130..+0x138` = 0 | translated |
+| `0x00448F50` | hit record copy (0x148 bytes) | 249 |  | the 0xF8 part (`0x0043E160`) plus the attacker / owner handles and tail words `+0x100..+0x144` | translated |
+| `0x004AB4B0` | hit record copy (variant) | 304 |  | as `0x0043E160` with the second handle copier | translated |
+| `0x004ADF40` | hit record copy (0x148, variant) | 249 |  | as `0x00448F50` with `0x004AB4B0` | translated |
+| `0x00464930` | `+0xDB0` is 2 or −1 | 25 |  | the object's link state test | translated |
+| `0x00467850` | object update (base, dt 1/60) | 32 |  | `0x00B7D8B0` then vt+0x320 with 1/60 | translated |
+| `0x00467870` | object update (base, dt 1/60) | 32 |  | same | translated |
+| `0x00467B20` | object update (base, dt 1/60) | 32 |  | same | translated |
+| `0x004A1A50` | object update (base, dt 1/60) | 32 |  | same | translated |
+| `0x004A1A70` | object update (base, dt 1/60) | 32 |  | same | translated |
+| `0x004A1A90` | object update (base, dt 1/60) | 32 |  | same | translated |
+| `0x0051BB40` | object update (dt 1/60) | 21 |  | vt+0x320 with 1/60 | translated |
+| `0x00468850` | 0x18-byte record copy (with ref) | 51 |  | copies a counted reference (`0x00910AB0`) and five words | translated |
+| `0x004688B0` | 0x18-byte record placement copy | 47 |  | copies six words into an existing slot | translated |
+| `0x00468970` | ray-cast request init | 121 |  | two ids, start / end vec4, seven parameters | translated |
+| `0x0046E870` | QTE event object: mash test A | 324 |  | base update; ends at once when Raiden's `+0x148A` bit 8 is set; otherwise after step 0, while the motion is before frame 45 and Raiden's mash count (`0x00B7C970`) is positive: the Y prompt (`0x00CBC8F0(0x4000)`), presses (`0x00B7A7C0`) subtract from `+0x940`; a full count before frame 35 succeeds: Raiden's event end (`0x00B96B30`), camera reset over 15 frames, action 0x11, vt+0x1C | translated |
+| `0x0046EC90` | QTE event object: skip test B | 157 |  | ends (as above) when Raiden's `+0x148A` bit 0x10 is set | translated |
+| `0x0046ED30` | QTE event object: mash test C | 324 |  | as `0x0046E870` with bits 0x18 | translated |
 | `0x0047ACA0` | rigid body list init | 83 |  | two `StaticArray<RigidBodyList::ConnectMap, 256>`, link −1 | middleware |
-| `0x0047F460` | entity lookup (discarded) | 23 |  | resolves an entity handle without using it | documented |
-| `0x004B6720` | entity lookup (discarded) | 23 |  | same | documented |
-| `0x004B6750` | entity lookup (discarded) | 23 |  | same | documented |
-| `0x004B5380` | entity handle → object | 37 |  | the object of a handle, or null | documented |
-| `0x0048AAF0` | ray step | 33 |  | origin += direction × t (`+0x1C`), then direction negated (sign flip of four floats) | documented |
+| `0x0047F460` | entity lookup (discarded) | 23 |  | resolves an entity handle without using it | replaced |
+| `0x004B6720` | entity lookup (discarded) | 23 |  | same | replaced |
+| `0x004B6750` | entity lookup (discarded) | 23 |  | same | replaced |
+| `0x004B5380` | entity handle → object | 37 |  | the object of a handle, or null | replaced |
+| `0x0048AAF0` | ray step | 33 |  | origin += direction × t (`+0x1C`), then direction negated (sign flip of four floats) | translated |
 | `0x0049B700` | RTTI cast to `DAT_01BE9C24` | 42 |  |  | middleware |
 | `0x004DDCD0` | RTTI cast to `DAT_01BE9D20` | 42 |  |  | middleware |
 | `0x0049CBF0` | `cXml` scalar deleting destructor | 31 | cXml[0] |  | middleware |
-| `0x0049CF50` | `Ba0120` (*inferred*, beside its stop): clear its global flags | 79 |  | `+0xD74` = 0; clears `DAT_01BEA070` bits 0x100000 / 0x80000 and `DAT_01BEA094` bit 0x1000; `+0xD76` = 0 | documented |
-| `0x0049CFA0` | `Ba0120`: stop | 289 |  | detaches the rider `+0xF20` (its `+0x364` bit 0x100000 cleared), the voice off, hides mesh 2, releases the camera target `+0xF44`, stops its effects (10 frames), bone 3's `+0x98` = 0, `ba0120_se_mov_motor_stop` when the motor ran, `0x00DA9610` | documented |
-| `0x0049D0D0` | object: restart with gravity 1 | 41 |  | `+0x26D4` = 0, gravity scale 1 (vt+0x220), `+0x26D8` = 1 | documented |
-| `0x0049D100` | object: flags | 28 |  | `+0xB94` = 1, `+0x26D4` = 0, `+0x26D8` = 1 | documented |
-| `0x0049D150` | object: restart with gravity 1 (2) | 41 |  | as `0x0049D0D0` | documented |
-| `0x004B4C60` | sound: set a value (3) | 40 |  | `0x00E36910(a, b)` with the sound system | documented |
-| `0x00546E40` | sound: set a value (4) | 40 |  | `0x00E36AC0(a, b)` with the sound system | documented |
-| `0x004B53D0` | attach link release | 147 |  | clears the "linked" flag (`+0xA2` bit 4) of the linked bone (or the model when −1), resets both handles, `+0x14` = −1 | documented |
-| `0x004B7AC0` | 0x44-byte record copy | 115 |  | id, two handles, words | documented |
-| `0x004B7C50` | list allocation (0x70 records) | 118 |  | allocates `count × 0x70` bytes, prints the free size on failure | documented |
-| `0x004FBE50` | list allocation (4-byte records) | 120 |  | same for 4-byte records | documented |
-| `0x004BDE80` | array erase (0x50 records) | 105 |  | removes one 0x50-byte element by moving the rest down; returns the slot | documented |
-| `0x004BDF70` | link list remove by id | 108 |  | finds the link whose first word is the id, releases it (`0x004B53D0`) and erases it | documented |
+| `0x0049CF50` | `Ba0120` (*inferred*, beside its stop): clear its global flags | 79 |  | `+0xD74` = 0; clears `DAT_01BEA070` bits 0x100000 / 0x80000 and `DAT_01BEA094` bit 0x1000; `+0xD76` = 0 | translated |
+| `0x0049CFA0` | `Ba0120`: stop | 289 |  | detaches the rider `+0xF20` (its `+0x364` bit 0x100000 cleared), the voice off, hides mesh 2, releases the camera target `+0xF44`, stops its effects (10 frames), bone 3's `+0x98` = 0, `ba0120_se_mov_motor_stop` when the motor ran, `0x00DA9610` | translated |
+| `0x0049D0D0` | object: restart with gravity 1 | 41 |  | `+0x26D4` = 0, gravity scale 1 (vt+0x220), `+0x26D8` = 1 | translated |
+| `0x0049D100` | object: flags | 28 |  | `+0xB94` = 1, `+0x26D4` = 0, `+0x26D8` = 1 | translated |
+| `0x0049D150` | object: restart with gravity 1 (2) | 41 |  | as `0x0049D0D0` | translated |
+| `0x004B4C60` | sound: set a value (3) | 40 |  | `0x00E36910(a, b)` with the sound system | middleware |
+| `0x00546E40` | sound: set a value (4) | 40 |  | `0x00E36AC0(a, b)` with the sound system | middleware |
+| `0x004B53D0` | attach link release | 147 |  | clears the "linked" flag (`+0xA2` bit 4) of the linked bone (or the model when −1), resets both handles, `+0x14` = −1 | translated |
+| `0x004B7AC0` | 0x44-byte record copy | 115 |  | id, two handles, words | replaced |
+| `0x004B7C50` | list allocation (0x70 records) | 118 |  | allocates `count × 0x70` bytes, prints the free size on failure | replaced |
+| `0x004FBE50` | list allocation (4-byte records) | 120 |  | same for 4-byte records | replaced |
+| `0x004BDE80` | array erase (0x50 records) | 105 |  | removes one 0x50-byte element by moving the rest down; returns the slot | replaced |
+| `0x004BDF70` | link list remove by id | 108 |  | finds the link whose first word is the id, releases it (`0x004B53D0`) and erases it | translated |
 | `0x004CB8D0` | `lib::Array<Entity*>` swap | 45 | lib::AllocatedArray<Entity*>[10] lib::Array<Entity*>[10] … | swaps buffer, count and capacity | middleware |
-| `0x004E1300` | partner: release its hold | 91 |  | when the linked object (class `0x01BE9D20`) is not in the given state (`0x00B2EC00`), calls `0x00B2ED20` on it; clears the handle | documented |
-| `0x004E1460` | partner: get | 97 |  | the linked object when it is of class `0x01BE9D20` | documented |
-| `0x004E14D0` | soldier-type request with partner (`0x1000xxxx`) | 214 |  | flags `+0x364` bit 2, `+0x18C` from `+0x135C`; in `0x1000002B` with a voice: voice 7; non-damage requests remember the previous action / `+0xDC0`; the request; clears `+0xDC0`, the motion pause, `+0xDDC`; the partner gets the same request (`0x00B39F00`); `+0xE14` = 0 | documented |
-| `0x004E2700` | hit flags → reaction words | 73 |  | `+0x90` bit 0x800 clear → `+0xDC4` = 0; `+0x8C` bit 0x100000 → `+0xDC8` = 2; `+0x90` bit 0x200 → `+0xDC8` = 4 | documented |
-| `0x004E3AB0` | soldier-type: partner broken off | 258 |  | the partner (not in mode 4) shaken 2 / 120, `+0x894` = 0, request `0x10000029`, its model released (`0x00A9E0D0`), `0x00B4AE90`, link released; unless invulnerable, `SetWait` and a group message (`0x0093C1F0`, 10.0 / 0.5) | documented |
-| `0x004E5AA0` | soldier-type: hit reaction (partner variant) | 1032 |  | ignores non-damaging kinds; hit flag 0x40 needs the attacker check; damage (vt+0x30C); Raiden's `+0x4C0` bit 0x10: hit-stop (vt+0x21C 0.01) and gravity 2 (kinds 0x47 / 0x48 / 0x42) or 10; flags `0x20000` → `0x10000024`, `0x20` → `0x10000025`; kind 0x18D or attacker `0x20091` → `0x1000001A`; else front / back by the hit angle `+0xA9C`: `0x10000016` / `0x10000017` (`0x1000001F` / `0x10000020` with flag `0x2000000`), `0x10000021` with flag `0x800000`; at 0 hit points: death `0x1000002A` (partner released), else vt+0x198 and the hit's yaw into `+0x914` | documented |
+| `0x004E1300` | partner: release its hold | 91 |  | when the linked object (class `0x01BE9D20`) is not in the given state (`0x00B2EC00`), calls `0x00B2ED20` on it; clears the handle | translated |
+| `0x004E1460` | partner: get | 97 |  | the linked object when it is of class `0x01BE9D20` | replaced |
+| `0x004E14D0` | soldier-type request with partner (`0x1000xxxx`) | 214 |  | flags `+0x364` bit 2, `+0x18C` from `+0x135C`; in `0x1000002B` with a voice: voice 7; non-damage requests remember the previous action / `+0xDC0`; the request; clears `+0xDC0`, the motion pause, `+0xDDC`; the partner gets the same request (`0x00B39F00`); `+0xE14` = 0 | translated |
+| `0x004E2700` | hit flags → reaction words | 73 |  | `+0x90` bit 0x800 clear → `+0xDC4` = 0; `+0x8C` bit 0x100000 → `+0xDC8` = 2; `+0x90` bit 0x200 → `+0xDC8` = 4 | translated |
+| `0x004E3AB0` | soldier-type: partner broken off | 258 |  | the partner (not in mode 4) shaken 2 / 120, `+0x894` = 0, request `0x10000029`, its model released (`0x00A9E0D0`), `0x00B4AE90`, link released; unless invulnerable, `SetWait` and a group message (`0x0093C1F0`, 10.0 / 0.5) | translated |
+| `0x004E5AA0` | soldier-type: hit reaction (partner variant) | 1032 |  | ignores non-damaging kinds; hit flag 0x40 needs the attacker check; damage (vt+0x30C); Raiden's `+0x4C0` bit 0x10: hit-stop (vt+0x21C 0.01) and gravity 2 (kinds 0x47 / 0x48 / 0x42) or 10; flags `0x20000` → `0x10000024`, `0x20` → `0x10000025`; kind 0x18D or attacker `0x20091` → `0x1000001A`; else front / back by the hit angle `+0xA9C`: `0x10000016` / `0x10000017` (`0x1000001F` / `0x10000020` with flag `0x2000000`), `0x10000021` with flag `0x800000`; at 0 hit points: death `0x1000002A` (partner released), else vt+0x198 and the hit's yaw into `+0x914` | translated |
 | `0x004EC010` | `cEnemyCautionStateManager` scalar deleting destructor | 74 | cEnemyCautionStateManager[0] | destroys the ten member records | middleware |
-| `0x004ECE70` | caution manager destruction (embedded at `+0xC10`) | 106 |  | as `0x004EC010` plus three more members and the base | documented |
-| `0x004EC3A0` | base vt+0x314 | 11 | ArmThrowObj[314] Ba0041[314] … | `+0x884` = 0 (ground contact off) | documented |
-| `0x004EC3B0` | base vt+0x318 | 11 | ArmThrowObj[318] Ba0041[318] … | `+0x884` = 1 | documented |
-| `0x004ED830` | BehaviorEmBase vt+0x244 | 13 | BehaviorEmBase[244] E3_EnemyBoard[244] … | true unless motion flag 0x21 is set | documented |
-| `0x004ED860` | BehaviorEmBase vt+0x108 | 13 | BehaviorEmBase[108] E3_EnemyBoard[108] … | calls `SetWait` (vt+0x34C) | documented |
-| `0x004ED890` | BehaviorEmBase vt+0x18C | 34 | BehaviorEmBase[18c] E3_EnemyBoard[18c] … | when vt+0x194 accepts: `+0xD84` = 1, true | documented |
-| `0x004ED900` | BehaviorEmBase vt+0x34C default | 26 | BehaviorEmBase[34c] E3_EnemyBoard[34c] … | prints "SetWait not implemented" with the object id | documented |
-| `0x004FBD50` | range test (dead) | 38 |  | compares three values, no effect | documented |
+| `0x004ECE70` | caution manager destruction (embedded at `+0xC10`) | 106 |  | as `0x004EC010` plus three more members and the base | replaced |
+| `0x004EC3A0` | base vt+0x314 | 11 | ArmThrowObj[314] Ba0041[314] … | `+0x884` = 0 (ground contact off) | translated |
+| `0x004EC3B0` | base vt+0x318 | 11 | ArmThrowObj[318] Ba0041[318] … | `+0x884` = 1 | translated |
+| `0x004ED830` | BehaviorEmBase vt+0x244 | 13 | BehaviorEmBase[244] E3_EnemyBoard[244] … | true unless motion flag 0x21 is set | translated |
+| `0x004ED860` | BehaviorEmBase vt+0x108 | 13 | BehaviorEmBase[108] E3_EnemyBoard[108] … | calls `SetWait` (vt+0x34C) | translated |
+| `0x004ED890` | BehaviorEmBase vt+0x18C | 34 | BehaviorEmBase[18c] E3_EnemyBoard[18c] … | when vt+0x194 accepts: `+0xD84` = 1, true | translated |
+| `0x004ED900` | BehaviorEmBase vt+0x34C default | 26 | BehaviorEmBase[34c] E3_EnemyBoard[34c] … | prints "SetWait not implemented" with the object id | translated |
+| `0x004FBD50` | range test (dead) | 38 |  | compares three values, no effect | replaced |
 | `0x004FBD80` | compare (dead) | 23 |  | compares two values, no effect | documented |
-| `0x004FC8E0` | bone position or root | 81 |  | a bone's world position (`0x00A12290`) or the object's | documented |
-| `0x004FEDE0` | object: teleport request | 76 |  | in mode 1: `+0x1048` = argument, clears the velocity / angular velocity and requests an action | documented |
-| `0x0051BC70` | step > 11 hook | 15 |  | `0x00B7E5D0` after step 11 | documented |
-| `0x0051C090` | set two vec4 at `+0x120` / `+0x130` | 83 |  |  | documented |
+| `0x004FC8E0` | bone position or root | 81 |  | a bone's world position (`0x00A12290`) or the object's | translated |
+| `0x004FEDE0` | object: teleport request | 76 |  | in mode 1: `+0x1048` = argument, clears the velocity / angular velocity and requests an action | translated |
+| `0x0051BC70` | step > 11 hook | 15 |  | `0x00B7E5D0` after step 11 | translated |
+| `0x0051C090` | set two vec4 at `+0x120` / `+0x130` | 83 |  |  | translated |
 
 ### RAY's roof body (`Em020a`): small functions
 

@@ -18,6 +18,7 @@ pub mod bezier_path;
 pub mod brain;
 pub mod alert;
 pub mod caution;
+pub mod soldier_partner;
 pub mod noise;
 pub mod search;
 pub mod cut;
