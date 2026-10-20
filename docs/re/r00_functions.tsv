@@ -5057,14 +5057,14 @@
 0x00B7C530	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7C550	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7C570	translated	Raiden vitals / air helpers (player/vitals.rs)
-0x00B7C5B0	partial	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C5B0	partial	Pl0000 item point (raiden_inputs_b13.rs); missing: vtable +0x7C argument layout lost in decompile
 0x00B7C730	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C750	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C780	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C7B0	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C830	translated	Raiden vitals / air helpers (player/vitals.rs)
-0x00B7C8A0	partial	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7C900	partial	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C8A0	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
+0x00B7C900	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
 0x00B7C970	documented	Small functions: free functions
 0x00B7C980	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7C9C0	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -5079,12 +5079,12 @@
 0x00B7D0B0	replaced	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D0C0	replaced	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D1B0	partial	raiden: deflect machine (+0x1078), effect 0x2B in +0x3730
-0x00B7D560	partial	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7D560	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
 0x00B7D5B0	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7D710	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D760	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D790	documented	Small functions: free functions
-0x00B7D840	partial	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7D840	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
 0x00B7D8B0	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D9E0	translated	Raiden: deflect window, glow, hit effects
 0x00B7DA00	translated	Raiden: deflect window, glow, hit effects
@@ -5118,7 +5118,7 @@
 0x00B7ED30	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7EDD0	translated	Raiden vitals / air helpers (player/vitals.rs; formats battle_param)
 0x00B7EE70	translated	Raiden vitals / air helpers (player/vitals.rs)
-0x00B7EF20	partial	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7EF20	translated	Pl0000 multiplier tables load (raiden_inputs_b13.rs load_tables_b7ef20)
 0x00B7F4E0	partial	Raiden vitals / air helpers (player/vitals.rs; pure fns, not wired to the controller)
 0x00B7F530	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F550	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
@@ -5601,17 +5601,17 @@
 0x00B8CC70	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8CD60	translated	
 0x00B8CED0	partial	raiden: attack homing (target part radius / reach +0x1380 / +0x1384 as 0)
-0x00B8D240	partial	raiden: aerial light / strong inputs (landing, Blade Mode, combo-window chain; +0x27C0 bounce not)
-0x00B8D2F0	partial	raiden: aerial light / strong inputs (landing, Blade Mode, combo-window chain; +0x27C0 bounce not)
-0x00B8D3B0	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
-0x00B8DAA0	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass) missing: ViewRay cast call itself; 0x00E26E90 condition arguments
+0x00B8D240	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
+0x00B8D2F0	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
+0x00B8D3B0	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
+0x00B8DAA0	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
 0x00B8DBB0	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8DC40	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
-0x00B8DCC0	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
-0x00B8DD50	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
+0x00B8DCC0	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
+0x00B8DD50	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
 0x00B8DDD0	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8DE40	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
-0x00B8DE70	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass) missing: ViewRay cast call itself; 0x00E26E90 condition arguments
+0x00B8DE70	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
 0x00B8DF80	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8E000	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8E120	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
@@ -5635,7 +5635,7 @@
 0x00B8FE40	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B8FF70	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B90050	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B901D0	partial	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B901D0	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
 0x00B90310	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B90770	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B90920	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
@@ -5742,7 +5742,7 @@
 0x00B91CC0	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B92A30	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92AF0	translated	Blade Mode
-0x00B92BE0	partial	raiden: forced Blade Mode exit request
+0x00B92BE0	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
 0x00B92C60	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92CC0	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92D70	translated	Blade Mode
@@ -5756,9 +5756,9 @@
 0x00B932B0	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B93330	translated	Raiden VR wall check
 0x00B93680	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B93700	partial	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B93790	partial	Raiden pad update: target handles (player/targeting.rs), AR press (ar_mode)
-0x00B94140	partial	Raiden: inputs 0xC9 / 0xCA (the early get-up 0xCC; the wall 0xCF not)
+0x00B93700	translated	Raiden pad update / inputs (player/raiden_pad_b13.rs; docs/re/raiden_inputs_b13.md)
+0x00B93790	translated	Raiden pad update / inputs (player/raiden_pad_b13.rs; docs/re/raiden_inputs_b13.md)
+0x00B94140	translated	Raiden pad update / inputs (player/raiden_pad_b13.rs; docs/re/raiden_inputs_b13.md)
 0x00B94200	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B94280	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B942C0	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
@@ -5769,24 +5769,24 @@
 0x00B94460	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
 0x00B944B0	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B944E0	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B94500	partial	Raiden: jump input (free-run entry before the jump, action 4; the buffers +0x25B4/+0x25B8 not modelled)
-0x00B94640	partial	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94500	translated	Raiden pad update / inputs (player/raiden_pad_b13.rs; docs/re/raiden_inputs_b13.md)
+0x00B94640	translated	Raiden pad update / inputs (player/raiden_pad_b13.rs; docs/re/raiden_inputs_b13.md)
 0x00B94770	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B94790	partial	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B948D0	partial	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B949B0	partial	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94790	translated	Raiden pad update / inputs (player/raiden_pad_b13.rs; docs/re/raiden_inputs_b13.md)
+0x00B948D0	translated	Raiden pad update / inputs (player/raiden_pad_b13.rs; docs/re/raiden_inputs_b13.md)
+0x00B949B0	translated	Raiden pad update / inputs (player/raiden_pad_b13.rs; docs/re/raiden_inputs_b13.md)
 0x00B94B00	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B94C10	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B94D20	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B94D60	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00B94DA0	partial	Pl0000 +0x19C: lock-on hit marker 0x00B7B380 not; hit effect 0x00AA07C0 (deflect)
+0x00B94DA0	translated	Raiden pad update / inputs (player/raiden_pad_b13.rs; docs/re/raiden_inputs_b13.md)
 0x00B94ED0	partial	raiden: air-attack flags reset (ground actions / jump enter)
 0x00B94FC0	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B95140	partial	event QTE return
 0x00B95270	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B95330	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B953A0	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00B954D0	partial	Raiden: object-update effect machine for part 0x720; +0x13F8 first-frame latch (set by action 5 step 0); visual only, not ported
+0x00B954D0	translated	Raiden pad update / inputs (player/raiden_pad_b13.rs; docs/re/raiden_inputs_b13.md)
 0x00B95720	translated	raiden: Pl0010::GroundTest (last hit, signed drop)
 0x00B95B30	partial	free-run analyzer query (every frame)
 0x00B95E30	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -5797,7 +5797,7 @@
 0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing not)
 0x00B99960	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
 0x00B99D60	translated	player/aerial_attack_5e.rs
-0x00B9BFD0	partial	Raiden: duel attack 0x7B (player/controller.rs Chain::Duel)
+0x00B9BFD0	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
 0x00B9D240	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
 0x00B9D430	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
 0x00B9D610	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -6361,7 +6361,7 @@
 0x00C064C0	partial	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C070A0	partial	
 0x00C07980	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C07A90	partial	Raiden: free-run input (jump 4/5, strong 0x7A, 0xAB event 9 ported; light 0x5B, skills, QTE areas, Zandatsu grab, em0140 chance slow (unreachable: 6062 has no Flag1 bits) not here)
+0x00C07A90	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
 0x00C07EE0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C08080	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C082C0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
@@ -6379,11 +6379,11 @@
 0x00C09F10	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
 0x00C09F70	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0A140	not in port	Raiden: action inputs (action 0x68: entered by the QTE mapper 0x00BF75D0 / other classes, not traced)
-0x00C0A340	partial	Raiden: action inputs (controller/action_inputs.rs; vtable +0x1D4 / forced event not modelled)
+0x00C0A340	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
 0x00C0A740	not in port	Raiden: action inputs (action 0x6D: entered only from 0x006AD880, outside Raiden)
-0x00C0A9A0	partial	Raiden: action inputs (controller/action_inputs.rs; vtable +0x1D4 / forced event not modelled)
+0x00C0A9A0	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
 0x00C0AB70	translated	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0AD40	partial	Raiden: duel attack 0x7B (player/controller.rs Chain::Duel)
+0x00C0AD40	translated	Raiden action inputs / multipliers / helpers (player/raiden_inputs_b13.rs)
 0x00C0AF10	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B0E0	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B2B0	translated	Raiden: repeated small functions (functions.md raiden pass)
@@ -6436,13 +6436,13 @@
 0x00C10120	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C10320	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C104B0	partial	
-0x00C11AC0	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
-0x00C11BE0	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
-0x00C11FD0	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C11AC0	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
+0x00C11BE0	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
+0x00C11FD0	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
 0x00C12530	replaced	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
-0x00C12690	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C12690	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
 0x00C12740	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
-0x00C13030	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C13030	translated	spawn-object so* property reader (phase_area.rs read_so_props; DAT_016A31D8 = soId)
 0x00C13920	replaced	Raiden: repeated small functions (functions.md raiden pass)
 0x00C13980	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C139A0	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
@@ -6454,14 +6454,14 @@
 0x00C13AF0	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C13B10	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C14BB0	replaced	Raiden: repeated small functions (functions.md raiden pass)
-0x00C14F90	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C14F90	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
 0x00C15010	translated	part world point = bone matrix x offset
-0x00C15090	partial	Raiden target handles (player/targeting.rs)
+0x00C15090	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
 0x00C151F0	translated	lock-on part fill (enemy/lockon.rs PartDef)
 0x00C15270	translated	part flag 2 + +0x3A/+0x3C (RAY01 arms)
 0x00C152B0	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C152E0	translated	Raiden target switch (player/targeting.rs, input.rs flick bits)
-0x00C15320	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C15320	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
 0x00C15370	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C15420	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C15520	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
@@ -6469,7 +6469,7 @@
 0x00C15760	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C15770	replaced	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C157A0	replaced	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
-0x00C157C0	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C157C0	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
 0x00C157F0	replaced	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C15800	replaced	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C15850	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
@@ -6481,14 +6481,14 @@
 0x00C193E0	translated	trigger: EnemyClearByNumber
 0x00C19640	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C196A0	translated	Raiden: repeated small functions (functions.md raiden pass)
-0x00C19C00	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
-0x00C19CC0	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C19C00	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
+0x00C19CC0	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
 0x00C19E40	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1A020	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1A1C0	replaced	Raiden: empty slot callback
-0x00C1A300	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
-0x00C1A4B0	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
-0x00C1A530	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C1A300	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
+0x00C1A4B0	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
+0x00C1A530	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
 0x00C1AE60	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1B070	translated	Game work: chain counters
 0x00C1B430	partial	results: per-frame record (time, damage; BP / seize / combo / kills not fed)
@@ -6505,9 +6505,9 @@
 0x00C1C0D0	translated	HUD radar / ALERT (cRadarMap)
 0x00C1C170	translated	HUD radar / ALERT (cRadarMap)
 0x00C1C650	replaced	Raiden: repeated small functions (functions.md raiden pass)
-0x00C1C780	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C1C780	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
 0x00C1C880	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
-0x00C1C890	partial	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C1C890	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
 0x00C1CB90	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1CEE0	translated	Raiden / shared helpers (functions.md raiden pass)
 0x00C1CF50	replaced	Raiden: repeated small functions (functions.md raiden pass)
@@ -6611,7 +6611,7 @@
 0x00C3FA00	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3FB50	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C40800	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C414C0	partial	Raiden target handles (player/targeting.rs)
+0x00C414C0	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
 0x00C420C0	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C42A90	translated	Game work: chain counters
 0x00C42AA0	translated	Game work: chain counters
@@ -6648,7 +6648,7 @@
 0x00C4D900	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C4D9A0	translated	
 0x00C4DBF0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C4DF80	partial	Raiden target handles (player/targeting.rs)
+0x00C4DF80	translated	Target manager / lock-part helpers (player/target_mgr_b13.rs)
 0x00C4E230	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C4E710	translated	Raiden target handles (player/targeting.rs)
 0x00C4E820	documented	Enemy target reticle (ui/enemy_target.rs)
