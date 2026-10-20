@@ -5031,7 +5031,7 @@
 0x00B7A600	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7A710	replaced	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7A760	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B7A7C0	partial	Raiden: grab::mash_count (pure); gekko_wire counts any pad press (+0xCFC / +0x2600 not mapped to inputs)
+0x00B7A7C0	translated	Raiden: mash count (enemy/em0030/grab.rs mash_count; live in gekko_wire's tug: pressed word +0xCFC != 0 plus the stick push +0x2600 = StickCommands::tap)
 0x00B7A840	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7A8A0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7A920	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
@@ -5245,7 +5245,7 @@
 0x00B81B70	translated	Raiden: state slot 6 (base only)
 0x00B81B80	translated	Raiden: state slot 9 (base only)
 0x00B81BC0	translated	Raiden: state type id
-0x00B81BE0	partial	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
+0x00B81BE0	translated	Raiden: yaw toward an offset in a frame (player/parkour_narrow.rs yaw_toward_offset; pure: the narrow-scaffold states that call it are not wired)
 0x00B81CB0	translated	Raiden: state init (base only)
 0x00B81CD0	translated	Raiden: state post-execute (base only)
 0x00B81CE0	translated	Raiden: state slot 6 (base only)
@@ -5256,7 +5256,7 @@
 0x00B81D80	translated	Raiden: state slot 6 (base only)
 0x00B81D90	translated	Raiden: state slot 9 (base only)
 0x00B81DD0	translated	Raiden: state type id
-0x00B81DF0	partial	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
+0x00B81DF0	translated	Raiden: yaw toward an offset in a frame (player/parkour_narrow.rs yaw_toward_offset; pure: the narrow-scaffold states that call it are not wired)
 0x00B81EC0	translated	Raiden: state init (base only)
 0x00B81EE0	translated	Raiden: state post-execute (base only)
 0x00B81EF0	translated	Raiden: state slot 6 (base only)
@@ -5519,7 +5519,7 @@
 0x00B86980	translated	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B86A20	translated	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B86A90	translated	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
-0x00B86B00	partial	raiden: aerial attack request (R-00: 0x5B, 0x5C, 0x5D; 0x5E skill-gated not)
+0x00B86B00	partial	raiden: aerial attack request (controller/air.rs air_attack_choice: R-00 kind 0 0x5B/0x5C/0x5D; not: 0x5E (flags bit 0 clear, skill 0x2000 gate 0x00B86A90, stick > 300; its behaviour aerial_attack_5e.rs is not wired), the sub-weapon kinds 1..5 actions 0x9A/0x9B/0x9E(+0xA1)/0xA6/0xAD/0xB1..0xB4)
 0x00B86EA0	translated	raiden: landing test
 0x00B87070	translated	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B870C0	translated	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
@@ -5533,7 +5533,7 @@
 0x00B87970	partial	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B87BD0	partial	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B87C60	translated	raiden: turn goal toward the target
-0x00B87DF0	partial	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
+0x00B87DF0	partial	Raiden: target within yaw (gates_b86::target_within_yaw; +0xF0 is the inverse up frame of 0x00B893E0, identity while upright; the parry caller uses within_yaw on root deltas, own point +0x50 not mapped)
 0x00B87F20	translated	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B87FF0	partial	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B88400	partial	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
@@ -5600,7 +5600,7 @@
 0x00B8CBD0	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8CC70	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8CD60	translated	
-0x00B8CED0	partial	raiden: attack homing (target part radius / reach +0x1380 / +0x1384 as 0)
+0x00B8CED0	translated	raiden: attack homing (controller/air.rs attack_homing / homing_step; aim = the +0x1370 part point, target vt+0x228 = 0x00AC4B90 flag 0x1D clear via CombatIn::aim_flag_1d; Raiden's +0x1380/+0x1384 only ever 0; the lock fallback without an aim part uses the enemy root)
 0x00B8D240	translated	Raiden aerial light input 0x5B: typed and live from tick.rs AirAttack via controller/exe_inputs.rs; step (vt+0x320) answers false (controller lands), b86b00 arg 2 not traced
 0x00B8D2F0	translated	Raiden aerial strong input 0x5C: typed and live via controller/exe_inputs.rs (bounce +0x894 from +0x27C0 = attack_hit); step answers false
 0x00B8D3B0	partial	Raiden action 0x60 input (stance grab): typed; not live (no Act for action 0x60)
@@ -5780,7 +5780,7 @@
 0x00B94D20	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B94D60	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B94DA0	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
-0x00B94ED0	partial	raiden: air-attack flags reset (ground actions / jump enter)
+0x00B94ED0	partial	raiden: air-attack flags reset (controller/air.rs reset_air_attacks: +0x2654/+0x2620/+0x268C; not: 0x00B88400, vt+0x39C, kind 3 sheath bone 0x701 (+0x1424), +0x2688, up vector 0x00B893E0((0,1,0),1) + DAT_01BEA560/5A0 frame copy, 0x00A81330, +0x27E4/+0x2C28/+0x2644, bone 0xF00 flag 0x1000)
 0x00B94FC0	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B95140	partial	event QTE return
 0x00B95270	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -5793,8 +5793,8 @@
 0x00B95E80	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B96B30	translated	Raiden: QTE end (reactions.rs)
 0x00B97230	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00B99330	partial	raiden: aerial light 0x5B (string 2400..2404, lift, damping; lock-on homing 0x00B8CED0 not)
-0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing not)
+0x00B99330	partial	raiden: aerial light 0x5B (string 2400..2404, lift, damping; homing 0x00B8CED0 live; not re-checked against the dump in raiden 4)
+0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing 0x00B8CED0 live; not re-checked in raiden 4)
 0x00B99960	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
 0x00B99D60	translated	player/aerial_attack_5e.rs
 0x00B9BFD0	translated	Raiden duel input 0x7B: live (controller ExeInput::C0AD40 -> raiden_action_work, chooser window DUEL_INPUT_CHOOSER_CFG in exe_inputs chooser; +0x39E0 taken 0, only ever cleared)

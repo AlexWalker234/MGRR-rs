@@ -929,7 +929,7 @@ pub fn resolve(
     // The player's `+0x11A0` (`0x00B85D20` → `0x00C4D9A0(pos, 12.0)`):
     // living enemies within 12 m, read by the camera's distance.
     combat.enemies_near = alive.iter().filter(|a| a.1.distance(status.position) <= 12.0).count() as u32;
-    let (lock_row, target) = {
+    let (lock_row, target, aim_pos) = {
         use crate::player::targeting as tg;
         let toggled = tg::toggle(combat.targeting.lock_on, input.pad.pressed(crate::input::action::LOCK_ON), false);
         let stick_yaw = crate::player::controller::stick_world_dir(input.pad.left, status.cam_yaw).map_or(0.0, |d| d.x.atan2(d.z));
@@ -1024,9 +1024,10 @@ pub fn resolve(
             queue.post("core_se_btl_lockon", crate::player::PLAYER_OBJECT, now);
         }
         // What the attacks aim at (`0x00B7B180`); the lock target without one.
-        combat.target = combat.targeting.attack_aim(&ctx).map(|p| p.owner).or(lock_entity);
+        let aim = combat.targeting.attack_aim(&ctx);
+        combat.target = aim.map(|p| p.owner).or(lock_entity);
         let lock_row = lock_entity.filter(|_| combat.locked).and_then(|t| alive.iter().find(|a| a.0 == t));
-        (lock_row, combat.target.and_then(|t| alive.iter().find(|a| a.0 == t)))
+        (lock_row, combat.target.and_then(|t| alive.iter().find(|a| a.0 == t)), aim.map(|p| p.pos))
     };
     let target_pos = target.map(|a| a.1);
     let lock_pos = lock_row.map(|a| a.1);
@@ -1373,8 +1374,26 @@ pub fn resolve(
     }
     let vault_targets = enemies.iter().map(|(_, e, b, _, _)| vault_over::vault_target(e, b)).collect();
 
+    // The aim target's `vtable +0x228` (`0x00AC4B90` on the enemy base: its
+    // motion flag 0x1D is clear), read by the attack homing `0x00B8CED0`.
+    let aim_flag_1d = combat
+        .target
+        .and_then(|t| enemies.get(t).ok())
+        .is_some_and(|(_, _, b, _, _)| b.motion().flags().0 & crate::player::controller::FLAG0_1D != 0);
+
     // Next tick's input for Raiden.
-    ctl.combat = crate::player::controller::CombatIn { target: target_pos, lock: lock_pos, lock_entity: lock_row.map(|a| a.0), locked: combat.locked, incoming, zandatsu: grab.map(|g| g.1), chain, vault_targets };
+    ctl.combat = crate::player::controller::CombatIn {
+        target: target_pos,
+        aim: aim_pos,
+        aim_flag_1d,
+        lock: lock_pos,
+        lock_entity: lock_row.map(|a| a.0),
+        locked: combat.locked,
+        incoming,
+        zandatsu: grab.map(|g| g.1),
+        chain,
+        vault_targets,
+    };
 }
 
 /// Original: 0x00A1C5B0 (ModelCutCtrl_callCutFaceEffect), 0x009F26B0 (hit-effect request)

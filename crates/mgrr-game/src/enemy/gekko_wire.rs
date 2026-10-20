@@ -202,7 +202,6 @@ pub fn gekko_wire(
     mut commands: Commands,
     asset: Option<Res<GekkoWireAsset>>,
     time: Res<crate::blade::TimeScale>,
-    input: Res<crate::input::PlayerInput>,
     world: Option<Res<CollisionWorld>>,
     mut combat: ResMut<Combat>,
     mut zones: ResMut<EffectZones>,
@@ -402,11 +401,12 @@ pub fn gekko_wire(
                 }
             }
         }
-        // What the tug sees next frame (`0x00B7A7C0`: any press counts).
+        // What the tug sees next frame (`0x00B7A7C0`: one for any bit of
+        // the pressed word `+0xCFC`, one for the stick push `+0x2600`).
         g.tug_world = TugWorld {
             raiden_present: wb.caught.is_some() && ctl.act == Act::Event,
             wire_present: wb.live,
-            presses: u32::from(input.pad.pressed & 0xFFFF != 0),
+            presses: grab::mash_count(ctl.work.pad.block.pressed != 0, ctl.stick_cmd.tap),
             raiden_dead: ctl.hp <= 0,
         };
     }
