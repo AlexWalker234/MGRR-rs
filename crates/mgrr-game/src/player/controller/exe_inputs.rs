@@ -89,6 +89,8 @@ pub(super) enum ExeInput {
     FreeRun,
     /// `0x00C0AD40` (input `0x7B`, Sam's duel attack).
     C0AD40,
+    /// `0x00C096E0` (input `0x5E`, the directional aerial attack).
+    Aerial5E,
 }
 
 
@@ -111,6 +113,9 @@ struct CtlInputs<'a> {
     free_run: bool,
     /// `+0x5080` as `0x00B8A4C0` reads it.
     f5080: u32,
+    /// What `vtable +0x320` (the landing test) reports to the caller: the
+    /// aerial `0x5E`'s phase 3 reads it (`+0x8A0`, `air.landed`).
+    step_done: bool,
 }
 
 impl CtlInputs<'_> {
@@ -130,9 +135,10 @@ impl InputsEngine for CtlInputs<'_> {
         }
     }
     /// inferred: the controller's air / ground physics lands the actions, so the step
-    /// never reports its end here.
+    /// never reports its end here, except to the aerial `0x5E` (its landing phase is
+    /// its own, `step_done`).
     fn step(&mut self, _dt: f32) -> bool {
-        false
+        self.step_done
     }
     /// `0x00B8CD60`: the stance `0xB7` on the parry buffer with the target in reach.
     /// inferred: true once it requested the stance (the decompile returns 0; its callers
@@ -295,6 +301,8 @@ impl Controller {
         w.phase = phase;
         w.inputs.bounce = 0.0;
         w.inputs.f27c0 = self.attack_hit as u32;
+        w.inputs.f27d0 = self.hit_word;
+        w.inputs.stop_5e = false;
         if which == ExeInput::FreeRun {
             // inferred: the port's free run is on the ground (the air one is
             // `Act::Fall { ninja: true }`), so the analyzer's ground record `+0x41E0`
@@ -305,8 +313,9 @@ impl Controller {
         }
         let g = self.game_flags.clone();
         let f5080 = w.inputs.f5080;
+        let step_done = which == ExeInput::Aerial5E && self.air.landed;
         let next = {
-            let mut e = CtlInputs { c: self, pad, f0, f1, next: None, tail: false, free_run: which == ExeInput::FreeRun, f5080 };
+            let mut e = CtlInputs { c: self, pad, f0, f1, next: None, tail: false, free_run: which == ExeInput::FreeRun, f5080, step_done };
             match which {
                 ExeInput::C0A340 => w.action_input_c0a340(&g, &mut e),
                 ExeInput::C0A9A0 => w.action_input_c0a9a0(&g, &mut e),
@@ -314,6 +323,7 @@ impl Controller {
                 ExeInput::AerialStrong => w.aerial_strong(&mut e),
                 ExeInput::FreeRun => w.free_run_input(&mut e),
                 ExeInput::C0AD40 => w.action_input_c0ad40(&g, &mut e),
+                ExeInput::Aerial5E => w.aerial_5e(&mut e),
             }
             e.next
         };
@@ -321,6 +331,16 @@ impl Controller {
         if which == ExeInput::FreeRun {
             self.work.inputs.f4198 = w.inputs.f4198;
             self.work.frame_flags[2] = w.frame_flags[2];
+        }
+        if which == ExeInput::Aerial5E {
+            self.air_attack.step = w.phase;
+            if w.inputs.stop_5e {
+                // `vtable +0x314`, `+0x890..+0x89C` and `+0x1020..+0x102C` × 0,
+                // the pitch `+0x90` = 0 (the fall `0xB` follows).
+                self.air.vel = Vec3::ZERO;
+                self.homing = Vec3::ZERO;
+                self.pitch = 0.0;
+            }
         }
         if w.inputs.bounce != 0.0 {
             // `+0x894`: the strong's bounce on a landed blow.
