@@ -157,8 +157,9 @@ impl ActionPoint {
             return None;
         }
         if self.kind == 8 {
+            // The exe fails only when a² > the limit (equal passes).
             let a = wrap((base.x - to.x).atan2(base.z - to.z) - yaw);
-            if a * a >= 0.616_850_3 {
+            if a * a > 0.616_850_3 {
                 return None;
             }
         }
@@ -234,8 +235,13 @@ impl ActionPoints {
     /// Original: 0x00C66140
     ///
     /// The records an actor at `pos` is inside (probe 0.8 m up), nearest
-    /// first, with their distance². Cylinders use [`ActionPoint::contains`];
-    /// boxes go to `box_test` ([`ActionPoint::contains_box`] with the caller's closures).
+    /// first, with their distance². Cylinders (`+0x10` = 0) use
+    /// [`ActionPoint::contains`] (`0x00C641C0`), boxes (1)
+    /// [`ActionPoint::contains_box`] (`0x00C64410`, which ignores `r_extra`),
+    /// both given the probe and `pos`; other shapes never match. The exe
+    /// collects (record, distance²) pairs, quick-sorts them by distance
+    /// (`0x00C3FB50`) and hands each record to the caller's visitor
+    /// (`param_6` vt+8); it returns whether any matched.
     #[allow(clippy::too_many_arguments)]
     pub fn inside(
         &self,
@@ -246,14 +252,13 @@ impl ActionPoints {
         frame: &dyn Fn(Entity, i32) -> Option<(Quat, Vec3)>,
         owner: &dyn Fn(Entity) -> Option<(f32, bool)>,
         ray: &mut dyn FnMut(Vec3, Vec3, Option<Entity>, Option<Entity>) -> bool,
-        box_test: &mut dyn FnMut(&ActionPoint, Vec3, Vec3, f32, f32, f32) -> Option<f32>,
     ) -> Vec<(usize, f32)> {
         let probe = pos + Vec3::new(0.0, 0.8, 0.0);
         let mut out = Vec::new();
         for (i, p) in self.points.iter().enumerate() {
             let d = match p.shape {
                 0 => p.contains(probe, pos, yaw, r_extra, h_extra, frame, owner, ray),
-                1 => box_test(p, probe, pos, yaw, r_extra, h_extra),
+                1 => p.contains_box(probe, pos, yaw, h_extra, frame, owner, ray),
                 _ => None,
             };
             if let Some(d) = d {
@@ -307,8 +312,14 @@ mod tests {
         let at = Vec3::new(6.5, 0.5, 0.0);
         assert!(p.contains(at, at, 0.0, 0.0, 1.0, &frame, &|_| Some((0.0, true)), &mut ray).is_none());
         let l = ActionPoints { points: vec![p], cap: 4 };
-        let got = l.inside(Vec3::new(6.5, 0.5, 0.0), 0.0, 0.0, 1.0, &frame, &owner, &mut ray, &mut |_, _, _, _, _, _| None);
+        let got = l.inside(Vec3::new(6.5, 0.5, 0.0), 0.0, 0.0, 1.0, &frame, &owner, &mut ray);
         assert_eq!(got.len(), 1);
+        // A box record goes through contains_box.
+        let mut b = ActionPoint::new(None, -1, Vec3::ZERO, 1.0, 2.0, 0.5, 1.0, 0.0, 0);
+        b.shape = 1;
+        let l = ActionPoints { points: vec![b, p], cap: 4 };
+        let got = l.inside(Vec3::new(0.0, 0.5, 2.0), 0.0, 0.0, 1.0, &frame, &owner, &mut ray);
+        assert_eq!(got.iter().map(|g| g.0).collect::<Vec<_>>(), vec![0]);
     }
 
     #[test]

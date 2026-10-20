@@ -6618,7 +6618,7 @@
 0x00C42AB0	translated	Game work: chain counters
 0x00C44940	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C450D0	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C45FD0	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C45FD0	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C46540	documented	HUD radar map
 0x00C46690	partial	HUD radar / ALERT (cRadarMap)
 0x00C46EF0	translated	enemy search
@@ -6628,7 +6628,7 @@
 0x00C49730	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49880	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49970	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C49A40	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C49A40	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4ADD0	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4B000	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4B500	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -6671,7 +6671,7 @@
 0x00C52850	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C529C0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C52AB0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C52BB0	partial	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C52BB0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C54210	documented	HUD radar / ALERT (cRadarMap)
 0x00C54720	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C54F40	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
@@ -6697,10 +6697,10 @@
 0x00C59850	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5A1D0	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5A280	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C5ABE0	partial	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5ABE0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5AD80	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5AF90	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C5B080	partial	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5B080	partial	Zan list marker update (zan_marker_update.rs): missing the bone/target frame math (frame_pos host; D3DX multiply order unsettled)
 0x00C5BBB0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5BC40	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5BE80	translated	Enemy noise list
@@ -6720,9 +6720,9 @@
 0x00C63390	translated	Attack-coming areas (player::warning)
 0x00C63470	translated	Attack-coming areas (player::warning)
 0x00C641C0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C64410	partial	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C64410	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C64890	translated	Attack-coming areas (player::warning)
-0x00C66140	partial	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C66140	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C67810	replaced	Rust std collections / allocators
 0x00C67820	replaced	Rust std collections / allocators
 0x00C67830	replaced	Rust std collections / allocators
@@ -6785,7 +6785,7 @@
 0x00C730C0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C73380	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C73E90	partial	Small functions: free functions
-0x00C74490	partial	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C74490	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C75F70	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C76330	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C76390	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
@@ -7409,14 +7409,14 @@
 0x00DC1300	partial	Engine: Camera states
 0x00DC1410	translated	Engine: Camera states (timed override, camera_state.rs)
 0x00DC1AB0	translated	Engine: Camera states
-0x00DC3B10	partial	Raiden camera (camera_steer.rs: +0x120 pull-back only)
+0x00DC3B10	translated	Raiden camera (lockon_cam.rs step_dist; camera_raiden.md sec. 4)
 0x00DC4FC0	translated	Engine: Camera states
 0x00DC52A0	documented	camera (unreferenced: dead code)
 0x00DCA7C0	translated	Raiden camera (camera_steer.rs)
 0x00DCC900	translated	Raiden camera (camera_steer.rs)
 0x00DCD850	partial	Engine: Camera direct view (camera_blend.rs)
-0x00DD03E0	partial	Raiden camera (docs/re/camera_raiden.md)
-0x00DD0E40	partial	Raiden camera (docs/re/camera_raiden.md)
+0x00DD03E0	partial	Raiden camera end step (camera_blend.rs): only the state blend; 0x00DCA7C0/0x00DCAD20/+0x928, sway 0x00DB9090/0x00DBE1B0/0x00DB53C0 sum, 0x00DE5D10 not wired
+0x00DD0E40	partial	Raiden camera auto pitch/yaw (camera_steer.rs): cases in camera_raiden.md 2b untranslated
 0x00DD1A30	partial	Engine: Camera direct view (camera_blend.rs)
 0x00DD1C90	translated	Engine: Camera states
 0x00DD2250	translated	Engine: Camera states

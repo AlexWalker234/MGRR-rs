@@ -9,6 +9,8 @@
 use bevy::prelude::*;
 use std::f32::consts::FRAC_PI_2;
 
+use crate::camera_core::Mat;
+use crate::game_mgr::weak_point_plane_test;
 use crate::obj_id::{id_to_name, name_to_id};
 
 /// The plane test's placement: widths `a` / `b`, the local offset and the
@@ -23,6 +25,26 @@ pub struct PlaneTest {
 
 const fn pt(a: f32, b: f32, y: f32, z: f32, ax: f32, ay: f32) -> PlaneTest {
     PlaneTest { a, b, offset: Vec3::new(0.0, y, z), angles: Vec3::new(ax, ay, 0.0) }
+}
+
+/// What [`MarkerHost::plane_frames`] resolves for the plane test.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlaneFrames {
+    /// Raiden's model matrix (row 3 = his translation).
+    pub raiden: Mat,
+    /// The bone's position (`+0x40`).
+    pub bone_pos: Vec4,
+    /// The bone's matrix (`+0x10`).
+    pub bone: Mat,
+}
+
+/// `0x00C44940` with the looked-up frames: [`weak_point_plane_test`] with the
+/// placement `t`.
+// inferred: the offset's w lane is a stack slot `0x00C52BB0` never writes
+// (`-0xd4` / `-0xd8`); it is taken as 0. Only the hit's w depends on it.
+pub fn run_plane_test(f: Option<&PlaneFrames>, t: &PlaneTest, out: &mut Vec4) -> bool {
+    let Some(f) = f else { return false };
+    weak_point_plane_test(Some(&f.raiden), Some((f.bone_pos, &f.bone)), t.a, t.b, t.offset.extend(0.0), t.angles, out)
 }
 
 /// The engine side of [`marker_pos`].
@@ -40,8 +62,19 @@ pub trait MarkerHost {
     fn group_d(&self) -> bool;
     /// `0x009F93B0(id)`.
     fn id_known(&self, id: u32) -> bool;
-    /// `0x00C44940(out, record, a, b, offset, angles)`.
-    fn plane_test(&mut self, t: &PlaneTest) -> Option<Vec4>;
+    /// The frames `0x00C44940` looks up for the record: Raiden's model matrix
+    /// (`DAT_01bea100` vt+0x28, `0x00A7C8A0`) and the bone's position
+    /// (`+0x40`) and matrix (`+0x10`) (`0x00A12210(record+8)`); `None` when
+    /// any lookup fails (the test then returns 0).
+    fn plane_frames(&mut self) -> Option<PlaneFrames>;
+    /// `0x00C44940(out, record, a, b, offset, angles)`: runs
+    /// [`weak_point_plane_test`] on [`Self::plane_frames`]. `out` is read
+    /// (the hits only replace it when closer) and written; the result is
+    /// whether `out`'s xyz is non-zero.
+    fn plane_test(&mut self, t: &PlaneTest, out: &mut Vec4) -> bool {
+        let f = self.plane_frames();
+        run_plane_test(f.as_ref(), t, out)
+    }
     /// `0x00C2DE50(out, record)`.
     fn view_ray(&mut self) -> Option<Vec4>;
     /// `0x00C2DFF0(out, record, push)`.
@@ -92,15 +125,22 @@ pub fn plane_for(id: u32) -> Option<PlaneTest> {
 
 /// Original: 0x00C52BB0
 ///
-/// Writes the marker position of a record of kind 2 / 4 / 8 into `out`
-/// (reset to (0,0,0,1) once the owner resolves); `out` keeps that when
-/// nothing hits.
+/// Writes the marker position of a record of kind 2 / 4 / 8 into `out`.
+/// `out` is only written on a hit; the exe works in a local vector reset to
+/// (0,0,0,1) after the owner lookup and copies it out.
+///
+/// The Mastiff (`0x20060`) outside groups C / D (or when the pushed view ray
+/// misses) runs two plane tests through one scratch vector: (`?`,0,0,0)
+/// before the first (the first lane is unwritten stack, taken as 0), and
+/// whatever the first test left for the second. A non-zero first result goes
+/// to `out`; a non-zero second result replaces it when strictly closer to
+/// Raiden (`+0x40`) than the first result, where a missed first test counts
+/// as (0,0,0), i.e. Raiden's distance from the origin.
 pub fn marker_pos(out: &mut Vec4, kind: u32, host: &mut dyn MarkerHost) {
     if host.markers_off() {
         return;
     }
     let Some(mut id) = host.owner_id() else { return };
-    *out = Vec4::W;
     if !matches!(kind, 2 | 4 | 8) {
         return;
     }
@@ -109,6 +149,7 @@ pub fn marker_pos(out: &mut Vec4, kind: u32, host: &mut dyn MarkerHost) {
             id = b;
         }
     }
+    let mut local = Vec4::W;
     match id {
         0x20030 => {
             if let Some(p) = host.view_ray() {
@@ -127,21 +168,32 @@ pub fn marker_pos(out: &mut Vec4, kind: u32, host: &mut dyn MarkerHost) {
                 }
             }
             let Some(raiden) = host.raiden_pos() else { return };
-            let a = host.plane_test(&pt(1.75, 0.3, 0.0, 0.0, 1.396_263_4, 0.0));
-            let b = host.plane_test(&pt(1.6, 0.3, -0.2, 0.0, FRAC_PI_2, FRAC_PI_2));
-            if let Some(a) = a {
+            // inferred: the scratch's x lane is uninitialised stack (see above).
+            let mut scratch = Vec4::ZERO;
+            let mut a = Vec4::W;
+            if host.plane_test(&pt(1.75, 0.3, 0.0, 0.0, 1.396_263_4, 0.0), &mut scratch) {
+                a = scratch;
+            }
+            let mut b = Vec4::W;
+            if host.plane_test(&pt(1.6, 0.3, -0.2, 0.0, FRAC_PI_2, FRAC_PI_2), &mut scratch) {
+                b = scratch;
+            }
+            let nonzero = |v: Vec4| v.x != 0.0 || v.y != 0.0 || v.z != 0.0;
+            if nonzero(a) {
                 *out = a;
             }
-            let Some(b) = b else { return };
-            let far_a = a.map_or(0.0, |a| (a.truncate() - raiden.truncate()).length());
-            if far_a > (b.truncate() - raiden.truncate()).length() {
+            if !nonzero(b) {
+                return;
+            }
+            let r = raiden.truncate();
+            if (r - a.truncate()).length() > (r - b.truncate()).length() {
                 *out = b;
             }
         }
         _ => {
             if let Some(t) = plane_for(id) {
-                if let Some(p) = host.plane_test(&t) {
-                    *out = p;
+                if host.plane_test(&t, &mut local) {
+                    *out = local;
                 }
             }
         }
@@ -179,9 +231,18 @@ mod tests {
         fn id_known(&self, _: u32) -> bool {
             true
         }
-        fn plane_test(&mut self, t: &PlaneTest) -> Option<Vec4> {
+        fn plane_frames(&mut self) -> Option<PlaneFrames> {
+            None
+        }
+        fn plane_test(&mut self, t: &PlaneTest, out: &mut Vec4) -> bool {
             self.tests.push(*t);
-            self.hits.remove(0)
+            match self.hits.remove(0) {
+                Some(p) => {
+                    *out = p;
+                    true
+                }
+                None => false,
+            }
         }
         fn view_ray(&mut self) -> Option<Vec4> {
             Some(Vec4::ONE)
@@ -203,7 +264,7 @@ mod tests {
         assert_eq!((h.tests[0].a, h.tests[0].b, h.tests[0].offset), (1.25, 0.2, Vec3::new(0.0, 0.1, 0.1)));
         let mut h = H { id: 0x20070, ..Default::default() };
         marker_pos(&mut out, 3, &mut h);
-        assert_eq!(out, Vec4::W);
+        assert_eq!(out, Vec4::X);
         assert!(h.tests.is_empty());
         let mut h = H { id: 0x20030, ..Default::default() };
         marker_pos(&mut out, 2, &mut h);
@@ -222,6 +283,70 @@ mod tests {
         marker_pos(&mut out, 8, &mut h);
         assert_eq!(out, a);
         assert_eq!(h.tests[1].angles, Vec3::new(FRAC_PI_2, FRAC_PI_2, 0.0));
+    }
+
+    #[test]
+    fn mastiff_missed_first_counts_as_origin() {
+        let b = Vec4::new(1.0, 0.0, 0.0, 1.0);
+        // Raiden 3 m from the origin and 2 m from b: b wins.
+        let mut h = H { id: 0x20060, raiden: Vec4::new(3.0, 0.0, 0.0, 0.0), hits: vec![None, Some(b)], ..Default::default() };
+        let mut out = Vec4::splat(7.0);
+        marker_pos(&mut out, 8, &mut h);
+        assert_eq!(out, b);
+        // Raiden at the origin: b is farther than the missed first test.
+        let mut h = H { id: 0x20060, hits: vec![None, Some(b)], ..Default::default() };
+        let mut out = Vec4::splat(7.0);
+        marker_pos(&mut out, 8, &mut h);
+        assert_eq!(out, Vec4::splat(7.0));
+    }
+
+    #[test]
+    fn default_plane_test_runs_weak_point_test() {
+        use crate::camera_core::IDENTITY;
+        struct F(Option<PlaneFrames>);
+        impl MarkerHost for F {
+            fn markers_off(&self) -> bool {
+                false
+            }
+            fn owner_id(&mut self) -> Option<u32> {
+                Some(0x20150)
+            }
+            fn group_c_or_d(&self) -> bool {
+                false
+            }
+            fn group_c(&self) -> bool {
+                false
+            }
+            fn group_d(&self) -> bool {
+                false
+            }
+            fn id_known(&self, _: u32) -> bool {
+                true
+            }
+            fn plane_frames(&mut self) -> Option<PlaneFrames> {
+                self.0
+            }
+            fn view_ray(&mut self) -> Option<Vec4> {
+                None
+            }
+            fn view_ray_push(&mut self, _: f32) -> Option<Vec4> {
+                None
+            }
+            fn raiden_pos(&mut self) -> Option<Vec4> {
+                None
+            }
+        }
+        // Bone 5 m ahead at chest height: the segment from Raiden's chest
+        // to the bone crosses the capsule around it.
+        let mut bone = IDENTITY;
+        bone[12..16].copy_from_slice(&[0.0, 1.35, 5.0, 1.0]);
+        let f = PlaneFrames { raiden: IDENTITY, bone_pos: Vec4::new(0.0, 1.35, 5.0, 1.0), bone };
+        let mut out = Vec4::splat(9.0);
+        marker_pos(&mut out, 2, &mut F(Some(f)));
+        assert!(out.z < 5.0 && out.z > 4.0, "{out:?}");
+        let mut out = Vec4::splat(9.0);
+        marker_pos(&mut out, 2, &mut F(None));
+        assert_eq!(out, Vec4::splat(9.0));
     }
 
     #[test]

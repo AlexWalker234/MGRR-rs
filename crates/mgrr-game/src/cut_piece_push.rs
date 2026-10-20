@@ -96,7 +96,11 @@ pub fn cut_piece_push(
     // stack (the mean's w sum and the w slot TransformNormal leaves alone);
     // they are 0 here.
     push((v * (s * NORMAL_SCALE * piece.power)).extend(0.0));
-    // The turn's sign follows D3DXMatrixRotationAxis (inferred).
+    // `0x00DDCFE0` = D3DXQuaternionRotationAxis + D3DXMatrixRotationQuaternion;
+    // with D3DX's quaternion-to-matrix formula and the row-vector
+    // TransformNormal this is the same turn as glam's from_axis_angle
+    // (row 0 of the matrix for (0, sin a/2, 0, cos a/2) is (cos a, 0, −sin a),
+    // as D3DXMatrixRotationY).
     let twist = Quat::from_axis_angle(Vec3::Y, TWIST_ANGLE) * v;
     push((twist * (s * TWIST_SCALE * piece.power)).extend(0.0));
     push((piece.piece_pos - piece.raiden_pos) * (s * AWAY_SCALE) * piece.power);

@@ -8,6 +8,17 @@
 //! stays behind [`MarkerUpdateHost::frame_pos`], as do the gates on the
 //! copied record (two words outside [`ZanTarget`]) and the owner / bone
 //! lookups (0x00A81330, 0x00A7C8A0, 0x00A12210).
+//!
+//! Batch 13 trace of the frame math (x87 listing, the stack is realigned so
+//! both the decompile and `x87sym.py` lose the D3DX matrix slots): the bone
+//! matrix (0x40 bytes from bone `+0x10`) gives Euler angles x =
+//! atan2(m12/|r2|, m22/|r2|), y = 0x00DDBAA0(−m02/|r2|), z = atan2(m01/|r1|,
+//! m00/|r0|); three 0x00DDC1D0(.., 5) + TransformNormal passes; an identity
+//! matrix turned by the target's Z / Y / X angles (D3DXMatrixRotationZ/Y/X,
+//! each only when non-zero) and multiplied; a second Euler extraction and
+//! three more passes; the position mixes the target offset with the result.
+//! The operand order of the multiplies and which axis each pass yields are
+//! not settled, so the host keeps [`MarkerUpdateHost::frame_pos`].
 
 use bevy::prelude::*;
 
@@ -155,7 +166,7 @@ pub fn update_marker(t: &ZanTarget, id: u32, forced: bool, host: &mut dyn Marker
 
 #[cfg(test)]
 mod tests {
-    use super::super::zan_marker::PlaneTest;
+    use super::super::zan_marker::PlaneFrames;
     use super::*;
 
     #[derive(Default)]
@@ -232,7 +243,7 @@ mod tests {
         fn id_known(&self, _: u32) -> bool {
             false
         }
-        fn plane_test(&mut self, _: &PlaneTest) -> Option<Vec4> {
+        fn plane_frames(&mut self) -> Option<PlaneFrames> {
             None
         }
         fn view_ray(&mut self) -> Option<Vec4> {
