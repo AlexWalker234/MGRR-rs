@@ -57,10 +57,12 @@ impl Gate {
         }
     }
 
-    /// Original: 0x00B86A90 (Raiden: skill 0x2000 gate) -- only in mode 0,
-    /// or mode 5 with `+0x1400`.
+    /// Original: 0x00B86A90 (Raiden: skill 0x2000 gate) -- only in modes 0 and
+    /// 5. The listing (`0x00B86AB3` `CMP EAX,5` / `JZ` to the skill test) passes
+    /// mode 5 whatever `+0x1400`; the `+0x1400` test sits behind a third read of
+    /// the mode that is 5 only when the mode changed between the reads.
     pub fn skill_2000(&self, has: impl Fn(u32) -> bool) -> bool {
-        (self.mode == 0 || self.shut()) && has(0x2000)
+        (self.mode == 0 || self.mode == 5) && has(0x2000)
     }
 }
 
@@ -879,6 +881,7 @@ mod tests {
         assert!(m2.skill_4_40(|s| s == 0x40));
         assert!(m2.skill_20_100(|s| s == 0x100));
         assert!(!Gate { mode: 1, v1400: false }.skill_2000(|_| true));
+        assert!(Gate { mode: 5, v1400: false }.skill_2000(|_| true));
         assert!(g.skill_2000(|_| true));
     }
 

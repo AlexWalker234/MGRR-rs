@@ -70,6 +70,20 @@ times `0x00B7EE70(id)`; the 24 single words (`+0x14B4`..`+0x1860`) are unscaled
   first frame. `+0x2BB8` is written by `0x00BDA8A0`. The parry test `0x00B8CD60` reads
   the buffer `+0x2570` (not the light press) and has no grounded test.
 
+## Free-run input live (`b13-raiden-states`)
+
+`0x00C07A90` runs from `Act::NinjaRun` (`ExeInput::FreeRun`) in place of the
+controller's jump buffer / free strong / strong branches; the Dash body state's
+10-frame release timer still leaves the run. Answers: `0x00B8A4C0` (`vtable +0x3EC`,
+`raiden_action_work::free_run_allowed`; in the run `+0x5080` = 0), `0x00B7E410`
+(`vitals::jump_pressed`; `+0x41E0` = 1 on the ground, inferred from the port's grounded
+run), `0x00B86A90` (modes 0 / 5: the listing's `JZ` at `0x00B86AB6` passes mode 5
+without `+0x1400`), `0x00B80980` (mode 5 with `+0x1400`), `0x00D82980(8)` (body state 8
+= the dash), `0x00A9F760(0xAB)` (the vault). Not live: the phase-area list of
+`0x00C4FD00` (no loader caller), the kept mark `+0x12B4` of `0x00B90920`, actions 6 /
+`0x60` / `0xB1` (no `Act`), the player manager (mode 0 taken), `+0x3860`. `Act::NinjaStop`
+keeps `ground_choice`. The `0x00C4FD00` hit also calls `0x00B8A620` (was missing).
+
 ## Open
 
 - `0x00B7C5B0`: the `vtable +0x7C` argument layout (pos / rot) is lost in the decompile.

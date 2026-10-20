@@ -370,14 +370,10 @@ impl Controller {
                         self.finish_sheathe();
                     }
                 }
-                if self.jump_buffer > 0 {
-                    self.enter(Act::Jump, pad, cam_yaw);
-                } else if self.free_strong_wanted(pad) {
-                    // `0x00C07A90`: a strong press with the run button held
-                    // and the stick pushed is action `0x7A`.
-                    self.enter(Act::FreeStrong { second: false }, pad, cam_yaw);
-                } else if self.work.pad.counters.strong_press > 0 {
-                    self.enter(Act::Attack { chain: Chain::Strong, step: 0 }, pad, cam_yaw);
+                // The free-run input `0x00C07A90` (input `0x47`): the jump (5), the
+                // strong press with the run held (`0x7A`), the chooser on a released
+                // run button, Blade Mode (`controller/exe_inputs.rs`).
+                if self.exe_action_input(super::exe_inputs::ExeInput::FreeRun, 0, pad, cam_yaw) {
                 } else if leave {
                     let next = if moving { Act::Run } else { Act::NinjaStop };
                     self.enter(next, pad, cam_yaw);

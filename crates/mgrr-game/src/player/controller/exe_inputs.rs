@@ -8,7 +8,7 @@
 //! The first action an input requests wins (the inputs return after their request).
 
 use super::*;
-use crate::player::raiden_action_work::InputsEngine;
+use crate::player::raiden_action_work::{self as raw, InputsEngine};
 
 /// The controller state of a `Pl0000` action id, where the port has one. `cur` is the
 /// state running (the id of an attack / air action keeps its variant).
@@ -85,7 +85,13 @@ pub(super) enum ExeInput {
     AerialLight,
     /// `0x00B8D2F0` (`0x5C`).
     AerialStrong,
+    /// `0x00C07A90` (input `0x47`, the free run).
+    FreeRun,
 }
+
+/// The player manager's mode (`0x00C13920` `vtable +0x68`).
+/// inferred: the port has no player manager; the story game's mode 0 is taken.
+const MANAGER_MODE: i32 = 0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Next {
@@ -102,6 +108,8 @@ struct CtlInputs<'a> {
     next: Option<Next>,
     /// The tail (`0x00B94500` called): its chooser takes a press at any time.
     tail: bool,
+    /// The free-run input runs (`vtable +0x3EC` is `0x00B8A4C0` with `+0x5080` = 0).
+    free_run: bool,
 }
 
 impl CtlInputs<'_> {
@@ -189,9 +197,15 @@ impl InputsEngine for CtlInputs<'_> {
             None => false,
         }
     }
-    /// inferred: `vtable +0x3EC` as the port's tail had it: the run button held with
-    /// the stick pushed.
+    /// `vtable +0x3EC` (`0x00B8A4C0`). In the free run `+0x5080` is 0 (`0x00B8A510`
+    /// clears it on the way in) and `+0x3860` is not modelled (taken 0).
+    /// inferred: for the other inputs, as the port's tail had it: the run button held
+    /// with the stick pushed.
     fn free_run_allowed(&mut self) -> bool {
+        if self.free_run {
+            let p = &self.c.work.pad;
+            return raw::free_run_allowed(self.c.game_flags.f090, 0, p.counters.f25b8, p.run_held, 0);
+        }
         self.c.moving(self.pad) && self.pad.held(action::NINJA_RUN)
     }
     fn start_free_run(&mut self) {
@@ -202,6 +216,42 @@ impl InputsEngine for CtlInputs<'_> {
     }
     fn blade_mode(&mut self) -> bool {
         self.c.act == Act::Blade
+    }
+    /// `0x00D45A70` (the phase flags "breakdown_1" / "breakdown_2").
+    /// inferred: no phase flag table runs live; neither flag is set.
+    fn phase_is(&mut self, _name: &str) -> bool {
+        false
+    }
+    /// `0x00C4FD00` over the game work's phase-area list (`zan_query::find_phase_area`).
+    /// No phase-area list is loaded live (`phase_area.rs` has no caller): no area holds
+    /// Raiden.
+    fn c4fd00(&mut self) -> bool {
+        crate::enemy::zan_query::find_phase_area(&[], Vec3::ZERO, None, &|_| None, &|_, _| false, &|_, _, _, _| false).is_some()
+    }
+    /// `0x00B90920`: `+0xE30` pressed with the kept marked enemy `+0x12B4` (`0x00BC8DE0`)
+    /// alive, not under `DAT_01BEA094 & 0x20000000` → action `0x60`. The kept mark is
+    /// not live in the controller (no `+0x12B4`), so the grab never starts here.
+    fn b90920(&mut self) -> bool {
+        false
+    }
+    /// `0x00B80980`: manager mode 5 with `+0x1400`.
+    fn b80980(&mut self) -> bool {
+        crate::player::weapons_targeting::manager_mode5_active(MANAGER_MODE, self.c.work.f1400)
+    }
+    /// `0x00B86A90`: the skill 0x2000 gate (modes 0 / 5) on the owned skills.
+    fn b86a90(&mut self) -> bool {
+        let skills = self.c.skills;
+        crate::player::gates_b86::Gate { mode: MANAGER_MODE, v1400: self.c.work.f1400 != 0 }.skill_2000(|m| skills & m != 0)
+    }
+    /// `0x00D82980(n)`: the work's body state is `n`; 8 is the dash (`0x00B8A510`
+    /// starts Global `0xF` + Body 8), the port's `Act::NinjaRun`.
+    fn d82980(&mut self, n: u32) -> bool {
+        n == 8 && self.c.act == Act::NinjaRun
+    }
+    /// `0x00A9F760(n)`: the motion of unit `n` plays. `0xAB` (AvoidMiddleOverJump) is
+    /// `Act::Vault`'s; the vault keeps its own branch (`zangeki_vault.rs`).
+    fn a9f760(&mut self, n: u32) -> bool {
+        n == 0xAB && self.c.act == Act::Vault
     }
 }
 
@@ -214,18 +264,31 @@ impl Controller {
         w.phase = phase;
         w.inputs.bounce = 0.0;
         w.inputs.f27c0 = self.attack_hit as u32;
+        if which == ExeInput::FreeRun {
+            // inferred: the port's free run is on the ground (the air one is
+            // `Act::Fall { ninja: true }`), so the analyzer's ground record `+0x41E0`
+            // exists; `0x00B8A510` cleared `+0x5080` / `+0x2688` on the way in.
+            w.inputs.f41e0 = (!self.act.airborne()) as u32;
+            w.inputs.f5080 = 0;
+            w.inputs.f2688 = 0;
+        }
         let g = self.game_flags.clone();
         let next = {
-            let mut e = CtlInputs { c: self, pad, f0, f1, next: None, tail: false };
+            let mut e = CtlInputs { c: self, pad, f0, f1, next: None, tail: false, free_run: which == ExeInput::FreeRun };
             match which {
                 ExeInput::C0A340 => w.action_input_c0a340(&g, &mut e),
                 ExeInput::C0A9A0 => w.action_input_c0a9a0(&g, &mut e),
                 ExeInput::AerialLight => w.aerial_light(&mut e),
                 ExeInput::AerialStrong => w.aerial_strong(&mut e),
+                ExeInput::FreeRun => w.free_run_input(&mut e),
             }
             e.next
         };
         self.work.inputs.fb78 = w.inputs.fb78;
+        if which == ExeInput::FreeRun {
+            self.work.inputs.f4198 = w.inputs.f4198;
+            self.work.frame_flags[2] = w.frame_flags[2];
+        }
         if w.inputs.bounce != 0.0 {
             // `+0x894`: the strong's bounce on a landed blow.
             self.air.vel.y = w.inputs.bounce;

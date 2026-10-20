@@ -1479,7 +1479,7 @@ Entity base vtable defaults (`Em0010`, `Em0020`, `Em0030`, `Em0200`, `Em020a`, `
 | `0x00B865A0` | target off to the side | `0x00B85BE0` search (mode 1 when the arg is 0); the target counts only when ≥ 50.0° off the facing (angle² ≥ 0.7615436) |
 | `0x00B866C0`, `0x00B866E0` | `Pl0000` slots 8 / 7 (shared with the DLC bodies) | `0x00A92550` / `0x00A92520`, then with `+0x7C4` the entry list's `vtable +0x20` / `+0x1C` (`0x00B849E0` / `0x00B84980`) |
 | `0x00B868A0`, `0x00B868E0`, `0x00B86920`, `0x00B86980`, `0x00B86A20` | skill gates of the attack chooser `0x00C070A0` | not in mode 5 with `+0x1400`; skill bits 1 / 2; 4 (0x40 in mode 2) / 8 (0x80 in mode 2) / 0x20 (0x100 in mode 2) |
-| `0x00B86A90` | skill 0x2000 gate (free run `0x00C07A90`, `0x00B86B00`) | only in modes 0 and 5 (+`0x1400`) |
+| `0x00B86A90` | skill 0x2000 gate (free run `0x00C07A90`, `0x00B86B00`) | only in modes 0 and 5 (the listing passes mode 5 whatever `+0x1400`; that test is behind a third mode read) |
 | `0x00B87070` | `Pl0000` slot 138 | false with `vtable +0x1FC` / `+0x230`, or `+0x7CC` with `0x00D82980(0x20)`; else not in action `0x13` |
 | `0x00B870C0` | `Pl0000` slot 139 | false in actions `0xC9`..`0xCB`, `0xD5`, `0xD6`, `0x13`, with `vtable +0x230` or `0x00B7E4C0` |
 | `0x00B87120` | `Pl0000` slot 133: model colour / material set | (a, b, frames): frames > 0 stores a pending set (`+0x730` / `+0x734` / `+0x738`); else applies `0x00E04A00(b, a)` to the model and the three attached models |
