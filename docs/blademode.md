@@ -1198,14 +1198,36 @@ cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/exampl
   Child (unless `+0xD8`): 4 / 5 → 0x3D, 0x1D → 0x3C, `+0xF0` (not 3 / 10) →
   0x36, else `+0xDC` (`0x00B93090`) → 0x3D, 0x43 without.
 * Execute `0x00C05F10`: Raiden's `+0x3E24..+0x3E5C` reset, `+0x500` = 1 when
-  the state's target has `+0x878` (set by `0x00B80AC0` when its life `+0x870`
-  runs out), the handler by `+0x330` (`exec_handler`), then the blade length
+  the state's target has `+0x878` (`PlayerNullCamera`'s timed flag: its
+  mode 2 `0x00B80AC0`, reached from its update `0x00BA86D0` by `+0x618` = 2,
+  starts the motion and sets `+0x878` when its life `+0x870` is not
+  negative; the life then drops by the frame time and the object ends,
+  `0x00A8CAF0`, once below 0), the handler by `+0x330` (`exec_handler`), then the blade length
   `+0x10C` to the cutter's `+0x38C` / `+0x390`. Every handler sets
   `DAT_01BEA9A0` = 1 while it runs; its end path sets `+0x500` = 0,
   `DAT_01BEA9A0` = 0, `+0x32C` = 1 and asks 0xB. `0x00BFCA80` (event 0x14)
-  holds `+0x500` = 1 while `+0x334` is set (writer `0x00B89DF0`, called from
-  `0x00538A90` only, not ported) and asks the burst `0x00B85350(10, 0.05,
-  0.05, 0, 0, 0.3)` once.
+  holds `+0x500` = 1 while `+0x334` is set and asks the burst
+  `0x00B85350(10, 0.05, 0.05, 0, 0, 0.3)` once. `+0x334`'s writer
+  `0x00B89DF0` is called only by `MonQteObj`'s hit check `0x00538A90`
+  (vtable `0x0167E7D4` slot `+0x48`, through `0x0053B050`): the hit record
+  of the highest priority deals damage (kinds 0 / 1 / 2 / 0x1B0 / 0x147
+  skipped; flag 0x101 when it cuts), a cut of `ba00d8` sets `+0x334`, and a
+  hit with info flag 0x10000 breaks the object (not `ba5010` / `em01b7`,
+  `+0x4E4` = 1) and sets `+0x334` too. No R-00 user of `MonQteObj` was
+  found and event 0x14 is not reached in R-00, so the handshake does not
+  happen there (`zangeki_writers::mon_qte_hit`, `null_camera_mode2`).
+* `+0x2FC` (`zangeki_writers`): `ZangekiOnParts` enter `0x00BB75F0` sets it
+  (kind 0xF, `DAT_01BEA060 |= 0x400`, a rate-1 slow stopped at once);
+  `ZangekiIntercept` init `0x00BCFB70` (kind 0x14, SP BGM, child 0x43,
+  timer 300), its execute's no-target timer `0x00BFF980` and its exit
+  `0x00BB6B30` clear it. `+0x304`: the root execute `0x00BD2570` counts it
+  down and then writes 0 every frame; no positive writer was read.
+* Fixed enter slows (`zangeki_writers::apply_enter_slow`): event 9
+  `0x00B85350(180, +0x4068, +0x406C, 1, 0, 0.1)`; 0x12 / 0x1E..0x20 timer
+  1, `0x00B85350(180, +0x4070, +0x40A0, 1, 0, 0.1)`, current world rate 0.
+* `ZangekiHold` exit `0x00BB5E40` (`hold_exit_plan`): slot `+0x3C` fade 10
+  (kind 8: only event 0xC, via `0x00808650(10)`), `+0x40` at once, `+0x44`
+  fade 10.
 * Exit `0x00BCE980`: flag block cleared but `+0xE8` = 1, `+0xF4..+0x100` = 0,
   kind 0, `+0x330` = 0x26, `+0x500` = 0, `DAT_01BEA060 &= ~0x408`.
 * `Zangeki` enter `0x00BF1210`: modes `+0x528/52C/530` from the running slow /
