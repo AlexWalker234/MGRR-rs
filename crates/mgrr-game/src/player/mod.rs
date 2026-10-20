@@ -74,6 +74,7 @@ pub mod zangeki_cut_execute;
 pub mod zangeki_context;
 pub mod pl_pre_post;
 pub mod zangeki_helpers;
+pub mod zangeki_tick;
 pub mod event_qte_exec;
 pub mod event_qte_plan;
 pub mod event_qte_setups;

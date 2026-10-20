@@ -16,6 +16,9 @@ impl Controller {
         self.blade = Some(Blade::enter(&self.slow, &self.energy));
         // `ZangekiReady`'s enter (`0x00BE4C10`): context `+0x2F8` / `+0x300`.
         self.zctx.ready_enter();
+        // `0x00B7E090` (action 0x45, Blade Mode entered): Raiden's `+0xBFC`
+        // = 1, read once after a slash by `0x00B8C400`.
+        self.zctx.raiden_bfc = true;
         // Context `+0x528`: Blade Mode entered with a slow mode (`0x00BE5120`).
         self.zctx.f528[0] = self.blade.as_ref().is_some_and(|b| b.mode != blade::SlowMode::Off) as u32;
         info!("Blade Mode entered: {:?} (slow {:.0} frames left)", self.blade.as_ref().map(|b| b.mode), self.slow.timer);
@@ -101,6 +104,10 @@ impl Controller {
         // in the air and cleared by the landing's exit): the fall with the
         // velocity cleared, else idle.
         let resume_fall = self.blade.as_ref().is_some_and(|b| b.air) && !self.body.grounded;
+        // The event QTE's exit (`0x00BCE980`): the event kind `+0x330` = 0x26.
+        if self.blade.as_ref().is_some_and(|b| b.event.is_some()) {
+            self.zctx.f330 = 0x26;
+        }
         self.blade = None;
         // `0x00BD2F70`: the context's lists and fields, Raiden's fields.
         self.zctx.exit();
@@ -178,14 +185,27 @@ impl Controller {
         // The shared tail (`+0x5C4`, the Intercept query `0x00C58E90`, the
         // cut sound `0x00B92F30(0)`, Cut's list head dropped `0x00BB9840`,
         // `+0x2F8`, the four listener slots; the deflect window above).
+        // The event kind `+0x330` the event QTE's enter (`0x00BCDBC0`) wrote
+        // (Raiden's action is 0x46 there); set here, where the port first
+        // reads it.
+        if let Some(e) = self.blade.as_ref().and_then(|b| b.event) {
+            self.zctx.f330 = crate::player::blade_states::event_kind_330(true, e);
+        }
         self.zctx.slash_enter(kind);
-        // `0x00BB9F50`'s globals. *inferred*: Raiden's vtable `+0x270` (the
-        // power) was not traced and is taken as 0; the 200 m ray that shifts
-        // the plane's origin (`0x00B83FB0`) is not ported.
-        let (pitch, kind_40c8) = self.blade.as_ref().map_or((0.0, 0), |b| (b.pitch, if b.event.is_some() { 8 } else if b.on_parts { 0xF } else { 0 }));
-        let power = crate::player::blade_states::cut_power(0, kind_40c8, self.zctx.f528[0] != 0, self.zctx.f330);
+        // `0x00BB9F50`'s globals: the power is Raiden's vtable `+0x270`
+        // (`+0x392C`, set to 3 by the set-up itself); the screen ray within
+        // 200 of the centre (`0x00B83FB0`) that shifts the plane's origin is
+        // in `blade::plane_frame`.
+        let (pitch, kind_40c8) = self.blade.as_ref().map_or((0.0, 0), |b| (b.pitch, crate::player::blade_states::kind_40c8(b.event.is_some(), b.on_parts, matches!(b.child, blade::Child::Chance { .. }))));
+        let power = crate::player::blade_states::cut_power(crate::player::blade_states::SETUP_CUT_MODE, kind_40c8, self.zctx.f528[0] != 0, self.zctx.f330);
         let frame = blade::plane_frame(self.body.pos, self.yaw, line.0, line.1, pitch);
         crate::player::blade_states::fill_cut_globals(&mut self.zctx.cut_globals, frame, blade::line_angle(line.0, line.1), power);
+        // `0x00B93000`: the cutter's cut request (before the enter's cut
+        // unit; the port's `slash_enter` above set the unit first: both
+        // write the cutter alone, the unit's placement is redone here).
+        crate::player::blade_states::cut_request(&mut self.zctx, frame, blade::line_angle(line.0, line.1), power, self.et0006.slash_offset);
+        let unit = self.zctx.cutter.action;
+        self.zctx.cutter.place_and_play(unit);
         let m = blade::slash_motion(line.0, line.1, !air);
         self.play_id(m.lead(), 2.0);
         let mut tracks = Vec::new();
@@ -240,6 +260,9 @@ impl Controller {
     pub(super) fn blade_pre(&mut self, pad: &PadState, cam_yaw: f32, out: &mut TickOut) {
         let Some(b) = self.blade.as_mut() else { return };
         b.ticks += 1;
+        // `0x00BD2570` (the root's execute): the context's counters
+        // (`+0x5CC`, `+0x5D8`).
+        crate::player::zangeki_tick::ctx_tick(&mut self.zctx);
         // `0x00BF24F0`: the energy drains every frame (not in the prologue),
         // `+0x338C` × `0x00BC4C20` (0.24 while cell 0 is not full on
         // Normal; `player::energy`).
@@ -373,6 +396,28 @@ impl Controller {
         let cutting = matches!(b.phase, Phase::Slash { cut_done: false, .. });
         if b.air && b.landed && !cutting && !matches!(b.phase, Phase::Landing | Phase::Forbid | Phase::Move) {
             ask(100, Req::Landing);
+        }
+        // The machine's state ids (`+0x24` keeps the one before): Cut 0x31,
+        // Tate 0x45, Yoko 0x46, Idle 0x3D, Landing 0x3F. *inferred*: the
+        // others get ids of their own here (only "a slash or not" is read).
+        let sid = match b.phase {
+            Phase::Slash { kind: SlashKind::Cut, .. } => 0x31,
+            Phase::Slash { kind: SlashKind::Tate, .. } => 0x45,
+            Phase::Slash { kind: SlashKind::Yoko, .. } => 0x46,
+            Phase::Idle => 0x3D,
+            Phase::Landing => 0x3F,
+            Phase::Ready => 0x1001,
+            Phase::Hold => 0x1002,
+            Phase::Move => 0x1003,
+            Phase::Forbid => 0x1004,
+        };
+        self.zctx.track_state(sid);
+        // `0x00B8C400` (Idle / Hold / Ready after a slash, with Raiden's
+        // `+0xBFC`): the port spawns none of the objects 0xD0800..0xD0802,
+        // so it only clears the flag.
+        if matches!(b.phase, Phase::Idle | Phase::Hold | Phase::Ready) && self.zctx.prev_slash {
+            let fwd = Quat::from_rotation_y(self.yaw) * Vec3::Z;
+            crate::player::blade_states::face_check(&mut self.zctx.raiden_bfc, self.body.pos, fwd, [None; 3]);
         }
         match b.phase {
             Phase::Landing => {
@@ -514,13 +559,36 @@ impl Controller {
                 // The Zandatsu window (Raiden's kind `+0x40C8` 8 for an
                 // event QTE, 0xF on parts; its other kinds are not modelled)
                 // and the `+0x2F4` clear (Raiden's hit stop `+0x343C` < 0).
-                let kind_40c8 = if b.event.is_some() { 8 } else if b.on_parts { 0xF } else { 0 };
+                let kind_40c8 = crate::player::blade_states::kind_40c8(b.event.is_some(), b.on_parts, matches!(b.child, blade::Child::Chance { .. }));
+                // The rumble (Raiden's `[0x1023]` / `[0x1024]`, vtable
+                // `+0x214` with `[0x1025..0x1027]`): its switch is 0 here.
+                if b.exec.rumble(self.zctx.rumble_on, self.zctx.rumble_max) {
+                    debug!("blade rumble");
+                }
+                // `+0x3E0` (the first hit) → the frame-60 flag (Yoko / Tate
+                // `+0x88`, Cut `+0x1DC`).
+                if self.zctx.work.flag_f8 {
+                    self.zctx.work.flag_f8 = false;
+                    b.first_hit = true;
+                }
                 let w = b.exec.window(&mut self.zctx, kind_40c8, 0, frame);
-                if w.start || w.bbbef0 {
-                    // `0x0085C270` / `0x00BBBEF0`: not ported.
-                    info!("Zandatsu window: {w:?}");
+                if w.start {
+                    out.sounds.push((0.0, crate::player::zangeki_tick::datsu_in(&mut self.zctx).into()));
+                    info!("Zandatsu window opened");
+                }
+                if w.bbbef0 {
+                    crate::player::zangeki_tick::zandatsu_slow(&mut self.zctx, &mut self.slow, false, b.event == Some(0x16), b.air);
                 }
                 self.zctx.clear_2f4(self.slow.hit_frames);
+                // The late re-arm (`+0xB8` / Cut `+0x210`): the work's
+                // `+0x5D8` = 10, then the Blade Mode slow once `+0x5CC` < 0.
+                let (work, late) = b.exec.late_tick(self.zctx.f5cc, kind);
+                if let Some(v) = work {
+                    self.zctx.f5d8 = v;
+                }
+                if let Some(r) = late {
+                    b.slow_for(&self.blade_params, &mut self.slow, r.0, r.1);
+                }
                 let cut = kind == SlashKind::Cut;
                 // Cut samples the stick in its window (frames 5..30,
                 // `+0x1E0` / `+0x1E4`) or all along after a stroke (`+0x568`).
@@ -532,13 +600,23 @@ impl Controller {
                 if cut {
                     // `+0x54`, decided once inside the window: a stroke (0),
                     // a flick (1), strong (2), light (3).
-                    if in_window && b.next.is_none() {
+                    // Gated by `+0x500` = 0.
+                    if in_window && !self.zctx.f500 && b.next.is_none() {
                         if let Some((line, stroke)) = b.stroke_cut() {
                             b.next = Some(Next::Cut(line, stroke));
                         } else if strong {
                             b.next = Some(Next::Tate);
                         } else if light {
                             b.next = Some(Next::Yoko);
+                        }
+                    }
+                    // A decided move calls an opened Zandatsu off: the hit
+                    // stop restored and ended, the Blade Mode slow again.
+                    if in_window && !self.zctx.f500 && b.next.is_some() {
+                        if let Some(r) = b.exec.cut_cancel() {
+                            crate::player::zangeki_tick::restore(&mut self.zctx, &mut self.slow);
+                            self.slow.hit_stop(0.0, 1.0);
+                            b.slow_for(&self.blade_params, &mut self.slow, r.0, r.1);
                         }
                     }
                     if gate {
@@ -763,8 +841,9 @@ impl Controller {
                 // `DAT_01D61AC4`: a rumble is due (`+0xB4` / Cut `+0x20C`).
                 b.exec.cut_entered();
                 // *Inferred*: the slash's first hit (`SlashFirstHitSlot`,
-                // event 0x13, sender not traced) taken as this signal.
-                b.first_hit = true;
+                // event 0x13: the cutter's first 0x100 hit, `0x005EFA10`,
+                // not wired) taken as this signal: context `+0x3E0`.
+                crate::player::controller::blade_work::set_flag_f8(&mut self.zctx.work);
                 // Yoko's `EntryCutTarget` handling (`0x00BE6000`) clears its
                 // frame-45 flag `+0x44` instead of its gate `+0x90` (Tate's
                 // layout), so Yoko never waits: an exe quirk kept as is.
@@ -797,11 +876,17 @@ impl Controller {
             // target is below 0.1 (strong / chance) is re-armed for 5x its
             // time left, ease 0.3. The Zandatsu branch (`+0x78`: kinds 2 / 0xE
             // / 8 outside the prologue, `0x00BBBEF0`) is not reached in R-00.
+            // With the Zandatsu opened the parked hit stop is restored
+            // instead (`0x00B8BD70`, context `+0x3C8`). Cut's second restore
+            // (`0x00C1C880()+0xC` = 0) is not ported.
             Phase::Slash { .. } if b.first_hit && frame >= blade::REARM_FRAME => {
                 b.first_hit = false;
-                if self.slow.timer > 0.0 && self.slow.target_world < 0.1 {
-                    let frames = self.slow.timer * blade::REARM_SCALE;
-                    b.slow_for(&self.blade_params, &mut self.slow, 0.3, frames);
+                let (slow, restore) = b.exec.frame60(self.slow.timer, self.slow.target_world, self.zctx.work.parked);
+                if let Some(r) = slow {
+                    b.slow_for(&self.blade_params, &mut self.slow, r.0, r.1);
+                }
+                if restore {
+                    crate::player::zangeki_tick::restore(&mut self.zctx, &mut self.slow);
                 }
             }
             _ => {}

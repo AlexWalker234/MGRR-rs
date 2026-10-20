@@ -231,16 +231,26 @@ pub struct HitStopRegs {
     pub r3428: f32,
 }
 
-/// The slice of the work handle these helpers touch.
+/// The slice of the work handle these helpers touch. The work (Raiden's
+/// `+0x7D0`) is the Zangeki state context itself
+/// (`StateMachineContextPl0010`): index 0xF2 is the context's `+0x3C8`,
+/// 0xF8..0xFA its `+0x3E0..+0x3E8`, 0x176 its `+0x5D8`. It lives on
+/// [`crate::player::blade_states::ZangekiCtx::work`].
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Work {
-    /// Index 0xF2: the hit stop is parked.
+    /// Index 0xF2 (`+0x3C8`): the hit stop is parked.
     pub parked: bool,
+    /// Index 0xF8 (`+0x3E0`): a slash's first hit (`SlashFirstHitSlot`,
+    /// event 0x13, `0x00B913D0` / `0x00B91AD0`, or `0x00B8BDF0`).
+    pub flag_f8: bool,
     /// Indices 0xF3..0xF7.
     pub saved: Option<HitStopRegs>,
-    /// Index 0xF9.
+    /// Index 0xF9 (`+0x3E4`): a Zandatsu target was created
+    /// (`DatsuTargetCreateSlot`, event 0x14, `0x00B91420` / `0x00B91B20`).
     pub flag_f9: bool,
-    /// Index 0xFA and its vector (0x144..0x147).
+    /// Index 0xFA (`+0x3E8`) and its vector (0x144..0x147, `+0x510`): a
+    /// Kogekko ball was slashed (`SlashKogekkoBallSlot`, event 0x1D,
+    /// `0x00B91470` / `0x00B91B70` → `0x00B8BE50`).
     pub flag_fa: bool,
     pub vec_fa: [f32; 4],
     /// Indices 0xBD, 0x14A, 0x14B, 0x14C.
@@ -268,6 +278,12 @@ pub fn restore_hit_stop(work: &mut Work, regs: &mut HitStopRegs) {
             *regs = s;
         }
     }
+}
+
+/// Original: 0x00B8BDF0 (set flag 0xF8, context `+0x3E0`; the same shape
+/// as `0x00B8BE20`).
+pub fn set_flag_f8(work: &mut Work) {
+    work.flag_f8 = true;
 }
 
 /// Original: 0x00B8BE20 (set flag 0xF9).
