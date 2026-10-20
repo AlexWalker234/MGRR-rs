@@ -110,6 +110,10 @@ pub const AIM_PITCH: (f32, f32) = (-40.0, 35.0);
 /// `0x00BD6DD0`: the cut stick beyond this (`|x| + |y|`) holds the blade
 /// at its angle (`ZangekiHold`, 0x36).
 pub const HOLD_STICK: f32 = 200.0;
+
+/// Ready's gate frame (`0x00BE4C10`: `+0x40` = 12; `0x00BE4D00` tests the
+/// motion against it, and against a literal 12 with the slow mode).
+pub const READY_GATE: f32 = 12.0;
 /// `ZangekiHold`'s exit (`0x00BB5E40`): its motion slots stop with fade 10
 /// (frames). In event kind 8 with event type 0xC the stance slot goes
 /// through `0x00808650(10)` instead (not traced, not modelled).
@@ -439,6 +443,14 @@ pub struct Blade {
     pub angle: f32,
     /// The ready motion's long slow is due (`+0x88`).
     pub ready_slow_due: bool,
+    /// Ready's `+0x34`: the Blade Mode button was pressed during Ready
+    /// (`0x00BE4D00`; cleared by the enter `0x00BE4C10`).
+    pub ready_press: bool,
+    /// Ready's `+0x44`: the motion passed [`READY_GATE`] (`0x00BE4D00`).
+    pub ready_past12: bool,
+    /// Ready's `+0x84`: the Blade Mode button release timer
+    /// ([`super::blade_hold::ready_release`]).
+    pub ready_release: f32,
     /// Ticks in Blade Mode.
     pub ticks: u32,
     /// The cut stick's last samples (`+0x170`, oldest first).
@@ -583,6 +595,9 @@ impl Blade {
             ready_ticks: 0,
             angle: 90.0,
             ready_slow_due: false,
+            ready_press: false,
+            ready_past12: false,
+            ready_release: 0.0,
             ticks: 0,
             history: Vec::with_capacity(HISTORY),
             stroke_cuts: 0,
@@ -671,17 +686,24 @@ impl Blade {
     ///
     /// In an event QTE (`+0xF0` set; *inferred* for event `0x24`: its set-up
     /// in `0x00BCDBC0` was not traced) the held angle eases toward the
-    /// stick's angle by rate² (the event's own centred-stick angles of that
-    /// branch are not ported).
-    pub fn hold_tick(&mut self, s: Vec2, snap: f32) -> Option<f32> {
-        let s = cut_stick(s);
-        self.hold_amount(s);
+    /// pose's angle by rate², the pose taken from the previous frame's
+    /// stick; a centred stick is replaced by the event's own stick
+    /// ([`super::blade_hold::event_centre_stick`]), which the amount reads
+    /// and the next frame keeps. No return to Idle in this branch.
+    /// The event kind 0xF (`+0x330`) mirrors the stick in both branches.
+    ///
+    /// An amount above 0.1 counts `+0x4C` up against `+0x50`; the enter
+    /// (`0x00BE2410`) leaves `+0x50` = 0 and nothing else writes it, so the
+    /// counters clear on the first such frame.
+    pub fn hold_tick(&mut self, s: Vec2, snap: f32, h: &super::blade_hold::HoldInputs) -> Option<f32> {
+        let s = super::blade_hold::hold_stick_in(cut_stick(s), h.f330);
         let prev = self.hold_stick;
-        self.hold_stick = s;
         let pose = if self.event.is_none() {
+            self.hold_amount(s);
             if self.hold_target == 0.0 && self.hold < 0.01 {
                 return None;
             }
+            self.hold_stick = s;
             let want = if self.hold_target == 0.0 { self.angle } else { hold_angle(prev) };
             if self.stroke_cuts < 2 {
                 let d = angle_diff(want, self.angle);
@@ -691,12 +713,21 @@ impl Blade {
             }
             want
         } else {
-            let want = if self.hold_target == 0.0 { self.angle } else { hold_angle(s) };
+            let (s, src) = match super::blade_hold::event_centre_stick(s, h) {
+                Some((v, true)) => (v, v),
+                Some((v, false)) => (v, prev),
+                None => (s, prev),
+            };
+            self.hold_amount(s);
+            self.hold_stick = s;
+            let want = if self.hold_target == 0.0 { self.angle } else { hold_angle(src) };
             if self.hold_target != 0.0 || self.hold >= 0.01 {
                 let d = angle_diff(want, self.angle);
                 self.angle = (self.angle + self.hold_rate * d * self.hold_rate).rem_euclid(360.0);
+                want
+            } else {
+                self.angle
             }
-            want
         };
         if self.hold > 0.1 {
             self.stroke_cuts = 0;
@@ -1394,12 +1425,12 @@ mod tests {
         let s = Vec2::new(0.0, -1000.0);
         b.hold_enter(s);
         // The pose uses the previous frame's stick; the held angle jumps.
-        let pose = b.hold_tick(s, p.hold_snap).unwrap();
+        let pose = b.hold_tick(s, p.hold_snap, &Default::default()).unwrap();
         assert_eq!(pose, hold_angle(cut_stick(s)));
         assert!((b.angle - pose.rem_euclid(360.0)).abs() < 1e-3);
         // Back to centre: the amount fades, then None (-> Idle).
         let mut n = 0;
-        while b.hold_tick(Vec2::ZERO, p.hold_snap).is_some() {
+        while b.hold_tick(Vec2::ZERO, p.hold_snap, &Default::default()).is_some() {
             n += 1;
             assert!(n < 200);
         }

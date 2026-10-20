@@ -20,6 +20,7 @@ pub mod datsu_gut;
 pub mod datsu_gut_ops;
 pub mod datsu_table;
 pub mod debris;
+pub mod debris_budget;
 pub mod debris_objects;
 pub mod debris_slots;
 pub mod effect_helpers;

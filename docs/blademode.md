@@ -1024,6 +1024,37 @@ its unit the one with its index (`0x00943E80` → `0x00944300`). **R-00's soldie
   piece keeps its owner. The cut stage objects' own explosions (`CutModel::explosion`,
   `blade::Explosions`) stay *inferred* (unit 0's timing).
 
+* **Request fields** (`blade::debris_budget`, 2026-10-19): `0x0093DB80` clear request
+  `+0x898` (dropped once `DAT_01DC555C` + `DAT_01DC5564` < 1), `0x0093DC20(n)` purge
+  (`+0x89C` = 1, `+0x8A0` = max n; refused with `DAT_01BEA060 & 0x2000000`; the
+  tick `0x0093DA10` calls `0x00C1C650()` vtable `+0x28` `+0x8A0` times a frame,
+  *unresolved*), `0x0093DC50` low limits (`DAT_01DC5560` / `5568` = 0x80 for 5
+  frames, then 100). `0x00943660` = the request with `DAT_01BEA090 & 0x100000`, the
+  tick, the 12 slots, `0x00942D90`, `0x009418F0`. Slot scans: `0x009432A0` (live
+  handles of an owner), `0x00941570` / `0x00941600` (`+0xBFC` / `+0xC00` on the
+  owner-class `0x01BE9C78` entries). `0x005DDE10`: a `0x30330` piece older than 1/6 s
+  re-aims its explosion to age + 0.1 × rand (`blade::debris::early_explode_at`).
+* **RAY's armour debris** (`boss::spawn_debris`): the exe attaches it with
+  `0x00ACF8B0` → `0x00ACA990` (`obj_base_ac2::PartsModel::attach`); the port has no
+  `Ac2Engine` for the ECS, so the piece is baked at the bone instead (open).
+
+### Hold / Ready execute details *(exe, 2026-10-19; `player::blade_hold`)*
+
+* **Hold `0x00BE2560`, event QTE (`+0xF0`) with the cut stick centred**
+  (|stick| / 1000 < 0.1): Raiden's kind 0xF → stick (1000, −1000), the pose still
+  from the previous stick; kind 0xC → (0, −1000) turned by `+0x341C` /
+  `DAT_01D61AB0` × 145°; else by `+0x330`: 3 / 0x1C 90°, 4 the sweep
+  45° → −45° over `+0x324` 0..150 (`+0x328` > 0), 0xB / 0xD / 0x10 / 0x1B −90°,
+  0xE / 0x11 / 0x14 45°, 0xA / 0x15 −45°, 0x16 −30°, 0x12 0°, else the rounded
+  motion frame (`0x00A959F0`) in degrees; the vector (0, −1000) is turned about Z
+  (row vector). The amount reads it, `+0x60` keeps it. `+0x330` = 0xF mirrors the
+  stick. The tail publishes the guide plane (`DAT_01D618E0`, life 10) as Move does.
+  `+0x4C` / `+0x50`: `+0x50` is 0 from the enter, so the counters clear at once.
+* **Ready `0x00BE4D00`**: `+0x34` = LT pressed; `+0x44` once the motion passes 12
+  (`+0x2F8` = 0; with the slow mode Raiden `+0x40BC` = 1); LT not held → `+0x84`
+  += the world rate, at 5 the context `+0x300` = 0 (held → 0). Dead: the hit-stop
+  ease `+0x4C` / `+0x50` (`+0x50` only zeroed); write-only `+0x8C` / `+0x90`.
+
 ### The slash states' context fields *(exe, 2026-10-19; `player::blade_states`)*
 
 * **Shared slash-enter tail** (Cut `0x00BE1500`, Tate `0x00BE5280`, Yoko
