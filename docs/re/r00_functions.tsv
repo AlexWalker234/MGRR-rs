@@ -1180,7 +1180,7 @@
 0x008E2740	translated	
 0x008E2760	translated	Engine: Physics wrappers
 0x008E28A0	replaced	Engine: Physics wrappers
-0x008E29C0	documented	Engine: Physics wrappers
+0x008E29C0	translated	Engine: Physics wrappers (char_control_queries.rs)
 0x008E29F0	translated	Engine: Physics wrappers
 0x008E2F40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E2FB0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1216,14 +1216,14 @@
 0x008E90C0	translated	Engine: Physics wrappers
 0x008EA0B0	translated	Engine: Physics wrappers
 0x008EA110	replaced	Engine: Physics wrappers
-0x008EAC10	documented	Engine: Physics wrappers
-0x008EAF70	documented	Engine: Physics wrappers
+0x008EAC10	translated	Engine: Physics wrappers (char_control_queries.rs)
+0x008EAF70	translated	Engine: Physics wrappers (char_control_queries.rs)
 0x008EB310	partial	
-0x008EB9C0	documented	Engine: Physics wrappers
+0x008EB9C0	translated	Engine: Physics wrappers (char_control_queries.rs)
 0x008EBAF0	replaced	Engine: Physics wrappers
-0x008EBCD0	documented	Engine: Physics wrappers
+0x008EBCD0	translated	Engine: Physics wrappers (char_control_queries.rs)
 0x008EBEC0	translated	
-0x008EC660	documented	Engine: Physics wrappers
+0x008EC660	translated	Engine: Physics wrappers (char_control_queries.rs)
 0x008EC790	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008EC7B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008EC7C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1251,13 +1251,13 @@
 0x008ED0E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED1E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED2F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008ED304	documented	Engine: Physics wrappers
+0x008ED304	translated	Engine: Physics wrappers (rigid_body_collision.rs)
 0x008ED3B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED460	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008ED474	documented	Engine: Physics wrappers
+0x008ED474	translated	Engine: Physics wrappers (rigid_body_collision.rs)
 0x008ED540	translated	Stage collision: room col load toggles
 0x008ED640	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008ED654	documented	Engine: Physics wrappers
+0x008ED654	translated	Engine: Physics wrappers (rigid_body_collision.rs)
 0x008ED750	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED840	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED8E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1310,56 +1310,56 @@
 0x008EFF90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0060	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0140	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F01E0	documented	Engine: Physics wrappers
-0x008F03A0	documented	Engine: Physics wrappers
-0x008F0450	documented	Engine: Physics wrappers
+0x008F01E0	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F03A0	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F0450	translated	Engine: Physics wrappers (rigid_body_collision.rs)
 0x008F05D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0770	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0A10	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0A40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0AF0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F0EA0	documented	Engine: Physics wrappers
-0x008F0F00	documented	Engine: Physics wrappers
-0x008F0FA0	documented	Engine: Physics wrappers
-0x008F1040	documented	Engine: Physics wrappers
-0x008F12D0	documented	Engine: Physics wrappers
-0x008F1600	documented	Engine: Physics wrappers
-0x008F18C0	documented	Engine: Physics wrappers
+0x008F0EA0	replaced	Engine: Physics wrappers: Havok world step (0x00904650 / 0x00904680 / 0x00904370), the port's physics step
+0x008F0F00	replaced	Engine: Physics wrappers: Havok world step (0x00904650 / 0x00904680 / 0x00904370), the port's physics step
+0x008F0FA0	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F1040	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F12D0	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F1600	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F18C0	translated	Engine: Physics wrappers (rigid_body_collision.rs)
 0x008F1F20	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F1F80	documented	Engine: Physics wrappers
+0x008F1F80	translated	Engine: Physics wrappers (rigid_body_collision.rs)
 0x008F2030	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F2390	documented	Engine: Physics wrappers
-0x008F2440	documented	Engine: Physics wrappers
-0x008F2520	documented	Engine: Physics wrappers
-0x008F2630	documented	Engine: Physics wrappers
-0x008F2A60	documented	Engine: Physics wrappers
-0x008F2B00	documented	Engine: Physics wrappers
-0x008F2B20	documented	Engine: Physics wrappers
-0x008F2CD0	documented	Engine: Physics wrappers
-0x008F2EA0	documented	Engine: Physics wrappers
-0x008F3030	documented	Engine: Physics wrappers
-0x008F30E0	documented	Engine: Physics wrappers
+0x008F2390	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F2440	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F2520	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F2630	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F2A60	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F2B00	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F2B20	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F2CD0	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F2EA0	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F3030	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F30E0	translated	Engine: Physics wrappers (rigid_body_collision.rs)
 0x008F32A0	translated	Physics wrappers
-0x008F33D0	documented	Engine: Physics wrappers
-0x008F3840	documented	Engine: Physics wrappers
-0x008F3970	documented	Engine: Physics wrappers
-0x008F3C70	documented	Engine: Physics wrappers
-0x008F3C80	documented	Engine: Physics wrappers
-0x008F3CB0	documented	Engine: Physics wrappers
-0x008F40F0	documented	Engine: Physics wrappers
-0x008F4670	documented	Engine: Physics wrappers
+0x008F33D0	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F3840	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F3970	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F3C70	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F3C80	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F3CB0	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F40F0	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F4670	translated	Engine: Physics wrappers (rigid_body_collision.rs)
 0x008F46B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F46C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F46D0	documented	Engine: Physics wrappers
+0x008F46D0	translated	Engine: Physics wrappers (rigid_body_collision.rs)
 0x008F4760	partial	Engine: Physics wrappers
 0x008F4FE0	partial	Engine: Physics wrappers
 0x008F5990	partial	Engine: Physics wrappers
 0x008F5CD0	partial	Engine: Physics wrappers
 0x008F63F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F6410	partial	Engine: Physics wrappers
-0x008F71E0	documented	Engine: Physics wrappers
-0x008F7700	documented	Engine: Physics wrappers
+0x008F71E0	translated	Engine: Physics wrappers (rigid_body_collision.rs)
+0x008F7700	translated	Engine: Physics wrappers (rigid_body_collision.rs)
 0x008F7780	translated	Engine: Physics wrappers
 0x008F7CD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F7CE0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -2387,46 +2387,46 @@
 0x009825F0	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x00982690	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009826A0	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009826D0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009827A0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x00982AB0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x00982BF0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x00982F00	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009832C0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009826D0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
+0x009827A0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
+0x00982AB0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
+0x00982BF0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
+0x00982F00	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
+0x009832C0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
 0x00983FD0	documented	Engine: Game system
 0x009841C0	documented	Engine: Game system
-0x00984620	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x00984650	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x00984670	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009846C0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x00984A00	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00984620	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
+0x00984650	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
+0x00984670	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
+0x009846C0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
+0x00984A00	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
 0x00984F50	replaced	Engine: Math and containers
 0x00985150	replaced	Engine: Math and containers
 0x009853F0	replaced	Engine: Math and containers
 0x009855F0	replaced	Engine: Math and containers
 0x00987DD0	documented	Engine: Game system
-0x009880B0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x00989190	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009891A0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009891B0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x0098E6D0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x0098E6E0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x0099A2E0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009880B0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
+0x00989190	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
+0x009891A0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
+0x009891B0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
+0x0098E6D0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
+0x0098E6E0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (ui/mouse_areas.rs)
+0x0099A2E0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
 0x0099A390	documented	Engine: Other functions in these ranges
 0x0099A460	documented	Engine: Other functions in these ranges
-0x009C3BA0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C3BA0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
 0x009C3E30	documented	Engine: Game system
 0x009C4020	documented	Engine: Game system
 0x009C4120	documented	Engine: Game system
-0x009C42F0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C42F0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
 0x009C44E0	documented	Engine: Game system
 0x009C4980	documented	Engine: Game system
-0x009C4B00	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C4B40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C4BF0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C4B00	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
+0x009C4B40	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
+0x009C4BF0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
 0x009C5300	translated	Post chain: final pass FilterShaderGather(Noise) (render::filter)
-0x009C5530	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C5600	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C5530	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
+0x009C5600	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
 0x009C56D0	documented	Engine: Game system
 0x009C5F50	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C6470	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
@@ -2447,37 +2447,37 @@
 0x009C8B00	documented	Engine: Game system
 0x009C8BA0	documented	Engine: Game system
 0x009C8C00	documented	Engine: Game system
-0x009C9410	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C9410	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
 0x009C9490	documented	Engine: Sound helpers
 0x009C94E0	documented	Engine: Sound helpers
-0x009CA1B0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CA8A0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CAB20	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CABD0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CAE00	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CB4F0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CA1B0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (collision_se.rs)
+0x009CA8A0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (collision_se.rs)
+0x009CAB20	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (collision_se.rs)
+0x009CABD0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (collision_se.rs)
+0x009CAE00	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (collision_se.rs)
+0x009CB4F0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (collision_se.rs)
 0x009CB5A0	documented	Engine: Sound helpers
 0x009CB610	documented	Engine: Sound helpers
 0x009CB680	documented	Engine: Sound helpers
-0x009CB9F0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CBA50	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CC2E0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CC420	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CB9F0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (collision_se.rs)
+0x009CBA50	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (collision_se.rs)
+0x009CC2E0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (collision_se.rs)
+0x009CC420	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (collision_se.rs)
 0x009CC4E0	replaced	port renderer / engine (wgpu, Bevy)
-0x009CD310	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CE370	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CE380	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CE390	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CE4A0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CEF70	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CF0E0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CF0F0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CF300	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009D18A0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009D18F0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CD310	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
+0x009CE370	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
+0x009CE380	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
+0x009CE390	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
+0x009CE4A0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
+0x009CEF70	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
+0x009CF0E0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
+0x009CF0F0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
+0x009CF300	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730): EspControllerBullet destructor body (vtable reset + cEspControler dtor 0x00EAAB00), Rust Drop
+0x009D18A0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
+0x009D18F0	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
 0x009D1CA0	translated	Effects: EffectAttr requests (FrameCallBan, call entry)
 0x009D1E40	translated	Effects: id-class predicates (hit_volume::ExeIds)
-0x009D1F40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009D1F40	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (collision_se.rs)
 0x009D2B00	replaced	Engine: Math and containers
 0x009D2F00	translated	Engine: Math and containers
 0x009D3240	translated	Engine: Math and containers
@@ -3017,17 +3017,17 @@
 0x00A4C720	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4C810	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4C980	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A4D610	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A4D630	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A4D610	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (main_loop_flags.rs)
+0x00A4D630	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (main_loop_flags.rs)
 0x00A4DBA0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A4DC30	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A4DD00	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A4EB30	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A4ED40	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A4F560	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A4F560	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (main_loop_flags.rs)
 0x00A4F9B0	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A4FA60	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A50660	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A50660	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (main_loop_flags.rs)
 0x00A50830	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A50920	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A50A50	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
@@ -3036,11 +3036,11 @@
 0x00A51540	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A517B0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A51A90	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A52510	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A52AD0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A52F10	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A53360	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A54A60	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A52510	partial	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (main_loop_flags.rs): flag-driven frame args ported; engine calls (render, sound, jobs) are the port's loop in game.rs
+0x00A52AD0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0): main cleanup (engine/middleware teardown), the port's shutdown
+0x00A52F10	partial	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (main_loop_flags.rs): data root, render mode, job CPUs, heap sizes ported; engine/middleware init replaced by the port's startup
+0x00A53360	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0): program entry (startup, loop, cleanup, exit), the port's main.rs
+0x00A54A60	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (enemy/bezier_path.rs)
 0x00A54AE0	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A54B20	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A56440	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
@@ -3052,12 +3052,12 @@
 0x00A57A00	translated	Engine helpers
 0x00A581B0	translated	RAY
 0x00A585A0	documented	RAY
-0x00A5C570	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A5DC60	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A5DCC0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A5C570	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A5DC60	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (enemy/bezier_path.rs)
+0x00A5DCC0	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (enemy/bezier_path.rs)
 0x00A5E090	translated	RAY
-0x00A603A0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A60400	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A603A0	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (enemy/bezier_path.rs)
+0x00A60400	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (enemy/bezier_path.rs)
 0x00A69130	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A692D0	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6A060	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
@@ -3119,19 +3119,19 @@
 0x00A6CB80	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6CBC0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6D060	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6DD90	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A6DD90	translated	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730) (game_sys2.rs)
 0x00A70E20	translated	Effects: area 10 key switch (Enter/Tab)
-0x00A7C740	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C740	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
 0x00A7C7E0	translated	Main loop: process live flag (+0x28 & 3 == 0; enemy/cut_permit.rs process_live)
-0x00A7C7F0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7C800	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7C810	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7C890	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7C8A0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7C8B0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7C8D0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7C8F0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7C910	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C7F0	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7C800	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7C810	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7C890	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7C8A0	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7C8B0	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7C8D0	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7C8F0	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7C910	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
 0x00A7C930	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A7C940	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A7C950	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
@@ -3139,21 +3139,21 @@
 0x00A7C970	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A7C990	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A7C9B0	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7CA20	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7CA30	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7CE60	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7CE90	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7CEC0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7CF00	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7CF90	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7D000	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7CA20	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7CA30	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7CE60	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7CE90	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7CEC0	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7CF00	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7CF90	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7D000	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
 0x00A7F290	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7F2B0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7F3B0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7F440	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7F600	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7F660	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A7F7B0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7F2B0	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7F3B0	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7F440	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7F600	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7F660	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
+0x00A7F7B0	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (obj_list.rs)
 0x00A802E0	translated	Blade engine: Object base
 0x00A803A0	translated	Blade engine: Object base
 0x00A805F0	translated	Blade engine: Object base

@@ -120,6 +120,8 @@ pub struct CharBody {
     pub refreshes: u32,
     /// Phantom removed from the world (0x00905E50 on +0x160).
     pub phantom_removed: bool,
+    /// Proxy data +0x70 (the up vector `0x008E29C0` stores).
+    pub vec_70: Vec4,
 }
 
 impl Default for CharBody {
@@ -134,6 +136,7 @@ impl Default for CharBody {
             shape: CharShape { kind: ShapeKind::Sphere, radius: 0.0, vertex_a: [0.0; 4], vertex_b: [0.0; 4], padding: 0.0 },
             refreshes: 0,
             phantom_removed: false,
+            vec_70: [0.0; 4],
         }
     }
 }
@@ -189,6 +192,10 @@ pub struct CharacterControl {
     pub field_1cc: u32,
     pub field_1d0: u32,
     pub body: CharBody,
+    /// +0x140 up vector.
+    pub up: Vec4,
+    /// +0x164.
+    pub field_164: u32,
     /// Error log lines the exe sends to its debug print.
     pub log: Vec<String>,
 }
@@ -234,6 +241,8 @@ impl CharacterControl {
             field_1cc: 0,
             field_1d0: 0,
             body,
+            up: [0.0; 4],
+            field_164: 0,
             log: Vec::new(),
         }
     }
