@@ -14,6 +14,23 @@ use crate::player::controller::wrap_angle;
 pub const RUN_LEN2: f32 = 810_000.0;
 /// The attack-chooser config `0x00C07A90` passes to `0x00C070A0` (ten words).
 pub const FREE_RUN_CHOOSER_CFG: [u32; 10] = [0, 0, 1, 1, 0, 0, 0, 0, 1, 1];
+/// The chooser config `0x00C0AD40` (duel attack 0x7B input) builds on its stack for both
+/// of its `0x00C070A0` calls (from the listing at `0x00C0ADD8`): words 4 and 6 are set,
+/// so the chooser only runs inside its window (see [`chooser_window`]).
+pub const DUEL_INPUT_CHOOSER_CFG: [u32; 10] = [0, 0, 1, 1, 1, 1, 1, 0, 1, 1];
+
+/// Original: 0x00C070A0 (the window) -- with config word 4 or 6 set, the chooser needs
+/// motion flag 1 (`0x00A8C760(1)`), or motion flag 0x18 with `+0x39E0`; otherwise it
+/// runs at any time. Under Sam's duel (`DAT_01BEA090 & 0x10`) a closed window returns 0
+/// before the presses are read, so the duel's `0x7B` re-entry from `0x00C0AD40` is only
+/// taken inside that window (settled batch 13).
+pub fn chooser_window(cfg: &[u32; 10], flag1: bool, flag18: bool, f39e0: u32) -> bool {
+    if cfg[4] != 0 || cfg[6] != 0 {
+        flag1 || (flag18 && f39e0 != 0)
+    } else {
+        true
+    }
+}
 /// Grab ids `0x00B8D3B0` asks the target about, in order.
 pub const GRAB_IDS: [u32; 4] = [0x26, 0x3B, 0x35, 0x3E];
 /// `0x00B8D3B0` reach: 2.25 (`DAT_0163DE00`), 6.25 (`DAT_0163D190`) when the target
@@ -402,6 +419,11 @@ impl RaidenWork {
 
     /// The walk tail every action input ends with (`0x00B94500`, chooser, free run, walk/run).
     fn walk_tail(&self, g: &GameFlags, e: &mut impl InputsEngine) {
+        self.walk_tail_with(g, e, None)
+    }
+
+    /// [`Self::walk_tail`] with the caller's chooser config for the button-0 chooser.
+    fn walk_tail_with(&self, g: &GameFlags, e: &mut impl InputsEngine, cfg: Option<&[u32; 10]>) {
         let _ = e.motion_flag(0x1C);
         let fr = e.motion_flag(0x11);
         let j = e.motion_flag(0x1C);
@@ -409,7 +431,7 @@ impl RaidenWork {
             return;
         }
         if e.motion_flag(0) {
-            if e.chooser(None) {
+            if e.chooser(cfg) {
                 return;
             }
             if e.free_run_allowed() {
@@ -501,8 +523,9 @@ impl RaidenWork {
             e.start_blade();
             return;
         }
-        if !e.chooser(None) {
-            self.walk_tail(g, e);
+        let cfg = Some(&DUEL_INPUT_CHOOSER_CFG);
+        if !e.chooser(cfg) {
+            self.walk_tail_with(g, e, cfg);
         }
     }
 
@@ -1174,6 +1197,14 @@ mod tests {
         let mut e = E { mesh: Some(0), kind: 0, ..Default::default() };
         weapon_mesh_bits(&mut e);
         assert_eq!(e.mesh, Some(0x200));
+    }
+
+    #[test]
+    fn duel_chooser_window() {
+        assert!(!chooser_window(&DUEL_INPUT_CHOOSER_CFG, false, false, 0));
+        assert!(chooser_window(&DUEL_INPUT_CHOOSER_CFG, true, false, 0));
+        assert!(chooser_window(&DUEL_INPUT_CHOOSER_CFG, false, true, 1));
+        assert!(chooser_window(&FREE_RUN_CHOOSER_CFG, false, false, 0));
     }
 
     #[test]

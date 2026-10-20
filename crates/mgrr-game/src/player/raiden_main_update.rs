@@ -301,19 +301,101 @@ pub fn knockback_moves(t: f32) -> bool {
 ///
 /// `+0x10C0` runs down while ≥ 0; inside [`knockback_moves`] it applies `+0x10B0..+0x10BC`
 /// like [`apply_decaying`].
-#[allow(dead_code)] // tested pure port; 0x00C064C0 is partial
 pub fn knockback(timer: &mut f32, pos: &mut [f32; 3], vel: &mut [f32; 3], dt: f32, decay: f32) {
     if *timer >= 0.0 {
         *timer -= dt;
     }
     if knockback_moves(*timer) {
-        apply_decaying(pos, vel, dt, decay);
+        for k in 0..3 {
+            pos[k] += vel[k] * dt;
+        }
     }
+    // The decay runs every frame, also outside the windows.
+    for v in vel.iter_mut() {
+        *v *= decay;
+    }
+}
+
+/// Decay bases of `0x00C064C0`'s `0x00FDC1F0` (`_CIpow(base, dt)`, `dt` = `+0x910`): the
+/// extra velocity `+0x1020` (`DAT_0163DEB0`, the double of 0.7f) and the knockback
+/// `+0x10B0` (`DAT_01640848`, 0.96f).
+pub const EXTRA_VEL_DECAY_BASE: f64 = 0.7f32 as f64;
+pub const KNOCKBACK_DECAY_BASE: f64 = 0.96f32 as f64;
+
+/// Original: 0x00C064C0 (decay factor) -- `base ^ dt` (`0x00FDC1F0`).
+pub fn decay_factor(base: f64, dt: f32) -> f32 {
+    base.powf(dt as f64) as f32
+}
+
+/// Original: 0x00C064C0 (debug hit stops) -- motion flags 0xE / 0xF / 0x10 (`0x00A8C760`)
+/// each call `0x00B7AB80(2.0, rate)` with 0.01 / 0.05 / 0.1, in that order. Returns the
+/// calls made.
+pub fn debug_hit_stops(flag: impl Fn(u32) -> bool) -> Vec<(f32, f32)> {
+    [(0xE, 0.01), (0xF, 0.05), (0x10, 0.1)].into_iter().filter(|(f, _)| flag(*f)).map(|(_, r)| (2.0, r)).collect()
+}
+
+/// The proxy sweeps of [`push_out`] (`0x008EAF70(delta, pos, 1, 0, 0.01)` on the
+/// character proxy `+0x764`): `Some(end)` when the sweep moved without a hit.
+pub trait ProxySweep {
+    /// `0x008EAF70`: sweep from `pos` by `delta`; non-zero result = clear, with the end.
+    fn sweep(&mut self, delta: [f32; 4], pos: [f32; 4], radius: f32) -> Option<[f32; 4]>;
+    /// `0x008E4580(pos, 1)`: put the proxy at `pos`.
+    fn place(&mut self, pos: [f32; 4]);
+    /// Proxy `+0x124` = 0.
+    fn clear_124(&mut self);
+}
+
+/// Sweep tolerance (`DAT_0163CCE0`) and the drop probe (`DAT_0163D300`).
+pub const PUSH_OUT_TOL: f32 = 0.01;
+pub const PUSH_OUT_DROP: f32 = -0.2;
+
+/// Original: 0x00C064C0 (push-out sweep) -- with `+0x3B64` and `+0x3B68` set: the move
+/// from the last position `+0x900` to `pos` is swept; when blocked (result 0), the proxy
+/// is placed at `pos` and a 0.2 m drop is swept from there, whose end's y becomes the
+/// position's y (and proxy `+0x124` = 0). `+0x3B68` is cleared afterwards either way.
+pub fn push_out(pos: &mut [f32; 4], last: [f32; 4], f3b64: u32, f3b68: &mut u32, p: &mut impl ProxySweep) {
+    if f3b64 != 0 && *f3b68 != 0 {
+        let delta = std::array::from_fn(|k| pos[k] - last[k]);
+        if p.sweep(delta, *pos, PUSH_OUT_TOL).is_none() {
+            p.place(*pos);
+            if let Some(end) = p.sweep([0.0, PUSH_OUT_DROP, 0.0, 0.0], *pos, PUSH_OUT_TOL) {
+                pos[1] = end[1];
+                p.clear_124();
+            }
+        }
+    }
+    *f3b68 = 0;
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn b13_decay_debug_push_out() {
+        assert!((decay_factor(EXTRA_VEL_DECAY_BASE, 1.0) - 0.7).abs() < 1e-6);
+        assert!((decay_factor(KNOCKBACK_DECAY_BASE, 1.0) - 0.96).abs() < 1e-6);
+        assert_eq!(debug_hit_stops(|f| f != 0xF), vec![(2.0, 0.01), (2.0, 0.1)]);
+        let (mut t, mut p, mut v) = (20.0, [0.0; 3], [1.0; 3]);
+        knockback(&mut t, &mut p, &mut v, 1.0, 0.5);
+        assert_eq!((p, v), ([0.0; 3], [0.5; 3]));
+        struct S(Vec<&'static str>);
+        impl ProxySweep for S {
+            fn sweep(&mut self, d: [f32; 4], _: [f32; 4], _: f32) -> Option<[f32; 4]> {
+                self.0.push("sweep");
+                (d[1] < 0.0).then_some([0.0, 0.8, 0.0, 0.0])
+            }
+            fn place(&mut self, _: [f32; 4]) {
+                self.0.push("place");
+            }
+            fn clear_124(&mut self) {
+                self.0.push("clear");
+            }
+        }
+        let (mut s, mut pos, mut f68) = (S(vec![]), [1.0, 1.0, 0.0, 1.0], 1);
+        push_out(&mut pos, [0.0; 4], 1, &mut f68, &mut s);
+        assert_eq!((pos[1], f68, s.0), (0.8, 0, vec!["sweep", "place", "sweep", "clear"]));
+    }
 
     fn scan_input() -> QteScanInput {
         QteScanInput { action: 1, life: 10, ..Default::default() }

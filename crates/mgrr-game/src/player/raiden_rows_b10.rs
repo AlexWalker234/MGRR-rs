@@ -472,7 +472,9 @@ pub fn chooser_missile_run(
     b8fc60: bool,
     stage: u32,
 ) -> Option<u32> {
-    if f920 > 2.0 && cond_e18 && target {
+    // Batch 13: the exe tests phase 3 and `f920 >= 2` here (`raiden_b13::missile_input_3d`
+    // is the full port with the handles).
+    if phase == 3 && f920 >= 2.0 && cond_e18 && target {
         return Some(0x3E);
     }
     if phase == 3 && (!target || !target_obj || tgt_4e4 != 0) {
@@ -668,6 +670,9 @@ pub struct RaidenConsts {
     pub f170: f32,
     pub f174: f32,
 }
+
+/// `DAT_0163B728` (0.1).
+pub const C_0163B728: f32 = 0.1;
 
 pub fn raiden_consts(c163b728: f32) -> RaidenConsts {
     RaidenConsts {
@@ -926,19 +931,20 @@ pub fn node_value(n: &mut LightNode, groups: &LightGroups) {
 /// Original: 0x00E087F0 (per-node fade step)
 /// Returns false when the node should be unlinked and pooled.
 pub fn node_step(n: &mut LightNode, groups: &LightGroups) -> bool {
+    // The `+0x24` hold belongs inside the `+0x1C` test (batch 13 fix).
     if n.f1c != 0 {
         if n.f24 < 1.0 {
             n.f20 -= 1.0;
-            if n.f20 <= 0.0 {
+            if n.f20 < 1.0 {
                 n.f14 = 1.0;
                 n.f20 = 0.0;
                 n.f1c = 0;
             }
+            n.f10 = n.f14;
+        } else {
+            n.f10 = 1.0;
+            n.f24 -= 1.0;
         }
-        n.f10 = n.f14;
-    } else {
-        n.f10 = 1.0;
-        n.f24 -= 1.0;
     }
     node_value(n, groups);
     n.life >= 1.0
@@ -1018,7 +1024,8 @@ mod tests {
         assert_eq!(chooser_missile_run(3, 0.0, false, false, false, false, 0, false, 0xA15), Some(0x3F));
         assert_eq!(chooser_missile_run(3, 0.0, false, true, true, false, 0, false, 0), Some(0x3E));
         assert_eq!(chooser_missile_run(3, 0.0, false, true, true, false, 0, true, 0), Some(0xD5));
-        assert_eq!(chooser_missile_run(2, 3.0, true, false, true, true, 0, false, 0), Some(0x3E));
+        assert_eq!(chooser_missile_run(3, 3.0, true, false, true, true, 0, false, 0), Some(0x3E));
+        assert_eq!(chooser_missile_run(2, 3.0, true, false, true, true, 0, false, 0), None);
         assert_eq!(chooser_missile_run(2, 0.0, false, false, true, true, 0, false, 0), None);
     }
 
