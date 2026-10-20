@@ -5797,7 +5797,7 @@
 0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing not)
 0x00B99960	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
 0x00B99D60	translated	player/aerial_attack_5e.rs
-0x00B9BFD0	translated	Raiden duel attack 0x7B state (raiden_action_work::duel; matches the exe; wiring is the controller's)
+0x00B9BFD0	partial	Raiden duel input: exe logic in raiden_action_work (DUEL_INPUT_CHOOSER_CFG, chooser_window); the live chooser (controller/action_inputs.rs) does not test the window yet
 0x00B9D240	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
 0x00B9D430	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
 0x00B9D610	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -6383,7 +6383,7 @@
 0x00C0A740	not in port	Raiden: action inputs (action 0x6D: entered only from 0x006AD880, outside Raiden)
 0x00C0A9A0	translated	Raiden action input 0x6E: typed and live via controller/exe_inputs.rs; vt+0x34C (forced event) answers false (not modelled), phase 1 inferred
 0x00C0AB70	translated	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0AD40	translated	Raiden duel input 0x7B (raiden_action_work: DUEL_INPUT_CHOOSER_CFG, chooser_window: chooser only inside motion flag 1 / flag 0x18 + 0x39E0 window)
+0x00C0AD40	partial	Raiden duel input: exe logic in raiden_action_work (DUEL_INPUT_CHOOSER_CFG, chooser_window); the live chooser (controller/action_inputs.rs) does not test the window yet
 0x00C0AF10	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B0E0	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B2B0	translated	Raiden: repeated small functions (functions.md raiden pass)
