@@ -50,7 +50,11 @@ impl Controller {
     /// theirs to `Behavior_requestAnimationByMap`).
     pub(super) fn play_id_fade(&mut self, id: u32, fade: f32) -> bool {
         let Some(u) = self.lib.map.get(id).cloned() else { return false };
-        self.play_motion_m(&u.motion, u.looping, fade, u.start_frame.unwrap_or(0.0), Vec3::ONE, u.mirror)
+        let ok = self.play_motion_m(&u.motion, u.looping, fade, u.start_frame.unwrap_or(0.0), Vec3::ONE, u.mirror);
+        if ok {
+            self.unit_id = Some(id);
+        }
+        ok
     }
 
     pub(super) fn foot_effects(&mut self, pad: &PadState, frame_before: f32) {
@@ -176,7 +180,9 @@ impl Controller {
     pub(super) fn play_vault_unit(&mut self, id: u32, scale: Vec3, start: f32) {
         let Some(u) = self.lib.map.get(id).cloned() else { return };
         let start = if start > 0.0 { start } else { u.start_frame.unwrap_or(0.0) };
-        self.play_motion(&u.motion, false, u.interpolate.unwrap_or(3.0), start, scale);
+        if self.play_motion(&u.motion, false, u.interpolate.unwrap_or(3.0), start, scale) {
+            self.unit_id = Some(id);
+        }
     }
 
     /// `0x00BB1110(first)`: the short cliff's unit by the record's height

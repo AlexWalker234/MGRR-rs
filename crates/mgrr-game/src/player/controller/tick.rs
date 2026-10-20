@@ -229,11 +229,15 @@ impl Controller {
                 let (f0, _) = self.player.flags();
                 let move_ok = f0 & flag0::MOVE_CANCEL != 0 || self.cancel_frame_reached();
                 let parkour = (quick || ended || self.cancel_frame_reached()).then(|| self.parkour_kind(pad)).flatten();
+                // `0x00BDF1A0` (`controller/body_wire.rs`): units 100 / 0x66
+                // ask for Idle (0x32) with the stick or the button off, 0x66
+                // for the Dash (0x32) with both.
+                let landing = self.body_landing_requests(pad).top().map(|(id, _)| id);
                 if let Some(kind) = parkour {
                     self.start_over_jump(kind);
-                } else if run_held && (quick || ended) {
+                } else if landing == Some(crate::player::raiden_body_states::state::DASH) || (run_held && (quick || ended)) {
                     self.enter(Act::NinjaRun, pad, cam_yaw);
-                } else if self.land_unit == Some(anim::NINJA_LAND) && !run_held {
+                } else if landing == Some(crate::player::raiden_body_states::state::IDLE) {
                     self.enter(Act::Idle, pad, cam_yaw);
                 } else if let Some(next) = self.ground_choice(pad).filter(|n| *n != Act::NinjaRun && (!matches!(n, Act::Walk | Act::Run) || move_ok)) {
                     self.enter(next, pad, cam_yaw);
@@ -242,10 +246,34 @@ impl Controller {
                 }
             }
             Act::NinjaStop => {
+                // `IdleStatePl0010_execute` (`0x00BCA750`) out of the dash, with
+                // its stop unit 8..11 on the base layer (`controller/body_wire.rs`):
+                // the free-run requests only once the stop has played with the
+                // blade in (`+0xB74`), or in the stop's cancel window with the
+                // stick past `kLowerLimitOfWalk`; the height requests 0x16 / 0x15
+                // (100) with the run button up. Priorities: 100, the turn 0x4B,
+                // the parkour 0x32, the dash 0x19.
+                let req = self.body_idle_execute(pad);
+                let run_held = moving && pad.held(action::NINJA_RUN);
+                let parkour = req.parkour.then(|| self.parkour_kind(pad)).flatten();
+                let turn = req.turn && run_held && self.idle_turned != Some(self.tick) && target_yaw.is_some_and(|t| wrap_angle(t - self.yaw).abs() >= std::f32::consts::FRAC_PI_4);
+                let height = req.top().and_then(|(id, _)| super::body_wire::height_kind(id));
                 let (f0, _) = self.player.flags();
                 let unit_cancel = self.cancel_frame_reached();
-                if (f0 & flag0::MOVE_CANCEL != 0 || unit_cancel || self.act_time > 0.25) && self.ground_choice(pad).is_some() {
-                    let next = self.ground_choice(pad).unwrap();
+                // inferred: the exe leaves the free-run Idle for the `Pl0000`
+                // actions (attacks, jumps, walking) by a path not traced; the
+                // port keeps its move-cancel gate for those, never the dash.
+                let other = self.ground_choice(pad).filter(|n| *n != Act::NinjaRun);
+                if let Some(kind) = height {
+                    self.start_over_jump(kind);
+                } else if turn {
+                    self.yaw = target_yaw.unwrap_or(self.yaw);
+                    self.idle_turned = Some(self.tick + 1);
+                } else if let Some(kind) = parkour {
+                    self.start_over_jump(kind);
+                } else if req.dash_or_idle && run_held {
+                    self.enter(Act::NinjaRun, pad, cam_yaw);
+                } else if let Some(next) = other.filter(|_| f0 & flag0::MOVE_CANCEL != 0 || unit_cancel || self.act_time > 0.25) {
                     self.enter(next, pad, cam_yaw);
                 } else if self.player.finished() && !(self.act == Act::NinjaStop && self.prologue && self.drawn && self.player.overlay.is_some()) {
                     // (`0x00BAB570`: in the prologue the stop's end waits
@@ -396,7 +424,8 @@ impl Controller {
                     // Gear-up: `+0x44` counts the held run while the loop
                     // plays; at 100 frames the gear goes to 3 through
                     // `0x3D` / `0x3E` (EST 9 and 8 with it), `+0x48` waits 1 s.
-                    if self.dash_loop && held {
+                    // (`+0x50`, `DashStatePl0010` init / enter / update.)
+                    if self.dash_w.f50 && held {
                         if self.gear_wait <= 0.0 {
                             if self.gear < 3 {
                                 self.gear_time += dt;
@@ -405,6 +434,7 @@ impl Controller {
                                     self.gear_time = 0.0;
                                     self.gear_wait = GEAR_UP_WAIT;
                                     self.dash_loop = false;
+                                    self.dash_w.f50 = false;
                                     let id = self.by_foot_phase(anim::NINJA_GEAR_UP);
                                     self.play_id(id, 0.0);
                                     self.fx.push(FxEvent { est: 9, at: FxAt::Root, ctl: None });
@@ -415,11 +445,9 @@ impl Controller {
                             self.gear_wait = (self.gear_wait - dt).max(0.0);
                         }
                     }
-                    // `FUN_00BAA0F0`: the start motion or the gear-up ended →
-                    // the gear's loop.
-                    if !self.dash_loop && self.player.finished() {
-                        self.play_dash_loop(5.0);
-                    }
+                    // `0x00BAA0F0`: the start `0x36` or the gear-up `0x3D` /
+                    // `0x3E` ended → the gear's loop (blend 5), `+0x50` set.
+                    self.body_dash_update();
                     // The lean (`+0x58`): the remaining turn angle (`+0x9F0`,
                     // degrees) less `kThresholdAngleOfRotation` outside it,
                     // clamped to ±60, eased 0.2 a frame into the blend node.

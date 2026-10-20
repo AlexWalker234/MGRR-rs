@@ -7,7 +7,7 @@
 //!
 //! Engine calls are [`BodyEngine`] methods, called in the exe's order; the words the
 //! functions write are in the plain structs. State requests are `0x00D82510(id, prio)`.
-#![allow(dead_code)] // tested pure ports; the controller runs its own state code
+#![allow(dead_code)] // the parts not wired live (`controller/body_wire.rs`) stay tested ports
 
 /// `kLowerLimitOfWalk` squared stand-in used by the Idle's height test: the stick
 /// length² past 160000 (400², `0x00BCA750`).
@@ -24,8 +24,10 @@ pub mod state {
     pub const DASH: u32 = 10;
     pub const FALL_E: u32 = 0xE;
     pub const IDLE: u32 = 0x11;
-    pub const HEIGHT_15: u32 = 0x15;
-    pub const HEIGHT_16: u32 = 0x16;
+    /// `LowOverJumpStatePl0010` and `MiddleCatLeapStatePl0010` (the state factory
+    /// `0x00B91CC0`, `raiden_state_factory::STATE_TABLE`): the height requests.
+    pub const LOW_OVER_JUMP: u32 = 0x15;
+    pub const MIDDLE_CAT_LEAP: u32 = 0x16;
 }
 
 /// Units whose presence in the motion map (`0x00A95CE0`) sends `0x00BC9C70` straight
@@ -325,10 +327,10 @@ pub fn idle_execute(w: &mut IdleWork, b: &BodyIn, f5080: &mut u32, e: &mut impl 
     if !b.run_held && IDLE_HEIGHT_STICK2 < b.stick2 {
         let h = b.reach(e);
         if b.rec_384 && b.rec_388 <= h {
-            e.request(state::HEIGHT_16, 100);
+            e.request(state::MIDDLE_CAT_LEAP, 100);
         }
         if b.rec_234 && b.rec_238 <= h {
-            e.request(state::HEIGHT_15, 100);
+            e.request(state::LOW_OVER_JUMP, 100);
         }
     }
     if w.f30 && w.time > 1.0 {
@@ -430,12 +432,12 @@ pub fn run_execute(w: &mut RunWork, pl: &mut RunPl, b: &BodyIn, ctx_dt: f32, e: 
         if b.rec_384 && b.rec_388 <= h {
             w.f34 += ctx_dt;
             if RUN_16_DELAY <= w.f34 {
-                e.request(state::HEIGHT_16, 100);
+                e.request(state::MIDDLE_CAT_LEAP, 100);
             }
         }
         if b.rec_234 && b.rec_238 <= h {
             w.f38 += ctx_dt;
-            e.request(state::HEIGHT_15, 100);
+            e.request(state::LOW_OVER_JUMP, 100);
         }
     }
     let want = if b.moving() && b.run_held { state::DASH } else { state::IDLE };

@@ -67,6 +67,7 @@ pub use zangeki_jump::ZangekiJump;
 mod tower_air;
 pub mod sam_struggle;
 mod tick;
+mod body_wire;
 mod jump;
 mod datsu_exit;
 mod event_arm;
@@ -861,6 +862,14 @@ pub struct Controller {
     qt_prev: Vec2,
     qt_latched: Option<Vec2>,
     qt_time: f32,
+    /// The animation-map unit on the base layer (`play_id` / `play_id_fade` /
+    /// `play_vault_unit`; `None` for a motion played by name): the map-id queries
+    /// `0x00A9F760` / `0x00A9F7D0` (`controller/body_wire.rs`).
+    unit_id: Option<u32>,
+    /// `IdleStatePl0010`'s work (`0x00BCA750`, `player::raiden_body_states`).
+    idle_w: crate::player::raiden_body_states::IdleWork,
+    /// `DashStatePl0010`'s work (`0x00B90D00` / `0x00BC9C70` / `0x00BAA0F0`).
+    dash_w: crate::player::raiden_body_states::DashWork,
 }
 
 /// `DashStatePl0010_execute`: a stick drop of `DAT_0163DAD0` = 0.15 latches

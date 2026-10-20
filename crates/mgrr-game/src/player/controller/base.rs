@@ -142,6 +142,9 @@ impl Controller {
             qt_prev: Vec2::ZERO,
             qt_latched: None,
             qt_time: 0.0,
+            unit_id: None,
+            dash_w: Default::default(),
+            idle_w: crate::player::raiden_body_states::IdleWork { f24: -1, f34: -1, ..Default::default() },
         };
         c.player.blend_root = true;
         c.player.mirror_pairs = &MIRROR_PAIRS;
@@ -157,7 +160,11 @@ impl Controller {
             return false;
         };
         let fade = u.interpolate.unwrap_or(default_fade);
-        self.play_motion_m(&u.motion, u.looping, fade, u.start_frame.unwrap_or(0.0), Vec3::ONE, u.mirror)
+        let ok = self.play_motion_m(&u.motion, u.looping, fade, u.start_frame.unwrap_or(0.0), Vec3::ONE, u.mirror);
+        if ok {
+            self.unit_id = Some(id);
+        }
+        ok
     }
 
     pub(super) fn play_motion(&mut self, name: &str, looping: bool, fade: f32, start: f32, root_scale: Vec3) -> bool {
@@ -168,6 +175,7 @@ impl Controller {
         let Some(track) = self.track(name, looping, start, root_scale, mirror) else { return false };
         self.player.play(track, fade);
         self.root_off = false;
+        self.unit_id = None;
         true
     }
 

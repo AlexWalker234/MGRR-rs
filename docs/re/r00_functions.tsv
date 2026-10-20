@@ -3640,8 +3640,8 @@
 0x00A9F600	documented	Blade engine: Object base
 0x00A9F6B0	documented	Blade engine: Object base
 0x00A9F710	documented	Blade engine: Object base
-0x00A9F760	documented	Blade engine: Object base
-0x00A9F7D0	documented	Blade engine: Object base
+0x00A9F760	partial	Blade engine: motion by map id: live as Controller::unit_plays on the base layer's unit (controller/body_wire.rs); other layers not tracked
+0x00A9F7D0	partial	Blade engine: cancel window by map id: live as Controller::unit_window (cancelStart/Valid on the base layer's unit); other layers not tracked
 0x00A9F890	translated	Enemy cutting: cut permission (mgrr_cut::permit::cut_test; enemy/cut_permit.rs enemy_cut_test routes combat's soldier/Gekko cut entries; inferred: Pl001c record selector +0xEC=0 / cutter +0xF0, model data +0xD4 writer untraced)
 0x00A9F960	partial	Collision: attack-collision builder, shapes (combat::volume; sweep/scale/No 0 path not)
 0x00AA07C0	translated	hit effect: attribute 230 / 231 by hit flags, call = record +0x84, at record +0x100 (gun.rs deflect_fx)
@@ -5651,7 +5651,7 @@
 0x00B90C80	replaced	Raiden: state destructor
 0x00B90CA0	replaced	Raiden: state destructor
 0x00B90CC0	replaced	Raiden: state destructor
-0x00B90D00	partial	raiden: DashStatePl0010 init: typed raiden_body_states::dash_init (all words); live keeps only +0x90
+0x00B90D00	translated	raiden: DashStatePl0010 init: live in body_dash_enter (ctx +0x38/+0x3C = 0 from GlobalState enter, +0x40 = gear; +0x50 gates the gear-up)
 0x00B90DF0	replaced	Raiden: state destructor
 0x00B90E10	replaced	raiden: DeadStatePl0010 (Zangeki cuts off): death leaves Blade Mode (Zangeki execute's life < 1 exit, the damage handler's 0xDA)
 0x00B90EA0	replaced	raiden: DeadStatePl0010 (Zangeki cuts off): death leaves Blade Mode (Zangeki execute's life < 1 exit, the damage handler's 0xDA)
@@ -5843,7 +5843,7 @@
 0x00BA9BF0	partial	raiden: ninja-run sheathe (0x487 on layer 4 not played)
 0x00BA9E10	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA9ED0	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BAA0F0	partial	raiden: DashStatePl0010 update: typed raiden_body_states::dash_update (gear-up 0x36/0x3D/0x3E, bit-22 vtable +0x70 from proxy obj +0x550/+0x548, +0x24 0x25 -> -1); not wired (controller ninja run)
+0x00BAA0F0	partial	raiden: DashStatePl0010 update: live (body_dash_update: 0x36 / 0x3D / 0x3E end -> loop blend 5, +0x50); DAT_01BEA090 bit-22 vtable +0x70 push not (proxy obj +0x550/+0x548 untraced)
 0x00BAA250	translated	raiden: DashStatePl0010 exit
 0x00BAA3F0	translated	Raiden: dive roll / slide (player/controller.rs)
 0x00BAA4C0	translated	Raiden: dive roll / slide (player/controller.rs)
@@ -6113,11 +6113,11 @@
 0x00BC97C0	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BC9860	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC9930	translated	
-0x00BC9C70	partial	raiden: DashStatePl0010 enter: typed raiden_body_states::dash_enter (27-unit gear list, 0xA4/0xA5 branches unreachable, start 0x36, sheathe); not wired
+0x00BC9C70	translated	raiden: DashStatePl0010 enter: live in body_dash_enter (27-unit list on base-layer unit, 0x25 short cliff, ctx +0x34 moving -> loop blend 0, start 0x36 + EST 9, sheathe; 0x00BA9990 veto inferred as sheathe running); proxy +0x104/+0x118 / turn save words have no live consumer
 0x00BCA190	partial	Raiden: dive roll post (calls no foot effects; +0x560 fall velocity inferred from the roll displacement)
 0x00BCA480	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCA620	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
-0x00BCA750	partial	raiden: IdleStatePl0010 execute: unit 7 tail live; typed raiden_body_states::idle_execute (layers 8..11 / +0xB74 request gate, +0x24 != 5 set 0x32/0x19/0x4B + +0x5080, hip unit 0xD, 0x15/0x16 height requests); gate + hip not wired (no layers 8..11 / records live)
+0x00BCA750	partial	raiden: IdleStatePl0010 execute: live in Act::NinjaStop (body_wire.rs): units 8..11 / +0xB74 gate, window+stick, 0x32/0x19/0x4B requests, 0x16 MiddleCatLeap / 0x15 LowOverJump height requests (records 8/5); unit 7 tail in Act::Idle; hip branch not (activity +0x4254/+0x4250 not live)
 0x00BCAA10	partial	Landing [14]: parkour / dash / idle requests
 0x00BCAC70	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BCADE0	translated	LowOverJump end: FreeFall / dash / idle
@@ -6222,7 +6222,7 @@
 0x00BDE9A0	translated	
 0x00BDEB40	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
 0x00BDEE30	documented	JumpStatePl0010: no R-00 input starts it from the free run (C07A90 requests action 5); port code removed
-0x00BDF1A0	partial	raiden: LandingStatePl0010 execute: typed raiden_body_states::landing_execute (unit 100/0x66 requests, hip 0x80 by layer0 entry +0x28, foot fx); not wired
+0x00BDF1A0	partial	raiden: LandingStatePl0010 execute: requests live (unit 100/0x66 Idle, 0x66 Dash; body_wire.rs); hip 0x80 not (activity +0x4254 not live); foot fx by controller foot_effects
 0x00BDF390	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BDF470	translated	LowOverJump execute (foot effects behind the button: player/foot_fx.rs via controller foot_effects)
 0x00BDF590	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)

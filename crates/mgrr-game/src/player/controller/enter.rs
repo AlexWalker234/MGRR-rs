@@ -136,21 +136,16 @@ impl Controller {
                 // clears the post-slash timer `+0x90`.
                 self.dash_sheathe_timer = -1.0;
                 self.dash_slashing = false;
-                if self.drawn && !self.dash_sheathing {
-                    self.start_dash_sheathe(true);
-                }
                 self.dash_release = 0.0;
                 self.gear_time = 0.0;
                 self.gear_wait = 0.0;
                 self.lean = 0.0;
-                let landing = matches!(prev, Act::Land | Act::Vault);
-                if landing || self.moving_ctx || matches!(prev, Act::Jump | Act::Fall { .. } | Act::NinjaStop) {
-                    self.play_dash_loop(5.0);
-                } else {
-                    self.dash_loop = false;
-                    self.play_id(anim::NINJA_START, 3.0);
-                    self.fx.push(FxEvent { est: 9, at: FxAt::Root, ctl: None });
-                }
+                // The motion and the sheathe in the exe's form
+                // (`controller/body_wire.rs`): a listed landing / vault / cliff
+                // unit on the base layer or out of the short cliff → the loop
+                // (blend 5, `+0x50` set); from a standstill the start `0x36`
+                // with EST 9; moving (context `+0x34`) the loop at blend 0.
+                self.body_dash_enter(prev);
             }
             Act::NinjaStop => {
                 // The run's exit to Idle (`0x00BAA250`): layers 5..2 stop,
