@@ -39,7 +39,9 @@ Python can't open msys `/tmp` paths: write outputs under `/c/Users/...` or `re/`
   `file STATUS "AREA" list.txt`, `get ADDR..`, `stats [area-regex]`, `todo LO HI [N]`.
   Keeps the file sorted.
 - `check.sh [merge BRANCH] [fast]` — merge a branch, release build, lib tests; prints
-  only errors and the test summary.
+  only errors and the test summary. Merge conflicts in the TSV (`tsv_merge.py`) and in
+  appended `.md` sections (`keep_both.py FILE`: keeps both sides) resolve themselves;
+  code conflicts stop it.
 - `../publish-build.ps1 -Notes ".."` — release build + GitHub prerelease.
 
 Rules stay: decompiler output is a reference only (CLAUDE.md §1.2), exe-only behaviour
