@@ -97,6 +97,7 @@ pub mod cloth_wind;
 pub mod cloth_bxm;
 pub mod obj_attach;
 pub mod follow_cam;
+pub mod frame_pacing;
 pub mod motion_cam;
 pub mod fx;
 pub mod game;
