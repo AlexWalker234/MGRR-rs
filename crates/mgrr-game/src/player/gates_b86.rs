@@ -243,7 +243,8 @@ impl ColourSet {
     /// timers that is positive counts down; on reaching zero the first two
     /// store their `a` in `+0x730` and every one applies its `(b, a)`, in
     /// that order.
-    #[allow(dead_code)] // tested pure port; 0x00E04A00 is not modelled
+    // `0x00B87260` is Raiden's vtable `+0x218`; its caller is not traced.
+    #[allow(dead_code)] // tested pure port
     pub fn tick(&mut self) -> Vec<(u32, u32)> {
         let mut out = Vec::new();
         if !self.model {

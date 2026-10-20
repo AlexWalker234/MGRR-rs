@@ -35,6 +35,10 @@ impl Controller {
         let dt = 1.0 / FRAMES_PER_SECOND;
         self.tick += 1;
         self.act_time += dt;
+        // The speed manager's per-object fade (`0x00E087F0`, from
+        // `0x00A4B210`) on Raiden's speed object. Order relative to Raiden's
+        // update not traced: stepped at the start of his frame.
+        self.speed.step();
         self.cam_yaw = cam_yaw;
         // `0x00B93700` clears `+0x265C` every frame; the walk action sets it again.
         self.walk_flag = false;
@@ -1052,7 +1056,7 @@ impl Controller {
             Act::AirAttack { action: a } => {
                 // The behaviours `0x00B99330` / `0x00B99680` and their inputs
                 // `0x00B8D240` / `0x00B8D2F0`.
-                let r = self.slow.player_rate();
+                let r = self.player_rate();
                 let (f0, _) = self.player.flags();
                 let frame = self.player.cur.as_ref().map_or(0.0, |t| t.frame);
                 if a == 0x5B {
@@ -1450,8 +1454,8 @@ impl Controller {
         // --- Motion step: root motion, sounds ---
         // Raiden's motions run at the player's rate during a slow.
         let rate = match self.act {
-            Act::Blade => self.slow.player_rate(),
-            Act::Event | Act::MissileRun => self.slow.player_rate() * self.event_rate,
+            Act::Blade => self.player_rate(),
+            Act::Event | Act::MissileRun => self.player_rate() * self.event_rate,
             // The cliff units' playback rate (`0x00A96030`).
             Act::Cliff { .. } => self.cliff.rate,
             // `0x00BA5250`: the tower run's `0x4B2` / `0x4B4` at speed 1.2.
@@ -1565,7 +1569,7 @@ impl Controller {
             Act::Blade if self.blade.as_ref().is_some_and(|b| b.air) => {
                 // Aerial Blade Mode: `Pl0000`'s integrator at Raiden's time
                 // rate (`+0x910`), the proxy, the landing test (`0x00BBB500`).
-                let rate = self.slow.player_rate();
+                let rate = self.player_rate();
                 let v = &mut self.air.vel;
                 if v.y > 0.0 {
                     v.y = (v.y - AIR_FALL * rate).max(0.0);
@@ -1589,7 +1593,7 @@ impl Controller {
                 // (`+0x54`) first.
                 self.body.pos.y += std::mem::take(&mut self.air.lift_step);
                 // `0x00ABB300`: the homing displacement, then × 0.7^r.
-                let hr = self.slow.player_rate();
+                let hr = self.player_rate();
                 delta += self.homing * hr;
                 self.homing *= 0.7f32.powf(hr);
                 // The integrator `0x00B7ADE0` (rising: −0.01 a frame, the

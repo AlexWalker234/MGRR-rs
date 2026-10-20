@@ -726,6 +726,9 @@ pub struct Controller {
     pub blade: Option<Blade>,
     /// Slow motion (`Pl0000 + 0x341C`, `blade::slow`).
     pub slow: Slow,
+    /// Raiden's speed object (`0x00E04A00` target of vtable `+0x214`):
+    /// the per-cut speed drop, on top of the slow's rate.
+    pub speed: super::raiden_speed::RaidenSpeed,
     pub energy: Energy,
     pub blade_params: BladeParams,
     /// The energy rules around the cells (`player::energy`).

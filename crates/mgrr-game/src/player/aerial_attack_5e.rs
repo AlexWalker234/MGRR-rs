@@ -19,13 +19,16 @@ pub const EASE_MAX: f32 = 0.052_359_88;
 
 /// The callees of `0x00B99D60`.
 pub trait AerialEngine {
-    /// `vtable+0x314()`.
+    /// `vtable+0x314()` (`0x00AC0C90`: `+0x884` = 0, the `+0x764` proxy's
+    /// `+0x104` = 0).
     fn vt_314(&mut self);
-    /// `vtable+0x318()`.
+    /// `vtable+0x318()` (`0x00AC0CC0`: `+0x884` = 1, the `+0x764` proxy's
+    /// `+0x104` = 1 and its `+0xD0` object's `+4` = 0 when it changes).
     fn vt_318(&mut self);
     /// `0x00A8C760(id)`: button held.
     fn button(&mut self, id: u32) -> bool;
-    /// `0x00B884C0()`.
+    /// `0x00B884C0()`: `+0x1404` = 1; when the held object (`+0x1370`)
+    /// casts to the class `DAT_01BE9F20`, `0x00C11F90()`.
     fn b884c0(&mut self);
     /// `0x00A81330(+0x1370)` then `0x00A7C8A0`: the held target's `+0x40`
     /// position, if any.
@@ -56,9 +59,9 @@ pub trait AerialEngine {
     /// `0x01436F2C(v, m)`: transform `v` by the matrix at `+0x10`
     /// (`inverse` = by `D3DXMatrixInverse` of it).
     fn transform(&mut self, v: [f32; 4], inverse: bool) -> [f32; 4];
-    /// `vtable+0x324()`.
+    /// `vtable+0x324()` (`0x00B7AD80`: Raiden's `+0x8A0`, the landing test).
     fn vt_324(&mut self) -> bool;
-    /// `vtable+0x388(0)`.
+    /// `vtable+0x388(0)` (`0x00B87BD0`, `blade_in_out::back_to_idle`).
     fn vt_388(&mut self);
     /// `0x0041CC40(0)` on the `+0x118C` object.
     fn c41cc40(&mut self);

@@ -171,11 +171,14 @@ impl Controller {
     /// LT (`0x00B7A500`). The mode is the player manager's slot 2
     /// (`0x00C13920` vfunc `+0x68`), `+0x1400` the pad work's. `+0x405C` is
     /// 0 in the exe outside the constructor and its own countdown in
-    /// `0x00C064C0` (no other writer), so 0 is its value. Not ported (0):
-    /// `+0x3450` (argument 4 of `0x00B85350`; `Slow::start` does not carry
-    /// it), `+0x3860` (set only by `0x00B7CCC0`, the overheat-in vtable
-    /// slot) and `+0x40B8` (set by `0x00B95140` when the event QTE returns
-    /// to the fall 0xB; the port's return is the caller's scripted event).
+    /// `0x00C064C0` (no other writer), so 0 is its value. `+0x3450` is the
+    /// slow's flag (`Slow::flag`: its only writer is `0x00B85350`, argument 4
+    /// at `0x00B853AF`, 0 on the reset at `0x00B85372`). Not ported (0):
+    /// `+0x3860` (set to 1 only by `0x00B7CCC0`, a vtable slot with no
+    /// direct caller) and `+0x40B8` (set to 1 by `0x00B95140` when the event
+    /// QTE's return action `+0x3DF4` is the fall 0xB, cleared by `0x00C064C0`
+    /// once `0x008E2740(+0x764)` holds; the port's return is the caller's
+    /// scripted event).
     /// Original: 0x00B89E20 (Blade Mode allowed)
     pub(super) fn blade_allowed_exe(&mut self, pad: &PadState, cam_yaw: f32) -> bool {
         let i = AllowedIn {
@@ -183,6 +186,7 @@ impl Controller {
             flags_094: self.game_flags.f094,
             flags_060: self.game_flags.f060,
             hit_frames: self.chance_slow_time(),
+            v3450: self.slow.flag as i32,
             mode: self.manager.sub_weapon_kind(),
             v1400: self.work.f1400 as i32,
             ..Default::default()

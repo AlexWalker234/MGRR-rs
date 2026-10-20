@@ -6,6 +6,7 @@ impl Controller {
         let mut c = Controller {
             blade: None,
             slow: Slow::default(),
+            speed: Default::default(),
             energy: Energy::new(false, &blade_params, 0),
             blade_params,
             energy_params: Default::default(),

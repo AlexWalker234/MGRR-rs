@@ -66,6 +66,7 @@ pub mod raiden_qte_inputs;
 pub mod raiden_bm_helpers;
 pub mod vr_wall_check;
 pub mod aerial_attack_5e;
+pub mod raiden_speed;
 pub mod light_opener;
 pub mod raiden_bm_inputs;
 pub mod raiden_inputs;
@@ -634,7 +635,7 @@ pub fn player_tick(
     let alt_est = et0006::mode0_alt(loadout.as_ref().map_or(0, |l| l.0.costume as u32), phase);
     events.et0006 = c.et0006.update(Some(player_m), alt_est, stroke_cut, matches!(phase & 0xF00, 0xD00));
     cuts.0.extend(out.cuts.iter().copied());
-    *time_scale = crate::blade::TimeScale { world: c.slow.world_rate(), player: c.slow.player_rate() };
+    *time_scale = crate::blade::TimeScale { world: c.slow.world_rate(), player: c.player_rate() };
     // Hit-stop holds the world with Raiden.
     if c.hit_stop > 0.0 {
         time_scale.world = 0.0;

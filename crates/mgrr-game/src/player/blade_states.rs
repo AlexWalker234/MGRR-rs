@@ -104,8 +104,8 @@ pub struct ZangekiCtx {
     /// per entered cut; it was taken for a pad rumble before batch 14.
     pub cut_stop: CutStopParams,
     /// Raiden's `+0x730..+0x750` set state that vtable `+0x214`
-    /// (`0x00B87120`) fills; its `0x00E04A00` target (Raiden's speed object
-    /// and his three attached models) is not modelled.
+    /// (`0x00B87120`) fills; its `0x00E04A00` target is Raiden's speed
+    /// object (`player::raiden_speed`, his rate through `Controller::player_rate`).
     pub raiden_730: super::gates_b86::ColourSet,
     /// The root state's `+0x30` (set with the target manager's slot B) and
     /// that slot's target (the lock-on target's feet).

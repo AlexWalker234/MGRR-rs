@@ -336,7 +336,7 @@ impl Controller {
         if lk.set_b || lk.clear {
             self.zctx.tm_root = Some((lk, self.combat.lock_entity));
         }
-        let world_dt = self.slow.player_rate() / 60.0;
+        let world_dt = self.slow.player_rate() * self.speed.factor() / 60.0;
         crate::player::zangeki_ctx_fields::raiden_40c4_tick(&mut self.zctx.raiden_40c4, world_dt);
         // `0x00BF24F0`: the energy drains every frame (not in the prologue),
         // `+0x338C` × `0x00BC4C20` (0.24 while cell 0 is not full on
@@ -350,7 +350,7 @@ impl Controller {
         // port has none) its timer runs on Raiden's frame time `+0x910`
         // (*inferred*: the player rate) and clears `+0x2FC` once out.
         if let blade::Child::Intercept { s } = &mut b.child {
-            crate::player::zangeki_writers::intercept_no_target(&mut self.zctx, s, false, self.slow.player_rate());
+            crate::player::zangeki_writers::intercept_no_target(&mut self.zctx, s, false, self.slow.player_rate() * self.speed.factor());
         }
         if let (blade::Child::Chance { held }, None) = (b.child, b.event) {
             let empty = !self.energy.prologue && self.energy.total() <= 0.0;
@@ -415,7 +415,7 @@ impl Controller {
         let frame = self.player.frame();
         let (f0, _) = self.player.flags();
         let finished = self.player.finished();
-        let step = self.slow.player_rate();
+        let step = self.player_rate();
         let light = pad.pressed(action::LIGHT_ATTACK);
         let strong = pad.pressed(action::STRONG_ATTACK);
         let stick = blade::cut_stick(pad.right);
@@ -438,7 +438,7 @@ impl Controller {
         let face_kind = crate::player::blade_states::kind_40c8(b.event.is_some(), b.on_parts, matches!(b.child, blade::Child::Chance { .. }));
         // `0x00BD2570` (gate `0x00BBC8F0`: 1 outside the event Blade Mode):
         // the spine controllers follow the aim pitch.
-        let lean_dt = self.slow.player_rate();
+        let lean_dt = self.slow.player_rate() * self.speed.factor();
         b.spine.update(b.pitch, lean_dt);
         let (pitch, angle, slow_mode, last_stroke) = (b.pitch, b.angle, b.mode != blade::SlowMode::Off, b.last_stroke);
         if event_arm {
@@ -716,8 +716,8 @@ impl Controller {
                 // vtable `+0x214` = `0x00B87120` with `[0x1025..0x1027]`;
                 // battle-parameter record 0x100: on, once per slash).
                 if let Some((a, sp, frames)) = b.exec.cut_stop(&self.zctx.cut_stop) {
-                    if let Some(applied) = self.zctx.raiden_730.set(a as u32, sp.to_bits(), frames) {
-                        debug!("cut speed set {applied:?} (0x00E04A00 on Raiden not modelled)");
+                    if let Some((b, a)) = self.zctx.raiden_730.set(a as u32, sp.to_bits(), frames) {
+                        self.speed.apply(b, a);
                     }
                 }
                 // `+0x3E0` (the first hit) → the frame-60 flag (Yoko / Tate
@@ -1079,7 +1079,7 @@ impl Controller {
     ///
     /// Original: 0x00E2CDC0 (HandIk update), 0x00E32520 (HandIk solve)
     pub fn hand_ik_pose(&mut self, skeleton: &mgrr_anim::Skeleton, pose: &mut mgrr_anim::Pose) {
-        let dt = self.slow.player_rate() / 60.0;
+        let dt = self.player_rate() / 60.0;
         self.hand_ik.apply(skeleton, pose, dt);
     }
 }

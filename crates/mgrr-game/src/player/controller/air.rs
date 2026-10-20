@@ -7,11 +7,16 @@ impl Controller {
     /// is returned; `start_air_attack` clears the buffers and `+0x2620` as
     /// the request says (strong: both; light: `+0x2620` only when fresh).
     // DEVIATION: the directional `0x5E` (behaviour `0x00B99D60`,
-    // `aerial_attack_5e.rs`) is not started: its callees vtable `+0x324` /
-    // `+0x388` on Raiden are not identified, so it has no Controller host;
+    // `aerial_attack_5e.rs`) is not started: it has no Controller host yet.
+    // Its Raiden vtable callees are identified (`Pl0000::vftable`
+    // `0x0169C8EC`: `+0x314` `0x00AC0C90` / `+0x318` `0x00AC0CC0` the proxy
+    // `+0x884` / `+0x764`.`+0x104` switch, `+0x324` `0x00B7AD80` = `+0x8A0`
+    // (the landing test), `+0x388` `0x00B87BD0` = `blade_in_out::back_to_idle`),
+    // but its motion host (`0x00B94790` partial, the `+0x890..+0x898`
+    // velocity and `+0x1024` fall on the Controller's body) is not mapped;
     // the choice is made again without it (skill `0x2000` is not owned on a
     // new save, so R-00 free play never reaches it). The sub-weapon actions
-    // (0x9A / 0x9B / 0x9E / 0xA1 / 0xA6 / 0xAD / 0xB1..0xB4) have no `Act`:
+    // (handlers listed in docs/re/functions.md, batch 15) have no `Act`:
     // only the 0x5B..0x5D they come with are started.
     pub(super) fn air_attack_choice(&self, pad: &PadState, light_ok: bool, again: bool, strong_ok: bool) -> Option<u32> {
         let w = self.air_attack;

@@ -5523,7 +5523,7 @@
 0x00B86EA0	translated	raiden: landing test
 0x00B87070	translated	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B870C0	translated	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
-0x00B87120	partial	Raiden vt+0x214 speed set (gates_b86::ColourSet, live from the slashes' per-cut set; 0x00E04A00 on Raiden not modelled)
+0x00B87120	translated	Raiden vt+0x214 speed set (gates_b86::ColourSet + player/raiden_speed.rs, live from the per-cut set)
 0x00B87260	partial	Raiden: tint timers (gates_b86::ColourSet::tick); each apply goes to four targets (model, then three 0x00A81330 / 0x00A7C8A0 objects not named by the dump) through 0x00A7C910 / 0x00E04A00 / 0x00E049A0, not modelled
 0x00B876D0	translated	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B877B0	translated	items (enemy drops)
