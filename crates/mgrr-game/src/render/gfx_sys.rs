@@ -155,10 +155,15 @@ pub fn phase_a3d0(phase: i32) -> bool {
     phase == 0xD20 || phase == 0xD21
 }
 
-/// Original: 0x00A4AE60 (the current phase's `0x00A4A350` check; the result
-/// is dropped).
-pub fn current_phase_check(phase: impl FnOnce() -> u32) {
-    let _ = phase_a350(phase());
+/// Original: 0x00A4AE60 (the current phase's `0x00A4A350` check, returned:
+/// the player manager's `+0x5C` / `+0x70` test it).
+pub fn current_phase_check(phase: impl FnOnce() -> u32) -> bool {
+    phase_a350(phase())
+}
+
+/// Original: 0x00A4AE30 (the current phase `0x00932720` through `0x00A4A320`).
+pub fn current_phase_a320(phase: impl FnOnce() -> u32) -> bool {
+    phase_a320(phase() as i32)
 }
 
 /// `DAT_01BEA060` bit 14: synchronous loading.

@@ -842,6 +842,10 @@ pub struct Controller {
     pub stick_cmd: super::combo::StickCommands,
     /// Owned skills (`super::combo::skill`), 0 on a new save.
     pub skills: u32,
+    /// The player manager (`0x00C13920`): equipped weapons and upgrade records.
+    pub manager: super::player_manager::PlayerManager,
+    /// The costume word `DAT_01BEA024` (the loadout's costume).
+    pub costume_id: u32,
     /// The directional attack's side (`+0xBF8`) and alternation (`+0xBF4`).
     dir_side: usize,
     dir_alt: usize,

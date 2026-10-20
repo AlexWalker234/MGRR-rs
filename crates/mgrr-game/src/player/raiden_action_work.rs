@@ -730,31 +730,20 @@ impl RaidenWork {
         (i.busy == [0; 4] && i.f304 < 1 && i.f5d8 <= 0.0) || force
     }
 
-    /// Original: 0x00B8DCC0 (attack multiplier: weapon entry × difficulty `DAT_01BEA024` ×
-    /// `DAT_01BEA010 % 4` rows)
+    /// Original: 0x00B8DCC0 (vtable +0x3A8, attack multiplier: weapon entry × costume
+    /// `DAT_01BEA024` × `DAT_01BEA010 % 4` rows); see [`MultTables::attack_mult`].
     pub fn attack_mult(&self, g010: u32, g024: u32, e: &mut impl InputsEngine) -> f32 {
-        let t = &self.inputs.tables;
         let kind = e.kind_58();
         let entry = e.entry_5c(kind);
-        let f = if kind == 8 {
-            t.value(MultTables::ATTACK, 48)
-        } else if let Some(b) = entry {
-            t.value(MultTables::ATTACK, b as i32 + kind * 6)
-        } else {
-            1.0
-        };
-        f * t.value(MultTables::DIFFICULTY, g024 as i32) * t.value(MultTables::MODE, (g010 as i32) % 4)
+        self.inputs.tables.attack_mult(kind, entry, g024, g010)
     }
 
-    /// Original: 0x00B8DD50 (second multiplier, table `+0x19D4`)
+    /// Original: 0x00B8DD50 (vtable +0x3AC, second multiplier, table `+0x19D4`); see
+    /// [`MultTables::attack_mult2`].
     pub fn attack_mult2(&self, g010: u32, g024: u32, e: &mut impl InputsEngine) -> f32 {
-        let t = &self.inputs.tables;
         let kind = e.kind_68();
-        let f = match e.entry_70(kind) {
-            Some(b) => t.value(MultTables::SECOND, b as i32 + kind * 6),
-            None => 1.0,
-        };
-        f * t.value(MultTables::DIFFICULTY, g024 as i32) * t.value(MultTables::MODE, (g010 as i32) % 4)
+        let entry = e.entry_70(kind);
+        self.inputs.tables.attack_mult2(kind, entry, g024, g010)
     }
 
     /// `stack_w` is the word the exe stores at the object's `+0x58C` and `+0x57C`: an
@@ -1022,6 +1011,38 @@ impl MultTables {
     /// An index outside the block reads other `Pl0000` words in the exe; it gives 0 here.
     pub fn value(&self, table: usize, idx: i32) -> f32 {
         usize::try_from(table as i64 + idx as i64).ok().and_then(|i| self.entries.get(i)).map_or(0.0, |e| e.v[2])
+    }
+
+    /// `+0x1CA4[costume] × +0x1DF8[g010 % 4]`, the tail both multipliers share (the
+    /// exe's signed modulo of `DAT_01BEA010 & 0x80000003`).
+    fn costume_mode(&self, costume: u32, g010: u32) -> f32 {
+        self.value(Self::DIFFICULTY, costume as i32) * self.value(Self::MODE, (g010 as i32) % 4)
+    }
+
+    /// Original: 0x00B8DCC0 (attack multiplier). `kind` is the player manager's main
+    /// weapon (`0x00C13920` vtable `+0x58`) and `upgrade` its record's byte `+1`
+    /// (`+0x5C(kind)`, `None` without a record): weapon 8 reads `+0x17F4` (entry 48),
+    /// a record `+0x1434[upgrade + kind · 6]`, no record 1.0.
+    pub fn attack_mult(&self, kind: i32, upgrade: Option<u8>, costume: u32, g010: u32) -> f32 {
+        let f = if kind == 8 {
+            self.value(Self::ATTACK, 48)
+        } else if let Some(b) = upgrade {
+            self.value(Self::ATTACK, b as i32 + kind * 6)
+        } else {
+            1.0
+        };
+        f * self.costume_mode(costume, g010)
+    }
+
+    /// Original: 0x00B8DD50 (second multiplier): `kind` is the slot-2 weapon
+    /// (`vtable +0x68`), `upgrade` from `+0x70(kind)`: `+0x19D4[upgrade + kind · 6]`,
+    /// 1.0 without a record.
+    pub fn attack_mult2(&self, kind: i32, upgrade: Option<u8>, costume: u32, g010: u32) -> f32 {
+        let f = match upgrade {
+            Some(b) => self.value(Self::SECOND, b as i32 + kind * 6),
+            None => 1.0,
+        };
+        f * self.costume_mode(costume, g010)
     }
 
     fn load_entry(&mut self, i: usize, id: i32, t: &mut impl ParamTable) {

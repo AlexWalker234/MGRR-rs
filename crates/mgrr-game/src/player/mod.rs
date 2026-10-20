@@ -25,6 +25,7 @@ pub mod controller;
 pub mod damage;
 pub mod effect_zones;
 pub mod energy;
+pub mod player_manager;
 pub mod et0006;
 pub mod et000d;
 pub mod event_aim;
@@ -233,6 +234,13 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
         c.energy_params = energy_params;
         // `0x00C02660` → `0x00B7EF20`: the attack / damage multiplier tables from `+0x754`.
         c.work.inputs.tables = mult_tables;
+        // `0x00C41040`: the player manager's loadout words from the save (the
+        // port's new-game save: cleared possession block, so upgrade level 0
+        // and no skill items), and the costume word `DAT_01BEA024`.
+        c.manager.phase = stage.desc.phase.as_deref().and_then(costume::phase_number).unwrap_or(0);
+        c.manager.setup(loadout.category, &SaveLoadout::default(), 0);
+        c.skills |= c.manager.skills;
+        c.costume_id = loadout.costume as u32;
         // `DAT_01BEA090` bit 31 (player category 1) for the motions.
         c.prologue = loadout.category == 1;
         // Weapon slot 2 (`0x00C245E0` channel 0) is loaded with the stage, then
