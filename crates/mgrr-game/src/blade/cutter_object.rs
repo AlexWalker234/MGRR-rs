@@ -28,6 +28,15 @@ pub struct CutterObject {
     pub action: u32,
     /// `+0x8D0`: a hit has been seen.
     pub hit: bool,
+    /// The cut request's set (`0x005EE330`): `+0x8C0` reach, `+0x8C4`
+    /// power, `+0x8C8` / `+0x8CC` the line-middle offsets, `+0x8D8` the
+    /// line angle, `+0x8E0` (1), `+0x984` the request is pending.
+    pub req_reach: f32,
+    pub req_power: u32,
+    pub req_offset: (f32, f32),
+    pub req_angle: f32,
+    pub req_scale: f32,
+    pub requested: bool,
 }
 
 impl CutterObject {
@@ -63,6 +72,24 @@ impl CutterObject {
         self.cut_matrix = m * Mat4::from_rotation_y(CUT_MATRIX_TURN);
     }
 
+    /// The slash set-up's cut request: the cut matrix (`frame` turned a
+    /// quarter turn about its own Y, as [`Self::set_cut_matrix`]), the
+    /// reach, power, line angle and offsets kept, `+0x8DC` / `+0x8D0` /
+    /// `+0x8D4` = 0 (the hit seen cleared), `+0x8E0` = 1, `+0x984` = 1.
+    /// The aim pitch the caller passes (`param_4`) is not used.
+    ///
+    /// Original: 0x005EE330 (blade object: cut request)
+    pub fn cut_request(&mut self, frame: Mat4, reach: f32, angle: f32, power: u32, offset: (f32, f32)) {
+        self.set_cut_matrix(frame);
+        self.req_reach = reach;
+        self.req_angle = angle;
+        self.req_power = power;
+        self.req_offset = offset;
+        self.req_scale = 1.0;
+        self.hit = false;
+        self.requested = true;
+    }
+
     /// The hit callback (`+0x1A4`): the signals the hit sends, in order.
     /// `flags`: the hit's flags; `has_parts`: the body has hit parts (its
     /// `+0xE8` count); `datsu_target`: it has a Zandatsu target
@@ -88,7 +115,20 @@ impl CutterObject {
 
 impl Default for CutterObject {
     fn default() -> Self {
-        CutterObject { world: Mat4::IDENTITY, cut_matrix: Mat4::IDENTITY, reach: 0.0, motion_rate: 1.0, action: 0, hit: false }
+        CutterObject {
+            world: Mat4::IDENTITY,
+            cut_matrix: Mat4::IDENTITY,
+            reach: 0.0,
+            motion_rate: 1.0,
+            action: 0,
+            hit: false,
+            req_reach: 0.0,
+            req_power: 0,
+            req_offset: (0.0, 0.0),
+            req_angle: 0.0,
+            req_scale: 0.0,
+            requested: false,
+        }
     }
 }
 
@@ -116,6 +156,11 @@ mod tests {
         assert_eq!(c.cut_matrix.w_axis.truncate(), Vec3::new(1.0, 2.0, 3.0));
         c.place_and_play(3);
         assert_eq!((c.world, c.action), (c.cut_matrix, 3));
+        c.hit = true;
+        c.cut_request(Mat4::IDENTITY, 100.0, 0.5, 3, (0.1, 0.2));
+        assert!(c.requested && !c.hit);
+        assert_eq!((c.req_reach, c.req_angle, c.req_power, c.req_scale), (100.0, 0.5, 3, 1.0));
+        assert!(c.cut_matrix.transform_vector3(Vec3::X).abs_diff_eq(-Vec3::Z, 1e-6));
     }
 
     #[test]

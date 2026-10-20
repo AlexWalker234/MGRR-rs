@@ -14,6 +14,8 @@
 use super::blade::SlashKind;
 use super::zangeki_helpers::{cut_sound_func, ring_drop_oldest};
 use super::controller::blade_exits::CutGlobals;
+use super::controller::blade_resets::{reset_work_fields, ResetFields, ResetGlobals, WorkBlock};
+use super::controller::blade_work::Work;
 use bevy::prelude::{Mat4, Vec2, Vec3};
 
 /// The four listener slots every slash enter registers, in order
@@ -56,27 +58,54 @@ pub struct ZangekiCtx {
     pub f2f4: bool,
     /// `+0x5C4`: cleared by the slash enters.
     pub f5c4: u32,
-    /// `+0x500`: while set the slashes take no chained button cut
-    /// (its setter was not traced: stays 0).
+    /// `+0x500`: while set the slashes take no chained button cut and the
+    /// free cut decides nothing in its window. Its only writer of 1 is the
+    /// event QTE's execute `0x00BFCA80` (while the event's `+0x334` is
+    /// set; cleared there otherwise, and by the other event-QTE phase
+    /// executes `0x00BF0C10`..`0x00BFF6B0`); the port's event QTE does not
+    /// run that phase, so it stays 0.
     pub f500: bool,
-    /// `+0x330`: the event kind (`0x00B92F30` tests 0x20; Idle 1). Its
-    /// setter (the event enters) is not ported: 0.
+    /// `+0x330`: the event kind, written by the event QTE's enter
+    /// `0x00BCDBC0` (see [`event_kind_330`]) and its exit `0x00BCE980`
+    /// (0x26). `0x00B92F30` tests 0x20, `0x00BBBEF0` 0x13.
     pub f330: i32,
-    /// `+0x3E4` / `+0x3E8`: the Zandatsu requests the window reads (their
-    /// setters were not traced).
-    pub f3e4: bool,
-    pub f3e8: bool,
-    /// `+0x3C8`: the hit stop is parked (`0x00B8BD70` restores it).
-    pub f3c8: bool,
-    /// `+0x5CC`: a timer the late re-arm waits on (< 0); −1 at exit.
+    /// The work's slice (`+0x3C8` parked hit stop, `+0x3E0` first hit,
+    /// `+0x3E4` Zandatsu target, `+0x3E8` Kogekko ball): Raiden's `+0x7D0`
+    /// is this context.
+    pub work: Work,
+    /// The reset block of `0x00B8A1D0` (`+0x408` / `+0x40C`, the rotation
+    /// pairs `+0x410..`, `+0x470..+0x484`, `+0x490..`).
+    pub block: WorkBlock,
+    /// `+0x5CC`: the Zandatsu slow's frames (`0x00BBBEF0`), counted down
+    /// by 1 a frame by the root's execute `0x00BD2570` (−1 once out); the
+    /// late re-arm waits for it below 0. −1 at exit.
     pub f5cc: f32,
-    /// `+0xD0`, `+0x408`, `+0x520`, `+0x528` / `+0x52C` / `+0x530`,
-    /// `+0x5D8`: reset by the exit.
+    /// `+0x5D0`: the Zandatsu slow's world rate (0.3, `DAT_0163BAF8`, set by
+    /// the context set-up `0x00BF1BA0`).
+    pub f5d0: f32,
+    /// `+0xD0`, `+0x520`, `+0x528` / `+0x52C` / `+0x530`: reset by the exit.
     pub fd0: u32,
-    pub f408: i32,
     pub f520: u32,
     pub f528: [u32; 3],
-    pub f5d8: u32,
+    /// `+0x5D8` (the work's `[0x176]`): 10 while a late re-arm runs,
+    /// counted down by 1 a frame (`0x00BD2570`, not below 0); 0 at exit.
+    pub f5d8: f32,
+    /// `DAT_01DC08BC`: a Zandatsu started (`0x0085C270`); 0 at exit.
+    pub datsu_on: bool,
+    /// Raiden's `+0xBFC`: set when Blade Mode is entered (`0x00B7E090`)
+    /// and when the cutter makes a Zandatsu gut (`0x00C5F540`, the first
+    /// time); [`face_check`] clears it.
+    pub raiden_bfc: bool,
+    /// Raiden's rumble switch / count (`+0x408C` / `+0x4090`, `[0x1023]` /
+    /// `[0x1024]`): read at Raiden's set-up (`0x00C02660`) through an
+    /// object's vtable `+0x24` / `+0x2C` with 0x100. *unresolved*: that
+    /// source was not traced, so they stay 0 (no rumble).
+    pub rumble_on: bool,
+    pub rumble_max: i32,
+    /// The state before the current one (the machine's `+0x24`) was a
+    /// slash (Cut 0x31 / Tate 0x45 / Yoko 0x46), and the current state.
+    pub prev_slash: bool,
+    pub cur_state: Option<u32>,
     /// The Intercept query the last slash enter asked for (half angle,
     /// extra reach; `0x00C58E90` → `+0x5B8`). The controller tick has no
     /// lock-on parts: the caller serves it (R-00 registers no flag-0x10
@@ -90,6 +119,11 @@ pub struct ZangekiCtx {
     pub cut_lines: Vec<(Vec2, Vec2)>,
     /// The slash set-up's globals `DAT_01D61850..` (`0x00BB9F50`).
     pub cut_globals: CutGlobals,
+    /// Raiden's cutter `Pl001c` (his `+0x38C`): the set-up's cut request
+    /// (`0x00B93000` → `0x005EE330`) and the enter's cut unit
+    /// (`0x00B92F30` → `0x005EE210`..`0x005EE300`). The port's cut is
+    /// made from `blade::cut_command_line`; this keeps the object's state.
+    pub cutter: crate::blade::cutter_object::CutterObject,
 }
 
 /// What the shared enter tail asks of the caller.
@@ -103,9 +137,24 @@ pub struct EnterOut {
 
 impl ZangekiCtx {
     /// A fresh context (`+0x5CC` starts at −1 as after an exit;
-    /// *inferred*: the constructor's value was not read).
+    /// *inferred*: the constructor's value was not read; `+0x5D0` = 0.3 as
+    /// the set-up `0x00BF1BA0` leaves it; `+0x330` = 0x26 as after an
+    /// event exit, *inferred*).
     pub fn new() -> Self {
-        ZangekiCtx { f5cc: -1.0, f408: -1, ..Default::default() }
+        let mut block = WorkBlock::default();
+        block.w102 = -1;
+        block.w103 = -1;
+        ZangekiCtx { f5cc: -1.0, f5d0: 0.3, block, f330: 0x26, ..Default::default() }
+    }
+
+    /// The state machine's state change: `id` is the new state's id
+    /// (Cut 0x31, Tate 0x45, Yoko 0x46, ...). Keeps whether the one
+    /// before it was a slash (`+0x24`, read by [`face_check_after`]).
+    pub fn track_state(&mut self, id: u32) {
+        if self.cur_state != Some(id) {
+            self.prev_slash = self.cur_state.is_some_and(face_check_after);
+            self.cur_state = Some(id);
+        }
     }
 
     /// Original: 0x00BE4C10 (ZangekiReady enter, the context flags).
@@ -129,7 +178,11 @@ impl ZangekiCtx {
     pub fn slash_enter(&mut self, kind: SlashKind) -> EnterOut {
         self.f5c4 = 0;
         self.intercept_query = Some((INTERCEPT_HALF_ANGLE, intercept_extra(kind)));
-        self.cut_sound = Some(cut_sound_func(0, self.f330));
+        let unit = cut_sound_func(0, self.f330);
+        self.cut_sound = Some(unit);
+        // The unit places the cutter at its cut matrix and plays its action
+        // 1..6 (`0x005EE210` = 1, each next one 0x30 on).
+        self.cutter.place_and_play((unit - 0x005E_E210) / 0x30 + 1);
         if kind == SlashKind::Cut && !self.cut_lines.is_empty() {
             ring_drop_oldest(&mut self.cut_lines);
         }
@@ -153,18 +206,60 @@ impl ZangekiCtx {
     /// `+0x5CC` = −1.
     pub fn exit(&mut self) {
         self.fd0 = 0;
-        self.f408 = -1;
+        self.block.w102 = -1;
         self.cut_lines.clear();
         self.slots.clear();
+        // `0x00B8A1D0` (the work reset, on this context). Raiden's `+0x764`
+        // (the proxy call `0x008E6D00`) and the two globals are not kept.
+        reset_work_fields(&mut self.block, &ResetFields::default(), &mut ResetGlobals::default());
         self.f520 = 0;
         self.f5cc = -1.0;
         self.f528 = [0; 3];
-        self.f5d8 = 0;
+        // `DAT_01DC08BC` = 0.
+        self.datsu_on = false;
+        self.f5d8 = 0.0;
+        self.cur_state = None;
+        self.prev_slash = false;
+    }
+}
+
+/// Raiden's vtable `+0x270` (`Pl0000` `0x00AC0D60`) returns his cut mode
+/// `+0x392C`, which `0x00BB9F50` sets to 3 just before it asks.
+pub const SETUP_CUT_MODE: u32 = 3;
+
+/// The event kind `+0x330` the event QTE's enter (`0x00BCDBC0`) writes:
+/// 0x26 when Raiden's action is not 0x46; else his event `+0x3DF0` itself
+/// for 1 and 3..0x24, 0x25 for any other.
+/// Original: 0x00BCDBC0 (the `+0x330` part)
+pub fn event_kind_330(action_46: bool, event: u32) -> i32 {
+    if !action_46 {
+        return 0x26;
+    }
+    match event {
+        1 | 3..=0x24 => event as i32,
+        _ => 0x25,
+    }
+}
+
+/// Raiden's kind `+0x40C8` during Blade Mode, by its writers: 8 for the
+/// event QTE (`0x00BCDBC0`), 0xF on parts (`0x00BB75F0`), 2 under
+/// `ZangekiChance` (its init `0x00BCD120`; its exit `0x00BCD2C0` writes
+/// 0), else 0. No immediate writer of 0xE was found (0x00800000..
+/// 0x00D00000); the event exit `0x00BCE980` writes a register value.
+pub fn kind_40c8(event: bool, on_parts: bool, chance: bool) -> i32 {
+    if event {
+        8
+    } else if on_parts {
+        0xF
+    } else if chance {
+        2
+    } else {
+        0
     }
 }
 
 /// The cut's power `DAT_01D618A8` (`0x00BB9F50`): Raiden's vtable `+0x270`
-/// (`vt270`), 3 for Raiden's kind 4, 0 without the context's slow mode
+/// (`vt270`, [`SETUP_CUT_MODE`]), 3 for Raiden's kind 4, 0 without the context's slow mode
 /// `+0x528`, and 3 for kind 8 (event QTE) with event kind `+0x330` = 1.
 /// Original: 0x00BB9F50 (the power part)
 pub fn cut_power(vt270: u32, kind_40c8: i32, ctx_528: bool, ctx_330: i32) -> u32 {
@@ -180,9 +275,10 @@ pub fn cut_power(vt270: u32, kind_40c8: i32, ctx_528: bool, ctx_330: i32) -> u32
 
 /// Original: 0x00BB9F50 (the globals): `DAT_01D61850` = 1, the plane frame
 /// into `DAT_01D61860..9C`, `DAT_01D618A4` = the line angle (also context
-/// `+0x3C0`), `A8` = the power, `AC` = 1, `B0` = −1. `DAT_01D618A0` (context
-/// `+0x18C`, its writer not traced) is left as is; `B4` / `B8` are
-/// `Et0006::slash_offset`.
+/// `+0x3C0`), `A8` = the power, `AC` = 1, `B0` = −1. `DAT_01D618A0` is the
+/// context's `+0x18C`: no writer of it was found (instruction search
+/// 0x00A00000..0x00C80000; only the context copy `0x00A3E950`), so it is
+/// left 0; `B4` / `B8` are `Et0006::slash_offset`.
 pub fn fill_cut_globals(g: &mut CutGlobals, frame: Mat4, angle: f32, power: u32) {
     g.g1850 = 1;
     g.matrix = frame.to_cols_array();
@@ -191,6 +287,17 @@ pub fn fill_cut_globals(g: &mut CutGlobals, frame: Mat4, angle: f32, power: u32)
     g.tail[3] = 1.0;
     g.tail[4] = -1.0;
 }
+
+/// Original: 0x00B93000 (the set-up's cut request to the blade): the
+/// cutter `Pl001c` gets `0x005EE330(frame, 100, pitch, angle, power,
+/// offset)` (the exe first tests the cutter's action `+0x618` = 0, with no
+/// effect on the call).
+pub fn cut_request(ctx: &mut ZangekiCtx, frame: Mat4, angle: f32, power: u32, offset: (f32, f32)) {
+    ctx.cutter.cut_request(frame, CUT_REQUEST_REACH, angle, power, offset);
+}
+
+/// The reach `0x00BB9F50` passes to `0x00B93000`.
+pub const CUT_REQUEST_REACH: f32 = 100.0;
 
 /// Raiden's fields the Zangeki exit resets (`0x00BD2F70`).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -307,7 +414,7 @@ impl SlashExec {
     /// The Zandatsu window, after the slash's cut line (`0x00BD43F0`).
     pub fn window(&mut self, ctx: &mut ZangekiCtx, kind_40c8: i32, flags_090: u32, frame: f32) -> WindowOut {
         let mut out = WindowOut::default();
-        if ZANDATSU_KINDS.contains(&kind_40c8) && flags_090 & ZANDATSU_BLOCK == 0 && (ctx.f3e4 || ctx.f3e8) && !self.armed {
+        if ZANDATSU_KINDS.contains(&kind_40c8) && flags_090 & ZANDATSU_BLOCK == 0 && (ctx.work.flag_f9 || ctx.work.flag_fa) && !self.armed {
             self.armed = true;
             self.pulse = 1;
         }
@@ -320,7 +427,7 @@ impl SlashExec {
             self.opened = true;
             self.pending = true;
             out.start = true;
-            ctx.f3e4 = false;
+            ctx.work.flag_f9 = false;
             ctx.f2f4 = true;
         }
         if self.pending && at {
@@ -343,6 +450,20 @@ impl SlashExec {
         } else {
             (None, ctx_3c8)
         }
+    }
+
+    /// The free cut's `+0x500` = 0 branch (`0x00BE18E0`): once its next
+    /// move is decided inside its stick window with the Zandatsu opened
+    /// (`+0x7C`), the Zandatsu is called off (`+0x7C` / `+0x80` = 0) and
+    /// the caller restores the hit stop (`0x00B8BD70`), ends the hit stop
+    /// (`0x00B7AB80(0, 1)`) and asks `0x00BBC0E0(0.1, 180, 1, 0.1)`.
+    pub fn cut_cancel(&mut self) -> Option<SlowReq> {
+        if !self.opened {
+            return None;
+        }
+        self.opened = false;
+        self.pending = false;
+        Some((0.1, 180.0, 1.0, 0.1))
     }
 
     /// The late re-arm: Raiden's work `[0x176]` = 10 while it runs; once
@@ -416,6 +537,7 @@ mod tests {
         assert_eq!(c.slots, SLOT_EVENTS.to_vec());
         assert!(c.f2f8);
         assert_eq!(c.cut_sound, Some(0x005E_E210));
+        assert_eq!(c.cutter.action, 1);
         c.slash_enter(SlashKind::Yoko);
         assert_eq!(c.cut_lines.len(), 1);
         assert_eq!(c.intercept_query.unwrap().1, 10.0);
@@ -429,13 +551,16 @@ mod tests {
         let mut c = ZangekiCtx::new();
         let mut s = SlashExec::default();
         assert_eq!(s.window(&mut c, 2, 0, 20.0), WindowOut::default());
-        c.f3e4 = true;
+        c.work.flag_f9 = true;
         assert_eq!(s.window(&mut c, 0, 0, 20.0), WindowOut::default());
         assert_eq!(s.window(&mut c, 8, 0x800, 20.0), WindowOut::default());
         assert_eq!(s.window(&mut c, 8, 0, 11.9), WindowOut::default());
         assert!(s.armed && s.pulse == 0);
         let o = s.window(&mut c, 8, 0, 12.0);
-        assert!(o.start && o.bbbef0 && s.late && c.f2f4 && !c.f3e4);
+        assert!(o.start && o.bbbef0 && s.late && c.f2f4 && !c.work.flag_f9);
+        assert_eq!(s.cut_cancel(), Some((0.1, 180.0, 1.0, 0.1)));
+        assert_eq!(s.cut_cancel(), None);
+        s.opened = true;
         c.clear_2f4(0.0);
         assert!(c.f2f4);
         c.clear_2f4(-1.0);
@@ -495,5 +620,20 @@ mod tests {
         assert!(!f);
         assert_eq!(face_check(&mut f, Vec3::ZERO, Vec3::Z, [Some(Vec3::Z); 3]), 0);
         assert!(face_check_after(0x45) && !face_check_after(0x3D));
+        let mut c = ZangekiCtx::new();
+        c.track_state(0x46);
+        c.track_state(0x3D);
+        assert!(c.prev_slash);
+        c.track_state(0x3D);
+        assert!(c.prev_slash);
+        c.track_state(0x3C);
+        assert!(!c.prev_slash);
+        assert_eq!(kind_40c8(false, false, true), 2);
+        assert_eq!(kind_40c8(true, false, true), 8);
+        assert_eq!(event_kind_330(true, 0x16), 0x16);
+        assert_eq!(event_kind_330(true, 2), 0x25);
+        assert_eq!(event_kind_330(false, 1), 0x26);
+        c.exit();
+        assert_eq!((c.block.w102, c.block.w11e), (-1, 1));
     }
 }

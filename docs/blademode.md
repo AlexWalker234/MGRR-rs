@@ -1072,6 +1072,63 @@ its unit the one with its index (`0x00943E80` → `0x00944300`). **R-00's soldie
   `DAT_01B75898` = 0, no `DAT_01BEA094 & 0x800`), and only with
   `0x00BC3230(0)` = 0.
 
+* **The work is the context** (traced 2026-10-19, `player::zangeki_tick`):
+  Raiden's `+0x7D0` "Blade Mode work" is this context, so the work's
+  indices are context offsets: `[0xF2]` = `+0x3C8` (parked hit stop,
+  `0x00B8BCD0` / `0x00B8BD70`, the saved slow registers at `+0x3CC..`),
+  `[0xF8..0xFA]` = `+0x3E0` / `+0x3E4` / `+0x3E8`, `[0x176]` = `+0x5D8`,
+  `[0xDD]` = `+0x374` (aim pitch). The writers of 1: the slash states'
+  listener slots (vtable `+0x18`): `SlashFirstHitSlot` (event 0x13, sent by
+  the cutter's first 0x100 hit `0x005EFA10`) → `+0x3E0` (`0x00B913D0` /
+  `0x00B91AD0`, also `0x00B8BDF0`); `DatsuTargetCreateSlot` (0x14) → `+0x3E4`
+  (`0x00B91420` / `0x00B91B20` = `0x00B8BE20`); `SlashKogekkoBallSlot`
+  (0x1D) → `+0x3E8` and the vector `+0x510` (`0x00B8BE50`);
+  `EntryCutTargetSlot` (0x12) → `DAT_01D61AC4` = 1 (`0x00B82D40`). Each of
+  the first three also calls `0x00C13920()`'s vtable `+0x28(0)`. The slashes
+  move `+0x3E0` into their frame-60 flag (`+0x88` / Cut `+0x1DC`).
+* **`0x0085C270`** (Zandatsu start): `DAT_01DC08BC` = 1, `DAT_01DC08C0` = 0,
+  `core_se_btl_char_datsu_in`. **`0x00BBBEF0(ctx, fast)`**: park the hit stop,
+  `+0x341C` = 1, `0x00B85350(60, 0.01, world, 0, 1, 0.3)` (50 / 0.025 with
+  `fast`), world = context `+0x5D0` (0.3, `DAT_0163BAF8`, from the set-up
+  `0x00BF1BA0`) unless `+0xE0`, `+0x188` or `+0x330` = 0x13 (then the player
+  rate); `+0x3428` / `+0x342C` = 0; `+0x5CC` = the frames.
+* **Root execute `0x00BD2570`** counters: `+0x5CC` −1 per frame while > 0
+  (−1 once out), `+0x304` = 0, `+0x5D8` −1 (≥ 0), `+0x30C` / `+0x314` −1
+  while set, `+0x504` with timer `+0x508`, `DAT_01BEA090 &= ~0x40`, Raiden's
+  `+0x40C4` −= dt. With `+0x2F4` = 0 and Raiden's kind not 4 / 8 / 9 / 0xC /
+  0xD / 0xE / 0xF his height is set to `+0x378` (vtable `+0x84` / `+0x88`).
+* **Free cut `+0x500` = 0 branch** (`0x00BE18E0`): inside the stick window,
+  once `+0x54` is decided with the Zandatsu opened (`+0x7C`): `+0x7C` /
+  `+0x80` = 0, `0x00B8BD70`, `0x00B7AB80(0, 1)`,
+  `0x00BBC0E0(0.1, 180, 1, 0.1)`. Its frame-60 also restores the parked
+  hit stop when `0x00C1C880()+0xC` = 0 (not ported).
+* **Setters**: `+0x500` = 1 only in the event QTE execute `0x00BFCA80`
+  (event `+0x334` set); `+0x330` by the event enter `0x00BCDBC0` (event
+  `+0x3DF0` for 1 and 3..0x24, 0x25 else, 0x26 when the action is not 0x46)
+  and 0x26 by its exit `0x00BCE980`; `+0x18C`: no writer found (only the
+  context copy `0x00A3E950`); Raiden `+0xBFC` = 1 at Blade Mode entry
+  (`0x00B7E090`) and the first Zandatsu gut (`0x00C5F540`, `0x00AE11F0`);
+  Raiden `+0x40C8` = 2 in `ZangekiChance`'s init `0x00BCD120` (0 at its exit
+  `0x00BCD2C0`), no immediate 0xE writer; vtable `+0x270` = `Pl0000`
+  `0x00AC0D60` → `+0x392C`, set to 3 by `0x00BB9F50` itself. Rumble:
+  `[0x1023]` / `[0x1024]` (`+0x408C` / `+0x4090`) come from Raiden's set-up
+  `0x00C02660` (an object's vtable `+0x24` / `+0x2C` with 0x100, source not
+  traced); the call is vtable `+0x214` with `+0x4094` / `+0x4098` / `+0x409C`.
+* **Cutter**: `0x00B93000` → `0x005EE330`: cut matrix (`+0x880`, turned π/2
+  about Y), reach `+0x8C0` (100), power `+0x8C4`, offsets `+0x8C8` /
+  `+0x8CC`, angle `+0x8D8`, `+0x8DC` / `+0x8D0` / `+0x8D4` = 0, `+0x8E0` = 1,
+  `+0x984` = 1 (the pitch argument is unused). `0x00B92F30`'s units
+  `0x005EE210..0x005EE300` copy `+0x880` to the world matrix and start
+  action 1..6.
+* **Exit callees**: `0x0085DEF0` on `DAT_01D61850` resets the guide plane
+  (`DAT_01D618E0` identity, `DAT_01D61920` = 0); `0x00A83990` on Raiden
+  `+0x2EE0` / `+0x2FC0` / `+0x30A0` releases the three spine-aim controllers;
+  `0x00C2DDC0` on `DAT_01D616D0` clears its `+0x128`; `0x00D89E60(0x22)` and
+  `(0x15)` notify the event registry; `0x00B8A1D0` resets the context's block
+  `+0x408..+0x49C`; the context's `+0x190` object gets vtable `+8(10, 0, 0)`.
+  The port drops `Blade` (guide plane, spine) and resets the block; the
+  manager, registry and `+0x190` calls have no port.
+
 ## Zandatsu and enemies
 
 Enemies read the same `CutQueue` commands (plane, origin, reach, swing). Subsystem 13

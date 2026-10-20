@@ -171,8 +171,23 @@ pub fn reset_work(h: &mut impl RaidenHost, w: &mut WorkBlock, f: &ResetFields, g
     if !h.work_ok() {
         return;
     }
-    w.w11f = [0; 3];
     h.handle_clear();
+    let f764 = reset_work_fields(w, f, g);
+    if f764 {
+        h.proxy_8e6d00();
+    }
+}
+
+/// The field part of [`reset_work`] (the work is the Zangeki context
+/// itself, Raiden's `+0x7D0`): `+0x47C..+0x484` = 0, `+0x408` / `+0x40C`
+/// = −1, the three rotation pairs `+0x410..+0x46C` identity, `+0x470` /
+/// `+0x474` = 0, `+0x478` = 1, `+0x490..+0x49C` identity,
+/// `_DAT_01BEA9A4` = 0, `_DAT_01D61AB0` = 0. Returns Raiden's `+0x764`
+/// (the caller then runs `0x008E6D00`); the handle clear (`0x00A7C950`)
+/// is the caller's.
+/// Original: 0x00B8A1D0 (the fields)
+pub fn reset_work_fields(w: &mut WorkBlock, f: &ResetFields, g: &mut ResetGlobals) -> bool {
+    w.w11f = [0; 3];
     w.w102 = -1;
     w.w103 = -1;
     w.pairs = [QuatPair::IDENTITY; 3];
@@ -181,10 +196,8 @@ pub fn reset_work(h: &mut impl RaidenHost, w: &mut WorkBlock, f: &ResetFields, g
     w.w11d = 0;
     w.v124 = [0.0, 0.0, 0.0, 1.0];
     g.g9a4 = 0;
-    if f.f764 {
-        h.proxy_8e6d00();
-    }
     g.g61ab0 = 0;
+    f.f764
 }
 
 /// The free-run part shared by `0x00B8A620` and `0x00B94C10`.
