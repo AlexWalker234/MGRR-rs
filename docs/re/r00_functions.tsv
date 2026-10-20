@@ -6037,7 +6037,7 @@
 0x00BBAF90	translated	Blade Mode
 0x00BBB050	partial	Et0006 placement (player::et0006 refresh; costume 0xF9 / time scale live in 0x005CA350, not here; missing: the 1.35 x up term's source (stack alias, unverified normalisation), offset w (1.0 / stroke x-axis))
 0x00BBB3A0	translated	raiden: Zangeki landing test
-0x00BBB430	partial	Raiden/Zangeki: landing request (event_qte_state::landing_request wired; +0x2FC/+0x304 writers 0x00BB6B30/0x00BB75F0/0x00BD2570 not ported)
+0x00BBB430	translated	Raiden/Zangeki: landing request (event_qte_state::landing_request wired in Blade Mode's pre-step; +0x2FC writers 0x00BB6B30 intercept_exit / 0x00BB75F0 on_parts_enter, +0x304 0x00BD2570 root_304 (decrement then cleared every frame))
 0x00BBB500	translated	raiden: Zangeki air landing test
 0x00BBB570	translated	raiden: standing test
 0x00BBB5E0	translated	Blade Mode
@@ -6053,7 +6053,7 @@
 0x00BBC710	ported	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBC780	ported	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBC7F0	translated	Raiden/Zangeki: Zandatsu flag exit hook / Pl0000 post-update (blade group 2)
-0x00BBC850	partial	raiden: air / special stance test
+0x00BBC850	translated	Raiden/Zangeki: air / special stance test (zangeki_bbc::air_stance: kind 9/0xC/0xD/0xF, +0x404 lock-on handle live, not standing 0x00BBB570, ctx +0xE0; live in Ready enter, Idle stance, slash enters)
 0x00BBC8F0	translated	Raiden camera (docs/re/camera_raiden.md)
 0x00BBC960	translated	Raiden/Zangeki: cutter matrix, level rotation, model set-up, instant-death hits (blade group 2)
 0x00BBC9F0	translated	Blade Mode
@@ -6143,7 +6143,7 @@
 0x00BCD000	translated	Raiden: wall pop / grabs (controller/parkour.rs, tick.rs; EST 0x22 at the pop, the grabs' let-go by the walk limit, foot fx via foot_effects; +0x41B4 consumer not traced)
 0x00BCD120	translated	Raiden/Zangeki: ZangekiChance init (zangeki_event_rows::chance_init, BGM wired in enter_blade; kind 2 via blade_states::kind_40c8)
 0x00BCD270	translated	raiden: ZangekiChance enter (Blade Mode slow at once, held timer)
-0x00BCD2C0	partial	Raiden/Zangeki: ZangekiChance exit (event_qte_state::chance_exit; velocity clear wired, +0x4058 no port field)
+0x00BCD2C0	translated	Raiden/Zangeki: ZangekiChance exit (event_qte_state::chance_exit; velocity clear wired; +0x341C/+0x40C8 by the slow end and exit; +0x4058 only ever written 0 in the exe (no reader); hook 0x00BBC7F0's DAT_01DC08BC clear also done by 0x00BD2F70)
 0x00BCD390	partial	
 0x00BCD870	partial	
 0x00BCDBC0	partial	Raiden/Zangeki: event QTE enter (event_qte_state: flags, slow kind, child; slows via zangeki_writers::apply_enter_slow incl. fixed 9/0x12/0x1E-0x20; hold 0x00BBC2A0, HUD/aim pitch 30/Et0006 size not)
@@ -6175,7 +6175,7 @@
 0x00BD5D10	partial	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD5F40	translated	Blade Mode
 0x00BD61B0	translated	Blade Mode
-0x00BD6370	partial	raiden: stance unit (air 0x13E)
+0x00BD6370	translated	Raiden/Zangeki: Blade Mode stance unit (zangeki_event_rows::stance_unit, live in blade_idle: 0x13E/0xEB, blend 0.1, kind 8: 0.2 from Hold / 0 / not played; the +0x330=1 speed 0.01 + 0x00E36AC0 branch is in the pure fn only: event 1 not reached in R-00)
 0x00BD6530	translated	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD6680	translated	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD6860	partial	raiden: hold pose units (air 0x528 / 0x119)
@@ -6255,10 +6255,10 @@
 0x00BE3BE0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE3E30	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE3E60	translated	Blade Mode
-0x00BE3F10	partial	Blade Mode: Idle execute (blade_pre Idle; b8c400 face_check wired after a slash, Raiden +0xBFC set at Blade Mode entry); missing: +0x330==1 a92f90/e36ac0 call
+0x00BE3F10	partial	Blade Mode: Idle execute (blade_pre Idle; b8c400 face_check after a slash, +0x56C -> Forbid, 0x00BBAD20 cut, 0x00BBB430 landing live; Et0006 refresh now gated by ctx +0x2F4 as 0x00BF1190/0x00BF89B0); missing: helpers 0x00BD61B0 / 0x00BD6DD0 / 0x00BD6EB0(0x32) not checked against the port, +0x330==1 0x00E36AC0(0,1) (event 1 not in R-00)
 0x00BE4030	translated	Blade Mode
-0x00BE4C10	partial	Blade Mode: Ready enter (Blade::enter + ZangekiCtx::ready_enter +0x2F8/+0x300; Raiden +0xBFC from 0x00B7E090); missing: bd6530 motion 0xED pick via bbc780, held target +0x8D0 clear (no target field)
-0x00BE4D00	partial	Blade Mode: Ready execute (blade_pre Ready, ready_slows, b8c400, +0x34 press latch, +0x44 gate -> +0x2F8 / Raiden +0x40BC, LT-release timer +0x84 -> +0x300); +0x4C/+0x50 ease dead (+0x50 only zeroed), +0x8C/+0x90 write-only; missing: held target +0x8D0 clear (Et0006 not modelled)
+0x00BE4C10	translated	Blade Mode: Ready enter (Blade::enter + ZangekiCtx::ready_enter +0x2F8/+0x300; unit 0xED/0x141 + blend via 0x00BD6530 idle_unit with 0x00BBC850 air_stance, live; Et0006 +0x8D0 (on) = 0; Raiden +0xBFC from 0x00B7E090; 0x00BBC780 arg has no slot in the port's motion play)
+0x00BE4D00	translated	Blade Mode: Ready execute (blade_pre Ready, ready_slows, b8c400, +0x34 press latch, +0x44 gate -> +0x2F8 / Raiden +0x40BC, LT-release timer +0x84 -> +0x300, Et0006 +0x8D0 = 0 each frame until +0x44, live); +0x4C/+0x50 ease dead (+0x50 only zeroed), +0x8C/+0x90 write-only
 0x00BE5120	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE5280	partial	Blade Mode: Tate enter (start_slash_line, next_tate wrap, slash_enter, cut unit + b93000 cut request); missing: Intercept query not served, listener objects / event bus, a7c7f0/a7c960 handle copy target unresolved
 0x00BE5640	partial	Blade Mode: Tate execute (SlashExec window -> datsu_in + zandatsu_slow, +0x3E0 -> frame-60 slow / b8bd70 restore, late re-arm, 2F4 clear, +0x500 gate, +0x2F8 clear, rumble counter); missing: bd5700 (+0x520 not set in R-00), rumble switch [0x1023] source (0x00C02660 vt+0x24) unresolved, DAT_01BEA090 test (0); hold uses stick_out, not raw 200
@@ -6291,7 +6291,7 @@
 0x00BEF4C0	partial	Jump Zandatsu execute (datsu_jump.rs): ctx +0x360 landing override ported; missing: water check, QTE branch +0xDC (qteSafeCheck / jumpDatsuFloorCheck), 0x00B89A20/0x00B89850 casts
 0x00BF0530	partial	
 0x00BF0C10	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates
-0x00BF1190	partial	Raiden/Zangeki: ZangekiNormal execute (aim limits 35/-40, Et0006 follow; +0x34 counter, 0x00BBC000 enemy marks not)
+0x00BF1190	partial	Raiden/Zangeki: ZangekiNormal execute (aim limits 35/-40, Et0006 refresh unless +0x2F4 (now gated); +0x34 counter not kept; 0x00BBC000 wake (zangeki_bbc::wake_cuttable_props) not wired: the 0x00A7CA20 object list has no port, no 0xF0086/7/9 props in R-00's port)
 0x00BF1210	partial	Zangeki enter: Blade::pick_child (zangeki_enter_child; Intercept 0x3E wired with zangeki_writers init/no-target/exit; +0x30C/+0x314 = 0); lock-on 0x42 no port state, 0x0085C0E0 / 0x00416DB0 not; pad vibrate 0x00DDA360(0, 1.0, 0.8, 8) live (player_rumble); lists +0x178 cap 5 / +0x17C cap 10
 0x00BF1BA0	translated	StateMachineContextPl0010 ctor: zangeki_context::context_defaults; ZangekiCtx::new takes its values (+0x5CC/+0x5D0/+0x32C/+0x360/+0x574, work block); engine handles/spawns are the caller's
 0x00BF24F0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)

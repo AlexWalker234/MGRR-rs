@@ -271,6 +271,44 @@ pub fn idle_unit(ctx_e4: i32, in_air: bool, kind_40c8: i32, event_330: i32) -> (
     (unit, blend)
 }
 
+/// The stance of `0x00BD6370`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StanceUnit {
+    /// 0x13E in the air, else 0xEB.
+    pub unit: u32,
+    /// The blend in seconds; `None`: not played.
+    pub blend: Option<f32>,
+    /// The play speed (0.01 under event kind 8 with `+0x330` = 1, else 1).
+    pub speed: f32,
+    /// `0x00E36AC0(0, 1.0)` first (event kind 8, `+0x330` = 1).
+    pub sound_speed_reset: bool,
+}
+
+/// Original: 0x00BD6370 (Blade Mode stance unit)
+///
+/// The unit is 0x13E without the context's `+0xE4` when `air` (`0x00BBC850`)
+/// or when not standing (`0x00BBB570`) with `+0x188`; else 0xEB. Outside
+/// event kind 8 it plays with blend 0.1. Under kind 8: with `+0x330` = 1 at
+/// blend 0.1 / speed 0.01 after the sound node's speed reset; otherwise only
+/// when `air` or `+0xE4` (`0x00B930D0`), blend 0.2 from Hold (the state's
+/// `+0x2C` = 0x36) else 0. Played with (1.0, 0, -1, 1.0); the second
+/// argument is `0x00BBC5F0` (the caller's).
+pub fn stance_unit(ctx_e4: i32, air: bool, standing: bool, ctx_188: bool, kind_40c8: i32, event_330: i32, prev_2c: i32) -> StanceUnit {
+    let unit = if ctx_e4 == 0 && (air || (!standing && ctx_188)) { 0x13E } else { 0xEB };
+    let mut u = StanceUnit { unit, blend: Some(BLADE_UNIT_BLEND), speed: 1.0, sound_speed_reset: false };
+    if kind_40c8 == 8 {
+        if event_330 == 1 {
+            u.speed = 0.01;
+            u.sound_speed_reset = true;
+        } else if air || ctx_e4 != 0 {
+            u.blend = Some(if prev_2c == 0x36 { 0.2 } else { 0.0 });
+        } else {
+            u.blend = None;
+        }
+    }
+    u
+}
+
 /// The ready plan of `0x00BD6680`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ReadyUnits {
@@ -483,6 +521,18 @@ pub fn execute_step(kind: ExecKind, i: ExecInputs) -> ExecStep {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stance_units() {
+        assert_eq!(stance_unit(0, false, true, false, 0, 0, 0), StanceUnit { unit: 0xEB, blend: Some(0.1), speed: 1.0, sound_speed_reset: false });
+        assert_eq!(stance_unit(0, true, false, true, 0, 0, 0).unit, 0x13E);
+        assert_eq!(stance_unit(1, true, false, true, 0, 0, 0).unit, 0xEB);
+        assert_eq!(stance_unit(0, true, true, false, 8, 9, 0x36).blend, Some(0.2));
+        assert_eq!(stance_unit(0, true, true, false, 8, 9, 0x3D).blend, Some(0.0));
+        assert_eq!(stance_unit(0, false, true, false, 8, 0x24, 0).blend, None);
+        let e = stance_unit(0, false, true, false, 8, 1, 0);
+        assert!(e.sound_speed_reset && e.speed == 0.01 && e.blend == Some(0.1));
+    }
 
     #[test]
     fn small_helpers() {
