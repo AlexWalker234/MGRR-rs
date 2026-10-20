@@ -279,6 +279,32 @@ impl PiecePhysics {
         self.world.bodies.get(h).map_or((Vec3::ZERO, Vec3::ZERO), |b| (b.linvel(), b.angvel()))
     }
 
+    /// A body's world centre of mass (`0x00916D50` → `0x00913C30`: the Havok
+    /// motion's swept centre, `hkpRigidBody` `+0x140`).
+    pub fn centre_of_mass(&self, h: RigidBodyHandle) -> Option<Vec3> {
+        self.world.bodies.get(h).map(|b| b.center_of_mass())
+    }
+
+    /// The height of the stage `depth` below `from` (`0x0090B130`, a single-hit
+    /// ray cast with filter layer 0x12, which `0x008FD8F0` pairs only with
+    /// layer 1, the stage hit bodies: the port's fixed colliders).
+    pub fn floor_below(&self, from: Vec3, depth: f32) -> Option<f32> {
+        let ray = Ray::new(from, Vec3::NEG_Y);
+        self.world.cast_ray(&ray, depth, true, QueryFilter::only_fixed()).map(|(_, t)| from.y - t)
+    }
+
+    /// Moves a body by `delta` and scales its vertical speed by `k`
+    /// (`0x005DCDE0`'s floor snap).
+    pub fn shift_and_scale_vy(&mut self, h: RigidBodyHandle, delta: Vec3, k: f32) {
+        if let Some(b) = self.world.bodies.get_mut(h) {
+            let t = b.translation();
+            b.set_translation(t + delta, true);
+            let mut v = b.linvel();
+            v.y *= k;
+            b.set_linvel(v, true);
+        }
+    }
+
     /// One step of `dt` seconds (the world time scale applied by the caller).
     pub fn step(&mut self, dt: f32) {
         if dt <= 0.0 {
