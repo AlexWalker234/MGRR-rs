@@ -11,6 +11,7 @@
 
 use crate::engine_math::{acos_clamped, euler_to_quat, quat_to_euler4};
 use crate::motion_node::BonePose;
+use crate::motion_play::SeqPorts;
 use crate::motion_pose::{partial_rot_constraint, ConstraintKind, BONE_NO_CONSTRAINT};
 use crate::motion_runtime::rotate_vec_by_quat;
 use crate::player::hand_ik::arc;
@@ -49,51 +50,30 @@ const DEG: f32 = 0.017_453_292;
 /// Smallest swing sum that is not treated as zero (`DAT_016CDFE0`, 1e-10).
 const SUM_EPS: f32 = 1e-10;
 
-/// One parameter record (0xC bytes): hash, kind (0 / 2 integer, 1 float),
-/// value word.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Param {
-    pub hash: u32,
-    pub kind: u32,
-    pub value: u32,
+/// The lookups of a node's ports (0x00E33F30 / 0x00E33FB0 / 0x00E34030 /
+/// 0x00E340C0, [`SeqPorts`]) with their failure values (−1, 0, 0.0); the
+/// warnings they print are dropped here.
+pub type PostIo = SeqPorts;
+
+trait Lookup {
+    fn output(&self, h: u32) -> i32;
+    fn input(&self, h: u32) -> i32;
+    fn s32(&self, h: u32) -> i32;
+    fn f32(&self, h: u32) -> f32;
 }
 
-/// A post-control node's I/O: the output / input port tables (hash, bone
-/// index pairs; counts at header bytes +4 / +5) and the parameters (+6).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct PostIo {
-    pub outputs: Vec<(u32, i32)>,
-    pub inputs: Vec<(u32, i32)>,
-    pub params: Vec<Param>,
-}
-
-impl PostIo {
-    /// Original: 0x00E33F30 (output port by hash; −1 and a warning naming
-    /// "Output" when missing).
-    pub fn output(&self, hash: u32) -> i32 {
-        self.outputs.iter().find(|p| p.0 == hash).map_or(-1, |p| p.1)
+impl Lookup for SeqPorts {
+    fn output(&self, h: u32) -> i32 {
+        SeqPorts::output(self, &[], h as i32).unwrap_or_else(|e| e.0)
     }
-
-    /// Original: 0x00E33FB0 (input port by hash; −1 when missing).
-    pub fn input(&self, hash: u32) -> i32 {
-        self.inputs.iter().find(|p| p.0 == hash).map_or(-1, |p| p.1)
+    fn input(&self, h: u32) -> i32 {
+        SeqPorts::input(self, &[], h as i32).unwrap_or_else(|e| e.0)
     }
-
-    /// Original: 0x00E34030 ("ParamS32"): the value of a kind 0 / 2 record,
-    /// else 0 (wrong kind warns through 0x00E2FD20).
-    pub fn s32(&self, hash: u32) -> i32 {
-        match self.params.iter().find(|p| p.hash == hash) {
-            Some(p) if p.kind == 0 || p.kind == 2 => p.value as i32,
-            _ => 0,
-        }
+    fn s32(&self, h: u32) -> i32 {
+        self.param_s32(&[], h as i32).unwrap_or_else(|e| e.0)
     }
-
-    /// Original: 0x00E340C0 ("ParamF32"): the value of a kind 1 record, else 0.
-    pub fn f32(&self, hash: u32) -> f32 {
-        match self.params.iter().find(|p| p.hash == hash) {
-            Some(p) if p.kind == 1 => f32::from_bits(p.value),
-            _ => 0.0,
-        }
+    fn f32(&self, h: u32) -> f32 {
+        self.param_f32(&[], h as i32).unwrap_or_else(|e| e.0)
     }
 }
 
@@ -300,7 +280,7 @@ pub fn run_post_control(
     bones: &mut [BonePose],
     bone: impl Fn(i32) -> Option<usize>,
 ) -> bool {
-    let o = io.output(PORT_OUT);
+    let o = Lookup::output(io, PORT_OUT);
     if o < 0 {
         return false;
     }
@@ -308,7 +288,7 @@ pub fn run_post_control(
     if bones[oi].flags & BONE_NO_CONSTRAINT != 0 {
         return false;
     }
-    let i = io.input(PORT_IN);
+    let i = Lookup::input(io, PORT_IN);
     if i < 0 {
         return false;
     }
@@ -345,9 +325,9 @@ mod tests {
 
     fn io(params: &[(u32, u32, u32)]) -> PostIo {
         PostIo {
-            outputs: vec![(PORT_OUT, 0)],
-            inputs: vec![(PORT_IN, 1)],
-            params: params.iter().map(|&(hash, kind, value)| Param { hash, kind, value }).collect(),
+            outputs: vec![(PORT_OUT as i32, 0)],
+            inputs: vec![(PORT_IN as i32, 1)],
+            params: params.iter().map(|&(h, k, v)| (h as i32, k as i32, v)).collect(),
         }
     }
 
@@ -362,8 +342,8 @@ mod tests {
         assert_eq!(p.s32(P_AXIS2), 0);
         assert_eq!(p.f32(P_TWIST), 0.5);
         assert_eq!(p.f32(P_AXIS), 0.0);
-        assert_eq!(p.output(PORT_OUT), 0);
-        assert_eq!(p.input(PORT_OUT), -1);
+        assert_eq!(Lookup::output(&p, PORT_OUT), 0);
+        assert_eq!(Lookup::input(&p, PORT_OUT), -1);
         assert_eq!(clamp(5.0, 0.0, 1.0), 1.0);
         assert_eq!(clamp(-5.0, 0.0, 1.0), 0.0);
         assert_eq!(clamp(0.5, 0.0, 1.0), 0.5);

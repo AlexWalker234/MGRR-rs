@@ -35,7 +35,7 @@ pub struct Node {
 /// D3D row-major bone matrix (the 4x4 at bone +0x10; row 3 = translation).
 pub type BoneMatrix = [[f32; 4]; 4];
 
-fn transform_normal(v: [f32; 3], m: &BoneMatrix) -> [f32; 3] {
+pub(crate) fn transform_normal(v: [f32; 3], m: &BoneMatrix) -> [f32; 3] {
     let mut o = [0.0; 3];
     for (k, out) in o.iter_mut().enumerate() {
         *out = v[0] * m[0][k] + v[1] * m[1][k] + v[2] * m[2][k];
