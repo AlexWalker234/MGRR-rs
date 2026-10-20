@@ -80,6 +80,7 @@ mod raiden_msgs;
 mod raiden_stance;
 pub mod blade_resets;
 pub mod blade_in_out;
+mod work_dead;
 mod blade_in_out_live;
 mod air_request;
 pub mod blade_exits;
@@ -620,6 +621,9 @@ pub struct Controller {
     /// Raiden's fields the Blade Mode enter / leave (`0x00B7E090`,
     /// `0x00B8A040`, `0x00B95270`) write and nothing in the port reads yet.
     pub blade_fields: blade_in_out::BladeFields,
+    /// The work machine's root is `DeadStatePl0010` (0xB) after the root
+    /// `Zangeki`'s forced leave; reset by `0x00B89E20` (`work_dead.rs`).
+    pub work_dead: bool,
     /// Raiden's fields the Zangeki exit resets (`0x00BD2F70`).
     pub zexit: super::blade_states::ExitPlayerFields,
     /// The left-hand IK post-control (`+0x3BF0`, `player::hand_ik`).

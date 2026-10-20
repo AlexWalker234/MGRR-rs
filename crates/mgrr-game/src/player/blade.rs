@@ -400,6 +400,11 @@ pub enum Child {
     /// none, so the port never reaches it; its context writers
     /// (`zangeki_writers`) run on its enter / no-target frames / exit.
     Intercept { s: super::zangeki_writers::InterceptState },
+    /// `DeadStatePl0010` (work node 0xB, `0x00B812F0`): what `Chance` /
+    /// `Intercept` become on their forced leave (`0x00B92BE0(ctx, this,
+    /// 100, 1)`); it holds the work's `+0x2F0` until action 0x45's input
+    /// leaves (`controller::work_dead`).
+    Dead,
 }
 
 /// Which slash state.

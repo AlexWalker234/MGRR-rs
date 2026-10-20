@@ -3,7 +3,7 @@
 //! 0x45's input `0x00B95270`) and `0x00B89E20` run here on the live path.
 //!
 //! The engine calls the port has no home for are logged no-ops:
-//! Raiden's vtable `+0x39C` and `+0x388` (not identified), the sheath's
+//! Raiden's vtable `+0x39C` (not identified), the sheath's
 //! `0x00A9E120(3, 0x711, 0)` (no attach list on the Controller) and the time
 //! groups `0x00A94BC0(2..8, 1/60)` (the port's model has no time groups).
 
@@ -16,20 +16,28 @@ struct BladeIo<'a> {
     pad: &'a PadState,
     cam_yaw: f32,
     out: &'a mut TickOut,
+    /// `Some`: `0x00A8CAF0` only stores the action (the exe's request is a
+    /// field write, the last one of the frame wins).
+    defer: Option<Option<(u32, u32)>>,
 }
 
 impl BladeInOutHost for BladeIo<'_> {
-    /// `0x00D82980` on `+0x7CC`: 0x44 is the live Zangeki node. The port
-    /// has no work `Dead` node (0xB), so that test is false.
+    /// `0x00D82980` on `+0x7CC`: 0x44 is the live Zangeki node, 0xB the
+    /// work's `Dead` node (root or the root's child, `work_dead.rs`).
     fn in_state(&self, state: u32) -> bool {
-        state == bio::STATE_ZANGEKI && self.c.act == Act::Blade && self.c.blade.is_some()
+        match state {
+            bio::STATE_ZANGEKI => self.c.act == Act::Blade && self.c.blade.is_some(),
+            bio::STATE_DEAD => self.c.work_in_dead(),
+            _ => false,
+        }
     }
     /// `0x00D82DE0` → `0x00D82D10`: the root node's exit (slot 8), here the
-    /// Zangeki exit `0x00BD2F70`.
+    /// Zangeki exit `0x00BD2F70`; a root `Dead` has the base exit only.
     fn reset_work_machine(&mut self) {
         if self.c.blade.is_some() {
             self.c.zangeki_exit(self.out);
         }
+        self.c.work_dead = false;
     }
     /// The work `+0x7D0` is the Controller's `zctx`: always there.
     fn work_ok(&self) -> bool {
@@ -38,6 +46,10 @@ impl BladeInOutHost for BladeIo<'_> {
     /// `0x00A8CAF0(id, arg)`: 0x45 is Blade Mode; 0 / 1 idle; else the
     /// port's state of that id.
     fn request_action(&mut self, id: u32, arg: u32) {
+        if let Some(d) = self.defer.as_mut() {
+            *d = Some((id, arg));
+            return;
+        }
         let act = match id {
             bio::ACTION_BLADE => {
                 if self.c.act != Act::Blade {
@@ -98,7 +110,7 @@ impl Controller {
         f.fbfc = self.zctx.raiden_bfc;
         let flags = self.flags_090();
         {
-            let mut h = BladeIo { c: self, pad, cam_yaw, out };
+            let mut h = BladeIo { c: self, pad, cam_yaw, out, defer: None };
             bio::enter_blade_mode(&mut h, &mut f, flags, kind);
         }
         // `+0xBFC` = 1: read once after a slash by `0x00B8C400`.
@@ -116,7 +128,7 @@ impl Controller {
         f.f2c60 = self.fall_from;
         let mut w = self.zctx.block;
         {
-            let mut h = BladeIo { c: self, pad, cam_yaw, out };
+            let mut h = BladeIo { c: self, pad, cam_yaw, out, defer: None };
             bio::leave_blade_resume(&mut h, &mut w, &mut f, no_action, hold);
         }
         // The resume slot is the leave's (`+0x3EC` / `+0x3F0` / `+0x188` /
@@ -132,9 +144,11 @@ impl Controller {
     }
 
     /// Action 0x45's input: `+0x26D8` = 1; with the leave check fired,
-    /// `+0x3188` = 180, vtable `+0x388(0)` and `0x00B8A040(0, 0, 0)`. True
-    /// when Blade Mode was left. `kind` is Raiden's `+0x40C8`.
-    /// Original: 0x00B95270 (action 0x45 input), 0x00B89F80 (leave check)
+    /// `+0x3188` = 180, vtable `+0x388(0)` (`0x00B87BD0`) and
+    /// `0x00B8A040(0, 0, 0)`. True when Blade Mode was left. `kind` is
+    /// Raiden's `+0x40C8`.
+    /// Original: 0x00B95270 (action 0x45 input), 0x00B89F80 (leave check),
+    /// 0x00B87BD0 (vtable +0x388)
     pub(super) fn action_45_input(&mut self, kind: i32, pad: &PadState, cam_yaw: f32, out: &mut TickOut) -> bool {
         let z = &self.zctx;
         let i = LeaveIn {
@@ -147,7 +161,7 @@ impl Controller {
         };
         let mut w = self.zctx.block;
         let fired = {
-            let mut h = BladeIo { c: self, pad, cam_yaw, out };
+            let mut h = BladeIo { c: self, pad, cam_yaw, out, defer: None };
             bio::leave_check(&mut h, &i, &mut w)
         };
         self.zctx.block.w0bc = w.w0bc;
@@ -155,8 +169,24 @@ impl Controller {
         self.blade_fields.f26d8 = f26d8;
         let Some(v) = f3188 else { return false };
         self.blade_fields.f3188 = v;
-        debug!("Raiden vtable +0x388(0) (0x00B95270): not identified, no-op");
+        // vtable `+0x388(0)`: `Pl0000` slot 226 (`0x0169C8EC` + 0x388) =
+        // `0x00B87BD0`, the reset to idle (action 0, or 1). Its action is
+        // only stored; `0x00B8A040` overwrites it with the resume action
+        // while the work is in 0x44, so it is taken only when the work
+        // left 0x44 (its root is `Dead`, `work_dead.rs`).
+        let zangeki = self.act == Act::Blade && self.blade.is_some();
+        let mut f = self.blade_fields;
+        let idle = {
+            let mut h = BladeIo { c: self, pad, cam_yaw, out, defer: Some(None) };
+            bio::back_to_idle(&mut h, &mut f);
+            h.defer.flatten()
+        };
+        self.blade_fields = f;
         self.blade_mode_out(false, false, pad, cam_yaw, out);
+        if let (false, Some((id, arg))) = (zangeki, idle) {
+            let mut h = BladeIo { c: self, pad, cam_yaw, out, defer: None };
+            h.request_action(id, arg);
+        }
         true
     }
 
@@ -190,7 +220,7 @@ impl Controller {
         let mut w = self.zctx.block;
         let mut out = TickOut::default();
         let ok = {
-            let mut h = BladeIo { c: self, pad, cam_yaw, out: &mut out };
+            let mut h = BladeIo { c: self, pad, cam_yaw, out: &mut out, defer: None };
             bio::blade_allowed(&mut h, &i, &mut w)
         };
         self.zctx.block.w0bc = w.w0bc;

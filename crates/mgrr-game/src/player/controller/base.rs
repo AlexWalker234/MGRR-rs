@@ -40,6 +40,7 @@ impl Controller {
             et0006: Default::default(),
             zctx: crate::player::blade_states::ZangekiCtx::new(),
             blade_fields: Default::default(),
+            work_dead: false,
             zexit: Default::default(),
             hand_ik: Default::default(),
             air_vel: Vec3::ZERO,
