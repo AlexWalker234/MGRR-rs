@@ -5760,7 +5760,7 @@ position in this bone's frame (D3DXMatrixInverse) gives atan2(z, y) − (π/2, o
 `0x00DDBA30`; bone = RotationX(angle) × bone, translation kept (FSUBRP `DE E1` checked: atan2 − base). Then `0x00A17B00`
 on the model; with argument 3: `0x009F7A90`, sphere debug draws, `0x009FC170(-1, 1)` (not ported). Constants: 0.001
 `0163DAFC`, 0.1 `0163B728`, 1e-4 `0163E0B8`, 3.1414928 `0165C3FC`, 1.25 `0163C7BC`, 0.25 `0163CB1C`, π/2 `0163B744`,
-10 `0163B618`. No live host yet: nothing calls the chain setup (`0x00A039E0`) or `UpdateHost::cloth_step` in the game.
+10 `0163B618`. Live host (2026-10-20, b14-cloth-live): `cloth_live.rs` — Raiden's parts load their `_0_0_*` cloth set at spawn and step it in `player::pose_parts` after the attach follow (see the port status under `0x00A039E0`).
 
 ### `0x00A039E0`–`0x00A07870`: chain setup, object data hooks, `cParts` (bones)
 
@@ -5791,6 +5791,8 @@ used by the motion and chain code). Bone id → index uses the WMB three-level t
 | `0x00A07600`, `0x00A07660`, `0x00A07750` | bone array: free; allocate n `cParts` and a pointer table; `cParts` deleting dtor (array form) | |
 | `0x00A07820` | clear the dirty flags 0x30 of a model's bones | |
 | `0x00A07870` | translate a model's bones and root by a vector | |
+
+Live cloth (2026-10-20, b14-cloth-live, `cloth_live.rs`): Raiden's cloth data is in his part DATs, not in `pl0010` / `pl0100`: the hair `pl0101` (`pl0101_0_0_clp.bxm`, 23 nodes on bones 0x600..0x616, plus `pl0101_0_0_clw.bxm`, one wind source) and the blade `pl0102` (`pl0102_0_0_clp.bxm`, the 6-node pommel tassel on bones 0xA01..0xA06); no `clh` files. Other costumes' parts carry their own sets (`pl1011`, `pl1031`, …). Loader: `0x00A92380` (283 bytes; ~6 callers `0x00C40850` / `0x00C40B00` / `0x00C40DA0` / `0x009B28E0` / `0x009BADE0` / `0x009C1220`): object DAT file `_0_0_clp.bxm` → `0x00DD3500(0xBE0)` + `0x009FAD80` into `+0x76C`, `0x00A04230(file, model 0x00A7C800, obj, 0.5)`; failure frees the work (`0x00A01300`) and logs `DAT_0166508C` with `+0x4B0`; then `_0_0_clw.bxm` → `0x00A04490`, `_0_0_clh.bxm` → `0x00A04420`, `+0x768` = 1, return 1 (no memory: log `DAT_016650C8`). `BehaviorAppBase` vtable `0x0163F724` slot +0x244 = `0x0040DB80` (returns 1), so the late update `0x00A9D3E0` steps the cloth with dt = the time scale (1 per 60 Hz frame). Bone refresh: `0x00A17B00` runs `0x00A165B0` when the model has no shared skeleton (`+0x360` = 0); `0x00A165B0` walks the root then every bone: a bone is recomputed (`0x00A15310`, unless flags 0x8004) and marked 0x20 when it has flag 0x10, or when its parent has 0x20 and it does not. Not ported for the live cloth: the world wind `0x009FFDF0` and the wind source driver `0x009FBDD0` (so the `clw` sources load but are never driven), the `CLOTH_AT_WK` reader `0x009F82E0`, the debug drawing; the ground clamp (word 0x2EB) is wired to the collision raycast but nothing in Raiden's data sets that word. The blade's tassel is not live: the port draws the blade unskinned.
 
 Port status (2026-10-19, b13-motion): the chain setup 0x00A039E0..0x00A04490 is `chain_setup.rs` (node links as `NodeRef`s; 0x00A04420 / 0x00A04490 take `this` = cloth work, then file and owner; the hit owner goes to `+0xAFC`); the `cParts` / model helpers 0x00A04500..0x00A07870 are `cparts.rs` (0x00A04F60 is 2^(k−15) for k = 0..31).
 

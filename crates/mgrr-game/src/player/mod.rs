@@ -166,6 +166,9 @@ pub struct PartState {
     /// the prologue), moved to the left hand while the prologue's sheathe
     /// plays (`controller::SHEATH_HAND_BONE`).
     pub sheath_root: Option<i16>,
+    /// The part's chain physics (`<part>_0_0_clp.bxm`: the hair `pl0101`),
+    /// stepped after the part follows the body (`crate::cloth_live`).
+    pub cloth: Option<crate::cloth_live::PartCloth>,
 }
 
 /// Raiden's parts (on the player entity).
@@ -316,6 +319,17 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
         if let Some(m) = default_motion(&files.dat, &name, &part.skeleton) {
             part.apply_motion(&m, 0.0);
         }
+        // 0x00A92380: the part object's cloth set, set up on its bones as
+        // they stand at spawn.
+        let cloth = mgrr_formats::dat::Dat::parse(&files.dat).ok().and_then(|dat| {
+            let mut model = Vec::new();
+            part.world_matrices(|id| animator.bone_world(id), &mut model);
+            let bones = crate::cloth_live::ClothBones::new(&part.skeleton, &part.pose, stage.start_transform(), &model, &part.links);
+            crate::cloth_live::load_cloth_0(&dat, &name, &bones, |m| warn!("{m}"))
+        });
+        if let Some(c) = &cloth {
+            info!("part {path}: cloth with {} nodes", c.chain.nodes.len());
+        }
         info!("part {path} ({:?}): {} draws, {} triangles, {} bones, links {:x?}", p.kind, pmodel.draws.len(), pmodel.triangles(), pmodel.bones, part.links);
         let holder = commands
             .spawn((Transform::IDENTITY, Visibility::Visible, ChildOf(root), StageEntity, Name::new(format!("part {name}"))))
@@ -329,7 +343,7 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
             spawn_model_draws(commands, holder, &pmodel, None);
         }
         let sheath_root = (p.kind == costume::PartKind::Sheath).then(|| p.links.iter().find(|l| l.child == 0).map(|l| l.parent)).flatten();
-        parts.0.push(PartState { name, part, joints: pjoints, holder, world: Vec::new(), sheath_root });
+        parts.0.push(PartState { name, part, joints: pjoints, holder, world: Vec::new(), sheath_root, cloth });
     }
     commands.entity(root).insert((animator, AnimClock::default(), crate::anim::MotionSounds { object: PLAYER_OBJECT }, parts));
     if let Some(c) = controller {
@@ -660,8 +674,15 @@ pub fn attach_sword(player: Query<(&Animator, &Transform, Option<&controller::Co
 
 /// Fixed step: the parts follow the body's pose of this tick; unskinned
 /// parts (the sheath) are placed by their root bone.
-fn pose_parts(mut players: Query<(&Animator, &mut PlayerParts, Option<&controller::Controller>)>, mut holders: Query<&mut Transform>) {
-    for (anim, mut parts, ctl) in &mut players {
+fn pose_parts(
+    mut players: Query<(&Animator, &mut PlayerParts, Option<&controller::Controller>, &Transform)>,
+    mut holders: Query<&mut Transform, Without<PlayerParts>>,
+    time: Option<Res<crate::blade::TimeScale>>,
+    collision: Option<Res<crate::collision::CollisionWorld>>,
+) {
+    let time_scale = time.map_or(1.0, |t| t.player);
+    for (anim, mut parts, ctl, root) in &mut players {
+        let root_m = root.to_matrix();
         let in_hand = ctl.is_some_and(|c| c.sheath_in_hand);
         for p in &mut parts.0 {
             // `FUN_00A9E120(3, bone, 0)`: the sheath's root link.
@@ -677,6 +698,13 @@ fn pose_parts(mut players: Query<(&Animator, &mut PlayerParts, Option<&controlle
             }
             let mut world = std::mem::take(&mut p.world);
             p.part.world_matrices(|id| anim.bone_world(id), &mut world);
+            // 0x00A9D3E0: the part's cloth step after its attach follow.
+            if let Some(cloth) = p.cloth.as_mut() {
+                let mut bones = crate::cloth_live::ClothBones::new(&p.part.skeleton, &p.part.pose, root_m, &world, &p.part.links);
+                bones.collision = collision.as_deref();
+                crate::cloth_live::late_update(cloth, &mut bones, time_scale);
+                bones.model_space(&mut world);
+            }
             if let Ok(mut t) = holders.get_mut(p.holder) {
                 *t = Transform::from_matrix(p.part.object_matrix(&world, 1));
             }

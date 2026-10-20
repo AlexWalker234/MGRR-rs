@@ -1076,7 +1076,7 @@ fn spawn_enemy(
         } else {
             crate::render::spawn_model_draws(commands, holder, &pmodel, None);
         }
-        part_states.0.push(crate::player::PartState { name: pname.clone(), part, joints: pjoints, holder, world: Vec::new(), sheath_root: None });
+        part_states.0.push(crate::player::PartState { name: pname.clone(), part, joints: pjoints, holder, world: Vec::new(), sheath_root: None, cloth: None });
     }
     if !part_states.0.is_empty() {
         commands.entity(root).insert(part_states);
