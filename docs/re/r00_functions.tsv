@@ -5603,7 +5603,7 @@
 0x00B8CED0	partial	raiden: attack homing (target part radius / reach +0x1380 / +0x1384 as 0)
 0x00B8D240	translated	Raiden aerial light input 0x5B: typed and live from tick.rs AirAttack via controller/exe_inputs.rs; step (vt+0x320) answers false (controller lands), b86b00 arg 2 not traced
 0x00B8D2F0	translated	Raiden aerial strong input 0x5C: typed and live via controller/exe_inputs.rs (bounce +0x894 from +0x27C0 = attack_hit); step answers false
-0x00B8D3B0	partial	Raiden action inputs: typed on RaidenWork (player/raiden_action_work.rs); the controller's own handlers (controller/action_inputs.rs, attacks.rs) run instead, the tail calls the exe jump input; missing: exe action-id -> Act map, vtable +0x34C
+0x00B8D3B0	partial	Raiden action 0x60 input (stance grab): typed; not live (no Act for action 0x60)
 0x00B8DAA0	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
 0x00B8DBB0	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8DC40	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
@@ -5797,7 +5797,7 @@
 0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing not)
 0x00B99960	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
 0x00B99D60	translated	player/aerial_attack_5e.rs
-0x00B9BFD0	partial	Raiden action inputs: typed on RaidenWork (player/raiden_action_work.rs); the controller's own handlers (controller/action_inputs.rs, attacks.rs) run instead, the tail calls the exe jump input; missing: exe action-id -> Act map, vtable +0x34C
+0x00B9BFD0	partial	Raiden duel attack 0x7B state: typed; not live (controller tick.rs plays the units)
 0x00B9D240	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
 0x00B9D430	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
 0x00B9D610	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -6361,7 +6361,7 @@
 0x00C064C0	partial	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C070A0	partial	
 0x00C07980	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C07A90	partial	Raiden free-run input: typed on RaidenWork (player/raiden_action_work.rs free_run_input); the controller uses its strong-press test (freestrong.rs, pad work +0x256C/+0x40CC); missing: exe action-id -> Act map to call it, 0x00B80980/C4FD00/B90920
+0x00C07A90	partial	Raiden free-run input: typed (raiden_action_work.rs free_run_input); not live: the exe id map exists (controller/exe_inputs.rs) but 0x00C4FD00/B90920/B80980/B7E410/B86A90/A9F760 (event QTE 9) answers are not modelled; controller's ground_choice/freestrong.rs still run
 0x00C07EE0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C08080	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C082C0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
@@ -6383,7 +6383,7 @@
 0x00C0A740	not in port	Raiden: action inputs (action 0x6D: entered only from 0x006AD880, outside Raiden)
 0x00C0A9A0	translated	Raiden action input 0x6E: typed and live via controller/exe_inputs.rs; vt+0x34C (forced event) answers false (not modelled), phase 1 inferred
 0x00C0AB70	translated	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0AD40	partial	Raiden action inputs: typed on RaidenWork (player/raiden_action_work.rs); the controller's own handlers (controller/action_inputs.rs, attacks.rs) run instead, the tail calls the exe jump input; missing: exe action-id -> Act map, vtable +0x34C
+0x00C0AD40	partial	Raiden duel input 0x7B: typed; not live (the chooser's window under DAT_01BEA090 bit 0x10 not settled; attacks.rs Chain::Duel runs)
 0x00C0AF10	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B0E0	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B2B0	translated	Raiden: repeated small functions (functions.md raiden pass)

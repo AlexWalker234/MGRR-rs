@@ -15,8 +15,16 @@ action-input tail calls `0x00B94500` (checked: the raw press `+0xCFC & +0xE18`, 
 counter; the free run first, on the held run button `+0xCF8 & +0xE48`; `0x00A9A4C0` is
 the base `Pl0000` pad update and keeps no jump counter either; `vtable +0x3EC` answers
 true, inferred), the hit path calls `0x00B94640` (rate 1.0), and the free-run
-strong test reads `+0x256C` / `+0x40CC` from the pad work. The other functions are
-typed but not yet called: the controller has no exe action-id -> `Act` map.
+strong test reads `+0x256C` / `+0x40CC` from the pad work. Wire-up 2 (`b13-raiden-wire-2`):
+`controller/exe_inputs.rs` maps `Pl0000` action ids to `Act` (`act_of_exe` /
+`exe_of_act`) and answers `InputsEngine` from the controller; `0x00C0A340` (`0x69`..`0x6C`),
+`0x00C0A9A0` (`0x6E`), `0x00B8D240` / `0x00B8D2F0` (`0x5B` / `0x5C`) run live (on a copy of
+`work`; `+0xB78` / `+0x894` copied back; first request wins). The controller's light /
+strong buffers, the parry buffer `+0x2570` / `+0x1070`, the light hold `+0xE84` and the AR
+press `+0x53E8` / `+0x53EC` are now the pad update's (`work.pad`). Still typed only:
+`0x00C07A90` (free run: needs `0x00C4FD00` / `0x00B90920` / `0x00B80980`, the event QTE
+path), `0x00C0AD40` / `0x00B9BFD0` (duel: the chooser window under bit 0x10 not settled),
+`0x00B8D3B0` (action `0x60` has no `Act`).
 
 ## Facts read from the exe this batch
 
@@ -47,6 +55,20 @@ typed but not yet called: the controller has no exe action-id -> `Act` map.
 `+0x1DF8` tables is four floats from `base - 8` = table `vtable +0x34/+0x3C/+0x44/+0x4C(id)`
 times `0x00B7EE70(id)`; the 24 single words (`+0x14B4`..`+0x1860`) are unscaled
 `vtable +0x34(id)`. Id lists in `TABLE_*_IDS` (the `+0x1CA4` list loads id 0 twice).
+
+- Key config `0x00B79E20` (called by `0x00AC2180` and `0x009C6770`) fills every mask
+  word: layout 0 `+0xE08` RB, `+0xE14` / `+0xE2C` / `+0xE40` / `+0xE48` / `+0xE4C` RT,
+  `+0xE18` A, `+0xE1C` 0, `+0xE20` X, `+0xE24` Y, `+0xE28` X, `+0xE30` / `+0xE34` /
+  `+0xE38` / `+0xE44` / `+0xE5C` B, `+0xE3C` LB, `+0xE50` / `+0xE54` LT, `+0xE58` d-pad
+  down, `+0xE60` Y, `+0xE64` A, `+0xE68` X; `DAT_01B77E30` 2 / 3 swap LB/LT with RB/RT
+  (`PadMasks::layout`). `0x00B79F30` reads them by input kind.
+- `+0x2BD8` (the light-press drop of `0x00B93790`, fall-through `MOV [+0x2568],0` at
+  `0x00B93F8C` when `+0x2BB8` != 0 or `+0x2BD8` >= 0): its only writer is the deflect
+  `0x00BC4200` (`vtable +0x3D0`, every frame from `0x00BF2740` after `+0x910` is set):
+  -1.0 (`DAT_0163B73C`) under `DAT_01BEA060 & 0x2000000`, else `-= +0x910` while >= 0.
+  No constructor store was found (inferred zeroed object), so it is >= 0 only on the
+  first frame. `+0x2BB8` is written by `0x00BDA8A0`. The parry test `0x00B8CD60` reads
+  the buffer `+0x2570` (not the light press) and has no grounded test.
 
 ## Open
 
