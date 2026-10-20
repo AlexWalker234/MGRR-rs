@@ -5967,3 +5967,28 @@ effect id and `%4` gate are ported; the effect spawn is engine-bound), 0xBDA8A0 
 - `0x00BDEB40` (high over) reads the stop records only past 0.1 s (`0x0163B728`); the
   anyway jump (`0x00BDCC40`) always, and may land after 1/3 s instead of 1 s.
 - Typed ports: `player/raiden_body_states.rs`, `player/raiden_high_jump.rs`.
+
+### Body states wired live (b13-raiden-wire-3)
+
+- `0x00A9F760(n)` / `0x00A9F7D0(n)` take a map id: "layers 8..11" are the dash's stop
+  units 8..11 (`6014`/`6015`/`603C`/`603D`). `0x00A9F7D0` is the unit's cancel window:
+  `cancelStartFrame` < 0 → none; `cancelValidFrame` < 0 → the frame past the start
+  (`0x00A95140`), else start..start+valid (`0x00A94F00`). Live on the base layer's unit
+  (`Controller::unit_id`, `controller/body_wire.rs`).
+- The Idle's height records: the analyzer's records are 0x70 apart from its base, so
+  `+0x384`/`+0x388` = record 8 (middle cat leap) valid / distance, `+0x234`/`+0x238` =
+  record 5 (low obstacle); `+0x24` / `+0x94` = records 0 / 1 `+0x24` (long / short cliff
+  in range: the high jump's stop records). 0x15 = LowOverJump, 0x16 = MiddleCatLeap
+  (`0x00B91CC0`). `0x008E28A0` (cinfo `+0x5C`, 0.05) is the reach term.
+- `0x00BB8D00(prio, a, b)`: Dash (10) with the stick past the walk limit and the run
+  button, else Idle (0x11); `a` drops the Idle request, `b` a request of the caller's own
+  state id. The Dash execute calls `(0x19, 0, 1)`: a released run always asks Idle, whose
+  enter `0x00BAB310` has no stick branch (the port's NinjaStop).
+- `0x00BDD4E0` (`player/raiden_dash_execute.rs`): the gear-up count (`+0x44` to 100
+  frames, gear += 1, `+0x48` 1 s, `+0x50` cleared; only with `+0x50`, the run held and
+  `**(+0x5070)` 0), the release (`+0x38` 1/6 s, `+0xB4` += 1/60 held, past 1 clears the
+  `+0x98` / `+0xB0` latch), the lean (threshold, ±`+0x54`, 0.2 × `+0x910`), the post-slash
+  timer (`+0x90`, frozen while `+0x1078` is 5, `+0x2C00` sheathes) and the slash tree
+  (`0x29A`/`0x29B` alternating on layer 4, `0x146` on 3 for a fresh one, `0x4D` + hips on 5,
+  an ended slash without a press → `+0x90` 2 s). `0x00A94DB0(id)` = the unit's handle is
+  no longer active (`0x00A94CE0`); `0x00A8C760(1)` = `+0x790` flag bit 1.

@@ -70,6 +70,7 @@ pub mod raiden_rows_b10;
 pub mod raiden_b13;
 pub mod raiden_body_states;
 pub mod raiden_high_jump;
+pub mod raiden_dash_execute;
 pub mod engine_helpers_b13;
 pub mod raiden_pad;
 pub mod raiden_action_work;

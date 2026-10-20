@@ -6215,7 +6215,7 @@
 0x00BDCEA0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDD120	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BDD2F0	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)
-0x00BDD4E0	partial	raiden: DashStatePl0010 execute (slashes, 2 s sheathe timer, AvoidMiddleOverJump search; deflect not)
+0x00BDD4E0	partial	raiden: DashStatePl0010 execute: live via raiden_dash_execute (gear-up +0x44/+0x48/+0x50, release +0x38/+0xB0/+0xB4 -> Idle (NinjaStop), lean, post-slash +0x90, slash tree 0x29A/0x29B/0x146/hips); flick quick turn / turn params / vault search / parkour request / deflect by the controller's own ports; not: 0x36/0x37 frame-16 EST on +0x594/+0x598, 0x1D request (0x00C1BD10), 0xE fall by +0x41E0 record (controller's generic ground loss), DAT_01BEA094&0x80 / 0x444 slash vetoes, **(+0x5070), +0x4254 hip
 0x00BDE500	translated	Raiden: dive roll execute (turn, foot effects player/foot_fx.rs)
 0x00BDE5D0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE790	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)

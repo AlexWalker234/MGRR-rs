@@ -136,9 +136,8 @@ impl Controller {
                 // clears the post-slash timer `+0x90`.
                 self.dash_sheathe_timer = -1.0;
                 self.dash_slashing = false;
-                self.dash_release = 0.0;
-                self.gear_time = 0.0;
-                self.gear_wait = 0.0;
+                self.dash_rel = Default::default();
+                self.dash_slash = None;
                 self.lean = 0.0;
                 // The motion and the sheathe in the exe's form
                 // (`controller/body_wire.rs`): a listed landing / vault / cliff

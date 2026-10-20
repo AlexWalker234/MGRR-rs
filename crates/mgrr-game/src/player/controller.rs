@@ -221,15 +221,8 @@ pub const BLADE_TARGET_RANGE: f32 = 4.0;
 /// centre on it is *inferred* (the attach offset `+0x97C` is not traced).
 pub const SPINE_HAND_BONE: i16 = 0x700;
 
-/// Ninja run gear-up (`DashStatePl0010_execute`): `+0x44` counts the held
-/// ninja run up to `_DAT_01645160` = 100 frames (1.667 s), then the gear goes
-/// to 3 and `+0x48` waits 1 s.
-pub const GEAR_UP_SECONDS: f32 = 100.0 / 60.0;
-pub const GEAR_UP_WAIT: f32 = 1.0;
-/// Released ninja run (`+0x38` = `_DAT_0163D214`, 10 frames) before it stops.
-pub const DASH_RELEASE_SECONDS: f32 = 10.0 / 60.0;
-/// The lean parameter eases 0.2 a frame (`DAT_0163B7D4` × the time scale).
-pub const LEAN_EASE: f32 = 0.2;
+/// The ninja run's gear-up, release and lean constants are in
+/// `player::raiden_dash_execute` (`0x00BDD4E0`).
 /// The lean parameter's sign against our yaw (increasing = turning left):
 /// the exe's `+0x9F0` is `target − facing` and its `+60` unit `6003` is the
 /// left lean (`probe_ninja_motions`: its head sits on +x, Raiden's left).
@@ -768,14 +761,13 @@ pub struct Controller {
     /// Ninja run gear (`StateMachineContext +0x40`): 2 `GearMin` (Idle and
     /// Run reset it), 3 `GearMax`.
     pub gear: u8,
-    /// `+0x44`: seconds of held ninja run toward the next gear.
-    gear_time: f32,
-    /// `+0x48`: wait after a gear change.
-    gear_wait: f32,
-    /// `+0x50`: the ninja run's loop is playing (gear-up allowed).
+    /// The ninja run's gear loop (with its lean node) is the base motion.
     dash_loop: bool,
-    /// `+0x38`: seconds left before a released ninja run stops.
-    dash_release: f32,
+    /// `+0x38` / `+0x98` / `+0xB0` / `+0xB4`: the release timer and latch
+    /// (`raiden_dash_execute::release`).
+    dash_rel: crate::player::raiden_dash_execute::DashRelease,
+    /// The slash unit (`0x29A` / `0x29B`) last put on layer 4.
+    dash_slash: Option<u32>,
     /// `+0x58`: the lean parameter (degrees, ±60).
     pub lean: f32,
     /// `context +0x34`: Raiden came into the ninja run moving (the loop

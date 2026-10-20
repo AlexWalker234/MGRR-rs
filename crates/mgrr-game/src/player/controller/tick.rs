@@ -282,20 +282,13 @@ impl Controller {
                 }
             }
             Act::NinjaRun => {
+                use crate::player::raiden_dash_execute as dx;
                 let held = moving && pad.held(action::NINJA_RUN);
-                // `DashStatePl0010_execute` (`0x00BDD4E0`): a release starts
-                // the 10-frame timer `+0x38`; the run stops only when it runs
-                // out with the input still released.
-                let mut leave = false;
-                if held {
-                    self.dash_release = 0.0;
-                } else {
-                    if self.dash_release <= 0.0 {
-                        self.dash_release = DASH_RELEASE_SECONDS;
-                    }
-                    self.dash_release -= dt;
-                    leave = self.dash_release <= 0.0;
-                }
+                // `DashStatePl0010_execute` (`0x00BDD4E0`, `raiden_dash_execute`):
+                // a release starts the 1/6 s timer `+0x38`; at its end
+                // `0x00BB8D00(0x19, 0, 1)` asks for Idle with the run still off
+                // (the Dash is this state). The activity's `+0x4254` is not live.
+                let leave = dx::release(&mut self.dash_rel, held, dt, false) && !held;
                 // The post-slash timer `+0x90` (`0x00BDD4E0`): counting down
                 // (frozen while the deflect state `+0x1078` is 5: not in the
                 // port), at 0 the blade sheathes (`0x00BA9BF0` with 0). The
@@ -350,67 +343,77 @@ impl Controller {
                     self.sheath_in_hand = false;
                 }
                 self.deflect_now = false;
-                // (The post-slash timer is frozen while the pose plays.)
-                if self.dash_sheathe_timer > 0.0 && !self.deflecting {
-                    self.dash_sheathe_timer -= dt;
-                    if self.dash_sheathe_timer <= 0.0 {
-                        self.dash_sheathe_timer = -1.0;
-                        sheathe_now = true;
-                    }
-                }
+                // The post-slash timer `+0x90` (frozen in the deflect pose; the
+                // deflect's end `+0x2C00` sheathes at once).
+                let sheathe_now = dx::post_slash(&mut self.dash_sheathe_timer, self.deflecting, dt, sheathe_now);
                 if sheathe_now {
+                    // inferred: the sheathe takes the slash layers over.
+                    self.dash_slash = None;
                     if self.drawn && !self.dash_sheathing {
                         self.start_dash_sheathe(false);
                     }
                 } else {
-                    // X slashes without leaving the run (the X bit of
-                    // `+0xCFC`, not during the start motion `0x36` / `0x37`):
-                    // `0x29A` / `0x29B` on layer 4 (blend 4 frames), `0x146`
-                    // on layer 3 and the gear's hip layer on 5
-                    // (`0x00BA9A40`), alternating: the other one while one
-                    // plays. The blade is drawn (`+0xB74` = 0), a sheathe
-                    // stops (`+0x78` = 0), the prologue's sheath goes back
-                    // on the hip, the timer is off.
-                    // A slash playing takes the next one only in its `Flag0`
-                    // bit-1 window (`FUN_00A8C760(1)`; `3F60` from 0.25 s,
-                    // `3F61` from 0.18 s), which caps how fast presses
-                    // slash; until then the press waits in its buffer.
-                    let slash_ready = self.player.overlay.as_ref().is_none_or(|t| !(t.name.ends_with("_3f60") || t.name.ends_with("_3f61")) || t.seq.flags_at(t.seconds()).0 & flag0::COMBO != 0);
-                    let pressed = self.work.pad.counters.light_press > 0 && slash_ready && !self.player.name().ends_with("_6000");
-                    // A slash ended without a new press: the blade stays
-                    // drawn, the timer starts (2 s) and layers 4 / 5 fade
-                    // over 5 frames.
-                    if self.dash_slashing && self.player.overlay.is_none() && !pressed {
-                        self.dash_slashing = false;
-                        self.dash_sheathe_timer = DASH_SHEATHE_DELAY;
-                        self.player.fade_aux(5, 5.0);
+                    // The X slashes (`0x00BDD4E0`, `raiden_dash_execute::slash_step`):
+                    // `0x29A` / `0x29B` on layer 4 (blend 4 frames) alternating,
+                    // `0x146` on layer 3 for a fresh one, the gear's hips on 5
+                    // (`0x00BA9A40`); an ended slash without a press starts the
+                    // 2 s timer. The window is the slash's `Flag0` bit 1
+                    // (`0x00A8C760(1)`); the press is the light press counter (the
+                    // `+0xCFC` X bit), not in the start units, not in manager mode 5
+                    // with `+0x1400`. `DAT_01BEA094 & 0x80` and the `0x444` query
+                    // (`0x00E678D0`) are not live.
+                    let motion_of = |c: &Self, u: u32| c.lib.map.get(u).map(|m| m.motion.clone());
+                    let plays = |c: &Self, u: u32| {
+                        c.dash_slash == Some(u) && c.player.overlay.as_ref().is_some_and(|t| Some(&t.name) == motion_of(c, u).as_ref() && !t.finished())
+                    };
+                    let (a_plays, b_plays) = (plays(self, dx::SLASH_A), plays(self, dx::SLASH_B));
+                    let ended = self.dash_slash.filter(|&u| !plays(self, u));
+                    if ended.is_some() {
+                        self.dash_slash = None;
                     }
-                    if pressed {
-                        self.work.pad.counters.light_press = 0;
-                        let id = if self.player.overlay_name().is_some_and(|n| n.ends_with("_3f60")) { anim::DASH_SLASH[1] } else { anim::DASH_SLASH[0] };
-                        if let Some(t) = self.unit_track(id) {
-                            // `0x00BDD4E0` also restarts layer 3 for a buffered
-                        // combo accepted during either slash's Flag0 window.
-                        let fresh = !self.dash_slashing || self.player.overlay_name().is_some_and(|n| n.ends_with("_3f60") || n.ends_with("_3f61"));
-                            self.player.play_overlay(t, 4.0);
-                            self.player.overlay_layer = 4;
-                            if fresh {
-                                if let Some(h) = self.unit_track(anim::DASH_HELPER) {
-                                    self.player.play_aux(3, h, 0.0);
+                    let window = self.player.overlay.as_ref().is_some_and(|t| (a_plays || b_plays) && t.seq.flags_at(t.seconds()).0 & flag0::COMBO != 0);
+                    let mode5 = crate::player::weapons_targeting::manager_mode5_active(0, self.work.f1400);
+                    let press = dx::slash_press(self.work.pad.counters.light_press > 0, self.ninja_starting(), mode5, false, false);
+                    let step = dx::slash_step(dx::SlashIn {
+                        press,
+                        a_ended: ended == Some(dx::SLASH_A),
+                        b_ended: ended == Some(dx::SLASH_B),
+                        a_plays,
+                        b_plays,
+                        window,
+                    });
+                    match step {
+                        dx::SlashStep::Slash { unit, helper } => {
+                            self.work.pad.counters.light_press = 0;
+                            if let Some(t) = self.unit_track(unit) {
+                                self.player.play_overlay(t, 4.0);
+                                self.player.overlay_layer = 4;
+                                if helper {
+                                    if let Some(h) = self.unit_track(anim::DASH_HELPER) {
+                                        self.player.play_aux(3, h, 0.0);
+                                    }
                                 }
+                                self.play_dash_hips();
+                                self.dash_slash = Some(unit);
+                                self.drawn = true;
+                                self.dash_sheathing = false;
+                                self.dash_slashing = true;
+                                self.sheath_in_hand = false;
+                                self.dash_sheathe_timer = -1.0;
                             }
-                            self.play_dash_hips();
-                            self.drawn = true;
-                            self.dash_sheathing = false;
-                            self.dash_slashing = true;
-                            self.sheath_in_hand = false;
-                            self.dash_sheathe_timer = -1.0;
                         }
-                    }
-                    // A sheathe on layer 3 that has played (`0x482` /
-                    // `0x483` ended): the blade is in.
-                    if self.dash_sheathing && self.player.overlay.is_none() {
-                        self.finish_sheathe();
+                        dx::SlashStep::Timer => {
+                            self.dash_slashing = false;
+                            self.sheath_in_hand = false;
+                            self.dash_sheathe_timer = dx::POST_SLASH;
+                            self.player.fade_aux(5, 5.0);
+                        }
+                        dx::SlashStep::SheatheCheck => {
+                            // `0x482` / `0x483` ended: the blade is in.
+                            if self.dash_sheathing && self.player.overlay.is_none() {
+                                self.finish_sheathe();
+                            }
+                        }
                     }
                 }
                 // The free-run input `0x00C07A90` (input `0x47`): the jump (5), the
@@ -418,32 +421,23 @@ impl Controller {
                 // run button, Blade Mode (`controller/exe_inputs.rs`).
                 if self.exe_action_input(super::exe_inputs::ExeInput::FreeRun, 0, pad, cam_yaw) {
                 } else if leave {
-                    let next = if moving { Act::Run } else { Act::NinjaStop };
-                    self.enter(next, pad, cam_yaw);
+                    // `0x00BB8D00(0x19, 0, 1)` with the run off asks for Idle
+                    // (0x11) whatever the stick; its enter (`0x00BAB310`) plays
+                    // the dash's stop units 8..11 (`Act::NinjaStop`).
+                    self.enter(Act::NinjaStop, pad, cam_yaw);
                 } else {
                     // Gear-up: `+0x44` counts the held run while the loop
                     // plays; at 100 frames the gear goes to 3 through
                     // `0x3D` / `0x3E` (EST 9 and 8 with it), `+0x48` waits 1 s.
-                    // (`+0x50`, `DashStatePl0010` init / enter / update.)
-                    if self.dash_w.f50 && held {
-                        if self.gear_wait <= 0.0 {
-                            if self.gear < 3 {
-                                self.gear_time += dt;
-                                if self.gear_time >= GEAR_UP_SECONDS {
-                                    self.gear = 3;
-                                    self.gear_time = 0.0;
-                                    self.gear_wait = GEAR_UP_WAIT;
-                                    self.dash_loop = false;
-                                    self.dash_w.f50 = false;
-                                    let id = self.by_foot_phase(anim::NINJA_GEAR_UP);
-                                    self.play_id(id, 0.0);
-                                    self.fx.push(FxEvent { est: 9, at: FxAt::Root, ctl: None });
-                                    self.fx.push(FxEvent { est: 8, at: FxAt::Root, ctl: None });
-                                }
-                            }
-                        } else {
-                            self.gear_wait = (self.gear_wait - dt).max(0.0);
-                        }
+                    // (`+0x50` from `DashStatePl0010` init / enter / update;
+                    // `**(+0x5070)` taken as 0: not traced.)
+                    if dx::gear_up(&mut self.dash_w, true, held, dt) {
+                        self.gear = self.dash_w.f4c.clamp(0, 3) as u8;
+                        self.dash_loop = false;
+                        let id = self.by_foot_phase(anim::NINJA_GEAR_UP);
+                        self.play_id(id, 0.0);
+                        self.fx.push(FxEvent { est: 9, at: FxAt::Root, ctl: None });
+                        self.fx.push(FxEvent { est: 8, at: FxAt::Root, ctl: None });
                     }
                     // `0x00BAA0F0`: the start `0x36` or the gear-up `0x3D` /
                     // `0x3E` ended → the gear's loop (blend 5), `+0x50` set.
@@ -451,16 +445,10 @@ impl Controller {
                     // The lean (`+0x58`): the remaining turn angle (`+0x9F0`,
                     // degrees) less `kThresholdAngleOfRotation` outside it,
                     // clamped to ±60, eased 0.2 a frame into the blend node.
+                    // (`raiden_dash_execute::lean`; the time rate `+0x910` is 1:
+                    // the controller's slow motion runs through `dt`.)
                     let remaining = target_yaw.map_or(0.0, |t| wrap_angle(t - self.yaw).to_degrees());
-                    let thr = k.threshold_angle_of_rotation;
-                    let mut a = remaining;
-                    if a >= thr {
-                        a -= thr;
-                    } else if a <= -thr {
-                        a += thr;
-                    }
-                    let a = a.clamp(-super::super::motion::LEAN_RANGE, super::super::motion::LEAN_RANGE);
-                    self.lean += (a - self.lean) * LEAN_EASE;
+                    self.lean = dx::lean(remaining, k.threshold_angle_of_rotation, super::super::motion::LEAN_RANGE, self.lean, 1.0);
                     let lean = self.lean * LEAN_SIGN;
                     if let Some(l) = self.player.lean.as_mut() {
                         l.param = lean;
@@ -486,7 +474,8 @@ impl Controller {
                     // unit `0x36` / `0x37` playing, the vault search
                     // (`avoid_vault.rs`): AvoidMiddleOverJump (6, 100); the
                     // parkour request (100, later) replaces it.
-                    if let Some(kind) = self.parkour_kind(pad).filter(|_| !self.dash_slashing) {
+                    let slashing = self.dash_slash.is_some();
+                    if let Some(kind) = self.parkour_kind(pad).filter(|_| !slashing) {
                         self.start_over_jump(kind);
                     } else if self.quick_turn_wanted(pad, dt) {
                         self.enter(Act::QuickTurn, pad, cam_yaw);
