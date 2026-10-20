@@ -5015,8 +5015,8 @@
 0x00B798A0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B79B20	documented	Small functions: StateMachineContext
 0x00B79B40	middleware	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B79D80	documented	Small functions: GetMoneySlotPl0010
-0x00B79D90	documented	Small functions: GetMoneySlotPl0010
+0x00B79D80	translated	Small functions: GetMoneySlotPl0010 (bare ret, nothing to port; functions.md b13-raiden-rest)
+0x00B79D90	translated	Small functions: GetMoneySlotPl0010 (bare ret, nothing to port; functions.md b13-raiden-rest)
 0x00B79DA0	middleware	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B79DF0	translated	Small functions: SlashStartSlotPl0010
 0x00B79E00	translated	Small functions: SlashStartSlotPl0010
@@ -5811,8 +5811,8 @@
 0x00BA4EC0	translated	Raiden: tower jump 0x39 (controller/tower_air.rs tower_jump; live)
 0x00BA5250	partial	Raiden: tower run 0x3A (controller/tower.rs tower_run; live with integrator and speed 1.2; missing: step 2 sound-object bits +0x118C +0x280)
 0x00BA5D30	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00BA5E90	partial	Raiden: Sai weapon carry swing / grab hit (carried_object.rs); not live: the Sai weapon object is not ticked (sai_update unwired); 0x00B90310 turn and the +0xB90 placement matrix are host calls
-0x00BA65D0	partial	Raiden: Sai weapon carry swing / grab hit (carried_object.rs); not live: the Sai weapon object is not ticked (sai_update unwired); 0x00B90310 turn and the +0xB90 placement matrix are host calls
+0x00BA5E90	partial	Raiden: Sai weapon carry swing / grab hit (carried_object.rs); not live: no cPl0000SaiWeapon object in the port (ctor 0x00AAF280 via class-info factory DAT_01BE9DD0, no sub-weapon equip), so sai_update has nothing to tick; 0x00B90310 turn and the +0xB90 placement matrix are host calls
+0x00BA65D0	partial	Raiden: Sai weapon carry swing / grab hit (carried_object.rs); not live: no cPl0000SaiWeapon object in the port (ctor 0x00AAF280 via class-info factory DAT_01BE9DD0, no sub-weapon equip), so sai_update has nothing to tick; 0x00B90310 turn and the +0xB90 placement matrix are host calls
 0x00BA6810	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA83B0	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA83F0	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)

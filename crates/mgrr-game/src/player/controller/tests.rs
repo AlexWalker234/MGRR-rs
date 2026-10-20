@@ -155,6 +155,8 @@ fn tower_run_on_a_leaning_face() {
         c.tick(&pad, 0.0, &w);
         assert_eq!(c.act, Act::TowerRun);
         assert!(c.body.pos.dot(n).abs() < 0.02, "off the face: {:?}", c.body.pos);
+        // The integrator's fall (0.3, `0x00BA5250` step 0) lands on the face every frame.
+        assert!(c.tower.vy.abs() < 1e-6 && c.tower.gravity == 0.3, "vy {}", c.tower.vy);
     }
     assert!(c.up.abs_diff_eq(n, 1e-3), "{:?}", c.up);
     let moved = (c.body.pos - start).length();
