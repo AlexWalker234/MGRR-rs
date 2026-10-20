@@ -3051,14 +3051,14 @@ The D3D9 graphics layer: `Graphic::Startup` (`0x00A30E20`: resolution presets 80
 | `0x00A36510` | light records: allocate |  |  | the first free of 1024 | documented |
 | `0x00A380B0` | light record from a GAD light |  |  | position, colour × intensity, range, flags | documented |
 | `0x00A381F0` | object: its graphic area |  |  | the area at its position (or its first bone's) | documented |
-| `0x00A389E0` | light manager: start a Work blend |  |  | per-frame deltas of every field over the blend frames | documented |
-| `0x00A391A0` | light manager: blend step |  |  | while blending adds the deltas; the last frame applies the target Work | documented |
+| `0x00A389E0` | light manager: start a Work blend |  |  | per-frame deltas of every field over the blend frames | translated |
+| `0x00A391A0` | light manager: blend step |  |  | while blending adds the deltas; the last frame applies the target Work | translated |
 | `0x00A3A790` | screen: letterbox draw |  |  | pillar / letter bars for 16:9 | replaced |
 | `0x00A3AB10` | screen: final copy to the back buffer |  |  | brightness colour from the options | replaced |
 | `0x00A3AF70` | frame: register the effect passes |  |  | stages 8..0x13 by the enabled bits | replaced |
 | `0x00A3D4D0` | debug: draw the area shapes |  |  | stencil works of boxes / quads with a pulsing alpha | replaced |
 | `0x00A40C60` | light manager: add a GAD light |  |  | a record, its life, bound to an event actor's bone when set | documented |
-| `0x00A424B0` | light manager: set the Work |  |  | immediate or blended over n frames, keeping the sun angles when asked | documented |
+| `0x00A424B0` | light manager: set the Work |  |  | immediate or blended over n frames, keeping the sun angles when asked | translated |
 | `0x00A43E40` | debug: draw all area shapes |  |  |  | replaced |
 | `0x00A46E50` | effect texture free list: instance |  |  |  | replaced |
 | `0x00A475D0` | frame: register the scene passes |  |  | pass table `0x018A0940` / `0x018A0900` | replaced |

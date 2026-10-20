@@ -2971,8 +2971,8 @@
 0x00A380B0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (light_pool.rs)
 0x00A381F0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (light_pool.rs)
 0x00A382A0	partial	
-0x00A389E0	partial	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [mgrr-stage light.rs set_work / step_blend; missing: field-by-field check vs exe, A424B0 copy of +0xC / +0x228..+0x264 from the old Work, +0xBF0 shadow index update]
-0x00A391A0	partial	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [mgrr-stage light.rs set_work / step_blend; missing: field-by-field check vs exe, A424B0 copy of +0xC / +0x228..+0x264 from the old Work, +0xBF0 shadow index update]
+0x00A389E0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (light.rs set_work / step_blend; field set checked = LightState; fraction branch ported)
+0x00A391A0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (light.rs set_work / step_blend; field set checked = LightState; fraction branch ported)
 0x00A3A790	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A3AB10	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A3AEC0	partial	
@@ -2982,9 +2982,9 @@
 0x00A3E5B0	replaced	port renderer / engine (wgpu, Bevy)
 0x00A40C60	partial	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (light_pool.rs; missing the bone attach transform, a closure)
 0x00A40E10	translated	
-0x00A424B0	partial	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (light.rs set_work; missing: +0x5BFA4 = 0, copy of prev Work +0xC / +0x228..+0x264 when arg4, counter 1.0 (not 0) on the immediate path, +0xBF0 shadow index update, 0x00A1FCC0 when arg4 = 0)
+0x00A424B0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (light.rs set_work: keep-sun copy of m_ShadowMove / m_DirAng, counter 1.0, shadow index +0xBF0, room pass)
 0x00A43E40	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A45590	partial	
+0x00A45590	partial	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (light.rs area_work / set_event_blend; missing: +0x3628 / +0x3640 overrides, phase 0x340 case, event Work lookup and its caller, +0x8 phase counter, eb5c50 / eb5cf0 calls)
 0x00A45A50	translated	
 0x00A46E50	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A475D0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)

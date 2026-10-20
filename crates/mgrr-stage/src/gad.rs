@@ -153,6 +153,48 @@ pub struct GadWork {
     pub shadow: Option<ShadowParam>,
 }
 
+impl GadWork {
+    /// `m_DirAng[i]` of the exe's fixed 8-slot block (Work `+0x228 + i*8`);
+    /// a slot the GAD does not name reads (0, 0), as in
+    /// [`crate::light::LightState::from_work`].
+    pub fn dir_angles(&self) -> [[f32; 2]; 8] {
+        let mut a = [[0.0; 2]; 8];
+        for (i, d) in self.dir.iter().take(8).enumerate() {
+            a[i] = d.angles;
+        }
+        a
+    }
+
+    /// Original: 0x00A424B0 (the "keep the sun" copy, arg 4 set with a
+    /// previous target): this Work takes `prev`'s `m_ShadowMove` (`+0xC`)
+    /// and its whole `m_DirAng` block (`+0x228..+0x264`, 8 × (polar,
+    /// azimuth)). The exe overwrites the Work record itself, so the change
+    /// stays for later selections of this Work. A slot past this Work's
+    /// `<m_DirAng>` list gets an entry with the defaults `from_work` uses
+    /// (colour 0, apply scales 1, rates 0) when the copied angles are not
+    /// (0, 0).
+    pub fn inherit_sun(&mut self, prev: &GadWork) {
+        self.shadow_move = prev.shadow_move;
+        for (i, ang) in prev.dir_angles().into_iter().enumerate() {
+            if let Some(d) = self.dir.get_mut(i) {
+                d.angles = ang;
+            } else if ang != [0.0; 2] {
+                while self.dir.len() < i {
+                    self.dir.push(DirLight::unset([0.0; 2]));
+                }
+                self.dir.push(DirLight::unset(ang));
+            }
+        }
+    }
+}
+
+impl DirLight {
+    /// A slot the GAD does not name (the values `from_work` assumes).
+    fn unset(angles: [f32; 2]) -> DirLight {
+        DirLight { angles, color: Vec4::ZERO, apply_flag: 0, apply_scale: [1.0; 6], spec_rate: 0.0, spec_apply_scale: [1.0; 6], cube_rate: 0.0, cube_apply_scale: [1.0; 6] }
+    }
+}
+
 /// One `<DofParam>` (10 floats in the exe's block, `0x00A476E0`): `[0]`
 /// FocusOffset, `[1]` EffectiveFocus, `[2]` OpenRate, `[3]` ShadingRate,
 /// `[4]` EffectiveFocus2, `[5]` OpenRate2, `[6]` ShadingRate2, `[7]` not
