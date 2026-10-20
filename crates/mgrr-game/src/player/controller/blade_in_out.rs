@@ -18,6 +18,8 @@ pub const STATE_ZANGEKI: u32 = 0x44;
 /// The fall action the work's resume slot (`+0x3EC`) holds after an aerial
 /// Blade Mode.
 pub const ACTION_FALL: u32 = 0xB;
+/// The work machine's `DeadStatePl0010` node (`0x00B91CC0` case 0xB).
+pub const STATE_DEAD: u32 = 0xB;
 /// The kind `0x00B7E090` is given by the forced entries that keep the
 /// current action (no action 0x45, no time-group reset).
 pub const KIND_KEEP_ACTION: i32 = 0x11;
@@ -225,7 +227,7 @@ pub fn blade_allowed(h: &mut impl BladeInOutHost, i: &AllowedIn, w: &mut WorkBlo
         return false;
     }
     if h.work_ok() {
-        if h.in_state(ACTION_FALL) {
+        if h.in_state(STATE_DEAD) {
             h.reset_work_machine();
         }
         if w.w0bc != 0 {
@@ -380,7 +382,7 @@ mod tests {
     fn allowed_drops_the_hold() {
         let i = AllowedIn::default();
         let mut w = WorkBlock { w0bc: 1, ..Default::default() };
-        let mut h = Mock { work: true, state: ACTION_FALL, lt: true, ..Default::default() };
+        let mut h = Mock { work: true, state: STATE_DEAD, lt: true, ..Default::default() };
         assert!(!blade_allowed(&mut h, &i, &mut w));
         assert_eq!(h.log, ["reset", "lt"]);
         h.lt = false;

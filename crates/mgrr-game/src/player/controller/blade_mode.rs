@@ -321,8 +321,11 @@ impl Controller {
         crate::player::zangeki_ctx_fields::root_counters(&mut self.zctx);
         // The same execute's lock-on part: the lock-on target within 45° of
         // Raiden's facing goes to the target manager's slot B (state
-        // `+0x30` = 1). *unresolved*: no writer of the root state's `+0x34`
-        // (the clear of slots A / B / C) was found, so it stays 0. The calls
+        // `+0x30` = 1). The root state's `+0x34` (the clear of slots A / B /
+        // C) has no writer in the exe (batch 15: not in the ctor `0x00B838B0`
+        // or any of the root's slots, nodes have no parent link, and the
+        // `+0x34` store sweep of 0x00B70000..0x00C20000 hits only other
+        // objects), so it stays 0. The calls
         // go to `Combat::target_mgr` in the battle pass (`combat.rs`).
         let rel = self.combat.lock.map(|p| (p.x - self.body.pos.x, p.z - self.body.pos.z));
         let lk = crate::player::zangeki_ctx_fields::root_lock(rel, self.yaw, false);
@@ -352,15 +355,18 @@ impl Controller {
         if let blade::Child::Intercept { s } = &mut b.child {
             crate::player::zangeki_writers::intercept_no_target(&mut self.zctx, s, false, self.slow.player_rate() * self.speed.factor());
         }
+        // `DeadStatePl0010` as the root's child (`0x00B90EA0`): the hold.
+        if b.child == blade::Child::Dead {
+            super::work_dead::dead_execute(&mut self.zctx);
+        }
         if let (blade::Child::Chance { held }, None) = (b.child, b.event) {
             let empty = !self.energy.prologue && self.energy.total() <= 0.0;
             if empty || self.slow.timer <= 0.0 {
-                // *unresolved*: the exe asks for the work's `Dead` node
-                // (0xB, `0x00B92BE0(100, 1)`), which runs the Zangeki exit;
-                // what ends action 0x45 after it was not found (the 0x45
-                // input's `0x00B89F80` still waits for LT). The port leaves
-                // through `0x00B8A040(0, 0, 0)` as the LT release does.
-                self.blade_mode_out(false, false, pad, cam_yaw, out);
+                // `0x00B92BE0(ctx, this, 100, 1)`: the Chance node becomes
+                // the work's `Dead` (0xB) under the root; its hold `+0x2F0`
+                // makes action 0x45's input leave on the next frame
+                // (`work_dead.rs`).
+                self.zangeki_child_to_dead();
                 return;
             }
             if held > 0.0 {
@@ -385,10 +391,11 @@ impl Controller {
         }
         // `0x00BD2570`: no life left (`+0x870` < 1) ends Blade Mode, forced,
         // except in an event QTE.
-        // *unresolved* as the Chance's leave above (`0x00B92BE0(100, 1)`
-        // to `Dead`); the port leaves through `0x00B8A040(0, 0, 0)`.
+        // `0x00B92BE0(ctx, root, 100, 1)`: the root becomes the work's
+        // `Dead` (0xB); action 0x45's input then leaves to idle
+        // (`work_dead.rs`).
         if self.life <= 0.0 && b.event.is_none() {
-            self.blade_mode_out(false, false, pad, cam_yaw, out);
+            self.zangeki_root_to_dead(out);
             return;
         }
         // Action 0x45's input (`0x00B95270`): `+0x26D8` = 1 and the leave

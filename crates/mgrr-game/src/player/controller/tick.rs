@@ -141,6 +141,9 @@ impl Controller {
         // The long-fall re-jump's `+0x2C5C` value, set once the jump starts.
         let mut rejump: Option<f32> = None;
 
+        // The work machine's root `DeadStatePl0010` (`0x00B90EA0`).
+        self.work_dead_tick();
+
         // --- State logic (before the motion step) ---
         match { self.act } {
             Act::Idle => {
@@ -1331,6 +1334,11 @@ impl Controller {
                 let ended = self.zangeki_jump.is_some() && self.zangeki_jump_tick(pad, cam_yaw, &mut out);
                 if !ended && self.blade.is_some() {
                     self.blade_pre(pad, cam_yaw, &mut out);
+                } else if !ended && self.work_dead {
+                    // The root is `Dead` (`work_dead.rs`): only action
+                    // 0x45's input `0x00B95270` runs.
+                    let kind = self.blade_fields.f40c8;
+                    self.action_45_input(kind, pad, cam_yaw, &mut out);
                 }
             }
             Act::Guard => {

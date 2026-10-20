@@ -5653,8 +5653,8 @@
 0x00B90CC0	replaced	Raiden: state destructor
 0x00B90D00	translated	raiden: DashStatePl0010 init: live in body_dash_enter (ctx +0x38/+0x3C = 0 from GlobalState enter, +0x40 = gear; +0x50 gates the gear-up)
 0x00B90DF0	replaced	Raiden: state destructor
-0x00B90E10	replaced	raiden: DeadStatePl0010 (Zangeki cuts off): death leaves Blade Mode (Zangeki execute's life < 1 exit, the damage handler's 0xDA)
-0x00B90EA0	replaced	raiden: DeadStatePl0010 (Zangeki cuts off): death leaves Blade Mode (Zangeki execute's life < 1 exit, the damage handler's 0xDA)
+0x00B90E10	translated	raiden: DeadStatePl0010 work node 0xB (controller/work_dead.rs: init / execute hold +0x2F0; forced leaves via action 0x45 input)
+0x00B90EA0	translated	raiden: DeadStatePl0010 work node 0xB (controller/work_dead.rs: init / execute hold +0x2F0; forced leaves via action 0x45 input)
 0x00B90EF0	replaced	Raiden: state destructor (member)
 0x00B90F20	replaced	Raiden: state destructor
 0x00B90F40	replaced	Raiden: state destructor
@@ -5742,7 +5742,7 @@
 0x00B91CC0	translated	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B92A30	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92AF0	translated	Blade Mode
-0x00B92BE0	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
+0x00B92BE0	translated	raiden: request work node 0xB Dead (work_dead::dead_request; root / Chance / Intercept callers)
 0x00B92C60	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92CC0	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92D70	translated	Blade Mode
@@ -6160,7 +6160,7 @@
 0x00BD0590	partial	Raiden/Zangeki: ZangekiIntercept enter / OnParts exit (zangeki_event_rows pure; Intercept/OnParts states not in the port)
 0x00BD1D40	translated	Raiden: part-QTE aim (player/event_aim.rs)
 0x00BD2460	translated	Blade Mode
-0x00BD2570	partial	Zangeki root execute: ctx_tick + zangeki_ctx_fields (+0x3F4, +0x30C/+0x314, +0x504/+0x508, Raiden +0x40C4, facing gate, lock-on slot B root_lock -> Combat::target_mgr via target_mgr_wire::apply_root_lock; state +0x34 writer not found)
+0x00BD2570	partial	Zangeki root execute: ctx_tick + zangeki_ctx_fields (+0x3F4, +0x30C/+0x314, +0x504/+0x508, Raiden +0x40C4, facing gate, lock-on slot B root_lock -> Combat::target_mgr via target_mgr_wire::apply_root_lock; state +0x34 has no writer in the exe (batch 15 blade notes), stays 0; no-life leave -> work Dead node (work_dead.rs))
 0x00BD2F70	partial	Blade Mode: Zangeki exit = Controller::zangeki_exit, run by the leave's machine reset 0x00D82DE0 (ZangekiCtx::exit incl. b8a1d0 reset_work_fields, +0x330=0x26 after an event); no action request in the exit
 0x00BD3340	translated	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BD3610	translated	Raiden: state type id
