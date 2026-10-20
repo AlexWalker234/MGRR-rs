@@ -30,10 +30,12 @@ pub const UNIT_SECOND: u32 = 0x2A9;
 impl Controller {
     /// Original: 0x00C07A90 (the strong press of the free-run input)
     ///
-    /// `0x00C07A90`'s test: a strong press (the buffer `+0x256C`) with
-    /// `+0x40CC` (run button held, stick pushed).
-    pub(super) fn free_strong_wanted(&self, pad: &PadState) -> bool {
-        self.strong_buffer > 0 && self.moving(pad) && pad.held(action::NINJA_RUN)
+    /// `0x00C07A90`'s test: a strong press (`+0xCFC & +0xE24`, or the
+    /// counter `+0x256C`) with `+0x40CC` (run held, stick past 300), from the
+    /// exe pad work (`player::raiden_pad`). `0x00B80980` is not ported.
+    pub(super) fn free_strong_wanted(&self, _pad: &PadState) -> bool {
+        let p = &self.work.pad;
+        (p.block.pressed & p.masks.strong != 0 || p.counters.strong_press != 0) && p.run_held
     }
 
     /// Original: 0x00B9D430 / 0x00B9D240 (phase 0)
@@ -46,6 +48,7 @@ impl Controller {
         self.act = Act::FreeStrong { second };
         if !second {
             self.strong_buffer = 0;
+            self.work.pad.counters.strong_press = 0;
         }
         self.drawn = second;
         if let Some(t) = self.target_yaw(f32::MAX) {
