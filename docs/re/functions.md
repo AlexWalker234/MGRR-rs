@@ -5010,41 +5010,41 @@ Havok internals `replaced` (the port uses Rapier).
 
 | Address | Status | What it does |
 |---|---|---|
-| `0x0085BF90` | documented | the process behind a handle (`0x00A81330` → `0x00A7C8A0`), else 0 |
-| `0x0085C1B0` | documented | resolve a handle (result unused) |
-| `0x00860A80` | documented | RTTI cast to class `0x01BE9C3C` |
-| `0x00860B50` | documented | RTTI cast to class `0x01B35260` |
-| `0x00860B80` | documented | RTTI cast to `BehaviorDatsu` (`0x01BE9CA8`) |
-| `0x008A0770` | documented | the process of a handle when its `+0x34` is set |
-| `0x00983FD0` | documented | unregister a callback node by owner (list `+0x11C`, lock `+0x118`) |
-| `0x009841C0` | documented | unregister a callback node by owner (list `+0x19C`, lock `+0x198`) |
-| `0x00987DD0` | documented | post a message to an object's queue (free node, warning when the pool is empty) |
+| `0x0085BF90` | translated (`engine_misc_e3.rs`) | the process behind a handle (`0x00A81330` → `0x00A7C8A0`), else 0 |
+| `0x0085C1B0` | translated (`engine_misc_e3.rs`) | resolve a handle (result unused) |
+| `0x00860A80` | translated (`engine_misc_e3.rs`) | RTTI cast to class `0x01BE9C3C` |
+| `0x00860B50` | translated (`engine_misc_e3.rs`) | RTTI cast to class `0x01B35260` |
+| `0x00860B80` | translated (`engine_misc_e3.rs`) | RTTI cast to `BehaviorDatsu` (`0x01BE9CA8`) |
+| `0x008A0770` | translated (`engine_misc_e3.rs`) | the process of a handle when its `+0x34` is set |
+| `0x00983FD0` | translated (`engine_misc_e3.rs`) | unregister a callback node by owner (list `+0x11C`, lock `+0x118`) |
+| `0x009841C0` | translated (`engine_misc_e3.rs`) | unregister a callback node by owner (list `+0x19C`, lock `+0x198`) |
+| `0x00987DD0` | translated (`engine_misc_e3.rs`) | post a message to an object's queue (free node, warning when the pool is empty) |
 | `0x009880B0` | translated (`game_sys2.rs`) | stage navigation object: the model's `nr_navi_obj` mesh (hidden, flag 0x10, its batches flagged 0x80000) queued as a navigation mesh source (max 128; warning when full) (caller `BehaviorBgBase` init `0x00AA94C0`) |
 | `0x009C3BA0` | translated (`game_sys2.rs`) | empty |
-| `0x009C3E30` | documented | save work: clear a section (0 story / stats, 1 / 2 the two extra blocks), common fields reset |
-| `0x009C4020` | documented | save work: clear the counters `+0x9CC..+0xA68` |
-| `0x009C4120` | documented | save work: clear the possession block by part (0 all, 1 / 2 the sub-ranges from `0x0094A8E0`) with slot ids −1 |
+| `0x009C3E30` | translated (`save_work.rs`) | save work: clear a section (0 story / stats, 1 / 2 the two extra blocks), common fields reset |
+| `0x009C4020` | translated (`save_work.rs`) | save work: clear the counters `+0x9CC..+0xA68` |
+| `0x009C4120` | translated (`save_work.rs`) | save work: clear the possession block by part (0 all, 1 / 2 the sub-ranges from `0x0094A8E0`) with slot ids −1 |
 | `0x009C42F0` | translated (`game_sys2.rs`) | default PC key config: W S A D, Tab, Space, mouse 1 / 2, 0x9F / 0x9B, F R E C Q, 1 2 3, 0x91, mouse 4, X Z, mouse 1 |
-| `0x009C44E0` | documented | copy a save block out by kind (0 profile / name, 1 0x30 bytes, 2 0x1800, 3 0x3D0) |
-| `0x009C4980` | documented | copy a save work by section mask (1 all but options, 4 stats with the play-time sum capped at 9 999 999, 5 story + stats, 6 options, 7 story) |
+| `0x009C44E0` | translated (`save_work.rs`) | copy a save block out by kind (0 profile / name, 1 0x30 bytes, 2 0x1800, 3 0x3D0) |
+| `0x009C4980` | translated (`save_work.rs`) | copy a save work by section mask (1 all but options, 4 stats with the play-time sum capped at 9 999 999, 5 story + stats, 6 options, 7 story) |
 | `0x009C4B00` | translated (`game_sys2.rs`) | set the current mission result kind `DAT_01B762B8` |
 | `0x009C4B40` | translated (`game_sys2.rs`) | difficulty of a phase: 0xE02 → 3, 0xE03 → 4, 0xE40 → 1; the 0xC71..0xC75 / 0xD71..0xD75 VR phases follow difficulty 3 / 4; 0xC75 → 0; DLC / VR checks (`0x00A4A3D0` / `0x00A4A320` / `0x00A4A350`) → 1 / 2; else the chosen difficulty `DAT_01B76230` |
 | `0x009C4BF0` | translated (`game_sys2.rs`) | difficulty of the current phase (~60 callers) |
 | `0x009C5300` | documented | scale a colour by the brightness option (`DAT_01B6EFC0` × 0.2) |
 | `0x009C5530` | translated (`game_sys2.rs`) | story chapter of a save: phase 0xCxx → 8, 0xDxx → 9, else the high nibble of the checkpoint phase (`+0x7490`) 0..7, 0xA00 → 0 |
 | `0x009C5600` | translated (`game_sys2.rs`) | Easy assist flag `DAT_01B76234` when the current phase uses the chosen difficulty |
-| `0x009C56D0` | documented | save summary: chapter, play time in seconds, counts of collected items (> 2) in two groups, `+0x7250` |
-| `0x009C66E0` | documented | options defaults: volumes 10 / 10 / 10, 5 / 5, display mode, the key config |
-| `0x009C6770` | documented | apply options: the player's camera settings, flags 0x800000 / 0x400000 of `DAT_01BEA094`, BGM / SE / voice volumes (×0.1) |
-| `0x009C7170` | documented | save system state reset |
-| `0x009C7B50` | documented | save system init: "Variable" heap, handle tables, state |
-| `0x009C7C00` | documented | save system shutdown |
-| `0x009C7C20` | documented | apply the costume / blade / wig from the save (DLC phases use their own), the player's vfunc +0x84, item / wig refresh |
-| `0x009C8280` | documented | new save: clear every section, possession slots −1, profile flag from `DAT_01BEA098` bit 29, options defaults, copies into the live save `DAT_01B6EFE0`; apply costume and options |
-| `0x009C8520` | documented | save load / commit by kind: 0 / 1 / 4 player refresh, 2 new save, 3 keep the checkpoint snapshot (`+0x7490` 0x19C0, `+0x4880` 0x2160, count capped); copy sections into the live save |
-| `0x009C8B00` | documented | save write: start the "DataSave" thread with the save image (0x8EE0 bytes) and its summary |
-| `0x009C8BA0` | documented | save write of the current slot: snapshot `DAT_01B660C0`, summary (`0x009C56D0`), thread start |
-| `0x009C8C00` | documented | save request (~10 callers incl. game over `0x00C29A50`, checkpoints `0x00D4F310`): commit by kind (`0x009C8520`); DLC / VR phases skip the write (except phase 0xD20 kind 0); kinds other than 4 / 6 clear the dirty flag; writes queue while one runs, else start with a 120-frame indicator |
+| `0x009C56D0` | translated (`save_work.rs`) | save summary: chapter, play time in seconds, counts of collected items (> 2) in two groups, `+0x7250` |
+| `0x009C66E0` | translated (`save_work.rs`) | options defaults: volumes 10 / 10 / 10, 5 / 5, display mode, the key config |
+| `0x009C6770` | translated (`save_work.rs`) | apply options: the player's camera settings, flags 0x800000 / 0x400000 of `DAT_01BEA094`, BGM / SE / voice volumes (×0.1) |
+| `0x009C7170` | translated (`save_work.rs`) | save system state reset |
+| `0x009C7B50` | partial (`save_work.rs`) | save system init: "Variable" heap, handle tables, state |
+| `0x009C7C00` | translated (`save_work.rs`) | save system shutdown |
+| `0x009C7C20` | translated (`save_work.rs`) | apply the costume / blade / wig from the save (DLC phases use their own), the player's vfunc +0x84, item / wig refresh |
+| `0x009C8280` | translated (`save_work.rs`) | new save: clear every section, possession slots −1, profile flag from `DAT_01BEA098` bit 29, options defaults, copies into the live save `DAT_01B6EFE0`; apply costume and options |
+| `0x009C8520` | translated (`save_work.rs`) | save load / commit by kind: 0 / 1 / 4 player refresh, 2 new save, 3 keep the checkpoint snapshot (`+0x7490` 0x19C0, `+0x4880` 0x2160, count capped); copy sections into the live save |
+| `0x009C8B00` | partial | save write: start the "DataSave" thread with the save image (0x8EE0 bytes) and its summary |
+| `0x009C8BA0` | translated (`save_work.rs`) | save write of the current slot: snapshot `DAT_01B660C0`, summary (`0x009C56D0`), thread start |
+| `0x009C8C00` | translated (`save_work.rs`) | save request (~10 callers incl. game over `0x00C29A50`, checkpoints `0x00D4F310`): commit by kind (`0x009C8520`); DLC / VR phases skip the write (except phase 0xD20 kind 0); kinds other than 4 / 6 clear the dirty flag; writes queue while one runs, else start with a 120-frame indicator |
 | `0x00DD8DA0` | documented | fiber scheduler pass (the object update loop's fibers, `0x00DD8DA0` from the main loop): each fiber started on first use, resumed for its count, finished ones moved to the free list |
 
 ### Game flags and requests
@@ -5321,19 +5321,19 @@ Havok internals `replaced` (the port uses Rapier).
 | Address | Status | What it does |
 |---|---|---|
 | `0x009F79C0` | documented | cloth / spring work reset (gravity scale 1, angle limit 60°, damping 0.1, 1.5 unless kept) |
-| `0x009F7A90` | documented | cloth work: release its debug lines |
+| `0x009F7A90` | translated (`cloth_capsules.rs`) | cloth work: release its debug lines |
 | `0x009F7B80` | documented | cloth collision debug draw (capsule / sphere) |
 | `0x009F82E0` | documented | read a cloth collision record from BXM: two bone ids, `weight`, `radius`, `offset1`, `offset2` |
 | `0x009F8460` | documented | `+0xBD8` bit 31 set |
 | `0x009F8470` | documented | `+0xBD8` bit 31 clear |
-| `0x009F88E0` | documented | `cObj` destructor (its `cXmlBinary` member) (~230 callers) |
-| `0x009F8930` | documented | pair store (thunk) |
+| `0x009F88E0` | translated (`cobj_e3.rs`) | `cObj` destructor (its `cXmlBinary` member) (~230 callers) |
+| `0x009F8930` | translated (`cobj_e3.rs`) | pair store (thunk) |
 | `0x009F8940` | documented | `cObj` set-up from a creation record: ids, position, rotation, scale, parent matrix and its inverse, `+0x490` / `+0x49C` |
 | `0x009F8A10` | documented | `cObj` class id from a source object and its model set-up (`0x00A12110`) |
 | `0x009F8A30` | documented | empty virtual (+0x10 of ~300 classes) |
 | `0x009F8A40` | documented | empty virtual (+0x14) |
 | `0x009F8A50` | documented | `cObj` +0x18 pose: skip unless bones moved; `0x00A16680`; flag 0x10000 |
-| `0x009F8A60` | documented | `cObj` model draw set-up (`0x00A19180` with `+0x518`) |
+| `0x009F8A60` | translated (`cobj_e3.rs`) | `cObj` model draw set-up (`0x00A19180` with `+0x518`) |
 | `0x009F8A80` | documented | `cObj` draw: the shadow pass when flag 0x1000000 without 0x40000 |
 | `0x009F8AB0` | documented | `cObj` +0x3C: empty |
 | `0x009F8AE0` | documented | time group push: keep the current group, switch to a new one (vfunc +0x3C) (~140 callers) |
@@ -5341,7 +5341,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009F8B40` | documented | the object's time group id (`+0x4D8` when pushed, else the group's) (~570 callers) |
 | `0x009F8B60` | documented | the object's time group record (~260 callers) |
 | `0x009F8C40` | documented | time group callback `+0x4DC` vfunc +4 |
-| `0x009F8C60` | documented | yaw from the object to a point (object frame) (~25 callers) |
+| `0x009F8C60` | translated (`cobj_e3.rs`) | yaw from the object to a point (object frame) (~25 callers) |
 | `0x009F8CE0` | documented | first visible mesh of a mesh group (model `+0xB8` groups) |
 | `0x009F8D30` | documented | any mesh group visible |
 | `0x009F8EA0` | documented | object id → name (`pl0010`, `em0010`, prefixes from `DAT_01890198`; "eObjInvalid", "Null", "Unknow"; DLC prefixes) (~90 callers) |
@@ -5362,14 +5362,14 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009F96E0` | documented | weapon / enemy ids of the sword-type weapon list (63 ids) |
 | `0x009F9970` | documented | weapon / item ids of the second list (13 ids) |
 | `0x009F9A00` | documented | object memory group by id (player kinds 1..3 / 8, enemies 8 / 10, weapons 7 / 8 / 10, items 7 / 9, 0xA0000 effects 9 / 11 / 12) |
-| `0x009F9C10` | documented | object factory init |
-| `0x009F9C30` | documented | object factory shutdown |
+| `0x009F9C10` | translated (`cobj_e3.rs`) | object factory init |
+| `0x009F9C30` | translated (`cobj_e3.rs`) | object factory shutdown |
 | `0x009F9D10` | documented | object id alias table (`DAT_0189E8A0` pairs) for enemy / 0xF0000 ids |
 | `0x009F9D60` | documented | object heap by memory group (`0x009F9A00`), main or sub heap, plus a "shared" flag |
 | `0x009F9ED0` | partial | object creation table entry by id and variant (records of 0xC8 bytes from `DAT_01890208`). Lookup ported generically in `obj_id::find_keyed_entry`; the static 0xC8-byte table at 0x01890208 is not extracted yet |
 | `0x009F9F80` | documented | packed flag table: read a 1-bit flag by key |
 | `0x009FA070` | documented | packed flag table: read a 2-bit value by key |
-| `0x009FAB30` | documented | `cObj` +4: class info `DAT_01B7B380` |
+| `0x009FAB30` | translated (`cobj_e3.rs`) | `cObj` +4: class info `DAT_01B7B380` |
 | `0x009FAB40` | documented | `cObj` +0x2C: empty |
 | `0x009FAB50` | documented | `cObj` +0x30: empty |
 | `0x009FAB60` | documented | `cObj` +0x34: empty |
@@ -5384,7 +5384,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009FB780` | documented | cloth: two wind sources applied to a particle (scale `+0xB88`) |
 | `0x009FB990` | documented | cloth reset to the bones: particle positions from their bone offsets × the model scale (bone `+0xB98` length) |
 | `0x009FBB20` | documented | cloth wind sources set-up from data (count `+0x930`, owner `+0xB00`) |
-| `0x009FBC50` | documented | cloth collision capsules from bone pairs (each frame; off when the owner hides) |
+| `0x009FBC50` | translated (`cloth_capsules.rs`) | cloth collision capsules from bone pairs (each frame; off when the owner hides) |
 | `0x009FBDD0` | documented | cloth wind source step: pulse sine, rotating direction (swing / random by mode), interval timer |
 | `0x009FC170` | documented | cloth debug draw of the wind sources (all or one) |
 | `0x009FC5E0` | documented | cloth collision list free |
@@ -5394,9 +5394,9 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009FCBD0` | documented | cloth collision file: `CLOTH_AT_NUM` records from `CLOTH_AT_WK_LIST` (`0x009F82E0`) |
 | `0x009FCD20` | documented | cloth wind file: `CLOTH_WIND_NUM` |
 | `0x009FCDB0` | documented | read a cloth wind record: `WindType`, `PartsNo`, `Offset`, `Offset2`, `Radius`, `Power`, `Timer`, `SwingRate`, `SwingSpd`, `DelayMax`, `RotMax`, `RotSpd`, `RotType` (radius 0.1 default) |
-| `0x009FD1E0` | documented | `cObj` destructor (deleting form) |
+| `0x009FD1E0` | translated (`cobj_e3.rs`) | `cObj` destructor (deleting form) |
 | `0x009FD350` | documented | `cObj` model create (`0x00A17C30`): shared model unless listed (`DAT_0189EDB8`), shadow / LOD defaults by id class (background / item classes), cull AABB, special cases (0x11011, ids of `DAT_01890128`, 0xD5500 flag 0x400), 0x60000 weapon flags |
-| `0x009FD5E0` | documented | `cObj` model create from a resource |
+| `0x009FD5E0` | translated (`cobj_e3.rs`) | `cObj` model create from a resource |
 | `0x009FD630` | documented | copy the class / owner ids and the model from a source object |
 | `0x009FD6A0` | documented | drop the attached-to object `+0x518` when it is dying |
 | `0x009FD6C0` | documented | `cObj` +0xC: stop and release the effect controller `+0x4DC` (~300 classes) |
@@ -5418,9 +5418,9 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009FFDF0` | documented | cloth: the world wind from the global wind work (`DAT_01BE8EA0` modes 1..3) into a source: power 0.4 × /z/, 5..8 s cycles, 10° swing, 0.35..0.7 rad |
 | `0x00A005F0` | documented | `cObj` set the ids / owner / room (warning when already set) |
 | `0x00A006C0` | documented | `cObj` release its resources, model and process |
-| `0x00A00730` | documented | `cObj` +8 create (~300 classes): its object record, the model from the DAT (`dummy.wmb` / `.wtb` / `.wta` / `.wtp` fallbacks), `_param.bxm`, `CutInfo.bxm`; id 0x700000 has none |
-| `0x00A0076F` | documented | `cObj` create, model part (members, `_param.bxm`, `CutInfo.bxm`) |
-| `0x00A008C0` | documented | `cObj` create from a source object (player / enemy kinds share the source's model) |
+| `0x00A00730` | translated (`cobj_e3.rs`) | `cObj` +8 create (~300 classes): its object record, the model from the DAT (`dummy.wmb` / `.wtb` / `.wta` / `.wtp` fallbacks), `_param.bxm`, `CutInfo.bxm`; id 0x700000 has none |
+| `0x00A0076F` | translated (`cobj_e3.rs`) | `cObj` create, model part (members, `_param.bxm`, `CutInfo.bxm`) |
+| `0x00A008C0` | translated (`cobj_e3.rs`) | `cObj` create from a source object (player / enemy kinds share the source's model) |
 | `0x00A01300` | documented | cloth: free the collision records |
 | `0x00A01350` | documented | cloth simulation step (caller `BehaviorAppBase` +0x54 `0x00A9D3E0`): owner checks; reset after teleports; per substep: Verlet-style particle move with damping (`m_SpdRate`), gravity (`m_GravityVec`, parent gravity), wind sources (world / local / data), spring and bundle constraints (`m_LimitSpringRate`, `m_Stretchy`, `m_ExpandMax`, `m_OriginalRate` back toward the rest pose), collision spheres / capsules / triangles (`m_Thick`, `m_HitAdjustRate`), rotation limits and fixed axes per node (`noDown` / `noSide` / `noFix` / `rotLimit`); bones written back from the particles; `et0502_fall` special case |
 
@@ -5454,8 +5454,8 @@ Havok internals `replaced` (the port uses Rapier).
 
 | Address | Status | What it does |
 |---|---|---|
-| `0x00808850` | documented | `DebrisLeaveSignalContext` +0: class info `DAT_01B35310` |
-| `0x00808870` | documented | `DebrisLeaveSignalContext` destructor (base `SignalContext`) |
+| `0x00808850` | translated (`engine_misc_e3.rs`) | `DebrisLeaveSignalContext` +0: class info `DAT_01B35310` |
+| `0x00808870` | translated (`engine_misc_e3.rs`) | `DebrisLeaveSignalContext` destructor (base `SignalContext`) |
 | `0x00981CB0` | replaced | Steam API init ("SteamAPI_Init() is failed"), remote storage |
 | `0x00981D10` | replaced | Steam achievement unlock by index (table `ACH_FILE_R_00_CLEAR`.., 100 bytes apart): set + store stats |
 | `0x00981D70` | replaced | `CCallback<UserStatsReceived_t>` run |
@@ -5472,8 +5472,8 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00982200` | replaced | Steam shutdown (unregister callbacks) |
 | `0x00982280` | replaced | Steam per-frame: create → request stats → run callbacks |
 | `0x009826D0` | translated (`game_sys2.rs`) | getter of `DAT_01B37918` (startup: the Steam layer is up; the earlier "empty" note was wrong) |
-| `0x0099A390` | documented | vsprintf into 0x20 bytes |
-| `0x0099A460` | documented | vsprintf into 0x10 bytes (motion names; ~24 callers) |
+| `0x0099A390` | translated (`engine_misc_e3.rs`) | vsprintf into 0x20 bytes |
+| `0x0099A460` | translated (`engine_misc_e3.rs`) | vsprintf into 0x10 bytes (motion names; ~24 callers) |
 | `0x009C5F50` | replaced | create a directory path recursively |
 | `0x009C6470` | replaced | "Variable" double buffer of 0x3C bytes |
 | `0x009C6540` | replaced | unlock an achievement id (bitset `DAT_01B737B4`; DLC ids 0x34..0x3B only in their DLC phases; not in phase 0xF01) |
@@ -5534,43 +5534,43 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00DD8860` | replaced | `JobManager` shutdown: wake and join the workers, close semaphores |
 | `0x00DD8A10` | replaced | fiber set create (n × 0x38 records, two semaphores each, linked list) |
 | `0x00DD8B70` | replaced | `JobManager` create: n workers (0x18 records) on threads named by the list (default "JobManager"), stack 0x10000, priorities / affinities |
-| `0x00DD93A0` | documented | bit test in a big-endian bitset (bit 31 first) (~8 callers) |
+| `0x00DD93A0` | translated (`pad_device.rs / keyboard.rs`) | bit test in a big-endian bitset (bit 31 first) (~8 callers) |
 | `0x00DD9400` | documented | bit test in the bitset at `+0x18` |
 | `0x00DD9670` | replaced | DirectInput keyboard poll (256-byte state; reacquire when lost or minimized) |
 | `0x00DD9710` | replaced | DirectInput mouse poll: relative state, the cursor position before / now (`DAT_018CDDF4..`) |
-| `0x00DD9800` | documented | mouse buttons → held / pressed / released / repeat words (left 1, right 2, middle 4), wheel, cursor; repeat after `DAT_018CDDEC` frames every `DAT_018CDDF0` |
-| `0x00DD99F0` | documented | stick dead zone / range per pad (5 = all four) |
-| `0x00DD9A70` | documented | pad button repeat delay / interval (`DAT_01DD05BC` / `DAT_01DD05B8`) |
-| `0x00DD9BF0` | documented | XInput state → the engine pad record: sticks (y negated), triggers, D-pad as 8 / 4 / 1 / 2 + bits 0x8000000.., face / shoulder / start / back / stick-click bits (A 0x1000, B 0x2000, X 0x4000, Y 0x8000 → 0x10 / 0x20 / 0x40 / 0x80 ..) |
+| `0x00DD9800` | translated (`pad_device.rs / keyboard.rs`) | mouse buttons → held / pressed / released / repeat words (left 1, right 2, middle 4), wheel, cursor; repeat after `DAT_018CDDEC` frames every `DAT_018CDDF0` |
+| `0x00DD99F0` | translated (`pad_device.rs / keyboard.rs`) | stick dead zone / range per pad (5 = all four) |
+| `0x00DD9A70` | translated (`pad_device.rs / keyboard.rs`) | pad button repeat delay / interval (`DAT_01DD05BC` / `DAT_01DD05B8`) |
+| `0x00DD9BF0` | translated (`pad_device.rs / keyboard.rs`) | XInput state → the engine pad record: sticks (y negated), triggers, D-pad as 8 / 4 / 1 / 2 + bits 0x8000000.., face / shoulder / start / back / stick-click bits (A 0x1000, B 0x2000, X 0x4000, Y 0x8000 → 0x10 / 0x20 / 0x40 / 0x80 ..) |
 | `0x00DDA0E0` | replaced | DirectInput mouse axis range set-up (−32767..32767) when needed |
-| `0x00DDA210` | documented | button word → held / pressed / released / repeat (repeat after `DAT_01DD05BC`, every `DAT_01DD05B8`) |
-| `0x00DDA270` | documented | stick dead zone set (thunk) |
-| `0x00DDA2F0` | documented | vibration enable for the four pads (`+0x24` of each 0x38-byte pad record) |
-| `0x00DDA340` | documented | pad connected word of a pad |
-| `0x00DDA360` | documented | pad vibration: left / right motor targets and blend frames (~78 callers) |
-| `0x00DDA410` | documented | vibration only while the window is active (`DAT_01DD0810`) |
-| `0x00DDA450` | documented | mouse state update (thunk of `0x00DD9800`) |
-| `0x00DDA460` | documented | set the cursor position; optionally forget the previous position |
+| `0x00DDA210` | translated (`pad_device.rs / keyboard.rs`) | button word → held / pressed / released / repeat (repeat after `DAT_01DD05BC`, every `DAT_01DD05B8`) |
+| `0x00DDA270` | translated (`pad_device.rs / keyboard.rs`) | stick dead zone set (thunk) |
+| `0x00DDA2F0` | translated (`pad_device.rs / keyboard.rs`) | vibration enable for the four pads (`+0x24` of each 0x38-byte pad record) |
+| `0x00DDA340` | translated (`pad_device.rs / keyboard.rs`) | pad connected word of a pad |
+| `0x00DDA360` | translated (`pad_device.rs / keyboard.rs`) | pad vibration: left / right motor targets and blend frames (~78 callers) |
+| `0x00DDA410` | translated (`pad_device.rs / keyboard.rs`) | vibration only while the window is active (`DAT_01DD0810`) |
+| `0x00DDA450` | translated (`pad_device.rs / keyboard.rs`) | mouse state update (thunk of `0x00DD9800`) |
+| `0x00DDA460` | translated (`pad_device.rs / keyboard.rs`) | set the cursor position; optionally forget the previous position |
 | `0x00DDA500` | documented | keyboard bitset (6 words) → pressed / released / repeat words (repeat `DAT_018CD830` / `DAT_018CD834`) |
 | `0x00DDA660` | replaced | DirectInput keyboard device create (non-exclusive, foreground) |
-| `0x00DDA710` | documented | keyboard state → the engine's key bitset through the scan-code table `DAT_018CD838` (0x5B pairs), then edges |
+| `0x00DDA710` | translated (`pad_device.rs / keyboard.rs`) | keyboard state → the engine's key bitset through the scan-code table `DAT_018CD838` (0x5B pairs), then edges |
 | `0x00DDA850` | replaced | DirectInput mouse device create |
-| `0x00DDA900` | documented | XInput vibration step: blend the motor values over `+0x2C` / `+0x30` frames, clamp 0..1, send when changed (scale `DAT_016C4EA8`) |
-| `0x00DDAAC0` | documented | XInput pad → engine pad (`0x00DDAFE0` from the pad update): sticks scaled by the range (default 1000; ÷32767 / ×1/32768), dead zone 400 (circular, per stick), direction bits beyond 600 (left 0x10000..0x80000, right 0x100000..0x800000), triggers ×1000/255 with dead zone 400 and button bits 0x800 (LT) / 0x4000 (RT) beyond 600; held / pressed / released / repeat words (repeat after 10 frames, every 3) |
+| `0x00DDA900` | translated (`pad_device.rs / keyboard.rs`) | XInput vibration step: blend the motor values over `+0x2C` / `+0x30` frames, clamp 0..1, send when changed (scale `DAT_016C4EA8`) |
+| `0x00DDAAC0` | translated (`pad_device.rs / keyboard.rs`) | XInput pad → engine pad (`0x00DDAFE0` from the pad update): sticks scaled by the range (default 1000; ÷32767 / ×1/32768), dead zone 400 (circular, per stick), direction bits beyond 600 (left 0x10000..0x80000, right 0x100000..0x800000), triggers ×1000/255 with dead zone 400 and button bits 0x800 (LT) / 0x4000 (RT) beyond 600; held / pressed / released / repeat words (repeat after 10 frames, every 3) |
 | `0x00DDAF70` | replaced | DirectInput joysticks release |
-| `0x00DDAFC0` | documented | clear a pad record (0x30 bytes) |
-| `0x00DDAFE0` | documented | pad update (thunk of `0x00DDAAC0`) |
-| `0x00DDAFF0` | documented | clear a keyboard record (0x7C bytes) |
+| `0x00DDAFC0` | translated (`pad_device.rs / keyboard.rs`) | clear a pad record (0x30 bytes) |
+| `0x00DDAFE0` | translated (`pad_device.rs / keyboard.rs`) | pad update (thunk of `0x00DDAAC0`) |
+| `0x00DDAFF0` | translated (`pad_device.rs / keyboard.rs`) | clear a keyboard record (0x7C bytes) |
 | `0x00DDB010` | documented | keyboard update (thunk of `0x00DDA710`) |
-| `0x00DDB020` | documented | clear a mouse record (cursor −1) |
+| `0x00DDB020` | translated (`pad_device.rs / keyboard.rs`) | clear a mouse record (cursor −1) |
 | `0x00DDB140` | replaced | DirectInput joystick enumeration and set-up (up to 4) |
 | `0x00DDB230` | replaced | input devices release |
-| `0x00DDB2A0` | documented | input defaults: stick range 1000, dead zone 400, digital threshold 600 (sticks and triggers), button repeat after 10 frames every 3, vibration on for all pads |
-| `0x00DDB350` | documented | XInput poll of the four pads: connected flags, vibration step, vibration timer countdown (motors off at 0) |
+| `0x00DDB2A0` | partial (`pad_device.rs`) | input defaults: stick range 1000, dead zone 400, digital threshold 600 (sticks and triggers), button repeat after 10 frames every 3, vibration on for all pads |
+| `0x00DDB350` | translated (`pad_device.rs / keyboard.rs`) | XInput poll of the four pads: connected flags, vibration step, vibration timer countdown (motors off at 0) |
 | `0x00DDB3C0` | replaced | DirectInput8 create + input defaults + keyboard / mouse devices |
-| `0x00DDB430` | documented | input poll: pads, keyboard, mouse |
+| `0x00DDB430` | partial (`pad_device.rs`) | input poll: pads, keyboard, mouse |
 | `0x00DDB500` | replaced | empty |
-| `0x00DDF520` | documented | clear `DAT_01DD0814` |
+| `0x00DDF520` | translated (`pad_device.rs / keyboard.rs`) | clear `DAT_01DD0814` |
 | `0x00DE3530` | replaced | empty constructor (~80 callers) |
 | `0x00DE3540` | replaced | store two words (pair constructor) |
 | `0x00DE3560` | replaced | empty |
@@ -5619,7 +5619,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00DF9B70` | replaced | window: recreate ("[HW::OsWindow] Warning cleanup.") |
 | `0x00DF9BE0` | replaced | window create (detects an existing instance) |
 | `0x00DF9C70` | replaced | `Hw` OS init: timer, window, flags |
-| `0x00DFD140` | documented | pad index remap (a forced pad `DAT_018CEA10` becomes pad 0) |
+| `0x00DFD140` | translated (`pad_device.rs / keyboard.rs`) | pad index remap (a forced pad `DAT_018CEA10` becomes pad 0) |
 | `0x00DFD2D0` | replaced | double buffer allocate |
 | `0x00DFD500` | replaced | "Variable" heap (0x4000) |
 | `0x00DFD540` | replaced | "Variable" heap release |
@@ -6170,3 +6170,5 @@ Ported from the `b13_ui` group (117 rows; 65 translated, 16 partial, 22 replaced
 - Still `documented`: `0x00C1D090`, `0x00C2ECA0`, `0x00C2EFA0`, `0x00C54210`, `0x00CE0370`, `0x00CE12E0`,
   `0x00CF68C0`, `0x00CF6B20`, `0x00CF9770`, `0x00CFD880`, `0x00D78120`, `0x00D78DA0`, `0x00D7A140`,
   `0x00D7AD60` (TSV notes say what is missing).
+- Batch 13 (engine3): ported to `mgrr-stage/src/light_pool.rs`: `0x00A2D8E0` reset, `0x00A2D9A0` pool copy (all but `+0x80` / `+0xAC`), `0x00A36040` room-light record copy (all but `+0x00` / `+0x64`), `0x00A36510` alloc, `0x00A380B0` fill, `0x00A381F0` object light set, `0x00A4C6C0` (returns 4) -> translated; `0x00A40C60` partial (the bone attach transform is a closure); `0x00A2D800` is `cobject_dtor`. `0x00A35200` stays `documented`. `0x009F8C60` (`cobj_e3.rs`): `atan2(dx, dz)` between the point and `+0x50`, both through the `+0xF0` matrix (rotation + row-3 translation).
+- `0x00A424B0` vs `light.rs` `set_work` (checked field by field, not changed): the exe clears `+0x5BFA4`; with a previous target it copies that Work's `+0xC` and `+0x228..+0x264` into the new Work when arg 4 is set (the blend frames are used whenever there is a previous target); the immediate path sets the counter `+0x5BFA0` to 1.0 (the port uses 0.0); the blend path has no `c <= 0` shortcut (it always runs `0x00A389E0`), then `+0xBF0` takes the new Work's `+0xBE0` when they differ and the Work's pair `+0x228 + i*8` differs from the manager's `+0x238 + i*8`; arg 4 = 0 ends with `0x00A1FCC0`. The Work model in `gad.rs` has no `+0x228` block yet.

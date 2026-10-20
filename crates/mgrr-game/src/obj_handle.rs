@@ -230,7 +230,7 @@ pub fn cobject_class_name() -> &'static str {
     "cObject"
 }
 
-/// Original: 0x00A1F630 (`cObject` destructor: reset the vtable, free the
+/// Original: 0x00A1F630, 0x00A2D800 (`cObject` destructor: reset the vtable, free the
 /// object when bit 0 of `flags` is set).
 pub fn cobject_dtor(flags: u8, free: impl FnOnce()) {
     if flags & 1 != 0 {
