@@ -52,7 +52,8 @@
 //! * `+0x910` (the frame step) is 1.0 per tick; `+0x11A4` (the freeze of the
 //!   attack target's timer) is a flag the caller passes (none sets it yet);
 //! * a part's `+0x64` (a per-frame field the lists require) is taken as set;
-//! * not ported: the lock-on manager's soft targets for Blade Mode.
+//! * the tail (the target manager's slots: Blade Mode's soft targets) is
+//!   `player::target_mgr_wire::upkeep_tail`, run by `combat.rs`.
 
 use crate::enemy::lockon::{flag, LockOnPart, LockOnParts};
 use bevy::prelude::*;

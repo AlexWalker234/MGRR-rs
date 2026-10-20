@@ -99,6 +99,7 @@ pub mod event_qte_state;
 pub mod event_qte_setups;
 pub mod zangeki_event_rows;
 pub mod state_slot6;
+pub mod target_mgr_wire;
 pub mod targeting;
 pub mod vitals;
 pub mod warning;

@@ -29,6 +29,7 @@ impl Ray {
             yaw: info.rotation,
             action: action::WAIT,
             step: 0,
+            boss_flag: true,
             kind,
             set_type: info.set_type,
             difficulty,

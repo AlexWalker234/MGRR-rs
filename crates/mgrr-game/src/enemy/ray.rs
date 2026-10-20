@@ -498,6 +498,11 @@ pub struct Ray {
     /// Own effects to stop (vtable `+8` of an effect controller, e.g. the
     /// laser's glow on `+0x1590` when the beam starts).
     pub fx_stop: Vec<(u32, f32)>,
+    /// The global `DAT_018A9EEC`: set by the startup (`0x00AF6E90`, also
+    /// `Em020a` `0x0054D190`), cleared as the armless action `0x36` starts
+    /// (`0x00AF6980`). Raiden's lock-on upkeep (`0x00B856E0`) keeps the
+    /// target manager's slot C empty while it is set.
+    pub boss_flag: bool,
 }
 
 /// `0x00AE9BD0` etc.: the part-QTE window's delay and length (frames).

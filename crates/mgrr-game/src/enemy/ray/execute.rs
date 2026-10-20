@@ -125,6 +125,8 @@ impl Ray {
             action::PART_HEAD | action::PART_TAIL | action::PART_LFOOT | action::PART_RFOOT => self.sever(),
             action::ARMLESS => {
                 if self.step == 0 {
+                    // `0x00AF6980` step 0: `DAT_018A9EEC` = 0.
+                    self.boss_flag = false;
                     self.play(0x10B, 0.0, 1.0);
                     self.step = 1;
                 }

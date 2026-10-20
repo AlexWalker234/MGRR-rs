@@ -65,6 +65,12 @@ pub struct Combat {
     pub locked: bool,
     /// The lock-on toggle and the target handles (`player::targeting`).
     pub targeting: crate::player::targeting::Targeting,
+    /// `TargetManagerImplement` (`DAT_01BEA108`, created on first use by
+    /// `0x00C26530`): written by Raiden's lock-on upkeep and the Zangeki
+    /// root (`player::target_mgr_wire`).
+    pub target_mgr: crate::game_mgr::TargetManager,
+    /// The manager's entity list (`0x00A7CA30`) as of the last tick.
+    pub target_units: Vec<crate::game_mgr::Unit>,
     /// Raiden is swinging (an attack act).
     pub player_attacking: bool,
     /// Raiden's act at the last tick: an attack action that starts calls
@@ -977,6 +983,43 @@ pub fn resolve(
         combat.last_act = Some(ctl.act);
         let lock_entity = ctx.part(combat.targeting.lock.key).map(|p| p.owner);
         combat.locked = combat.targeting.lock_on && lock_entity.is_some();
+        // The target manager (`player::target_mgr_wire`). Its list is the
+        // global entity list; the port's holds the spawned enemies, each at
+        // its root (*inferred*: the object centre `+0x50` and origin are
+        // taken as the root). Entities that left it are let go first
+        // (`0x00A806D0`).
+        {
+            use crate::player::target_mgr_wire as tw;
+            let units: Vec<crate::game_mgr::Unit> =
+                enemies.iter().filter(|(_, en, ..)| en.active).map(|(e, _, b, _, _)| crate::game_mgr::Unit::new(e, b.body().pos)).collect();
+            let gone: Vec<Entity> = combat.target_units.iter().map(|u| u.entity).filter(|e| !units.iter().any(|u| u.entity == *e)).collect();
+            let old = std::mem::take(&mut combat.target_units);
+            for e in gone {
+                tw::entity_removed(&mut combat.target_mgr, &old, e);
+            }
+            // The Zangeki root's calls (`0x00BD2570`) made in Raiden's tick.
+            // DEVIATION: the exe makes them inside the root execute; the port
+            // queues them on the context and applies them here, before the
+            // upkeep tail.
+            if let Some((out, t)) = ctl.zctx.tm_root.take() {
+                tw::apply_root_lock(&mut combat.target_mgr, &units, out, t);
+            }
+            // `DAT_018A9EEC`: a RAY is up (`Ray::boss_flag`).
+            let boss_flag = enemies.iter().any(|(_, _, b, _, _)| b.ray().is_some_and(|r| r.boss_flag));
+            let inp = tw::UpkeepIn {
+                lock_owner: lock_entity,
+                boss_flag,
+                lt_pressed: input.pad.pressed(crate::input::action::BLADE_MODE),
+                // `0x00B7D160` (`+0x11A8`, else the grab partner `+0x1198`):
+                // the port keeps neither handle.
+                partner: None,
+                raiden: crate::game_mgr::Unit::new(Entity::PLACEHOLDER, ppos),
+                yaw: ctl.yaw,
+                blade_wanted: ctl.blade_wanted(),
+            };
+            tw::upkeep_tail(&mut combat.target_mgr, &units, &inp);
+            combat.target_units = units;
+        }
         if combat.locked && !was_locked {
             queue.post("core_se_btl_lockon", crate::player::PLAYER_OBJECT, now);
         }
@@ -1331,7 +1374,7 @@ pub fn resolve(
     let vault_targets = enemies.iter().map(|(_, e, b, _, _)| vault_over::vault_target(e, b)).collect();
 
     // Next tick's input for Raiden.
-    ctl.combat = crate::player::controller::CombatIn { target: target_pos, lock: lock_pos, locked: combat.locked, incoming, zandatsu: grab.map(|g| g.1), chain, vault_targets };
+    ctl.combat = crate::player::controller::CombatIn { target: target_pos, lock: lock_pos, lock_entity: lock_row.map(|a| a.0), locked: combat.locked, incoming, zandatsu: grab.map(|g| g.1), chain, vault_targets };
 }
 
 /// Original: 0x00A1C5B0 (ModelCutCtrl_callCutFaceEffect), 0x009F26B0 (hit-effect request)

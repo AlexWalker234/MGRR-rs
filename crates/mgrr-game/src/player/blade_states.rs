@@ -108,10 +108,13 @@ pub struct ZangekiCtx {
     /// and his three attached models) is not modelled.
     pub raiden_730: super::gates_b86::ColourSet,
     /// The root state's `+0x30` (set with the target manager's slot B) and
-    /// that slot's target (the lock-on target's feet). The manager itself is
-    /// not live; the slot is kept here.
+    /// that slot's target (the lock-on target's feet).
     pub lock_30: bool,
     pub lock_b: Option<Vec3>,
+    /// The root execute's target-manager calls of this frame and the
+    /// lock-on target they hand over; `combat.rs` applies them to
+    /// `Combat::target_mgr` (`player::target_mgr_wire::apply_root_lock`).
+    pub tm_root: Option<(crate::player::zangeki_ctx_fields::RootLockOut, Option<bevy::prelude::Entity>)>,
     /// The state before the current one (the machine's `+0x24`) was a
     /// slash (Cut 0x31 / Tate 0x45 / Yoko 0x46), and the current state.
     pub prev_slash: bool,

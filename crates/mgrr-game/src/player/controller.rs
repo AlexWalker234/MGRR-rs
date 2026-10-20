@@ -287,6 +287,8 @@ pub struct CombatIn {
     pub target: Option<Vec3>,
     /// The locked target's feet (lock-on on and a part locked).
     pub lock: Option<Vec3>,
+    /// The locked target's entity (the object of the lock handle).
+    pub lock_entity: Option<Entity>,
     /// Lock-on on a target.
     pub locked: bool,
     /// Enemies whose attack is coming at Raiden (their `AttackTrack No 0`
@@ -1287,6 +1289,10 @@ pub fn turn_toward(yaw: f32, target: f32, rate: f32, max: f32, threshold: f32) -
 }
 
 impl Controller {
+    /// `0x00B7A500`: Blade Mode is wanted this frame (LT held).
+    pub fn blade_wanted(&self) -> bool {
+        self.blade_wanted
+    }
 }
 
 #[cfg(test)]

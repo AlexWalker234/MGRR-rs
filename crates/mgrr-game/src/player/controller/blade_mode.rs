@@ -314,7 +314,8 @@ impl Controller {
         // The same execute's lock-on part: the lock-on target within 45° of
         // Raiden's facing goes to the target manager's slot B (state
         // `+0x30` = 1). *unresolved*: no writer of the root state's `+0x34`
-        // (the clear of slots A / B / C) was found, so it stays 0.
+        // (the clear of slots A / B / C) was found, so it stays 0. The calls
+        // go to `Combat::target_mgr` in the battle pass (`combat.rs`).
         let rel = self.combat.lock.map(|p| (p.x - self.body.pos.x, p.z - self.body.pos.z));
         let lk = crate::player::zangeki_ctx_fields::root_lock(rel, self.yaw, false);
         if lk.set_b {
@@ -323,6 +324,9 @@ impl Controller {
         }
         if lk.clear {
             self.zctx.lock_b = None;
+        }
+        if lk.set_b || lk.clear {
+            self.zctx.tm_root = Some((lk, self.combat.lock_entity));
         }
         let world_dt = self.slow.player_rate() / 60.0;
         crate::player::zangeki_ctx_fields::raiden_40c4_tick(&mut self.zctx.raiden_40c4, world_dt);

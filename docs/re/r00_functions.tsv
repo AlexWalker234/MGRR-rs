@@ -5504,7 +5504,7 @@
 0x00B85190	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B852E0	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B85350	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B856E0	partial	Raiden target handles (player/targeting.rs)
+0x00B856E0	partial	Raiden target handles (player/targeting.rs) + target-manager tail (player/target_mgr_wire.rs upkeep_tail; partner +0x11A8/+0x1198 not kept)
 0x00B85AE0	translated	Raiden target handles (player/targeting.rs)
 0x00B85BE0	translated	Raiden target handles (player/targeting.rs)
 0x00B85D20	partial	Raiden target handles (player/targeting.rs)
@@ -6160,7 +6160,7 @@
 0x00BD0590	partial	Raiden/Zangeki: ZangekiIntercept enter / OnParts exit (zangeki_event_rows pure; Intercept/OnParts states not in the port)
 0x00BD1D40	translated	Raiden: part-QTE aim (player/event_aim.rs)
 0x00BD2460	translated	Blade Mode
-0x00BD2570	partial	Zangeki root execute: ctx_tick + zangeki_ctx_fields (+0x3F4, +0x30C/+0x314, +0x504/+0x508, Raiden +0x40C4, facing gate, lock-on slot B root_lock; state +0x34 writer not found; target manager not live)
+0x00BD2570	partial	Zangeki root execute: ctx_tick + zangeki_ctx_fields (+0x3F4, +0x30C/+0x314, +0x504/+0x508, Raiden +0x40C4, facing gate, lock-on slot B root_lock -> Combat::target_mgr via target_mgr_wire::apply_root_lock; state +0x34 writer not found)
 0x00BD2F70	partial	Blade Mode: exit_blade (ZangekiCtx::exit incl. b8a1d0 reset_work_fields, DAT_01DC08BC, +0x330=0x26 after an event; ExitPlayerFields; guide plane 85def0 / spine a83990 x3 by dropping Blade); missing: d89e60(0x22/0x15) registry, c2ddc0 on DAT_01D616D0 (no manager access), ctx+0x190 vt+8(10,0,0), DAT_01bea9a0, ripper_exit3 inputs
 0x00BD3340	translated	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BD3610	translated	Raiden: state type id
