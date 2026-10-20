@@ -739,8 +739,8 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00404680` | bone pull | translated | `props::bell_tick` |
 | `0x00404670` | `Ba0017` fall request | translated | `Bell::fall` |
 | `0x00404990` | `Ba0017` reset | translated | `Bell::reset` (effects stopped, action 0, the bones back on the motion) |
-| `0x00AAFF30` | `Ba0012` ctor | documented | `TOWER`: nothing of it moves in R-00 (constant motions, one mesh) |
-| `0x00AB8D90` | `Ba0012` destructor | documented | — |
+| `0x00AAFF30` | `Ba0012` ctor | translated | `TOWER`: nothing of it moves in R-00 (constant motions, one mesh) |
+| `0x00AB8D90` | `Ba0012` destructor | translated | — |
 | `0x00AAFF90` | `Ba0012` type | documented | — |
 | `0x00402820` | `Ba0012` startup | documented | 400 hit points `+0xB30` / `+0xB34` |
 | `0x00403910` | `Ba0012` teardown | documented | — |
@@ -2656,69 +2656,69 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A9CC10` | translated | attach record by id: set `+0x40` |
 | `0x00A9CCB0` | partial | attached objects (pre-motion pass): each follows its parent bone with the record's rotation (Z·Y·X) and offset, then its pose update (missing: rotation multiplication order inferred (stack-mangled decompile)) |
 | `0x00A9CEF0` | partial | attached objects (post-motion pass): the same for records with the late flag (missing: rotation multiplication order inferred (stack-mangled decompile)) |
-| `0x00A9D130` | documented | `BehaviorAppBase` +0x44 base cleanup (~108 callers): motion map, motion data `+0x75C`, class data `+0x754`, model work, set work `+0x808`, navigation `+0x7D8`, effect controllers, locks, attached objects, the two weapons, hit-part list |
-| `0x00A9D2F0` | documented | `Behavior` +0x48 pre-update (~86 callers): sound work step (time 1/60 × rate), navigation (`0x00C73380`), clear the move vector `+0x860` |
-| `0x00A9D380` | documented | `Behavior` +0x50 post-update: sound work, pose for objects with weapons and cloth, riding (`0x00A96F60`) |
+| `0x00A9D130` | translated | `BehaviorAppBase` +0x44 base cleanup (~108 callers): motion map, motion data `+0x75C`, class data `+0x754`, model work, set work `+0x808`, navigation `+0x7D8`, effect controllers, locks, attached objects, the two weapons, hit-part list |
+| `0x00A9D2F0` | translated | `Behavior` +0x48 pre-update (~86 callers): sound work step (time 1/60 × rate), navigation (`0x00C73380`), clear the move vector `+0x860` |
+| `0x00A9D380` | translated | `Behavior` +0x50 post-update: sound work, pose for objects with weapons and cloth, riding (`0x00A96F60`) |
 | `0x00A9D3D0` | documented | `BehaviorAppBase` +0x60: damage blink (thunk of `0x00A98280`) |
-| `0x00A9D3E0` | documented | `BehaviorAppBase` +0x54 late update: motion player blend steps (`0x00E30490` / `0x00E304B0`), attached objects pre / post, cloth step(s) (`0x00A01350`) when vfunc +0x244 |
-| `0x00A9D8A0` | documented | free the hit volumes, effect-attr and `+0x7AC` lists and the hit work `+0x7B8` (~106 callers) |
-| `0x00A9D9A0` | documented | rebuild the effect-attr list |
-| `0x00A9DAC0` | documented | remove effect-attr entries of a group (`+0x354`) that are not active kinds |
-| `0x00A9DD90` | documented | remove effect-attr entries by id |
-| `0x00A9E060` | documented | attach list helper `0x004BDF70` |
-| `0x00A9E0D0` | documented | detach an object from the attach list (`0x004B53D0`, `0x004BDE80`) |
-| `0x00A9E120` | documented | attach record words (`0x00A9CBA0`) |
-| `0x00A9E140` | documented | attach record word (`0x00A9CC10`) |
-| `0x00A9E160` | documented | attach record of an object (0 when absent) |
-| `0x00A9E1E0` | documented | motion map: set an entry's name (or add one) |
-| `0x00A9E290` | documented | play a motion by name (~247 callers): `0x00E3FF90`, its seq BXM under `0x00D466F0`, map entry, scale 1, root flag off, vfunc +0x24C, `+0x778` = 1 |
-| `0x00A9E440` | documented | play another object's motion by name (`<obj>_<name>`, 0x10100 as 0x10010) with its seq BXM |
-| `0x00A9E6A0` | documented | play a motion of a given object id by name |
-| `0x00A9EFB0` | documented | play a loaded motion as "Direct" (with its seq) (~57 callers) |
-| `0x00A9F0E0` | documented | play `<name>.mot` + `<name>_<v>_seq.bxm` directly |
-| `0x00A9F2B0` | documented | play a motion by name with flag 0x8000000 |
-| `0x00A9F2F0` | documented | play unless already playing (or when the current one finished) |
-| `0x00A9F3C0` | documented | play the motion of a looked-up name (`DAT_01665404` table) directly |
-| `0x00A9F4C0` | documented | blend node: add a 1-D blend child (`0x00E36390`; ~120 callers) |
-| `0x00A9F560` | documented | blend node: add another node kind (`0x00E36450`) |
-| `0x00A9F600` | documented | play a mapped motion by id (`0x008D7D70` → `0x00A94640`; ~126 callers) |
-| `0x00A9F6B0` | documented | motion slot playing and not finished |
-| `0x00A9F710` | documented | motion playing by id |
+| `0x00A9D3E0` | translated | `BehaviorAppBase` +0x54 late update: motion player blend steps (`0x00E30490` / `0x00E304B0`), attached objects pre / post, cloth step(s) (`0x00A01350`) when vfunc +0x244 |
+| `0x00A9D8A0` | translated | free the hit volumes, effect-attr and `+0x7AC` lists and the hit work `+0x7B8` (~106 callers) |
+| `0x00A9D9A0` | translated | rebuild the effect-attr list |
+| `0x00A9DAC0` | translated | remove effect-attr entries of a group (`+0x354`) that are not active kinds |
+| `0x00A9DD90` | translated | remove effect-attr entries by id |
+| `0x00A9E060` | translated | attach list helper `0x004BDF70` |
+| `0x00A9E0D0` | translated | detach an object from the attach list (`0x004B53D0`, `0x004BDE80`) |
+| `0x00A9E120` | translated | attach record words (`0x00A9CBA0`) |
+| `0x00A9E140` | translated | attach record word (`0x00A9CC10`) |
+| `0x00A9E160` | translated | attach record of an object (0 when absent) |
+| `0x00A9E1E0` | translated | motion map: set an entry's name (or add one) |
+| `0x00A9E290` | translated | play a motion by name (~247 callers): `0x00E3FF90`, its seq BXM under `0x00D466F0`, map entry, scale 1, root flag off, vfunc +0x24C, `+0x778` = 1 |
+| `0x00A9E440` | translated | play another object's motion by name (`<obj>_<name>`, 0x10100 as 0x10010) with its seq BXM |
+| `0x00A9E6A0` | translated | play a motion of a given object id by name |
+| `0x00A9EFB0` | translated | play a loaded motion as "Direct" (with its seq) (~57 callers) |
+| `0x00A9F0E0` | translated | play `<name>.mot` + `<name>_<v>_seq.bxm` directly |
+| `0x00A9F2B0` | translated | play a motion by name with flag 0x8000000 |
+| `0x00A9F2F0` | translated | play unless already playing (or when the current one finished) |
+| `0x00A9F3C0` | translated | play the motion of a looked-up name (`DAT_01665404` table) directly |
+| `0x00A9F4C0` | translated | blend node: add a 1-D blend child (`0x00E36390`; ~120 callers) |
+| `0x00A9F560` | translated | blend node: add another node kind (`0x00E36450`) |
+| `0x00A9F600` | translated | play a mapped motion by id (`0x008D7D70` → `0x00A94640`; ~126 callers) |
+| `0x00A9F6B0` | translated | motion slot playing and not finished |
+| `0x00A9F710` | translated | motion playing by id |
 | `0x00A9F760` | documented | motion playing by map id |
 | `0x00A9F7D0` | documented | motion data window test: the entry's start / length (`0x008D7EB0` / `0x008D7F00`) in 60ths → frame passed / crossed |
-| `0x00AA0920` | documented | create the navigation work `+0x7D8` (0x8A0 bytes) for a route (or the default `DAT_01D64500`) |
-| `0x00AA09C0` | documented | navigation update toward a goal: re-path every 10 calls when blocked (`0x00A97B30`), arrival radius (or the node's), next node (`0x00C70730`) |
-| `0x00AA0BA0` | documented | create the set work `+0x808` for a set / route |
-| `0x00AA0C30` | documented | `BehaviorAppBase` +0xF4 ground info: the contact body's material (`+0x2C`) and its owner id (or 0x700000 for the stage) |
-| `0x00AA0C90` | documented | `BehaviorAppBase` +0x48: pre-update, invincibility timer −1 frame (vfunc +0x328) |
-| `0x00AA0CB0` | documented | `BehaviorAppBase` +0x50 post-update: sound, weapons, riding, the collision work's time `+0x170`, the motion frame into `+0x8B4`, pose when moved |
-| `0x00AA0DE0` | documented | `BehaviorAppBase` +0x19C hit dispatch: with no hit bone (`+0x84` = −1) vfunc +0x1AC (hit effect), else vfunc +0x1A8 |
+| `0x00AA0920` | translated | create the navigation work `+0x7D8` (0x8A0 bytes) for a route (or the default `DAT_01D64500`) |
+| `0x00AA09C0` | translated | navigation update toward a goal: re-path every 10 calls when blocked (`0x00A97B30`), arrival radius (or the node's), next node (`0x00C70730`) |
+| `0x00AA0BA0` | translated | create the set work `+0x808` for a set / route |
+| `0x00AA0C30` | translated | `BehaviorAppBase` +0xF4 ground info: the contact body's material (`+0x2C`) and its owner id (or 0x700000 for the stage) |
+| `0x00AA0C90` | translated | `BehaviorAppBase` +0x48: pre-update, invincibility timer −1 frame (vfunc +0x328) |
+| `0x00AA0CB0` | translated | `BehaviorAppBase` +0x50 post-update: sound, weapons, riding, the collision work's time `+0x170`, the motion frame into `+0x8B4`, pose when moved |
+| `0x00AA0DE0` | translated | `BehaviorAppBase` +0x19C hit dispatch: with no hit bone (`+0x84` = −1) vfunc +0x1AC (hit effect), else vfunc +0x1A8 |
 | `0x00AA0F30` | documented | add an object to its update group list (18 groups by `+0x604`; warning out of range) |
 | `0x00AA1040` | documented | remove an object from its update group list |
 | `0x00AA1290` | documented | register (thunk of `0x00AA0F30`) |
 | `0x00AA12A0` | documented | unregister, vfunc +0x44, delete |
-| `0x00AA12D0` | documented | `BehaviorBgBase` +0x44 cleanup (stage objects): loop SE stop and `<name>_se_setobj_stop`; hit volumes, proxy, body, effect `+0x888`, effect controllers, DRInfo work `+0x884`, `+0x9F4`, lock-on entries, child process; base cleanup |
-| `0x00AA14B0` | documented | `BehaviorBgBase` +0x48 pre-update: when shown with a DRInfo work: its update and damage (`0x0092BCD0` / `0x0092B680`); destroyed → stop the loop SE and `<name>_se_setobj_stop` |
+| `0x00AA12D0` | translated | `BehaviorBgBase` +0x44 cleanup (stage objects): loop SE stop and `<name>_se_setobj_stop`; hit volumes, proxy, body, effect `+0x888`, effect controllers, DRInfo work `+0x884`, `+0x9F4`, lock-on entries, child process; base cleanup |
+| `0x00AA14B0` | translated | `BehaviorBgBase` +0x48 pre-update: when shown with a DRInfo work: its update and damage (`0x0092BCD0` / `0x0092B680`); destroyed → stop the loop SE and `<name>_se_setobj_stop` |
 | `0x00AA15C0` | documented | `BehaviorBgBase` +0x50 post-update: riding; shown and moved: the body / proxy follow the model, or the keyframed proxy (`0x008F5990`) |
 | `0x00AA1660` | documented | `BehaviorBgBase` +0x54 late update: the model follows the body / proxy, pose |
 | `0x00AA16C0` | documented | `BehaviorBgBase` +0x60: flag 8 of `+0x4C0` from `0x00C1E240`, blink |
 | `0x00AA16F0` | documented | `BehaviorBgBase` +0x16C detach (bodies back to dynamic / keyframed) |
 | `0x00AA1760` | documented | `BehaviorBgBase` +0x174 detach and fall: proxy limits and velocity, state 3, effect-attr volume, 180-frame timer `+0x9F0` |
 | `0x00AA18A0` | documented | `BehaviorBgBase` +0x178 detach and throw: as +0x174 with a stored velocity `+0x8C0` |
-| `0x00AA1C50` | documented | `BehaviorWeapon` +0x44 cleanup: proxy, bodies `+0x8A0` / `+0x8A8`, base |
-| `0x00AA1CE0` | documented | `BehaviorWeapon` +0x50 post-update |
-| `0x00AA1D30` | documented | `BehaviorWeapon` +0x25C drop: notify rider / owner; else physics on, or a drop body with random velocity ±10 and spin ±1 (`0x00A99DC0`, 180) |
-| `0x00AA2970` | documented | damage scale from the player's skill data (`0x96`, `0x00A8FE70`) when `+0xE80` |
+| `0x00AA1C50` | translated | `BehaviorWeapon` +0x44 cleanup: proxy, bodies `+0x8A0` / `+0x8A8`, base |
+| `0x00AA1CE0` | translated | `BehaviorWeapon` +0x50 post-update |
+| `0x00AA1D30` | translated | `BehaviorWeapon` +0x25C drop: notify rider / owner; else physics on, or a drop body with random velocity ±10 and spin ±1 (`0x00A99DC0`, 180) |
+| `0x00AA2970` | translated | damage scale from the player's skill data (`0x96`, `0x00A8FE70`) when `+0xE80` |
 | `0x00AA2A50` | documented | erase a 0x30-byte entry |
 | `0x00AA3170` | documented | copy a 0x34-byte record |
 | `0x00AA3680` | documented | `Behavior` +4: class info `DAT_01BE9C20` |
 | `0x00AA3690` | documented | `Behavior` destructor body (caution / lock-on lists, buffer `+0x67C`, base `0x009F88E0`) |
-| `0x00AA36F0` | documented | `Behavior` +0x64 motion bookkeeping (~200 callers): each map entry's frame `+0x28`, entries whose motion ended are dropped; motion player passes (`0x00E3E620`, `0x00E22E40`, `0x00E3F050`); effect records bound to finished motions are stopped (`0x00A8C9F0`); effect-attr entries whose motion window ended are unregistered; the `FlagsTrack` words (`0x00A96270`) |
+| `0x00AA36F0` | translated | `Behavior` +0x64 motion bookkeeping (~200 callers): each map entry's frame `+0x28`, entries whose name no longer plays get `+0x2C` = 1 (the erase `0x00AA2A50` is unreachable: `+0x2C` is cleared right before the test); motion player passes (`0x00E3E620`, `0x00E22E40`, `0x00E3F050`); effect records bound to finished motions are stopped (`0x00A8C9F0`); effect-attr entries whose motion window ended are unregistered; the `FlagsTrack` words (`0x00A96270`) |
 | `0x00AA3920` | documented | create the effect-attr list (250 entries) |
 | `0x00AA39C0` | documented | create the hit-volume list (64 entries) |
-| `0x00AA3A10` | documented | set the id `+0x380` of hit volumes by name |
-| `0x00AA3A90` | documented | rebuild the hit-volume list |
-| `0x00AA3CE0` | documented | set a value on hit volumes by name (`0x00D771D0`) |
+| `0x00AA3A10` | translated | set the id `+0x380` of hit volumes by name |
+| `0x00AA3A90` | translated | rebuild the hit-volume list |
+| `0x00AA3CE0` | translated | set a value on hit volumes by name (`0x00D771D0`) |
 | `0x00AA3EB0` | documented | create the constraint list `+0x7C4` (32 attach records; "Behavior::initializeConstraint failed.") |
 | `0x00AA3F60` | documented | play a mapped motion with its map flags: `YTranslateEaseOff` (`+0x2C`, `0x008D7FD0`) → 0x10000, `ZTranslateEaseOff` (`+0x30`, `0x008D8010`) → 0x20000, 0x8000000 unless `+0x10` (`0x008D7DB0`), `mirror` (`+0x34`, `0x008D8050`) → 0x40 (the node keeps the flags at `+0x64`, `0x00E339B0`; bit 0x40 is the mirror test `0x00E3A1E0`); blend / start from `0x008D7E50` / `0x008D7DF0`; likewise `0x00AA41C0` / `0x00AA42D0` / `0x00AA43E0` ("not found AnimationMap.") |
 | `0x00AA4080` | documented | play a mapped motion by map id (~2570 callers) |
@@ -2729,16 +2729,16 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00AA45F0` | documented | make another object play a mapped motion of a given object id |
 | `0x00AA4940` | documented | play unless playing, with flag 0x8000000 (callers: the debris `0x005E5760`, ..) |
 | `0x00AA4980` | documented | create the effect works: the effect-integration list (32), the effect controller array `+0x79C`, the custom controller `+0x798` (`EspCtrlCustomImpl`) |
-| `0x00AA4AC0` | documented | `BehaviorAppBase` +0x64: thunk of `0x00AA36F0` |
+| `0x00AA4AC0` | translated | `BehaviorAppBase` +0x64: thunk of `0x00AA36F0` |
 | `0x00AA4D20` | documented | create the behaviour for a process (`0x00A98940`) |
-| `0x00AA51D0` | documented | `BehaviorWeapon` +0x54 late update: id 100 → pose; with a drop body: the weapon follows it (or its bone 0), pose; deleted when hidden off-screen with `+0x87C` |
+| `0x00AA51D0` | translated | `BehaviorWeapon` +0x54 late update: id 100 → pose; with a drop body: the weapon follows it (or its bone 0), pose; deleted when hidden off-screen with `+0x87C` |
 | `0x00AA52C0` | documented | weapon drop fade: state 1 → 2, the meshes fade 1/30 a frame, then 3 → body removed and the weapon deleted; the model follows the body |
-| `0x00AA5700` | documented | bullet object init (caller `0x00ABBB30`): `_col.hkx` proxy, effect 0 at the object, kind 0x11 effect (`0x00ACB220`, 4.0, 0.5), a 0.7 m phantom (layer 6) on the bullet's room |
+| `0x00AA5700` | translated | bullet object init (caller `0x00ABBB30`): `_col.hkx` proxy, effect 0 at the object, kind 0x11 effect (`0x00ACB220`, 4.0, 0.5), a 0.7 m phantom (layer 6) on the bullet's room |
 | `0x00AA5A70` | documented | copy a bullet description (two handle refs) |
 | `0x00AA5B30` | documented | copy a bullet description (handle refs, second form) |
 | `0x00AA6170` | documented | `BehaviorDatsu` +4: class info `DAT_01BE9CA8` |
 | `0x00AA68C0` | documented | `cPl0000Weapon` +4: class info `DAT_01BE9DBC` |
-| `0x00AA7000` | documented | behaviour destructor body (a class with nav / effect members) |
+| `0x00AA7000` | translated | behaviour destructor body (a class with nav / effect members) |
 | `0x00AA7180` | documented | behaviour destructor body (one effect member) |
 | `0x00AA78A0` | documented | `BehaviorDatsu` destructor body |
 | `0x00AA8F60` | documented | reset a free-list pool of 16-byte nodes |
@@ -2757,25 +2757,25 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00AABC30` | documented | `Em0010` +0x1E8: effect controller `+0x12F0` fade 10 |
 | `0x00AABC60` | documented | `Em0010` +0x1EC: effect controller `+0x12F0` fade 10 |
 | `0x00AABC90` | documented | `Em0010` +0x1E4: shadow work words 0 / 0 when alive |
-| `0x00AABCC0` | documented | `Em0010` destructor body (members) |
+| `0x00AABCC0` | translated | `Em0010` destructor body (members) |
 | `0x00AAC060` | documented | `Em0020` +4: class info `DAT_01B34C30` |
-| `0x00AAC070` | documented | `Em0020` destructor body |
+| `0x00AAC070` | translated | `Em0020` destructor body |
 | `0x00AAC1C0` | documented | `Wpc001` / `Wpb004` / `Wpb005` / `BehaviorBalkan` +0x138: returns 0 |
 | `0x00AAC1D0` | documented | bullet +0x24: `+0xF20` |
-| `0x00AAC700` | documented | bullet class destructor body |
+| `0x00AAC700` | translated | bullet class destructor body |
 | `0x00AAE1A0` | documented | `Em0200` +4: class info `DAT_01BE9CC0` |
 | `0x00AAE1B0` | documented | `Em0200` +0x20C: 5.0 |
 | `0x00AAE1C0` | documented | `Em0200` +0x17C: returns 0 |
 | `0x00AAE1D0` | documented | `Em0200` +0x1DC: returns 0 |
-| `0x00AAE1E0` | documented | `Em0200` destructor body |
+| `0x00AAE1E0` | translated | `Em0200` destructor body |
 | `0x00AAE620` | documented | `Em020a` +4: class info `DAT_01B34F80` |
 | `0x00AAE630` | documented | `Em020a` +0x20C: 5.0 |
 | `0x00AAE640` | documented | `Em020a` +0x17C: returns 0 |
 | `0x00AAE650` | documented | `Em020a` +0x1DC: returns 0 |
-| `0x00AAE660` | documented | `Em020a` destructor body |
+| `0x00AAE660` | translated | `Em020a` destructor body |
 | `0x00AAEFD0` | documented | `Em0030Wire` +4: class info |
 | `0x00AAF310` | documented | `cPl0000SaiWeapon` +4: class info |
-| `0x00AAFF30` | documented | `Ba0012` constructor (six handles, an effect controller) |
+| `0x00AAFF30` | translated | `Ba0012` constructor (six handles, an effect controller) |
 | `0x00AAFF90` | documented | `Ba0012` +4: class info `DAT_01B34B04` |
 | `0x00AB61B0` | not R-00 | `BulletBaseDLC` +4: class info (DLC) |
 | `0x00AB66E0` | documented | `BehaviorDatsu` destructor |
@@ -2789,18 +2789,18 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00AB7C80` | documented | `Em0010WeaponShield` destructor |
 | `0x00AB7CF0` | documented | `cPl0000Weapon` destructor |
 | `0x00AB7D10` | documented | `Em0010RPGBullet` destructor |
-| `0x00AB7D80` | documented | `cPl0000SaiWeapon` destructor |
-| `0x00AB8D90` | documented | `Ba0012` destructor |
+| `0x00AB7D80` | translated | `cPl0000SaiWeapon` destructor |
+| `0x00AB8D90` | translated | `Ba0012` destructor |
 | `0x00ABA990` | not R-00 | `BulletBaseDLC` destructor (DLC) |
 | `0x00ABABD0` | documented | `cRayArmor` destructor |
-| `0x00ABAD90` | documented | create the attack work `+0x644` (0x3C bytes, scale 1, ids −1) and the 16-entry hit pool `+0x648` (caller `0x00AC2180`, `0x00C02660`) |
-| `0x00ABAEC0` | documented | collect the attacks of hit volumes with an id (~5 callers): for each active attack of each volume: an attack record (power 0.01 default, layer 0xB, the volume's two points and radius, the attacker, its direction to the target → yaw; the player's skill damage scale for class `0x01BE9C3C` with `+0xE80`) appended to the list (0x150 bytes each) |
+| `0x00ABAD90` | translated | create the attack work `+0x644` (0x3C bytes, scale 1, ids −1) and the 16-entry hit pool `+0x648` (caller `0x00AC2180`, `0x00C02660`) |
+| `0x00ABAEC0` | partial | collect the attacks of hit volumes with an id (~5 callers): for each active attack of each volume: an attack record (power 0.01 default, layer 0xB, the volume's two points and radius, the attacker, its direction to the target → yaw; the player's skill damage scale for class `0x01BE9C3C` with `+0xE80`) appended to the list (0x150 bytes each) |
 | `0x00ABBB30` | not R-00 | `BulletBaseDLC` kind 0x11 update (thrown projectile: spin, 120-frame life, contact → explode) (DLC class, caller `0x00AC31B0`) |
 | `0x00ABC750` | documented | instruction array release |
 | `0x00ABC7C0` | documented | collision pointer array release |
 | `0x00ABC930` | documented | instruction array allocate (n × 0x40) |
 | `0x00ABCA20` | documented | collision pointer array allocate (n × 4) |
-| `0x00AC0A70` | documented | `Pl0000` +4: class info `DAT_01BE9DB8` (the player class) |
+| `0x00AC0A70` | translated | `Pl0000` +4: class info `DAT_01BE9DB8` (the player class) |
 | `0x00AC0A80` | documented | `Pl0000` +0x338: action 0 or 1 (idle) |
 | `0x00AC0AA0` | documented | `Pl0000` +0x1FC: `+0x2668` |
 | `0x00AC0AB0` | documented | `Pl0000` +0x350: action 0x5E with step < 4 |
@@ -2824,94 +2824,96 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00AC0D70` | documented | `Pl0000` +0x3E8: returns 0 |
 | `0x00AC0D80` | documented | `Pl0000` +0x3F0: `+0x53EC` = 1 |
 | `0x00AC13C0` | replaced | `Pl0000` destructor body (Havok collectors, members) |
-| `0x00AC1EE0` | documented | create the instruction list (32) and the signal work `+0x638` |
-| `0x00AC1F70` | documented | free the attack work and the hit pool |
-| `0x00AC2010` | documented | create the collision list `+0x7B8` (128 pointers) |
-| `0x00AC2080` | documented | collect attacks into the object's list `+0x678` (~105 callers) |
+| `0x00AC1EE0` | translated | create the instruction list (32) and the signal work `+0x638` |
+| `0x00AC1F70` | translated | free the attack work and the hit pool |
+| `0x00AC2010` | translated | create the collision list `+0x7B8` (128 pointers) |
+| `0x00AC2080` | translated | collect attacks into the object's list `+0x678` (~105 callers) |
 | `0x00AC31B0` | not R-00 | `BulletBaseDLC` +0x300: kind 0x11 update (DLC) |
-| `0x00AC3220` | documented | instruction array destructor |
-| `0x00AC3280` | documented | collision pointer array destructor |
-| `0x00AC35D0` | documented | `Pl0000` destructor |
-| `0x00AC4140` | documented | `BehaviorEmBase` +0x30: base +0x30, the model work's id `+0xB0` = `+0xAB8` |
-| `0x00AC4160` | documented | report to the HUD manager (`0x00C1B9A0` vfunc +0x34 with 0) |
-| `0x00AC4190` | documented | `BehaviorEmBase` +0x50: base post-update, vfunc +0x128 |
+| `0x00AC3220` | translated | instruction array destructor |
+| `0x00AC3280` | translated | collision pointer array destructor |
+| `0x00AC35D0` | translated | `Pl0000` destructor |
+| `0x00AC4140` | translated | `BehaviorEmBase` +0x30: base +0x30, the model work's id `+0xB0` = `+0xAB8` |
+| `0x00AC4160` | translated | report to the HUD manager (`0x00C1B9A0` vfunc +0x34 with 0) |
+| `0x00AC4190` | translated | `BehaviorEmBase` +0x50: base post-update, vfunc +0x128 |
 | `0x00AC41B0` | documented | `BehaviorEmBase` +0x31C enemy gravity: proxy gravity on; unless `+0x884`: rising: speed −= g × 0.9 × dt (landing clears the jump flag `+0xA20`, timer `+0xA28`); falling: × 0.05 while the hang timer runs, else 1.1, times the decay; grounded → velocity y 0, `+0x8A0` = 1; horizontal velocity × 0.7 on the ground; moved through the proxy (`0x008E0C00`) |
 | `0x00AC4490` | documented | distance / angle to the target `+0xA84`: squared distance, horizontal, height delta, yaw delta and their absolutes |
-| `0x00AC45B0` | documented | the player (process from `0x00C13920`; ~100 callers) |
+| `0x00AC45B0` | translated | the player (process from `0x00C13920`; ~100 callers) |
 | `0x00AC46D0` | documented | `+0x4A8` bit 31 |
-| `0x00AC4710` | documented | set a route on the set work (by the object's route set `+0xB9C` or the default) |
+| `0x00AC4710` | translated | set a route on the set work (by the object's route set `+0xB9C` or the default) |
 | `0x00AC4770` | documented | `DAT_01BEA074` bit 15 |
-| `0x00AC4780` | documented | difficulty (`0x009C4BF0`; ~310 callers) |
-| `0x00AC4790` | documented | difficulty value from the class data (`+0x754` vfuncs by difficulty 0 / 2 / 3 / 4) |
-| `0x00AC4820` | documented | difficulty value from the class data, second set (`+0x754` vfuncs +0x60 / +0x68 / +0x70 / +0x78 by difficulty) |
+| `0x00AC4780` | translated | difficulty (`0x009C4BF0`; ~310 callers) |
+| `0x00AC4790` | translated | difficulty value from the class data (`+0x754` vfuncs by difficulty 0 / 2 / 3 / 4) |
+| `0x00AC4820` | translated | difficulty value from the class data, second set (`+0x754` vfuncs +0x60 / +0x68 / +0x70 / +0x78 by difficulty) |
 | `0x00AC48E0` | documented | HUD manager vfunc +0x4C |
-| `0x00AC48F0` | documented | bone on screen within the centre half of the viewport |
-| `0x00AC4B50` | documented | `BehaviorEmBase` +0x248: vfunc +0x360 |
-| `0x00AC4B90` | documented | `BehaviorEmBase` +0x228: not flag 0x1D |
+| `0x00AC48F0` | translated | bone on screen within the centre half of the viewport |
+| `0x00AC4B50` | translated | `BehaviorEmBase` +0x248: vfunc +0x360 |
+| `0x00AC4B90` | translated | `BehaviorEmBase` +0x228: not flag 0x1D |
 | `0x00AC4BA0` | documented | `BehaviorEmBase` +0x33C: cut piece class 0x42000 |
 | `0x00AC4BB0` | documented | `BehaviorEmBase` +0x340: `+0xA48` = 0 (cut request done) |
-| `0x00AC4BD0` | documented | end the child process |
-| `0x00AC4C70` | documented | material-swap texture by mode 0 / 1 / 2 |
+| `0x00AC4BD0` | translated | end the child process |
+| `0x00AC4C70` | translated | material-swap texture by mode 0 / 1 / 2 |
 | `0x00AC4D60` | documented | test a bit of the `+0xD94` bitset |
 | `0x00AC4F70` | documented | `+0xA34` = −1 |
 | `0x00AC5020` | documented | `+0xA1C` = 1 with two values |
-| `0x00AC5490` | documented | `BehaviorPartsModel` +0x4C: resolve the parent object |
-| `0x00AC54E0` | documented | `BehaviorPartsModel` / `cRayLeftHand` +0x50 post-update |
-| `0x00AC5540` | documented | `BehaviorPartsModel` +0x54: sync the bodies to the model |
-| `0x00AC55A0` | documented | proxy vfunc +0x114 |
-| `0x00AC55C0` | documented | thunk: proxy enable |
+| `0x00AC5490` | translated | `BehaviorPartsModel` +0x4C: resolve the parent object |
+| `0x00AC54E0` | translated | `BehaviorPartsModel` / `cRayLeftHand` +0x50 post-update |
+| `0x00AC5540` | translated | `BehaviorPartsModel` +0x54: sync the bodies to the model |
+| `0x00AC55A0` | translated | proxy vfunc +0x114 |
+| `0x00AC55C0` | translated | thunk: proxy enable |
 | `0x00AC5700` | documented | attach to a bone with an offset |
-| `0x00AC5790` | documented | `Wpc001` / `Wpb004` +0x118: the model work |
-| `0x00AC57B0` | documented | `BehaviorBalkan` / `Pl1500Knife` +0x50: follow the owner's bone |
-| `0x00AC5880` | documented | `BehaviorBalkan` / `Pl1500Knife` +0x54 late update |
-| `0x00AC58F0` | documented | `Wpc001` / `Wpb004` +0x310: path ray (`0x00C770C0`) |
+| `0x00AC5790` | translated | `Wpc001` / `Wpb004` +0x118: the model work |
+| `0x00AC57B0` | translated | `BehaviorBalkan` / `Pl1500Knife` +0x50: follow the owner's bone |
+| `0x00AC5880` | translated | `BehaviorBalkan` / `Pl1500Knife` +0x54 late update |
+| `0x00AC58F0` | translated | `Wpc001` / `Wpb004` +0x310: path ray (`0x00C770C0`) |
 | `0x00AC59C0` | documented | `Wpc001` / `Wpb004` +0x318 |
-| `0x00AC59F0` | documented | `Wpc001` / `Wpb004` +0x31C |
+| `0x00AC59F0` | translated | `Wpc001` / `Wpb004` +0x31C |
 | `0x00AC5AA0` | documented | bullet kind 0x36 second step: request action 100 |
 | `0x00AC5BA0` | documented | bullet kind 0x3A update (dispatch `0x00AE8970`) |
-| `0x00AC5C10` | documented | `Wpc001` / `Wpb004` +0x324: empty |
-| `0x00AC5C40` | documented | the player (caller the bullet kind 4 `0x00AD97E0`) |
-| `0x00AC5C60` | documented | `Wpc001` / `Wpb004` +0xC8 |
+| `0x00AC5C10` | translated | `Wpc001` / `Wpb004` +0x324: empty |
+| `0x00AC5C40` | translated | the player (caller the bullet kind 4 `0x00AD97E0`) |
+| `0x00AC5C60` | translated | `Wpc001` / `Wpb004` +0xC8 |
 | `0x00AC5CE0` | documented | `Wpc001` / `Wpb004` +0x1B8: piece class 0x4200B |
-| `0x00AC5E20` | documented | player test (`0x00B7E570`) |
-| `0x00AC5EA0` | documented | path ray toward a point (caller `0x00AE0640`) |
-| `0x00AC66D0` | documented | `BehaviorDatsu` +0x48: empty |
-| `0x00AC6F30` | documented | request action 1 |
+| `0x00AC5E20` | translated | player test (`0x00B7E570`) |
+| `0x00AC5EA0` | translated | path ray toward a point (caller `0x00AE0640`) |
+| `0x00AC66D0` | translated | `BehaviorDatsu` +0x48: empty |
+| `0x00AC6F30` | translated | request action 1 |
 | `0x00AC6FC0` | documented | stop an effect by kind |
-| `0x00AC7150` | documented | RTTI test for class `0x01DC526C` |
-| `0x00AC7C10` | documented | `BehaviorEmBase` +0x40 enemy init: base init (`0x00A98340`); flags `+0x364` bit 0x100000; the collision list; time group 2; locator `0xF00` flag 0x1000; hit points 100 (`0x00A8EDF0`); effect-attr list (8); `+0x894` −0.01 / `+0x8A8` 0.01; vfunc +0x314 (gravity off); `+0xA28` −1; effect works; the attack work and hit pool (`0x00A8D280`), lock-on parts (`0x00A7C950`); the caution work (`0x009FD240`) unless flag 2 of `+0x4C0`; datsu ids −1 |
-| `0x00AC7E90` | documented | `BehaviorEmBase` +0x48 pre-update: the player (as `BehaviorAppBase`, class `0x01BE9C24`) into `+0xA84` / `+0xA88`; time scale `+0x910`; flag 0x15 → hit pool; vfunc +0x32C; the hit work's time; flag 0x18 off → the two neck / eye aim angles (`0x00A92B10`); the caution update (`0x00C3DAC0`); base pre-update |
-| `0x00AC8050` | documented | `BehaviorEmBase` +0x128: copy the position into the shadow work `+0x900` and update it (`0x00A9F960`) |
+| `0x00AC7150` | translated | RTTI test for class `0x01DC526C` |
+| `0x00AC7700` | translated | `BehaviorEmBase` +0x64: `0x00A99040`, then the motion bookkeeping `0x00AA36F0` unless culled with `+0xB28` (`obj_base_ac4::em_64`) |
+| `0x00AC7740` | translated | `BehaviorEmBase` +0x50: with `+0xB24` and no `+0xB08` the `+0xB20` attr is unregistered and (unless `0x009FD880`) the model `+0x54` = 1; `0x00A93170`, `0x00AA15C0` (`obj_base_ac4::em_b24`) |
+| `0x00AC7C10` | partial | `BehaviorEmBase` +0x40 enemy init: base init (`0x00A98340`); flags `+0x364` bit 0x100000; the collision list; time group 2; locator `0xF00` flag 0x1000; hit points 100 (`0x00A8EDF0`); effect-attr list (8); `+0x894` −0.01 / `+0x8A8` 0.01; vfunc +0x314 (gravity off); `+0xA28` −1; effect works; the attack work and hit pool (`0x00A8D280`), lock-on parts (`0x00A7C950`); the caution work (`0x009FD240`) unless flag 2 of `+0x4C0`; datsu ids −1 |
+| `0x00AC7E90` | translated | `BehaviorEmBase` +0x48 pre-update: the player (as `BehaviorAppBase`, class `0x01BE9C24`) into `+0xA84` / `+0xA88`; time scale `+0x910`; flag 0x15 → hit pool; vfunc +0x32C; the hit work's time; flag 0x18 off → the two neck / eye aim angles (`0x00A92B10`); the caution update (`0x00C3DAC0`); base pre-update |
+| `0x00AC8050` | translated | `BehaviorEmBase` +0x128: copy the position into the shadow work `+0x900` and update it (`0x00A9F960`) |
 | `0x00AC80A0` | documented | motion step with a root-motion scale: scale the motion player `+0xE4..+0xEC` by the first argument, motion bookkeeping, then the yaw change scaled by the second (~2600 callers) |
-| `0x00AC8120` | documented | the player as `Pl0000` (class `DAT_01BE9DB8`) or 0 |
+| `0x00AC8120` | translated | the player as `Pl0000` (class `DAT_01BE9DB8`) or 0 |
 | `0x00AC8170` | documented | `+0x4C0` bit 4 of an object |
-| `0x00AC8190` | documented | player vfunc +0x354 (action 0xD0) |
-| `0x00AC81F0` | documented | player screen position of a point (`0x00BC3C20`, offset 0) |
-| `0x00AC8270` | documented | player screen position of a point (offset 2.0) |
-| `0x00AC82F0` | documented | player vfunc +0x32C (busy) |
-| `0x00AC8350` | documented | player busy test `0x00B8C050` |
-| `0x00AC8410` | documented | player test `0x00B8BB10` |
-| `0x00AC84D0` | documented | class data int vfunc +4, overridden by the difficulty value |
-| `0x00AC8520` | documented | class data int vfunc +8, overridden by the second difficulty set |
-| `0x00AC8570` | documented | class data float vfunc +0x34, overridden by the difficulty value |
-| `0x00AC85C0` | documented | class data float by kind 5..8 (vfuncs +0x34 / +0x3C / +0x44 / +0x4C), overridden by the difficulty value |
-| `0x00AC8660` | documented | class data int by kind 0..4 (vfuncs +0x24 / +0x2C / +0x7C / +0x84 / +0x8C), overridden by the difficulty value |
-| `0x00AC8930` | documented | `BehaviorEmBase` +0x360: room of the parent (or `+0x4F0`) |
+| `0x00AC8190` | translated | player vfunc +0x354 (action 0xD0) |
+| `0x00AC81F0` | translated | player screen position of a point (`0x00BC3C20`, offset 0) |
+| `0x00AC8270` | translated | player screen position of a point (offset 2.0) |
+| `0x00AC82F0` | translated | player vfunc +0x32C (busy) |
+| `0x00AC8350` | translated | player busy test `0x00B8C050` |
+| `0x00AC8410` | translated | player test `0x00B8BB10` |
+| `0x00AC84D0` | translated | class data int vfunc +4, overridden by the difficulty value |
+| `0x00AC8520` | translated | class data int vfunc +8, overridden by the second difficulty set |
+| `0x00AC8570` | translated | class data float vfunc +0x34, overridden by the difficulty value |
+| `0x00AC85C0` | translated | class data float by kind 5..8 (vfuncs +0x34 / +0x3C / +0x44 / +0x4C), overridden by the difficulty value |
+| `0x00AC8660` | translated | class data int by kind 0..4 (vfuncs +0x24 / +0x2C / +0x7C / +0x84 / +0x8C), overridden by the difficulty value |
+| `0x00AC8930` | translated | `BehaviorEmBase` +0x360: room of the parent (or `+0x4F0`) |
 | `0x00AC89D0` | documented | the `BehaviorEmBody` (class `0x01BE9CA0`) this object stands for (parent handle), else 0 (~160 callers) |
-| `0x00AC8A30` | documented | model work `+0x330` of the body object or this one |
-| `0x00AC8A50` | documented | model work word `+0xCC` (body object or this one) |
-| `0x00AC8A80` | documented | attach-list helper `0x009F8AE0` on this object and its `BehaviorEmBody` |
-| `0x00AC8AB0` | documented | attach-list helper `0x009F8B10` on this object and its `BehaviorEmBody` |
-| `0x00AC8AD0` | documented | effect start `0x00A8C640` on the body object or this one |
-| `0x00AC8B20` | documented | attach list `0x00A9E060` on the body object or this one |
-| `0x00AC8B80` | documented | detach `0x00A9E0D0` on the body object or this one |
-| `0x00AC8BB0` | documented | attached object by id on the body object or this one |
-| `0x00AC8BE0` | documented | attach record word on the body object or this one |
-| `0x00AC8C70` | documented | attach record of an object on the body object or this one |
+| `0x00AC8A30` | translated | model work `+0x330` of the body object or this one |
+| `0x00AC8A50` | translated | model work word `+0xCC` (body object or this one) |
+| `0x00AC8A80` | translated | attach-list helper `0x009F8AE0` on this object and its `BehaviorEmBody` |
+| `0x00AC8AB0` | translated | attach-list helper `0x009F8B10` on this object and its `BehaviorEmBody` |
+| `0x00AC8AD0` | translated | effect start `0x00A8C640` on the body object or this one |
+| `0x00AC8B20` | translated | attach list `0x00A9E060` on the body object or this one |
+| `0x00AC8B80` | translated | detach `0x00A9E0D0` on the body object or this one |
+| `0x00AC8BB0` | translated | attached object by id on the body object or this one |
+| `0x00AC8BE0` | translated | attach record word on the body object or this one |
+| `0x00AC8C70` | translated | attach record of an object on the body object or this one |
 | `0x00AC8D00` | documented | cut request (`0x00A8E5D0`) with `+0xA48` = 1, through the body object when there is one |
-| `0x00AC8D40` | documented | shadow work `+0x370` value (`0x00A1ABE0`), body object or this one |
+| `0x00AC8D40` | translated | shadow work `+0x370` value (`0x00A1ABE0`), body object or this one |
 | `0x00AC8D80` | documented | shadow work entry n (0xC bytes) word 0 = value |
-| `0x00AC8DD0` | documented | shadow work value (`0x00A1BD80`) |
+| `0x00AC8DD0` | translated | shadow work value (`0x00A1BD80`) |
 | `0x00AC8E10` | translated | cut on / off (was noted as shadow on / off; 2026-10-19): writes the cut control's (`+0x370`, owner's when `0x00AC89D0`) cut-off word 0 = arg; arg 0 sets `+0x364` 0x400000, non-zero clears it. Word 0 ≠ 0 makes `0x00A1B020` refuse every unforced cut; 0x400000 is read only by the mesh pass selection `0x00A18040` (draw pass 0x40 / 0x1B). `mgrr_cut::permit`, `obj_base_ac` |
 | `0x00AC8EB0` | documented | shadow work words 1 / 2 |
 | `0x00AC95D0` | documented | after a 3-frame wait, pass a frame counter `+0xBF4` (wraps at 10000) to `0x00C45FD0` each frame |
