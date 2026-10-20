@@ -24,6 +24,7 @@ pub mod debris;
 pub mod debris_budget;
 pub mod debris_object;
 pub mod debris_objects;
+pub mod damage_rigid;
 pub mod debris_slots;
 pub mod effect_helpers;
 pub mod objects;
@@ -437,28 +438,38 @@ fn object_damage(
     mut collision: Option<ResMut<CollisionWorld>>,
     mut physics: Option<ResMut<PiecePhysics>>,
     clock: Res<GameClock>,
+    children: Query<&Children>,
 ) {
     let hits = std::mem::take(&mut hits.0);
     let Some(mut cuttables) = cuttables else { return };
     let rand = (clock.tick.wrapping_mul(2_654_435_761) >> 7) as u32;
     for inst in cuttables.instances.iter_mut().filter(|i| !i.cut && !i.work.deleted) {
         let mut events = Vec::new();
-        for h in &hits {
-            let c = mgrr_cut::cutter::Cutter::new(h.at, Vec3::Y, h.radius);
-            if inst.boxes.iter().any(|b| c.touches(b)) {
-                inst.work.damage(h.damage, h.id, h.flags, rand, &mut events);
-            }
-        }
+        // inferred: a hit sphere touching the object's cut boxes stands in
+        // for a hit on a current-level body (`0x00915860`).
+        let body_hits: Vec<objects::BodyHit> = hits
+            .iter()
+            .filter(|h| {
+                let c = mgrr_cut::cutter::Cutter::new(h.at, Vec3::Y, h.radius);
+                inst.boxes.iter().any(|b| c.touches(b))
+            })
+            .map(|h| objects::BodyHit { damage: h.damage, id: h.id, flags: h.flags, at: h.at })
+            .collect();
+        inst.work.damage(&body_hits, time.world, rand, &mut events);
         inst.work.update(time.world, rand, &mut events);
         let centre = (inst.bounds.0 + inst.bounds.1) * 0.5;
+        let child = |di: usize| children.get(inst.entity).ok().and_then(|c| c.get(di).copied());
         for ev in events {
             match ev {
-                objects::DamageEvent::Broke { level, effect, sound } => {
+                objects::DamageEvent::Broke { level, effect, sound, at, .. } => {
                     info!("{} (instance {}) broke level {level} at tick {}", inst.model.id, inst.index, clock.tick);
                     let id = inst.model.id.to_ascii_lowercase();
-                    if let (Some(est), Some(fx)) = (effect, fx.as_mut()) {
+                    let point = at.unwrap_or(centre);
+                    // `CORE<n>` effects (the −1 pack of `0x004039A0`) are
+                    // not resolved; the object's own pack plays the rest.
+                    if let (Some(objects::LevelEffect::Own(est)), Some(fx)) = (effect, fx.as_mut()) {
                         if let Ok(Some(pack)) = fx.lib.add_dat(&vfs, &format!("{}/{id}.dat", &id[..2.min(id.len())])) {
-                            fx.spawn(pack, est, Mat4::from_translation(centre));
+                            fx.spawn(pack, est, Mat4::from_translation(point));
                         }
                     }
                     if let Some(se) = sound {
@@ -468,7 +479,16 @@ fn object_damage(
                         sounds.post(&se, BREAK_OBJECT, clock.seconds());
                     }
                 }
-                objects::DamageEvent::Hidden | objects::DamageEvent::Deleted => {
+                objects::DamageEvent::LevelShown { level } => {
+                    for (l, draws) in inst.level_draws.iter().enumerate() {
+                        for &di in draws {
+                            if let Some(mut v) = child(di).and_then(|c| vis.get_mut(c).ok()) {
+                                *v = if l == level { Visibility::Inherited } else { Visibility::Hidden };
+                            }
+                        }
+                    }
+                }
+                objects::DamageEvent::AllOff | objects::DamageEvent::Hidden | objects::DamageEvent::Deleted => {
                     if let Ok(mut v) = vis.get_mut(inst.entity) {
                         *v = Visibility::Hidden;
                     }
@@ -479,6 +499,14 @@ fn object_damage(
                         p.remove_object(inst.index);
                     }
                 }
+                // Not modelled: per-level Havok bodies (`ColList`); the
+                // object keeps its one static collision instance.
+                objects::DamageEvent::CopyBodies { .. }
+                | objects::DamageEvent::BodiesFixed
+                | objects::DamageEvent::Reconst { .. }
+                | objects::DamageEvent::CommandBodies { .. }
+                | objects::DamageEvent::BodiesDynamic { .. }
+                | objects::DamageEvent::BodiesWord1fe { .. } => {}
             }
         }
     }

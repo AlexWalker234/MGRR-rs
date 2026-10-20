@@ -790,7 +790,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00A0FDC0` / `0x00A1B750` | piece model data setup (from `0x00A1CD90`) | documented | copies `+0x90..+0xC4` from the parent; `+0xC8` parent, `+0xCC` parent depth + 1, `+0xD0` a global cut serial, `+0xD8` = parent `+0x90` > 0 |
 | `0x00AA94C0` | stage object init, `_param.bxm` | partial | `objects::ObjParam`; `CutZanMode` used, the Zandatsu target marker / carry / keyframed not |
 | `0x00A8F780` | receive cut (`CutZanMode`) | translated | sword swings (unforced, *inferred*) skip `CutZanMode` objects |
-| `0x0092B680` / `0x0092BCD0` / `0x0092AEB0` | `DRInfo` damage / update / commands | partial | `objects::DamageWork` + `blade::object_damage`; attack-id / entry-flag filter ported (`DamageWork::damage`; the entry `+0x24` flags have no load-time source in the exe, so 0; `BULLET` command sets the bullet bit); `ColList` bodies, `CommandList`, `RECONST` / `HITDYNA` not; no R-00 hit source wired |
+| `0x0092B680` / `0x0092BCD0` / `0x0092AEB0` | `DRInfo` damage / update / commands | translated | `damage_rigid::DamageWork` + `blade::object_damage` (2026-10-19: every command word in the exe order as substrings: `MDEL` 4 / 6 chars, `DELAL`, `DEL` (5 chars, hex seconds × 60), `COMnn` → `CommandList` (`ALF` / `RECONST` / `HITDYNA` / `DYNA` / `GR`), `RTIME` (rand frames), `TIME`, `CUTOFF`, `BULLET` / `PL` / `EM`; per-frame hit list with the 20-frame lock counted inside `0x0092B680`; a timer from the next level's commands stops the damage carry; level meshes shown / hidden per level). Body operations (`ColList` per level, motion 4, dynamic, `+0x1FE`) are events only; the entry `+0x24` flags have no load-time source in the exe (0); no R-00 hit source wired |
 | `0x009287C0` / `0x00928830` | level hit points / `EffKt` | translated | `DamageLevel::hp` (500 default), `eff_kt` |
 | `0x009408B0` | debris: Blade Mode end | translated | `debris::DebrisManager::blade_end` |
 | `0x00941A90` / `0x00942E00` / `0x0093E4F0` | debris: add handle, slot set-up | partial | `DebrisManager::add_handle` (wait, `addFrame`, centre at add = the added piece's position, `0x0093E110` → `0x005D9B40`; on success the slot's pieces without fade / set life restart their age, applied in `debris_tick`) and `debris::param_class` (the id remaps); not: the room, `+0x80` = 30, `+8` = 300 under `0x00D466F0`, the class-change re-pick, the closed flag `+0xA4` and the 12-entry id list of `0x00942E00` |
@@ -2200,7 +2200,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x005D81D0` | documented | `DiscreateSlot` +0x14: empty |
 | `0x005D8280` | documented | debris vfunc +0x114 (all debris classes): base `0x00A8B6D0(arg)`, then vfunc +0x118 with `arg[1]` |
 | `0x005D82F0` | documented | `BehaviorDebrisBase` +0x44 cleanup: job `+0x93C` cancelled (`0x00D8B4A0`); the explosion slot `+0x904` (signal 0x1E) and the discreate slot `+0x908` (signal 0x1F) disconnected and deleted; phantom released (`0x00900CA0`); rigid body `+0x7B4` removed and freed (`0x0091F210`); base cleanup `0x00A9D130` |
-| `0x005D83B0` | documented | `BehaviorDebrisBase` +0x50 post-update: while `+0x888` (waiting on its motion) and the motion's frame reaches its last frame: body motion type 4 (`0x0091C6C0`, becomes dynamic), `+0x888` = 0, `+0x88C` = 1 (life clock starts); while body and in world (`+0x880`) the model follows the body (`0x0091EA00`) |
+| `0x005D83B0` | translated | `BehaviorDebrisBase` +0x50 post-update: while `+0x888` (waiting on its motion) and the motion's frame reaches its last frame: body motion type 4 (`0x0091C6C0`, becomes dynamic), `+0x888` = 0, `+0x88C` = 1 (life clock starts); while body and in world (`+0x880`) the model follows the body (`0x0091EA00`) |
 | `0x005D8490` | documented | debris +0xC8: body `+0x7B4` → `0x0091ACF0` (activate) |
 | `0x005D84B0` | documented | debris +0x20 (hide): base `0x00A92550`, then vfunc +0xC8(0) |
 | `0x005D84D0` | documented | debris +0x1C (show): base `0x00A92520`, then vfunc +0xC8(1) |
@@ -2221,12 +2221,12 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x005D93C0` | replaced | `DebrisPhantomListener` destructor (`hkpPhantomOverlapListener`, Havok) |
 | `0x005D93F0` | ported | spot-clear test (caller `0x005DF3A0`): `EffectAttr` call 0x400 lookup for the piece's object through `0x009EC6B0`; true unless the entry's `Flag` (entry `+8`) bit 30 is set, true when there is no entry (`AttrTable::flag_bit30`) |
 | `0x005D9490` | ported | explode: `+0x8FC` = 1; the explosion at the body (or `+0x40`) position, layer 0x400 (`0x009EC4B0`); hide (vfunc +0x20); shadow off (`+0x364` bit 22), `*(+0x370)` = 1 |
-| `0x005D97E0` | documented | debris +0x1BC copy from the cut source: base `0x00A964F0`; source id 0x20140 → scale 1.1, 0x20150 → 1.2, 0x20160 → 1.1, 0x20170 → 1.3, else 1 (vfunc +0x90); except ids 0x2022F / 0x30370 / 0x20112 / 0x20220, meshes named as `DAT_0163D9A8` get flag bit 0; copies the collision flags `+0x840` / `+0x844`; model matrix from the source |
+| `0x005D97E0` | partial | debris +0x1BC copy from the cut source: base `0x00A964F0`; source id 0x20140 → scale 1.1, 0x20150 → 1.2, 0x20160 → 1.1, 0x20170 → 1.3, else 1 (vfunc +0x90); except ids 0x2022F / 0x30370 / 0x20112 / 0x20220, meshes named as `DAT_0163D9A8` get flag bit 0; copies the collision flags `+0x840` / `+0x844`; model matrix from the source |
 | `0x005D9950` | documented | debris +0x48 add to world: when the body is pending (`+0x898`): free heap under 1 MiB → warn, `+0x944` = 1, life 0.4 s (world rate < 1) or 1 s (`0x005D8530`), body freed; else added to the world `DAT_01885D20` (`0x00912890`), `+0x880` = 1 |
 | `0x005D9A30` | documented | debris +0x30 draw params to the model work `+0x588`: `+0x8E4` → work `+0x90` / `+0x94` (alpha), colours `+0x694`..`+0x6B0` → `+0xC4`..`+0xE0`, work refcount +1 |
 | `0x005D9B40` | documented | mean of the mesh parts' world translations (bone matrix × part offset), the debris centre |
 | `0x005D9D00` | documented | removal score term: 1 when the player (RTTI `0x01BE9DB8`) is more than 5 m from the debris centre |
-| `0x005DBB10` | documented | `BehaviorDebrisBullet` +0x1BC: `0x005D97E0`, then body transform from the model |
+| `0x005DBB10` | partial | `BehaviorDebrisBullet` +0x1BC: `0x005D97E0`, then body transform from the model |
 | `0x005DBB40` | documented | `BehaviorDebrisBullet` +0x48: `0x005D9950`, then vfunc +0x300 |
 | `0x005DBB60` | documented | `BehaviorDebrisBullet` +0x300 launch (once, `+0x970`): impulses −0.3·m·n (n mean cut normal), −4·m along the cut plane's x axis (`DAT_01D61860`), 2·m toward the point `DAT_01BEA380` (normalised; (0,1,0) when too close), a point impulse −0.2·m; unless id 0x3C001: life 5 s, age 1, vfunc +0xC8(0) |
 | `0x005DBE60` | documented | `BehaviorDebrisBullet` +0x30: copy of `0x005D9A30` |
@@ -2234,9 +2234,9 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x005DBEE0` | documented | `BehaviorDebrisBullet` destructor |
 | `0x005DC230` | documented | `ExplosionSlot` callback: signal 0x1E from the owner's model work → explode (`0x005D9490`) |
 | `0x005DC290` | replaced | `DebrisPhantomListener` overlap filter (Havok callback): counts an overlap only for a type-5 collidable on a layer other than 1 not owned by object 0x700000 |
-| `0x005DC340` | documented | removal score `+0x954` (and `+0x524`): −1 when kept (`+0x950`, flagged, dead `+0x928`, life override, not in world), else the sum of `0x005D9D00` + `0x005D8650` + `0x005D8680`; re-scored every (rand + 1) × 5 frames (`+0x958`) |
+| `0x005DC340` | translated | removal score `+0x954` (and `+0x524`): −1 when kept (`+0x950`, flagged, dead `+0x928`, life override, not in world), else the sum of `0x005D9D00` + `0x005D8650` + `0x005D8680`; re-scored every (rand + 1) × 5 frames (`+0x958`) |
 | `0x005DE320` | documented | `BehaviorDebrisBullet` +0x4C: copy of `0x005DDA00` (life: `+0x920` → 6 s; ids `0x009F9400` → 3 s; `0x009F93B0` ids: 0x20030 / 0x20180 / 0x20190 → 180 s, 0x2022F → 10 s, else 3 s; `+0x89C` override; explode branch `+0x890`: explodes at `+0x900`, removed 7 s later; `_DEB0` meshes fade by 1/90 per frame while `+0x8E4`; `DAT_01B372F8` deletes all) |
-| `0x005E1730` | documented | `BehaviorDebrisBullet` +0x40 startup: `0x005DF3A0`, clears `+0x364` bit 1, `+0x970` = 1 (launch pending), `0x009FD240`, every mesh colour (1,1,1,1) |
+| `0x005E1730` | translated | `BehaviorDebrisBullet` +0x40 startup: `0x005DF3A0`, clears `+0x364` bit 1, `+0x970` = 1 (launch pending), `0x009FD240`, every mesh colour (1,1,1,1) |
 | `0x005E1820` | replaced | `hkpAllCdBodyPairCollector` destructor (Havok) |
 | `0x005E2C20` | documented | `BehaviorDebrisBullet` +0x54: copy of `0x005E1870` (also: id 0xE00A7 never pushed; ids of `0x009F9460` / `0x009F94A0` / `0x009F9480` nudged −0.01·n and 0.02 along n turned 90° about z; collision layers 1 / 2 off unless `+0x840` / `+0x844`) |
 | `0x005E2DD0` | documented | body collision flag 1 off (`0x0091ADF0(1)`), caller `0x009484D0` |
@@ -3249,35 +3249,35 @@ Havok internals `replaced` (the port uses Rapier).
 |---|---|---|
 | `0x009287C0` | translated | DRInfo level hit points: default 500, then `Lv<n>` / `DAT_0164D470` (the hp node) read as a float into the entry `+0` |
 | `0x00928830` | translated | DRInfo `Lv<n>` / `EffKt`: the level's effect value (float, 0 when absent) |
-| `0x009288B0` | documented | DRInfo `Lv<n>` / `Command` string into a buffer; 1 when found |
-| `0x00928930` | documented | upper-case a string in place |
-| `0x00928A20` | documented | allocate the level entries: count × 0xA0 bytes, 32-aligned (warns when out of memory); `+8` capacity, `+0x10` = 1 |
-| `0x00928DE0` | documented | sum of the entries' hit points (`+0`, stride 0xA0) over `+0x20` entries |
-| `0x00928FF0` | documented | switch an entry to level n (< 5): every level's collisions removed (`0x00912DD0`) and meshes hidden (flag bit 0 off); level n's collisions added (`0x009182D0`) and meshes shown |
-| `0x00929100` | documented | all levels' collisions removed and meshes hidden |
-| `0x009291C0` | documented | DRInfo `Lv<n>` / `DAT_0164D4A4` (the sound node): plays the named SE at the object when non-empty |
-| `0x00929290` | documented | DRInfo command word (upper-cased): `DAT_0164D4C8` + 2 hex digits → fade rate 1 / n with the level byte; `RECONST` → collisions rebuilt (`0x008F2630`) when the owner has the world flag `+0x48`; `HITDYNA` → each body dynamic (motion 1 / 2, quality 0xB), velocity kept, shadow flag bit 1 off; `DAT_0164D4B0` → as HITDYNA with the object's layer in the high word; `DAT_0164D4AC` + 2 hex digits → each body's `+0x1FE` short = n × 0.5 (as a float's high half) |
-| `0x009295C0` | documented | fade step: every current-level mesh's alpha `+0x2C` decreases by the rate `+0x18`; 1 when one reached 0 |
-| `0x00929840` | documented | entry init: level −1, all lists empty, the BXM node `+0x1C`, its index byte `+6`, reads `DAT_0164A424` (a u16) into `+4` |
-| `0x009298F0` | documented | copy the transforms of level n's new bodies from the old bodies with the same layer (Havok `0x011A0140`, set linear / angular velocity), under the world lock |
-| `0x00929A50` | documented | clear `+0xC` bit 27; level n's `Command` split on spaces and upper-cased (parsing only) |
-| `0x00929D00` | documented | for `Lv0`..`Lv4`: each `ColList` entry's name (`DAT_0164D4CC`) looked up in the collision set (vfunc +0x2C) and appended to the level's body list |
-| `0x00929E60` | documented | for `Lv0`..`Lv4`: each `MeshList` name matched against the model's mesh names and appended to the level's mesh list |
-| `0x0092A0A0` | documented | level effect: `Lv<n>` effect string (`DAT_016416FA` = none): with `DAT_0164D4E8` in it, the number after it is an EST played on the object attached to its effect controller at the hit point with flag 4; else its first 3 digits are an EST played at the object, then moved to the point |
-| `0x0092A530` | documented | entry clear (all lists empty, level −1, `+7` = 0xFF) |
-| `0x0092A5D0` | documented | entry free: the five levels' body / mesh lists and the two command lists freed |
-| `0x0092A6D0` | documented | level effect with the direction from the object (`+0x40`) to the hit point (normalised; (0,1,0) fallback), then `0x0092A0A0` |
-| `0x0092A7D0` | documented | `CommandList`: for the entry whose index byte (`DAT_0164A424`) matches: `ColList` bodies rebuilt (`0x008F2630` when `+0x48`), `MeshList` meshes collected, `Command` words run through `0x00929290` |
-| `0x0092AC10` | documented | `CommandList` fade: meshes of the matching entry lose alpha by the rate `+0x18` (min 0) |
-| `0x0092AE50` | documented | free every entry (`0x0092A5D0`), count 0 |
-| `0x0092AEB0` | partial | DRInfo command word for the whole object: `RECONST` (rebuild the level's bodies), `DAT_0164D564` (4 chars → all levels off; 6 → hex seconds × 60 into `+0x10`, flag bit 30), `DELAL` + hex seconds → fade over that time (rate 1 / frames, flag bit 30, shadows off), `DAT_0164D530` + 2 hex → `+4` frames, all bodies motion 4, bit 31; `DAT_0164D52C` + n → `CommandList` n; `RTIME` + hex → `+0x14` = rand(0, n), bit 28; `DAT_0164D51C` + hex → `+0x14` = n × 60, bit 28; `CUTOFF` → the owner's shadow off; `BULLET` → bit 25; `DAT_0164D508` → bit 23; `DAT_0164D504` → bit 24 |
-| `0x0092B2C0` | documented | resize the entry array (init new 0xA0 entries, free removed ones; warns past the capacity) |
-| `0x0092B350` | documented | run level n's `Command` words (`0x0092AEB0`) when the owner has the world flag `+0x48` |
-| `0x0092B420` | documented | DRInfo work constructor (BXM reader `+0x24`, handle, counters) |
-| `0x0092B460` | documented | DRInfo work destructor (entries freed, the `cXmlBinary` reader released) |
-| `0x0092B4E0` | documented | DRInfo load (callers `0x00AA94C0`, `0x0040F570`, `0x00412AE0`): reads `DamageRigidList` (at most 0x1400 / 0xA0 = 32 entries, "ScrDamageList ListNumOver!!"), per entry its index, hit points, `ColList`, `MeshList`, level 0's commands; every entry starts at level 0; `+0x4C` = 1 when any |
-| `0x0092B680` | partial | DRInfo damage (callers `0x00AA14B0`, `0x00412320`, `0x0040EBA0`): for each live entry not locked (`+0xC` bits 31 / 28, the object's bit 30): reads each current-level body's hit (`0x00915860`: attack id, flags, damage); a hit opens a 20-frame lock (bit 29, counts down by the world rate); damage 99999 when the entry has flag 8 and the hit flag 0x400000, or flag 2; id 0x146 without those does nothing; flag 1 ignores all but ids 0x56 / 0x57; flag 4 only id 0x18E; damage carries over levels: each level's hit points absorb it, at 0 the owner's vfunc +0x2F4(level), the level effect / sound, `EffKt` max into `+8`, the next level's commands and body transforms, then the next level (if it has bodies or meshes) or the entry ends (level 0xFF); returns 1 when hit. Ported: the filter and carry-over in `objects::DamageWork::damage` (lock set before the flag checks); body hit reading not (no `ColList` bodies) |
-| `0x0092BCD0` | partial | DRInfo update (callers `0x00AA14B0`, `0x0040EBA0`, `0x00412320`): effect timer `+8` counts down by the world rate; with bit 31 the `+4` timer hides the object at 0 and deletes it once both ran out; per entry: bit 30 timer `+0x10` → all levels off; bit 28 timer `+0x14` → the next level as a hit would (effect, sound, commands, bodies, level or end); object bit 30 → the `+0x10` fade (`0x009295C0`) then delete; `CommandList` fades (`0x0092AC10`) until done |
+| `0x009288B0` | translated | DRInfo `Lv<n>` / `Command` string into a buffer; 1 when found |
+| `0x00928930` | translated | upper-case a string in place |
+| `0x00928A20` | translated | allocate the level entries: count × 0xA0 bytes, 32-aligned (warns when out of memory); `+8` capacity, `+0x10` = 1 |
+| `0x00928DE0` | translated | sum of the entries' hit points (`+0`, stride 0xA0) over `+0x20` entries |
+| `0x00928FF0` | partial | switch an entry to level n (< 5): every level's collisions removed (`0x00912DD0`) and meshes hidden (flag bit 0 off); level n's collisions added (`0x009182D0`) and meshes shown |
+| `0x00929100` | partial | all levels' collisions removed and meshes hidden |
+| `0x009291C0` | translated | DRInfo `Lv<n>` / `DAT_0164D4A4` (the sound node): plays the named SE at the object when non-empty |
+| `0x00929290` | partial | `CommandList` command word (upper-cased): `ALF` (`DAT_0164D4C8`) + 2 hex digits → fade rate 1 / n with the level byte; `RECONST` → collisions rebuilt (`0x008F2630`) when the owner has the world flag `+0x48`; `HITDYNA` → each body dynamic (motion 1 / 2, quality 0xB), velocity kept, shadow flag bit 1 off; `DYNA` (`DAT_0164D4B0`) → as HITDYNA with the object's layer in the high word; `GR` (`DAT_0164D4AC`) + 2 hex digits → each body's `+0x1FE` short = n × 0.5 (as a float's high half) |
+| `0x009295C0` | partial | fade step: every current-level mesh's alpha `+0x2C` decreases by the rate `+0x18`; 1 when one reached 0 |
+| `0x00929840` | translated | entry init: level −1, all lists empty, the BXM node `+0x1C`, its index byte `+6`, reads `DAT_0164A424` (a u16) into `+4` |
+| `0x009298F0` | partial | copy the transforms of level n's new bodies from the old bodies with the same layer (Havok `0x011A0140`, set linear / angular velocity), under the world lock |
+| `0x00929A50` | translated | clear `+0xC` bit 27; level n's `Command` split on spaces and upper-cased (parsing only) |
+| `0x00929D00` | translated | for `Lv0`..`Lv4`: each `ColList` entry's name (`DAT_0164D4CC`) looked up in the collision set (vfunc +0x2C) and appended to the level's body list |
+| `0x00929E60` | translated | for `Lv0`..`Lv4`: each `MeshList` name matched against the model's mesh names and appended to the level's mesh list |
+| `0x0092A0A0` | partial | level effect: `Lv<n>` effect string (`DAT_016416FA` = none): with `CORE` (`DAT_0164D4E8`) in it, the number after it is an EST played on the object attached to its effect controller at the hit point with flag 4; else its first 3 digits are an EST played at the object, then moved to the point |
+| `0x0092A530` | translated | entry clear (all lists empty, level −1, `+7` = 0xFF) |
+| `0x0092A5D0` | translated | entry free: the five levels' body / mesh lists and the two command lists freed |
+| `0x0092A6D0` | partial | level effect with the direction from the object (`+0x40`) to the hit point (normalised; (0,1,0) fallback), then `0x0092A0A0` |
+| `0x0092A7D0` | partial | `CommandList`: for the entry whose index byte (`DAT_0164A424`) matches: `ColList` bodies rebuilt (`0x008F2630` when `+0x48`), `MeshList` meshes collected, `Command` words run through `0x00929290` |
+| `0x0092AC10` | partial | `CommandList` fade: meshes of the matching entry lose alpha by the rate `+0x18` (min 0) |
+| `0x0092AE50` | translated | free every entry (`0x0092A5D0`), count 0 |
+| `0x0092AEB0` | translated | DRInfo command word for the whole object: `RECONST` (rebuild the level's bodies), `MDEL` (`DAT_0164D564`; 4 chars → all levels off; 6 → hex seconds × 60 into `+0x10`, flag bit 30), `DELAL` + hex seconds → fade over that time (rate 1 / frames, flag bit 30, owner `+0x364` 0x100000 off; 0 s only warns), `DEL` (`DAT_0164D530`) + 2 hex seconds (5 chars, else 0) → `+4` = n × 60 frames, all bodies motion 4, bit 31; `COM` (`DAT_0164D52C`) + decimal n → `CommandList` n; `RTIME` + hex → `+0x14` = `0x00DDE300(0, n)` frames, bit 28; `TIME` (`DAT_0164D51C`) + hex → `+0x14` = n × 60, bit 28; `CUTOFF` → the owner's cut control (`+0x370`) word 0 = 1 and `+0x364` 0x400000 off (not "shadow": `0x009FD240` sets that pair up when it creates the cut control); `BULLET` → bit 25; `PL` (`DAT_0164D508`) → bit 23; `EM` (`DAT_0164D504`) → bit 24 (all substring tests) |
+| `0x0092B2C0` | translated | resize the entry array (init new 0xA0 entries, free removed ones; warns past the capacity) |
+| `0x0092B350` | translated | run level n's `Command` words (`0x0092AEB0`) when the owner has the world flag `+0x48` |
+| `0x0092B420` | translated | DRInfo work constructor (BXM reader `+0x24`, handle, counters) |
+| `0x0092B460` | translated | DRInfo work destructor (entries freed, the `cXmlBinary` reader released) |
+| `0x0092B4E0` | partial | DRInfo load (callers `0x00AA94C0`, `0x0040F570`, `0x00412AE0`): reads `DamageRigidList` (at most 0x1400 / 0xA0 = 32 entries, "ScrDamageList ListNumOver!!"), per entry its index, hit points, `ColList`, `MeshList`, level 0's commands; every entry starts at level 0; `+0x4C` = 1 when any |
+| `0x0092B680` | translated | DRInfo damage (callers `0x00AA14B0`, `0x00412320`, `0x0040EBA0`): for each live entry not locked (`+0xC` bits 31 / 28, the object's bit 30): reads each current-level body's hit (`0x00915860`: attack id, flags, damage); a hit opens a 20-frame lock (bit 29, counts down by the world rate); damage 99999 when the entry has flag 8 and the hit flag 0x400000, or flag 2; id 0x146 without those does nothing; flag 1 ignores all but ids 0x56 / 0x57; flag 4 only id 0x18E; damage carries over levels: each level's hit points absorb it, at 0 the owner's vfunc +0x2F4(level), the level effect / sound, `EffKt` max into `+8`, the next level's commands and body transforms, then the next level (if it has bodies or meshes) or the entry ends (level 0xFF); returns 1 when hit. Ported: the filter and carry-over in `objects::DamageWork::damage` (lock set before the flag checks); body hit reading not (no `ColList` bodies) |
+| `0x0092BCD0` | translated | DRInfo update (callers `0x00AA14B0`, `0x0040EBA0`, `0x00412320`): effect timer `+8` counts down by the world rate; with bit 31 the `+4` timer hides the object at 0 and deletes it once both ran out; per entry: bit 30 timer `+0x10` → all levels off; bit 28 timer `+0x14` → the next level as a hit would (effect, sound, commands, bodies, level or end); object bit 30 → the `+0x10` fade (`0x009295C0`) then delete; `CommandList` fades (`0x0092AC10`) until done |
 
 ### `DatsuSetTable` (the Zandatsu reward colour table, `datsuSetTable.bxm`)
 

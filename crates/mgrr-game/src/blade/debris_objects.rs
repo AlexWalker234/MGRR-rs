@@ -317,6 +317,113 @@ pub fn launch_sets_life(id: u32) -> bool {
     id != 0x3C001
 }
 
+/// What `0x005D83B0` asks of the debris object this frame.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PostUpdate {
+    /// The body gets motion type 4 (`0x0091C6C0(4)`).
+    pub body_motion_4: bool,
+    /// The model follows the body (`0x0091EA00`).
+    pub follow_body: bool,
+}
+
+/// The `+0x888` motion wait of a debris object and its life clock `+0x88C`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MotionWait {
+    /// `+0x888`: riding its motion.
+    pub waiting: bool,
+    /// `+0x88C`: the life clock runs.
+    pub clock: bool,
+}
+
+impl MotionWait {
+    /// Original: 0x005D83B0 (`BehaviorDebrisBase` +0x50 post-update; also
+    /// `0x005D8ED0`). Runs only with a model (`0x00A92F90`) while waiting:
+    /// the motion step (vfunc +0x64, `0x00A93170`), then the frame test
+    /// ([`motion_finished`]; each frame query is −1 without a motion); at
+    /// the end the body (if any) gets motion 4, the wait ends and the life
+    /// clock starts. Still inside the wait branch: with a body in the world
+    /// (`+0x880`) the model follows it.
+    pub fn post_update(&mut self, has_model: bool, last_frame: f32, current_frame: f32, has_body: bool, in_world: bool) -> PostUpdate {
+        let mut out = PostUpdate::default();
+        if !has_model || !self.waiting {
+            return out;
+        }
+        if motion_finished(last_frame, current_frame) {
+            out.body_motion_4 = has_body;
+            self.waiting = false;
+            self.clock = true;
+        }
+        out.follow_body = has_body && in_world;
+        out
+    }
+}
+
+/// Inputs of `0x005DC340` besides the three score terms.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Rescore {
+    /// `+0x954` (copied to the object's generic `+0x524`; its reader was
+    /// not identified: `+0x524` is a field of every object, set at
+    /// `0x00A005F0`).
+    pub score: f32,
+    /// `+0x958`: frames to the next score.
+    pub timer: f32,
+}
+
+impl Rescore {
+    /// Original: 0x005DC340 (with the `+0x958` countdown of `0x005DDA00`):
+    /// counts the timer down by 1 a frame while it is positive and scores
+    /// when it goes below 0 ([`removal_score`], then [`rescore_interval`]
+    /// with `r` = `0x00DDE300(0, 1)`). Returns whether it scored.
+    pub fn tick(&mut self, input: &ScoreIn, r: f32) -> bool {
+        if self.timer > 0.0 {
+            self.timer -= 1.0;
+            if self.timer < 0.0 {
+                self.score = removal_score(input);
+                self.timer = rescore_interval(r);
+                return true;
+            }
+        }
+        false
+    }
+}
+
+/// Mesh name part whose debris meshes get flag bit 0 (`DAT_0163D9A8`,
+/// `0x005D97E0`).
+pub const EFFECT_MESH_TAG: &str = "_EFD";
+
+/// Original: 0x005D97E0 (the mesh flag): the debris meshes whose name
+/// contains [`EFFECT_MESH_TAG`] get flag bit 0, unless the source id is
+/// exempt ([`part_flag_exempt`]; 0x20220 is tested on the scale object).
+pub fn effect_mesh_flagged(source_id: u32, scale_object_id: Option<u32>, mesh_name: &str) -> bool {
+    !matches!(source_id, 0x2022F | 0x30370 | 0x20112) && scale_object_id != Some(0x20220) && mesh_name.contains(EFFECT_MESH_TAG)
+}
+
+/// The `BehaviorDebrisBullet` start state (`0x005E1730`).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BulletStart {
+    /// `+0x364` bit 1 cleared.
+    pub flag2_cleared: bool,
+    /// `+0x970`: the launch (`0x005DBB60`) is pending.
+    pub launch_pending: bool,
+    /// The cut control is created (`0x009FD240`).
+    pub cut_control: bool,
+    /// Every mesh colour (`+0x10..+0x1C`) set to [`STARTUP_COLOUR`].
+    pub colour: Option<[f32; 4]>,
+}
+
+/// Original: 0x005E1730 (`BehaviorDebrisBullet` +0x40 startup): after the
+/// base startup `0x005DF3A0` succeeds. Returns `None` (0) when it fails.
+pub fn bullet_startup(base_ok: bool) -> Option<BulletStart> {
+    base_ok.then_some(BulletStart { flag2_cleared: true, launch_pending: true, cut_control: true, colour: Some(STARTUP_COLOUR) })
+}
+
+/// Original: 0x005DBB10 (`BehaviorDebrisBullet` +0x1BC): the copy from the
+/// cut source (`0x005D97E0`), then, with a body, the body takes the model
+/// matrix (`0x0091C760` on `0x009F8B60()`). Returns whether the body moves.
+pub fn bullet_copy_moves_body(has_body: bool) -> bool {
+    has_body
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -376,5 +483,24 @@ mod tests {
         assert_eq!(add_to_world(true, true, 100, 0.5), AddToWorld::DropBody { life: 0.4 });
         assert_eq!(add_to_world(true, true, MIN_FREE_HEAP, 1.0), AddToWorld::Add);
         assert_eq!(deb0_fade_step(0.005), (0.0, true));
+    }
+
+    #[test]
+    fn motion_wait_and_rescore() {
+        let mut w = MotionWait { waiting: true, clock: false };
+        assert_eq!(w.post_update(true, 30.0, 10.0, true, true), PostUpdate { body_motion_4: false, follow_body: true });
+        assert_eq!(w.post_update(true, 30.0, 30.0, true, false), PostUpdate { body_motion_4: true, follow_body: false });
+        assert!(!w.waiting && w.clock);
+        assert_eq!(w.post_update(true, 30.0, 31.0, true, true), PostUpdate::default());
+        let mut r = Rescore { score: 0.0, timer: 0.5 };
+        let inp = ScoreIn { kept: false, type_93db90: false, explode_pending: false, life_set: false, in_world: true, far: true, near_factor: 0.5, flag_factor: 1.0 };
+        assert!(r.tick(&inp, 0.0));
+        assert_eq!((r.score, r.timer), (2.5, 5.0));
+        assert!(!Rescore { score: 0.0, timer: 0.0 }.tick(&inp, 0.0));
+        assert!(effect_mesh_flagged(0x20010, None, "a_EFD003"));
+        assert!(!effect_mesh_flagged(0x2022F, None, "a_EFD003"));
+        assert!(!effect_mesh_flagged(0x20010, Some(0x20220), "_EFD"));
+        assert_eq!(bullet_startup(false), None);
+        assert!(bullet_startup(true).is_some_and(|b| b.launch_pending && b.colour == Some(STARTUP_COLOUR)));
     }
 }

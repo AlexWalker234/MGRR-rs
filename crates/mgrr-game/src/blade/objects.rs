@@ -30,56 +30,7 @@ use mgrr_formats::dat::Dat;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-/// One damage level of `DRInfo`.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct DamageLevel {
-    pub command: String,
-    /// Hit points (`0x009287C0`: a float, 500 when absent).
-    pub hp: f32,
-    pub collisions: Vec<String>,
-    pub meshes: Vec<String>,
-    pub effect: Option<u32>,
-    pub sound: Option<String>,
-    /// `EffKt` (`0x00928830`): frames of the object's effect timer (`+8`,
-    /// the max of the levels passed).
-    pub eff_kt: f32,
-}
-
-/// `<id>_DRInfo.bxm`.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct DamageInfo {
-    pub levels: Vec<DamageLevel>,
-}
-
-impl DamageInfo {
-    pub fn parse(bytes: &[u8]) -> Option<DamageInfo> {
-        let bxm = Bxm::parse(bytes).ok()?;
-        let dr = bxm.root.find("DamageRigidList")?.children_named("DamageRigid").next()?;
-        let mut levels = Vec::new();
-        for i in 0..5 {
-            let Some(l) = dr.child(&format!("Lv{i}")) else { break };
-            let names = |list: &str, item: &str| -> Vec<String> {
-                l.child(list).map_or_else(Vec::new, |n| n.children_named(item).filter_map(|c| c.attr("name").map(str::to_string)).collect())
-            };
-            levels.push(DamageLevel {
-                command: l.child_text("Command").unwrap_or("").trim().to_string(),
-                hp: l.child_text("Hp").and_then(|s| s.trim().parse().ok()).unwrap_or(500.0),
-                collisions: names("ColList", "Col"),
-                meshes: names("MeshList", "Mesh"),
-                effect: l.child_text("EffId").and_then(|s| s.trim().parse().ok()),
-                sound: l.child_text("SeId").map(|s| s.trim().to_string()).filter(|s| !s.is_empty()),
-                eff_kt: l.child_text("EffKt").and_then(|s| s.trim().parse().ok()).unwrap_or(0.0),
-            });
-        }
-        Some(DamageInfo { levels })
-    }
-
-    /// Meshes of levels after the first (destroyed variants).
-    pub fn later_meshes(&self) -> impl Iterator<Item = &str> {
-        let first: Vec<&str> = self.levels.first().map_or_else(Vec::new, |l| l.meshes.iter().map(String::as_str).collect());
-        self.levels.iter().skip(1).flat_map(|l| l.meshes.iter().map(String::as_str)).filter(move |m| !first.contains(m))
-    }
-}
+pub use super::damage_rigid::{BodyHit, DamageEvent, DamageInfo, DamageLevel, DamageWork, LevelEffect};
 
 /// A cuttable model: the uncut mesh (object space) and how it draws.
 #[derive(Default)]
@@ -120,7 +71,11 @@ impl CutModel {
     pub fn explosion(&self) -> Option<(u32, String)> {
         let l = self.damage.levels.first()?;
         let se = l.sound.as_deref().filter(|s| s.contains("_exp_"))?;
-        Some((l.effect.unwrap_or(1), se.to_string()))
+        let est = match l.effect {
+            Some(LevelEffect::Own(n)) => n,
+            _ => 1,
+        };
+        Some((est, se.to_string()))
     }
 
     /// The blade's hit sound on this object's material. DEVIATION
@@ -220,6 +175,9 @@ pub struct CuttableInstance {
     pub cut: bool,
     /// The `DRInfo` damage state (`0x0092B680` / `0x0092BCD0`).
     pub work: DamageWork,
+    /// Per `DRInfo` level, the draws (children of `entity`) of its
+    /// `MeshList` (`0x00928FF0` / `0x00929100` show and hide them).
+    pub level_draws: Vec<Vec<usize>>,
 }
 
 /// Every cuttable object of the stage.
@@ -294,7 +252,16 @@ pub fn load_cuttables(vfs: &mgrr_vfs::Vfs, stage: &StageInfo, hide: &mut Vec<(En
             .clone();
         let Some((model, _radius)) = model else { continue };
         // Hide the destroyed variants drawn on the stage.
+        let mut level_draws = vec![Vec::new(); model.damage.levels.len()];
         if let Some(om) = stage.object_models.get(&inst.id) {
+            for (di, d) in om.model.draws.iter().enumerate() {
+                let name = om.model.mesh_names.get(d.mesh_index).map(String::as_str).unwrap_or("");
+                for (l, draws) in model.damage.levels.iter().zip(level_draws.iter_mut()) {
+                    if d.visible && l.meshes.iter().any(|m| m == name) {
+                        draws.push(di);
+                    }
+                }
+            }
             let later: Vec<&str> = model.damage.later_meshes().collect();
             for (di, d) in om.model.draws.iter().enumerate() {
                 let name = om.model.mesh_names.get(d.mesh_index).map(String::as_str).unwrap_or("");
@@ -306,215 +273,10 @@ pub fn load_cuttables(vfs: &mgrr_vfs::Vfs, stage: &StageInfo, hide: &mut Vec<(En
         let bounds = model.mesh.bounds().map(|b| world_bounds(b, inst.transform)).unwrap_or((Vec3::ZERO, Vec3::ZERO));
         let boxes = model.world_boxes(inst.transform);
         let work = DamageWork::new(&model.damage);
-        out.instances.push(CuttableInstance { model, index: index as u32, entity: inst.entity, transform: inst.transform, bounds, boxes, cut: false, work });
+        out.instances.push(CuttableInstance { model, index: index as u32, entity: inst.entity, transform: inst.transform, bounds, boxes, cut: false, work, level_draws });
     }
     info!("cuttable objects: {} of {} placed", out.instances.len(), stage.object_instances.len());
     out
-}
-
-/// Frames a hit locks a `DRInfo` entry (`0x0092B680`: bit 29, counted
-/// down at the world rate).
-pub const DAMAGE_LOCK: f32 = 20.0;
-
-/// What a `DRInfo` step asks of the object.
-#[derive(Debug, Clone, PartialEq)]
-pub enum DamageEvent {
-    /// Level `level` ran out of hit points: its effect (`EffId`, an EST of
-    /// the object's own pack, `0x0092A0A0`) and sound (`SeId`, `0x009291C0`).
-    Broke { level: usize, effect: Option<u32>, sound: Option<String> },
-    /// Every level off (`MDEL`, or the `DEL` timer ran out): hidden.
-    Hidden,
-    /// The object is deleted (`DEL` / `DELAL` ended, `0x0092BCD0`).
-    Deleted,
-}
-
-/// The `DRInfo` work of one object (its single `DamageRigid` entry; R-00's
-/// objects have one): the level, each level's remaining hit points, the
-/// hit lock and the command timers (`0x0092AEB0`, `0x0092B680`,
-/// `0x0092BCD0`). Not ported: the levels' collision bodies (`ColList`),
-/// the `CommandList` and the `RECONST` / `HITDYNA` body commands.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct DamageWork {
-    /// `None`: the entry ended (level 0xFF) or there is no `DRInfo`.
-    pub level: Option<usize>,
-    pub hp: Vec<f32>,
-    pub levels: Vec<DamageLevel>,
-    pub lock: f32,
-    /// `DEL` + 2 hex digits: frames until the object is hidden and deleted
-    /// (`+4`, bit 31).
-    pub del: Option<f32>,
-    /// `TIME` (n × 60) / `RTIME` (rand 0..n) frames until the next level
-    /// as a hit would (`+0x14`, bit 28).
-    pub timer: Option<f32>,
-    /// `DELAL` + hex seconds: fade rate a frame (bit 30).
-    pub fade: Option<f32>,
-    pub alpha: f32,
-    /// The effect timer `+8` (`EffKt`, the max of the levels passed).
-    pub effect_timer: f32,
-    /// `CUTOFF`: the owner's shadow off.
-    pub shadow_off: bool,
-    pub hidden: bool,
-    pub deleted: bool,
-    /// The entry's flags `+0x24` (1: only attack ids 0x56 / 0x57 damage,
-    /// 2: every hit is 99999, 4: hits count but do no damage unless the id
-    /// is 0x18E, 8: hits with flag 0x400000 are 99999). No `DRInfo` load
-    /// function (`0x00929840`, `0x009287C0`, `0x00929D00`, `0x00929E60`,
-    /// `0x00928FF0`) writes it: source not found in the exe, so 0.
-    pub entry_flags: u32,
-    /// `BULLET` (bit 25): attack id 0x146 damages the entry.
-    pub bullet: bool,
-    /// Set by a flag-8 entry hit with 0x400000 (the object's bit 0x4000000).
-    pub forced_break: bool,
-}
-
-/// `0x0092B680`'s attack ids and hit flags.
-pub const HIT_IGNORE: u32 = 0x4000_0000;
-pub const HIT_FORCE: u32 = 0x40_0000;
-const ID_IGNORED: u32 = 0x1B0;
-const ID_BULLET: u32 = 0x146;
-const MAX_DAMAGE: f32 = 99999.0;
-
-/// The hex number after a command word's prefix (none = 0).
-fn hex_arg(word: &str, prefix: &str) -> Option<u32> {
-    let rest = &word[prefix.len()..];
-    if rest.is_empty() {
-        return Some(0);
-    }
-    u32::from_str_radix(rest, 16).ok()
-}
-
-impl DamageWork {
-    /// Every entry starts at level 0 with level 0's commands (`0x0092B4E0`).
-    pub fn new(info: &DamageInfo) -> DamageWork {
-        let mut w = DamageWork { level: (!info.levels.is_empty()).then_some(0), hp: info.levels.iter().map(|l| l.hp).collect(), levels: info.levels.clone(), alpha: 1.0, ..Default::default() };
-        let mut ev = Vec::new();
-        w.commands(0, 0, &mut ev);
-        w
-    }
-
-    /// `0x0092AEB0`: level `n`'s command words (`MDEL`, `DELAL`, `DEL`,
-    /// `RTIME`, `TIME`, `CUTOFF`).
-    fn commands(&mut self, n: usize, rand: u32, events: &mut Vec<DamageEvent>) {
-        let Some(l) = self.levels.get(n) else { return };
-        let words: Vec<String> = l.command.split_whitespace().map(|w| w.to_ascii_uppercase()).collect();
-        for w in words {
-            if w == "MDEL" {
-                self.hidden = true;
-                events.push(DamageEvent::Hidden);
-            } else if w.starts_with("DELAL") {
-                if let Some(s) = hex_arg(&w, "DELAL") {
-                    self.fade = Some(1.0 / (s as f32 * 60.0).max(1.0));
-                    self.shadow_off = true;
-                }
-            } else if w.starts_with("DEL") {
-                if let Some(f) = hex_arg(&w, "DEL") {
-                    self.del = Some(f as f32);
-                }
-            } else if w.starts_with("RTIME") {
-                if let Some(t) = hex_arg(&w, "RTIME") {
-                    self.timer = Some((rand % (t + 1)) as f32);
-                }
-            } else if w.starts_with("TIME") {
-                if let Some(t) = hex_arg(&w, "TIME") {
-                    self.timer = Some(t as f32 * 60.0);
-                }
-            } else if w == "CUTOFF" {
-                self.shadow_off = true;
-            } else if w == "BULLET" {
-                self.bullet = true;
-            }
-        }
-    }
-
-    /// The current level ran out: effect / sound, `EffKt`, the next
-    /// level's commands, then the next level if it has meshes or bodies,
-    /// else the entry ends.
-    fn break_level(&mut self, rand: u32, events: &mut Vec<DamageEvent>) {
-        let Some(n) = self.level else { return };
-        let l = &self.levels[n];
-        events.push(DamageEvent::Broke { level: n, effect: l.effect, sound: l.sound.clone() });
-        self.effect_timer = self.effect_timer.max(l.eff_kt);
-        self.commands(n + 1, rand, events);
-        let next = self.levels.get(n + 1).filter(|l| !l.meshes.is_empty() || !l.collisions.is_empty());
-        self.level = next.map(|_| n + 1);
-    }
-
-    /// `0x0092B680`: a hit of `damage` by attack `id` with hit flags
-    /// `flags` (carried over the levels). Returns whether the entry took it.
-    pub fn damage(&mut self, mut damage: f32, id: u32, flags: u32, rand: u32, events: &mut Vec<DamageEvent>) -> bool {
-        if self.level.is_none() || self.lock > 0.0 || self.del.is_some() || self.fade.is_some() || self.timer.is_some() {
-            return false;
-        }
-        if flags & HIT_IGNORE != 0 || id == ID_IGNORED || damage == 0.0 {
-            return false;
-        }
-        self.lock = DAMAGE_LOCK;
-        let e = self.entry_flags;
-        let forced = e & 8 != 0 && flags & HIT_FORCE != 0;
-        if forced {
-            self.forced_break = true;
-            damage = MAX_DAMAGE;
-        }
-        if id == ID_BULLET && !self.bullet && e & 8 == 0 && flags & HIT_FORCE == 0 {
-            damage = 0.0;
-        }
-        if e & 2 != 0 {
-            damage = MAX_DAMAGE;
-        }
-        if e & 1 != 0 && id != 0x56 && id != 0x57 {
-            damage = 0.0;
-        }
-        if (e & 4 != 0 && id != 0x18E) || damage <= 0.0 {
-            return true;
-        }
-        while let Some(n) = self.level {
-            let take = damage.min(self.hp[n]);
-            self.hp[n] -= take;
-            damage -= take;
-            if self.hp[n] > 0.0 {
-                break;
-            }
-            self.break_level(rand, events);
-            if damage <= 0.0 {
-                break;
-            }
-        }
-        true
-    }
-
-    /// `0x0092BCD0`, one frame at the world rate `rate`.
-    pub fn update(&mut self, rate: f32, rand: u32, events: &mut Vec<DamageEvent>) {
-        if self.deleted {
-            return;
-        }
-        self.lock = (self.lock - rate).max(0.0);
-        self.effect_timer = (self.effect_timer - rate).max(0.0);
-        if let Some(t) = self.del.as_mut() {
-            *t -= rate;
-            if *t <= 0.0 && !self.hidden {
-                self.hidden = true;
-                events.push(DamageEvent::Hidden);
-            }
-            if *t <= 0.0 && self.effect_timer <= 0.0 {
-                self.deleted = true;
-                events.push(DamageEvent::Deleted);
-            }
-        }
-        if let Some(t) = self.timer.as_mut() {
-            *t -= rate;
-            if *t <= 0.0 {
-                self.timer = None;
-                self.break_level(rand, events);
-            }
-        }
-        if let Some(r) = self.fade {
-            self.alpha = (self.alpha - r * rate).max(0.0);
-            if self.alpha <= 0.0 {
-                self.deleted = true;
-                events.push(DamageEvent::Deleted);
-            }
-        }
-    }
 }
 
 /// Cap style of a model in a space whose bounds are `bounds`.
@@ -547,82 +309,5 @@ mod tests {
         assert_eq!(d.levels[0].sound.as_deref(), Some("core_se_brk_tree_m"));
         assert_eq!(d.levels[1].command, "CUTOFF");
         assert_eq!(d.later_meshes().collect::<Vec<_>>(), vec!["miki_02"]);
-    }
-
-    fn level(hp: f32, command: &str, sound: &str) -> DamageLevel {
-        DamageLevel { command: command.into(), hp, effect: Some(1), sound: Some(sound.into()), ..Default::default() }
-    }
-
-    /// The car's `DRInfo` (`bm0080`): 5 hit points to the first explosion,
-    /// 15 more to the second, then `DEL00` (deleted once the effect timer
-    /// ran out); damage carries over levels; a hit locks for 20 frames.
-    #[test]
-    fn car_damage_levels() {
-        let mut lv = vec![level(5.0, "", "core_se_exp_car"), level(15.0, "", "core_se_exp_car_2nd"), level(500.0, "DEL00", "")];
-        lv[0].eff_kt = 120.0;
-        // The levels need meshes to be entered.
-        lv[1].meshes.push("m".into());
-        lv[2].meshes.push("m".into());
-        let mut w = DamageWork::new(&DamageInfo { levels: lv });
-        let mut ev = Vec::new();
-        assert!(w.damage(3.0, 0, 0, 0, &mut ev));
-        assert!(ev.is_empty() && w.hp[0] == 2.0);
-        assert!(!w.damage(3.0, 0, 0, 0, &mut ev), "locked");
-        for _ in 0..20 {
-            w.update(1.0, 0, &mut ev);
-        }
-        // 2 + 15 at once: both levels break, level 2's DEL00 runs.
-        assert!(w.damage(17.0, 0, 0, 0, &mut ev));
-        assert_eq!(ev.iter().filter(|e| matches!(e, DamageEvent::Broke { .. })).count(), 2);
-        assert_eq!(w.del, Some(0.0));
-        w.update(1.0, 0, &mut ev);
-        assert!(w.hidden && !w.deleted, "waits for the effect timer");
-        for _ in 0..120 {
-            w.update(1.0, 0, &mut ev);
-        }
-        assert!(w.deleted);
-    }
-
-    /// R-00's pipes (`bm0020`): level 0 breaks, level 1 has no meshes or
-    /// bodies so the entry ends, but its `DEL` still runs.
-    #[test]
-    fn pipe_breaks_and_is_deleted() {
-        let mut w = DamageWork::new(&DamageInfo { levels: vec![level(2.0, "", "core_se_brk_mthl_pipe_s"), level(500.0, "DEL", "")] });
-        let mut ev = Vec::new();
-        assert!(w.damage(2.0, 0, 0, 0, &mut ev));
-        assert_eq!(w.level, None);
-        assert_eq!(w.del, Some(0.0));
-        w.update(1.0, 0, &mut ev);
-        assert!(w.deleted);
-    }
-
-    #[test]
-    fn attack_id_and_entry_flag_filter() {
-        let info = DamageInfo { levels: vec![level(5.0, "", ""), level(500.0, "DEL", "")] };
-        let mut ev = Vec::new();
-        let mut w = DamageWork::new(&info);
-        assert!(!w.damage(3.0, ID_IGNORED, 0, 0, &mut ev));
-        assert!(!w.damage(3.0, 1, HIT_IGNORE, 0, &mut ev));
-        assert!(w.damage(3.0, ID_BULLET, 0, 0, &mut ev), "taken, no damage");
-        assert_eq!(w.hp[0], 5.0);
-        let mut w = DamageWork::new(&DamageInfo { levels: vec![level(5.0, "BULLET", ""), level(500.0, "DEL", "")] });
-        assert!(w.bullet);
-        w.damage(3.0, ID_BULLET, 0, 0, &mut ev);
-        assert_eq!(w.hp[0], 2.0);
-        let mut w = DamageWork::new(&info);
-        w.entry_flags = 2;
-        w.damage(1.0, 7, 0, 0, &mut ev);
-        assert_eq!(w.level, None, "99999 breaks every level");
-        let mut w = DamageWork::new(&info);
-        w.entry_flags = 1;
-        w.damage(3.0, 7, 0, 0, &mut ev);
-        assert_eq!(w.hp[0], 5.0);
-        w.lock = 0.0;
-        w.damage(3.0, 0x57, 0, 0, &mut ev);
-        assert_eq!(w.hp[0], 2.0);
-        let mut w = DamageWork::new(&info);
-        w.entry_flags = 8;
-        w.damage(1.0, 7, HIT_FORCE, 0, &mut ev);
-        assert!(w.forced_break && w.level.is_none());
     }
 }

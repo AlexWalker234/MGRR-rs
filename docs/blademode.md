@@ -1234,6 +1234,17 @@ frame queries of `0x005D83B0` / `0x005D8ED0`, the model-matrix copies of
 `0x005D97E0` / `0x005DBB10`, and the Bullet nudge of `0x005E1870` (thunk
 `0x005E2C20`).
 
+DRInfo work *(exe, 2026-10-19, `blade/damage_rigid.rs`)*: every `Lv<n>` command word is
+matched as a substring in the exe order (`RECONST`, `MDEL`, `DELAL`, `DEL`, `COM`, `RTIME`,
+`TIME`, `CUTOFF`, else `BULLET` / `PL` / `EM`); `DEL` takes 2 hex digits of **seconds**
+(× 60) and only in a 5-character word; `RTIME` is `0x00DDE300(0, n)` frames; `DELAL`
+clears the owner's `+0x364` 0x100000 (not the shadow); `CUTOFF` sets the cut control's
+word 0 and clears `+0x364` 0x400000 (the pair `0x009FD240` sets up). The hit lock counts
+down inside `0x0092B680` instead of reading hits; a `TIME` set by the next level's commands
+stops the damage carry; `COMnn` runs the root `CommandList` group nn (`ALF` fade rate,
+`RECONST`, `HITDYNA`, `DYNA`, `GR`). Level changes show / hide each level's `MeshList`
+draws; the per-level Havok bodies stay events (one static collision per object).
+
 Piece-model setup *(exe, read 2026-10-13, not ported)*: `0x00980430` picks the
 piece builder: it returns mode 0 or 1 through `0x0097E810` (by field `+0x38`) when
 `+0x94` is set, mode 2 through `0x0097BAF0` (ported) when `+0x90` is set, otherwise
