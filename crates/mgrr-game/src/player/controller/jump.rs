@@ -248,26 +248,11 @@ impl Controller {
     }
 
     /// `HighOverJumpStatePl0010_enter` (`0x00BAB090`) /
-    /// `AnywayHighJumpStatePl0010_enter` (`0x00BA8CD0`): `0xB3`, the
-    /// collision off, the parkour turn; the speed scale `+0x58` 0.8 (its
-    /// init `0x00B81620`, `DAT_0163BAD8`), 0.5 with the wall ahead nearer
-    /// than 1 m; the launch peaking (the record's height, at most 3 m) +
-    /// the radius up after the record's distance (the anyway jump: 3 m and
-    /// 3 m) under the proxy's gravity (free run: the world's × 5).
+    /// `AnywayHighJumpStatePl0010_enter` (`0x00BA8CD0`), run in the exe's form
+    /// (`raiden_high_jump::enter` through `high_jump_wire`).
     pub(super) fn start_high_jump(&mut self, anyway: bool) {
         self.set(Act::HighJump { anyway });
-        // (The anyway jump takes the wall's height only for the `_hvk_4m`
-        // bodies of phase 0x710, `+0x490`: not R-00.)
-        let (dist, h) = if anyway {
-            (3.0, 3.0)
-        } else {
-            (self.analysis.high.dist, self.analysis.high.height.min(3.0))
-        };
-        let (angle, speed) = ballistic_launch(dist, h + freerun::RADIUS, physics::FREERUN_GRAVITY);
-        let near = self.analysis.wall.valid && self.analysis.wall.dist < 1.0;
-        self.high = HighJumpWork { angle, speed, scale: if near { 0.5 } else { 0.8 }, ..Default::default() };
-        self.vault.collide = false;
-        self.play_id(HIGH_JUMP_UNITS[0], 3.0);
+        self.high_jump_enter(anyway);
     }
 
     /// `ShortCliffOverJumpStatePl0010_enter` (`0x00BB14D0`) /

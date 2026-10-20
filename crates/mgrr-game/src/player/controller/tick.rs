@@ -497,79 +497,11 @@ impl Controller {
                 }
             }
             Act::HighJump { anyway } => {
-                // `0x00BDEB40` / `0x00BDCC40` and `0x00BCA620` /
-                // `0x00BC9690`.
-                let dt = dt;
+                // `0x00BC9690` / `0x00BCA620` then `0x00BDCC40` / `0x00BDEB40`
+                // (`raiden_high_jump` through `high_jump_wire`).
                 let run_held = moving && pad.held(action::NINJA_RUN);
-                if !self.high.air && self.player.finished() {
-                    // The take-off's end: the air unit (flag 0x80).
-                    self.high.air = true;
-                    self.play_id(HIGH_JUMP_UNITS[1], 2.0);
-                    self.root_off = true;
-                }
-                let air = self.high.air;
-                if air {
-                    if let Some(t) = target_yaw {
-                        self.yaw = turn_toward(self.yaw, t, k.parkour_turn_rate, k.parkour_turn_max_angle.to_radians(), 0.0);
-                    }
-                    self.high.t += dt;
-                }
-                let speed_rate = k.freerun("kSpeedRateOfHighObstacle", 1.5) * self.high.scale;
-                // The analyzer's stop records `+0x94` / `+0x24` (records 1 / 0
-                // `+0x24`: the short / long cliff in range) set `+0x54`; the
-                // high-over jump reads them only past 0.1 s (`raiden_high_jump`).
-                crate::player::raiden_high_jump::note_stop_records(&mut self.high.stop_seen, anyway, self.high.t, self.analysis.short_cliff.in_range, self.analysis.long_cliff.in_range);
-                // At the air unit's frame 8 the wall request (`0x00BD3620`,
-                // 100).
-                let mut leave = false;
-                if air && !self.high.wall_checked && self.player.frame() >= 8.0 {
-                    self.high.wall_checked = true;
-                    leave = self.wall_request(pad, world);
-                }
-                if !anyway && !leave {
-                    crate::player::raiden_high_jump::over_hold(&mut self.high.let_go, !air, self.high.t, !moving, self.high.stop_seen);
-                    if self.high.let_go && self.high.step.y < 0.0 {
-                        // `0x00BB91F0`: the collision back; FreeFall without
-                        // ground within 0.36 m, else Landing.
-                        self.vault.collide = true;
-                        let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
-                        if crate::player::zangeki_helpers::early_end_lands(ground, self.body.grounded) {
-                            self.enter(Act::Land, pad, cam_yaw);
-                        } else {
-                            self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw);
-                        }
-                        leave = true;
-                    }
-                }
-                if !leave && air {
-                    // The flight: (cos a, sin a) · speed · t · rate, the
-                    // gravity's drop `+0x4C` += g · dt² · rate² a frame.
-                    let t = self.high.t;
-                    let x = self.high.angle.cos() * self.high.speed * t * speed_rate;
-                    let y = self.high.angle.sin() * self.high.speed * t * speed_rate;
-                    self.high.drop -= physics::FREERUN_GRAVITY * dt * dt * speed_rate * speed_rate;
-                    self.high.step = Vec3::new(0.0, (y - self.high.y) + self.high.drop, x - self.high.x);
-                    self.high.x = x;
-                    self.high.y = y;
-                    if t > if anyway { 1.0 / 3.0 } else { 1.0 } {
-                        self.high.may_land = true;
-                    }
-                }
-                if !leave {
-                    let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
-                    if self.high.may_land && (ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded) && self.high.step.y <= 0.0 {
-                        self.vault.collide = true;
-                        self.enter(Act::Land, pad, cam_yaw);
-                    } else if air && self.player.finished() {
-                        // `0x00BB90C0`.
-                        self.vault.collide = true;
-                        let free_fall = ground.is_none_or(|d| d >= k.need_height_free_fall);
-                        if free_fall {
-                            self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw);
-                        } else {
-                            self.enter(Act::Land, pad, cam_yaw);
-                        }
-                    }
+                if let Some(next) = self.high_jump_frame(anyway, pad, world, target_yaw, run_held, dt) {
+                    self.enter(next, pad, cam_yaw);
                 }
             }
             Act::Cliff { long } => {

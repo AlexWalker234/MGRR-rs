@@ -1,11 +1,9 @@
 //! Raiden's parkour high jumps in the exe's form: `AnywayHighJumpStatePl0010` /
 //! `HighOverJumpStatePl0010` enter (`0x00BA8CD0` / `0x00BAB090`), update (`0x00BC9690`
 //! / `0x00BCA620`, one body) and execute (`0x00BDCC40` / `0x00BDEB40`). The controller
-//! runs its own version (`controller/jump.rs` `start_high_jump`, `controller/tick.rs`
-//! `Act::HighJump`); this module holds the exact field logic for it.
+//! runs them live through `controller/high_jump_wire.rs`.
 //!
 //! Engine calls go through [`BodyEngine`] plus [`HighJumpEngine`], in the exe's order.
-#![allow(dead_code)] // the stop records / hold are live (`controller/tick.rs`); the rest tested ports
 
 use super::raiden_body_states::BodyEngine;
 
@@ -20,6 +18,10 @@ pub const LAND_DEPTH: f32 = 0.36;
 pub const UNIT_TAKE_OFF: u32 = 0xB3;
 pub const UNIT_TAKE_OFF_B: u32 = 0xB4;
 pub const UNIT_AIR: u32 = 0xB5;
+/// `0x00B81620` (the state's init, `DAT_0163BAD8`): the speed scale `+0x58`.
+pub const INIT_SCALE: f32 = 0.8;
+/// The air unit's frame of the wall request (`0x00A95270(0xB5, 8)`).
+pub const WALL_FRAME: u32 = 8;
 
 /// The engine calls only the high jumps make.
 pub trait HighJumpEngine {
@@ -51,7 +53,7 @@ pub trait HighJumpEngine {
 }
 
 /// The state's words.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct HighJumpWork {
     /// `+0x20`: enter already ran.
     pub f20: u32,
@@ -80,6 +82,13 @@ pub struct HighJumpWork {
     /// `+0x5C` / `+0x60`: the proxy's `+0x1C0` / `+0x1CC` (high over).
     pub f5c: f32,
     pub f60: f32,
+}
+
+impl HighJumpWork {
+    /// The state's init (`0x00B81620`): no request pending, the speed scale 0.8.
+    pub fn init() -> Self {
+        Self { f24: -1, scale: INIT_SCALE, ..Default::default() }
+    }
 }
 
 /// The `Pl0000` / analyzer words the high jumps read.
@@ -117,7 +126,7 @@ pub struct HighJumpIn {
 }
 
 /// The turn parameters `+0x4180` / `+0x417C` / `+0x4184` and their saved copies.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Turn {
     pub rate: f32,
     pub max: f32,
@@ -219,7 +228,7 @@ pub fn execute(
         w.t += dt;
     }
     note_stop_records(&mut w.stop_seen, anyway, w.t, i.stop_94, i.stop_24);
-    if e.layer_playing(UNIT_AIR) && e.frame_passed(UNIT_AIR, 8) {
+    if e.layer_playing(UNIT_AIR) && e.frame_passed(UNIT_AIR, WALL_FRAME) {
         e.wall_request();
     }
     if !anyway {
