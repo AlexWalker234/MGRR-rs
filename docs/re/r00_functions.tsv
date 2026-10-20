@@ -3979,11 +3979,11 @@
 0x00ACB220	translated	Rocket blast impactWave (enemy::impact_wave)
 0x00ACB320	translated	RAY
 0x00ACB360	translated	Blade engine: Object base
-0x00ACB3A0	documented	Blade engine: Object base
+0x00ACB3A0	translated	Blade engine: Object base
 0x00ACB5C0	translated	Bullet hit capsule (enemy::gun::hit_capsule_ends)
 0x00ACB750	translated	Blade engine: Object base
 0x00ACB780	translated	RAY carried laser setup: capsule group 0xE attack collision (combat.md)
-0x00ACB910	documented	Blade engine: Object base
+0x00ACB910	translated	Blade engine: Object base
 0x00ACBBE0	translated	RAY
 0x00ACBC40	translated	Blade engine: Object base
 0x00ACBD90	translated	Blade engine: Object base
@@ -4000,9 +4000,9 @@
 0x00ACCCC0	documented	Blade engine: Object base
 0x00ACCEF0	translated	Blade engine: Object base
 0x00ACCF00	translated	Blade engine: Object base
-0x00ACCF70	documented	Blade engine: Object base
+0x00ACCF70	translated	Blade engine: Object base
 0x00ACD060	translated	Blade engine: Object base
-0x00ACD0D0	documented	Blade engine: Object base
+0x00ACD0D0	translated	Blade engine: Object base
 0x00ACD520	translated	Blade engine: Object base
 0x00ACDC90	partial	Blade engine: Object base
 0x00ACDEA0	partial	Blade engine: Object base
@@ -4036,20 +4036,20 @@
 0x00AD00B0	partial	
 0x00AD09E0	partial	Blade engine: Object base
 0x00AD0A90	translated	Blade engine: Object base
-0x00AD0B70	documented	Blade engine: Object base
-0x00AD0F70	documented	Blade engine: Object base
-0x00AD15E0	documented	Blade engine: Object base
+0x00AD0B70	partial	Blade engine: Object base; open: kind 0x1E ray branch: +0x1050 store word order unverified (Ghidra shows it shifted by one word)
+0x00AD0F70	partial	Blade engine: Object base; open: cruise homing test word (local target z) and its angle inferred
+0x00AD15E0	translated	Blade engine: Object base
 0x00AD1950	partial	Blade engine: Object base
 0x00AD1980	partial	
-0x00AD1AD0	documented	Blade engine: Object base
-0x00AD1C80	documented	Blade engine: Object base
-0x00AD1CE0	documented	Blade engine: Object base
+0x00AD1AD0	translated	Blade engine: Object base
+0x00AD1C80	translated	Blade engine: Object base
+0x00AD1CE0	translated	Blade engine: Object base
 0x00AD1E00	documented	Bullet hit test / explosion trigger (combat.md)
-0x00AD22A0	documented	Blade engine: Object base
-0x00AD2300	documented	Blade engine: Object base
-0x00AD2360	documented	Blade engine: Object base
-0x00AD23B0	documented	Blade engine: Object base
-0x00AD23E0	documented	Blade engine: Object base
+0x00AD22A0	translated	Blade engine: Object base
+0x00AD2300	translated	Blade engine: Object base
+0x00AD2360	translated	Blade engine: Object base
+0x00AD23B0	translated	Blade engine: Object base
+0x00AD23E0	translated	Blade engine: Object base
 0x00AD2980	documented	Blade engine: Object base
 0x00AD2EA0	translated	Blade engine: DatsuSetTable
 0x00AD3010	translated	Blade engine: DatsuSetTable
@@ -4059,65 +4059,65 @@
 0x00AD3BE0	partial	
 0x00AD3C90	partial	Bullet kind 0 setup: hit radius 0.1 for RAY laser shot (boss)
 0x00AD3E80	translated	
-0x00AD4130	documented	Blade engine: Object base
-0x00AD4300	documented	Blade engine: Object base
-0x00AD4930	documented	Blade engine: Object base
-0x00AD4AD0	documented	Blade engine: Object base
-0x00AD5210	documented	Blade engine: Object base
-0x00AD5260	documented	Blade engine: Object base
-0x00AD5290	documented	Blade engine: Object base
-0x00AD5570	documented	Blade engine: Object base
-0x00AD5A30	documented	Blade engine: Object base
-0x00AD5A60	documented	Blade engine: Object base
-0x00AD61E0	documented	Blade engine: Object base
-0x00AD6230	documented	Blade engine: Object base
-0x00AD6730	documented	Blade engine: Object base
-0x00AD67A0	documented	Blade engine: Object base
-0x00AD6A90	documented	Blade engine: Object base
-0x00AD6BE0	documented	Blade engine: Object base
-0x00AD70E0	documented	Blade engine: Object base
+0x00AD4130	translated	Blade engine: Object base
+0x00AD4300	partial	Blade engine: Object base; open: homing-rate operands of 0x00FDC1F0 and the local-z test word inferred (x87)
+0x00AD4930	translated	Blade engine: Object base
+0x00AD4AD0	partial	Blade engine: Object base; open: local-z homing test word and default homing angle inferred (x87)
+0x00AD5210	translated	Blade engine: Object base
+0x00AD5260	translated	Blade engine: Object base
+0x00AD5290	partial	Blade engine: Object base; open: id 0x20046 sphere radius is Ghidra's string word at 0x0163CD88 read as float (unverified)
+0x00AD5570	partial	Blade engine: Object base; open: step 2 life counter and spot-effect args inferred (x87)
+0x00AD5A30	translated	Blade engine: Object base
+0x00AD5A60	partial	Blade engine: Object base; open: bounce yaw operands inferred (x87)
+0x00AD61E0	translated	Blade engine: Object base
+0x00AD6230	translated	Blade engine: Object base
+0x00AD6730	translated	Blade engine: Object base
+0x00AD67A0	translated	Blade engine: Object base
+0x00AD6A90	translated	Blade engine: Object base
+0x00AD6BE0	partial	Blade engine: Object base; open: cruise homing test word / angle inferred
+0x00AD70E0	translated	Blade engine: Object base
 0x00AD7100	translated	
 0x00AD76D0	documented	Bullet hit test / explosion trigger (combat.md)
-0x00AD7700	documented	Blade engine: Object base
-0x00AD79E0	documented	Blade engine: Object base
+0x00AD7700	translated	Blade engine: Object base
+0x00AD79E0	translated	Blade engine: Object base
 0x00AD7B40	partial	
-0x00AD80D0	documented	Blade engine: Object base
+0x00AD80D0	translated	Blade engine: Object base
 0x00AD8150	partial	
 0x00AD8440	partial	
 0x00AD8570	partial	RAY
-0x00AD9760	documented	Blade engine: Object base
+0x00AD9760	translated	Blade engine: Object base
 0x00AD97E0	partial	
 0x00ADA800	partial	
 0x00ADAA00	partial	
-0x00ADB1F0	documented	Blade engine: Object base
-0x00ADB360	documented	Blade engine: Object base
-0x00ADB940	documented	Blade engine: Object base
-0x00ADB990	documented	Blade engine: Object base
-0x00ADBB10	documented	Blade engine: Object base
-0x00ADBB90	documented	Blade engine: Object base
-0x00ADBDC0	documented	Blade engine: Object base
-0x00ADC230	documented	Blade engine: Object base
-0x00ADC300	documented	Blade engine: Object base
-0x00ADC900	documented	Blade engine: Object base
-0x00ADC970	documented	Blade engine: Object base
-0x00ADCC30	documented	Blade engine: Object base
-0x00ADCD60	documented	Blade engine: Object base
-0x00ADD050	documented	Blade engine: Object base
-0x00ADD0A0	documented	Blade engine: Object base
-0x00ADD200	documented	Blade engine: Object base
+0x00ADB1F0	translated	Blade engine: Object base
+0x00ADB360	partial	Blade engine: Object base; open: homing-rate operands and test word inferred (x87)
+0x00ADB940	translated	Blade engine: Object base
+0x00ADB990	translated	Blade engine: Object base
+0x00ADBB10	translated	Blade engine: Object base
+0x00ADBB90	translated	Blade engine: Object base
+0x00ADBDC0	translated	Blade engine: Object base
+0x00ADC230	translated	Blade engine: Object base
+0x00ADC300	partial	Blade engine: Object base; open: compared word (local target z) inferred; >= 5.0 test from listing
+0x00ADC900	translated	Blade engine: Object base
+0x00ADC970	partial	Blade engine: Object base; open: effect-attr volume axis words come from an unwritten stack area (unknown)
+0x00ADCC30	translated	Blade engine: Object base
+0x00ADCD60	partial	Blade engine: Object base; open: sweep delta and 0x00C62FE0 offset args inferred
+0x00ADD050	translated	Blade engine: Object base
+0x00ADD0A0	translated	Blade engine: Object base
+0x00ADD200	translated	Blade engine: Object base
 0x00ADD6D0	partial	Bullet +0x308 touched by an attack: attack_collision::touched_by_attack (no R-00 shot has a set-0 DefenseCol)
 0x00ADD8D0	documented	Blade engine: Object base
 0x00ADD9D0	translated	RAY
 0x00ADDD40	documented	Blade engine: Object base
 0x00ADE250	documented	Blade engine: Object base
 0x00ADE4B0	documented	Blade engine: Object base
-0x00ADED90	documented	Blade engine: Object base
-0x00ADF0A0	documented	Blade engine: Object base
-0x00ADF160	documented	Blade engine: Object base
-0x00ADFB70	documented	Blade engine: Object base
-0x00ADFC30	documented	Blade engine: Object base
-0x00ADFEE0	documented	Blade engine: Object base
-0x00AE0150	documented	Blade engine: Object base
+0x00ADED90	translated	Blade engine: Object base
+0x00ADF0A0	translated	Blade engine: Object base
+0x00ADF160	partial	Blade engine: Object base; open: off-screen flag, 0x40 random range and homing gate inferred (x87)
+0x00ADFB70	translated	Blade engine: Object base
+0x00ADFC30	partial	Blade engine: Object base; open: local step vector inferred (x87)
+0x00ADFEE0	partial	Blade engine: Object base; open: hit / effect-attr volume axis words unwritten in Ghidra's view (0 used)
+0x00AE0150	partial	Blade engine: Object base; open: move vector / spot-effect args inferred (x87)
 0x00AE0640	partial	
 0x00AE11F0	partial	BehaviorDatsu ride on the cut piece (live: enemy/cut.rs Spine follow, gated by datsu_live ride); missing: the cut-box search (boxes +0x330 +0xC0 stride 0x70, bone +0x68; score = closeness + 0x00A13390 box size (max axis len x +0x330 +0x30, cap 1) + box term + angle term; decompile stack garbled), 0.15 offset kinds 0/3, +0xA14 yaw, +0xBFC/0x00941570; port's cut has 2 halves, no boxes
 0x00AE1C40	partial	enemies
@@ -4135,7 +4135,7 @@
 0x00AE45B0	translated	Blade engine: DatsuSetTable
 0x00AE4660	partial	Blade engine: DatsuSetTable (gut attach, datsu_chain.rs)
 0x00AE4860	replaced	RAY hands: Em0200RightHand body chains (Havok compound body -> one Rapier hull per group, DEVIATION in boss/hand_break.rs)
-0x00AE4B80	documented	Blade engine: Object base
+0x00AE4B80	translated	Blade engine: Object base
 0x00AE4E30	translated	Blade engine: DatsuSetTable
 0x00AE4E70	partial	
 0x00AE5AD0	partial	
