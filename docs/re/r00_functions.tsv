@@ -5950,9 +5950,9 @@
 0x00BB2AB0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BB2B40	translated	Blade Mode
 0x00BB2BC0	translated	Raiden/Zangeki: ZangekiCut exit (Blade Mode helpers: time scales, hit stop, slot listeners, cut-plane globals)
-0x00BB2E30	partial	Raiden: Zandatsu exits (controller/datsu_exit.rs: reward + R3 reset; proxy / flags / camera presets not)
+0x00BB2E30	partial	Raiden/Zandatsu exits (datsu_exit.rs: reward, R3 reset, DAT_01DC08BC/+0x2F4/+0x188 cleared; proxy layer/gravity, DAT_01BEA060 bits, colour 0x0093BDD0 for non-0 colours not)
 0x00BB2F50	partial	
-0x00BB3420	partial	Raiden: Zandatsu exits (controller/datsu_exit.rs: reward + R3 reset; proxy / flags / camera presets not)
+0x00BB3420	partial	Raiden/Zandatsu exits (datsu_exit.rs: reward, R3 reset, DAT_01DC08BC/+0x2F4/+0x188 cleared; proxy layer/gravity, DAT_01BEA060 bits, colour 0x0093BDD0 for non-0 colours not)
 0x00BB35C0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB3640	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB3700	translated	Raiden: event-QTE set-ups
@@ -6013,7 +6013,7 @@
 0x00BB7470	translated	Blade Mode: ZangekiMove exit (nodes released)
 0x00BB7550	translated	Blade Mode
 0x00BB75F0	partial	
-0x00BB8000	partial	raiden: ZangekiReady enter (air flag part)
+0x00BB8000	partial	Raiden/Zangeki: ZangekiReady enter (air flag wired; event_qte_state::ready_enter_idle pure, kind 4/0x11 not in port; kind-1 proxy call not)
 0x00BB8110	translated	Blade Mode
 0x00BB85C0	translated	Blade Mode
 0x00BB8640	translated	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
@@ -6037,7 +6037,7 @@
 0x00BBAF90	translated	Blade Mode
 0x00BBB050	partial	Et0006 placement (player::et0006 refresh; costume 0xF9 / time scale live in 0x005CA350, not here; missing: the 1.35 x up term's source (stack alias, unverified normalisation), offset w (1.0 / stroke x-axis))
 0x00BBB3A0	translated	raiden: Zangeki landing test
-0x00BBB430	partial	raiden: Zangeki landing request (cut flags inferred)
+0x00BBB430	partial	Raiden/Zangeki: landing request (event_qte_state::landing_request wired; +0x2FC/+0x304 writers 0x00BB6B30/0x00BB75F0/0x00BD2570 not ported)
 0x00BBB500	translated	raiden: Zangeki air landing test
 0x00BBB570	translated	raiden: standing test
 0x00BBB5E0	translated	Blade Mode
@@ -6141,23 +6141,23 @@
 0x00BCCDC0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BCCEE0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BCD000	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
-0x00BCD120	partial	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BCD120	translated	Raiden/Zangeki: ZangekiChance init (zangeki_event_rows::chance_init, BGM wired in enter_blade; kind 2 via blade_states::kind_40c8)
 0x00BCD270	translated	raiden: ZangekiChance enter (Blade Mode slow at once, held timer)
-0x00BCD2C0	partial	raiden: ZangekiChance exit (+0x341C / +0x40C8 cleared)
+0x00BCD2C0	partial	Raiden/Zangeki: ZangekiChance exit (event_qte_state::chance_exit; velocity clear wired, +0x4058 no port field)
 0x00BCD390	partial	
 0x00BCD870	partial	
-0x00BCDBC0	partial	`ZangekiEventQte` enter
-0x00BCE980	partial	`ZangekiEventQte` exit
-0x00BCED60	partial	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
-0x00BCEF40	partial	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BCDBC0	partial	Raiden/Zangeki: event QTE enter (event_qte_state: flags, slow kind, child; per-event slow calls via arm_slow, HUD/aim pitch ±30°/Et0006 size not)
+0x00BCE980	partial	Raiden/Zangeki: event QTE exit (event_qte_state::event_exit; proxy hand-back +0x1C0/+0x1F0, camera, layer calls not)
+0x00BCED60	partial	Raiden/Zangeki: event 3/4/0xF set-ups (zangeki_event_rows pure; not wired: events 3/4/0xF not reached in R-00; camera/proxy layer calls not)
+0x00BCEF40	partial	Raiden/Zangeki: event 3/4/0xF set-ups (zangeki_event_rows pure; not wired: events 3/4/0xF not reached in R-00; camera/proxy layer calls not)
 0x00BCF000	partial	ZangekiEventQte event-8 set-up (zangeki_jump.rs; camera / layers not)
-0x00BCF2B0	partial	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BCF2B0	partial	Raiden/Zangeki: event 3/4/0xF set-ups (zangeki_event_rows pure; not wired: events 3/4/0xF not reached in R-00; camera/proxy layer calls not)
 0x00BCF3E0	translated	event aim / placement (player::event_aim; event 0x24 and event 9 on Et000d 6062's bone 0)
 0x00BCFB70	not R-00	Zangeki Intercept (no flag-0x10 lock-on parts in R-00)
-0x00BCFC90	partial	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BCFC90	partial	Raiden/Zangeki: ZangekiIntercept enter / OnParts exit (zangeki_event_rows pure; Intercept/OnParts states not in the port)
 0x00BCFEC0	translated	raiden: ZangekiNormal exit
 0x00BCFF40	partial	RAY armour and part QTEs
-0x00BD0590	partial	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BD0590	partial	Raiden/Zangeki: ZangekiIntercept enter / OnParts exit (zangeki_event_rows pure; Intercept/OnParts states not in the port)
 0x00BD1D40	translated	Raiden: part-QTE aim (player/event_aim.rs)
 0x00BD2460	translated	Blade Mode
 0x00BD2570	partial	Blade Mode: zangeki execute (blade_pre + aim feed; zangeki_tick::ctx_tick +0x5CC/+0x5D8); missing: lock-on camera c26530 calls, player height +0x378 via vtable 0x84/0x88, +0x304/+0x30C/+0x314/+0x504 counters, a93060 Raiden +0x40C4 timer, DAT_01bea090 bit 0x40 clear (no global), debug drawing
@@ -6179,7 +6179,7 @@
 0x00BD6530	translated	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD6680	translated	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD6860	partial	raiden: hold pose units (air 0x528 / 0x119)
-0x00BD6CA0	partial	raiden: ZangekiMove request (air test)
+0x00BD6CA0	translated	Raiden/Zangeki: ZangekiMove request (event_qte_state::move_request; kind 8/9/0xF gate wired; DAT_01BEA094 bit 0x40000000 taken as 0)
 0x00BD6DD0	translated	Blade Mode
 0x00BD6EB0	translated	Blade Mode
 0x00BD6F70	partial	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
@@ -6291,8 +6291,8 @@
 0x00BEF4C0	partial	Raiden: jump Zandatsu (datsu_jump.rs)
 0x00BF0530	partial	
 0x00BF0C10	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates
-0x00BF1190	partial	raiden: ZangekiNormal execute (aim; no slow / drain / forced exit)
-0x00BF1210	partial	raiden: Zangeki enter (slow mode, child Chance / Normal / EventQte; Intercept / OnParts not)
+0x00BF1190	partial	Raiden/Zangeki: ZangekiNormal execute (aim limits 35/-40, Et0006 follow; +0x34 counter, 0x00BBC000 enemy marks not)
+0x00BF1210	partial	Raiden/Zangeki: Zangeki enter (event_qte_state::zangeki_enter_child/modes pure; port picks Chance/Normal only, Intercept 0x3E / lock-on 0x42 / 0x0085C0E0 / 0x00416DB0 not)
 0x00BF1BA0	partial	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF24F0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF25D0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
@@ -6317,10 +6317,10 @@
 0x00BF6DA0	partial	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass) missing: handle identities of the first retarget test; sphere cast is a host call
 0x00BF75D0	partial	
 0x00BF88F0	partial	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
-0x00BF89B0	partial	raiden: ZangekiChance execute (forced exit on no energy / slow out, timer hold; target camera 0x00BBB050, enemy marks 0x00BBC000 not)
+0x00BF89B0	partial	Raiden/Zangeki: ZangekiChance execute (forced exit, timer hold wired; event_qte_state aim_limits/chance_timer pure: +0xCFC bit 0x20, 0x2070A object, 0x00BBB050 camera, 0x00BBC000 marks not)
 0x00BF8BD0	translated	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
-0x00BF8E60	partial	Zangeki event-QTE executes (functions.md raiden pass)
-0x00BF90C0	partial	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BF8E60	partial	Raiden/Zangeki: event-QTE execute (plan in event_qte_plan/exec; +0x500/DAT_01BEA9A0/+0x32C via event_qte_state::exec_flags; event not reachable in R-00, engine calls not)
+0x00BF90C0	partial	Raiden/Zangeki: event-QTE execute (plan in event_qte_plan/exec; +0x500/DAT_01BEA9A0/+0x32C via event_qte_state::exec_flags; event not reachable in R-00, engine calls not)
 0x00BF9460	translated	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BF9730	translated	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BF9C40	partial	ZangekiEventQte event-8 execute (zangeki_jump.rs; drift math + Zandatsu placement ported, target gates/projection/move to caller, proxy + camera not)
@@ -6335,20 +6335,20 @@
 0x00BFC0C0	translated	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFC480	translated	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFC7B0	translated	Zangeki event-QTE executes (functions.md raiden pass)
-0x00BFCA80	translated	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFCA80	translated	Raiden/Zangeki: event 0x14 execute (+0x500 via event_qte_state::bfca80_frame, plan run_bfca80; +0x334 writer 0x00B89DF0 caller 0x00538A90 not ported)
 0x00BFCE20	translated	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFD0E0	translated	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFD4B0	translated	Zangeki event-QTE executes (functions.md raiden pass)
-0x00BFD870	partial	Zangeki event-QTE executes (functions.md raiden pass)
-0x00BFDBD0	partial	event `0x24` execute
-0x00BFDF60	partial	Zangeki event-QTE executes (functions.md raiden pass)
-0x00BFE2D0	partial	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFD870	partial	Raiden/Zangeki: event-QTE execute (plan in event_qte_plan/exec; +0x500/DAT_01BEA9A0/+0x32C via event_qte_state::exec_flags; event not reachable in R-00, engine calls not)
+0x00BFDBD0	partial	Raiden/Zangeki: event 0x24 execute (event_arm + exec_flags wired; camera 0x00BCF3E0 / HUD / proxy 0x008E4580 not)
+0x00BFDF60	partial	Raiden/Zangeki: event-QTE execute (plan in event_qte_plan/exec; +0x500/DAT_01BEA9A0/+0x32C via event_qte_state::exec_flags; event not reachable in R-00, engine calls not)
+0x00BFE2D0	partial	Raiden/Zangeki: event-QTE execute (plan in event_qte_plan/exec; +0x500/DAT_01BEA9A0/+0x32C via event_qte_state::exec_flags; event not reachable in R-00, engine calls not)
 0x00BFE5E0	translated	Zangeki event-QTE executes (functions.md raiden pass)
-0x00BFE970	partial	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
-0x00BFED00	partial	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
+0x00BFE970	partial	Raiden/Zangeki: event-QTE execute (plan in event_qte_plan/exec; +0x500/DAT_01BEA9A0/+0x32C via event_qte_state::exec_flags; event not reachable in R-00, engine calls not)
+0x00BFED00	partial	Raiden/Zangeki: event-QTE execute (plan in event_qte_plan/exec; +0x500/DAT_01BEA9A0/+0x32C via event_qte_state::exec_flags; event not reachable in R-00, engine calls not)
 0x00BFF080	not R-00	Raiden: action 0x43 / event-QTE 0x16 (em0120 object chain)
-0x00BFF3B0	partial	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
-0x00BFF6B0	partial	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
+0x00BFF3B0	partial	Raiden/Zangeki: event-QTE execute (plan in event_qte_plan/exec; +0x500/DAT_01BEA9A0/+0x32C via event_qte_state::exec_flags; event not reachable in R-00, engine calls not)
+0x00BFF6B0	partial	Raiden/Zangeki: event-QTE execute (plan in event_qte_plan/exec; +0x500/DAT_01BEA9A0/+0x32C via event_qte_state::exec_flags; event not reachable in R-00, engine calls not)
 0x00BFF980	not R-00	Zangeki Intercept (no flag-0x10 lock-on parts in R-00)
 0x00BFFF20	partial	RAY armour and part QTEs
 0x00C02660	partial	Raiden init: DefenseCol sets 0/1/3 (attack_collision::DEFENSE); rest documented
@@ -6356,7 +6356,7 @@
 0x00C05000	partial	
 0x00C059E0	translated	
 0x00C05D50	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C05F10	partial	`ZangekiEventQte` execute
+0x00C05F10	partial	Raiden/Zangeki: event QTE execute (prelude + +0x500 from target +0x878 [port targets have none], exec_handler table, tail lengths; only events 8/9/0x24 dispatch; neck IK 0x00B7DA60 not)
 0x00C063C0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C064C0	partial	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C070A0	partial	

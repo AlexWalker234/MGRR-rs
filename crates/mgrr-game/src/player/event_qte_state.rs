@@ -372,6 +372,58 @@ pub fn chance_exit(ctx_188: bool) -> ChanceExit {
     ChanceExit { slow_timer: 0.0, kind_40c8: 0, f4058: 0, clear_velocity: ctx_188 }
 }
 
+/// Raiden's kinds (`+0x40C8`) for which `Zangeki`'s enter skips the
+/// Intercept query and keeps the kind.
+pub const ENTER_KEEP_KINDS: [i32; 6] = [0xC, 0xE, 0x12, 0x13, 4, 8];
+
+/// The Intercept query of `Zangeki`'s enter (`0x00C58E90` into `+0x5B8`):
+/// half angle π/4, reach context `+0x574` × 1.2 × 30.
+pub fn enter_intercept_reach(ctx_574: f32) -> f32 {
+    ctx_574 * 1.2 * 30.0
+}
+
+/// Original: 0x00BF1210 (Zangeki enter, the child): for kinds outside
+/// [`ENTER_KEEP_KINDS`] the Intercept query runs; a hit (`+0x5C4` ≥ 1) or
+/// a lock-on target makes the kind 0x14, else `0x00416DB0()` or the slow
+/// mode `+0x528` makes it 2. A lock-on target (`0x00A81330`) then forces
+/// 0xC. The child by kind: 2 / 5 → 0x30 (`ZangekiChance`), 8 → 0x34
+/// (`ZangekiEventQte`), 0xC → 0x42, 0x14 → 0x3E (`ZangekiIntercept`),
+/// else 0x41 (`ZangekiNormal`).
+pub fn zangeki_enter_child(kind_40c8: i32, intercept_hits: i32, locked: bool, f416db0: bool, ctx_528: bool) -> u32 {
+    let mut kind = kind_40c8;
+    if !ENTER_KEEP_KINDS.contains(&kind) {
+        if intercept_hits >= 1 || locked {
+            kind = 0x14;
+        } else if f416db0 || ctx_528 {
+            kind = 2;
+        }
+    }
+    if locked {
+        kind = 0xC;
+    }
+    match kind {
+        2 | 5 => 0x30,
+        8 => 0x34,
+        0xC => 0x42,
+        0x14 => 0x3E,
+        _ => 0x41,
+    }
+}
+
+/// Original: 0x00BF1210 (Zangeki enter, the slow-mode flags `+0x528` /
+/// `+0x52C` / `+0x530`): a running slow (Raiden's `[0xD07]` > 0) with
+/// `[0xD14]` set → (1, 1, 0); else a running slow or `0x0085C0E0()` = 2 →
+/// (1, 0, 1); else (`0x0085C0E0()` = 1, 0, 0).
+pub fn zangeki_enter_modes(d07: f32, d14: bool, f85c0e0: i32) -> [bool; 3] {
+    if d07 > 0.0 && d14 {
+        [true, true, false]
+    } else if d07 > 0.0 || f85c0e0 == 2 {
+        [true, false, true]
+    } else {
+        [f85c0e0 == 1, false, false]
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -455,6 +507,22 @@ mod tests {
         assert!(!landing_request(&mut g));
         let mut g = LandingGate { landed_3c4: true, f5d8: 1.0, ..Default::default() };
         assert!(!landing_request(&mut g));
+    }
+
+    #[test]
+    fn zangeki_enter() {
+        assert_eq!(zangeki_enter_child(0, 0, false, false, true), 0x30);
+        assert_eq!(zangeki_enter_child(0, 0, false, false, false), 0x41);
+        assert_eq!(zangeki_enter_child(0, 1, false, false, true), 0x3E);
+        assert_eq!(zangeki_enter_child(8, 3, false, false, true), 0x34);
+        assert_eq!(zangeki_enter_child(8, 0, true, false, true), 0x42);
+        assert_eq!(zangeki_enter_child(5, 0, false, false, false), 0x30);
+        assert_eq!(enter_intercept_reach(1.0), 36.0);
+        assert_eq!(zangeki_enter_modes(1.0, true, 0), [true, true, false]);
+        assert_eq!(zangeki_enter_modes(1.0, false, 0), [true, false, true]);
+        assert_eq!(zangeki_enter_modes(0.0, false, 2), [true, false, true]);
+        assert_eq!(zangeki_enter_modes(0.0, false, 1), [true, false, false]);
+        assert_eq!(zangeki_enter_modes(0.0, true, 0), [false, false, false]);
     }
 
     #[test]

@@ -49,7 +49,16 @@ impl Controller {
             self.life = 1.0;
             self.energy.refill();
         }
+        // Both: `DAT_01DC08BC` / `DAT_01DC08D4` = 0 and the context's
+        // `+0x2F4` = 0 (the Zandatsu started by `0x0085C270`).
+        self.zctx.datsu_on = false;
+        self.zctx.f2f4 = false;
         if self.zandatsu_short {
+            // The context's `+0x188` (entered in the air) and `+0x3EC` (the
+            // fall to resume) = 0.
+            if let Some(b) = self.blade.as_mut() {
+                b.air = false;
+            }
             // `+0x890` = (0, 0, 0, 1).
             self.knock_vel = Vec3::ZERO;
             self.body.vel_y = 0.0;
