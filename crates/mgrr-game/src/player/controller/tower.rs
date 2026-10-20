@@ -2,6 +2,16 @@ use super::super::vitals;
 use super::*;
 
 impl Controller {
+    /// Raiden upright again: the up vector +Y (`0x00B893E0`). The exe then copies
+    /// the frame `+0xB0` into the global `DAT_01BEA560` with its inverse at
+    /// `DAT_01BEA5A0` and clears `DAT_01BEA6C0` (readers not traced; the port keeps
+    /// no such snapshot).
+    ///
+    /// Original: 0x00B895D0
+    pub fn reset_up(&mut self) {
+        self.set_up(Vec3::Y);
+    }
+
     /// `0x00B893E0`: Raiden's up vector (normalised; +Y when it is not a
     /// direction). The exe builds the frame `+0xB0` as the rotation from +Y
     /// to it and hands it to the proxy (`0x008E29C0`).

@@ -164,13 +164,15 @@ impl Controller {
             0xD1 => {
                 // `0x00BF4070`: `0x448`, invincible 10, turned to the attack
                 // + π, velocity (0, 0.432, 0) a frame (0.54 after a launch,
-                // `+0x3BC0`: not tracked here), up vector +Y.
+                // `+0x3BC0`), up vector +Y.
                 face(self);
                 self.play_id_fade(dmg::KNOCK_FLY[0], 0.0);
                 self.invincible = dmg::REACTION_INVINCIBLE;
-                self.knock_vel = Vec3::new(0.0, dmg::KNOCK_FLY_UP[0], 0.0);
-                // The apex hang: 15 frames (22 after a launch: not tracked).
-                self.knock_hang.arm(false);
+                let launched = self.damage.launched;
+                self.knock_vel = Vec3::new(0.0, dmg::KNOCK_FLY_UP[launched as usize], 0.0);
+                // The apex hang: 15 frames (22 after a launch); the flag clears.
+                self.knock_hang.arm(launched);
+                self.damage.launched = false;
                 self.set_up(Vec3::Y);
                 self.body.grounded = false;
             }
@@ -183,9 +185,11 @@ impl Controller {
                 self.body.grounded = false;
             }
             0xD4 => {
-                // `0x00BF4570`: `0x44C` (blend 1/6 s), invincible 2.
+                // `0x00BF4570`: `0x44C` (blend 1/6 s), invincible 2, upright
+                // (`0x00B895D0`).
                 self.play_id_fade(dmg::KNOCK_FLY[3], 10.0);
                 self.invincible = 2.0;
+                self.reset_up();
             }
             0xD7 => {
                 // `0x00BF4A00`: `0x44F` (blend 1/30 s), invincible 10, up +Y.
@@ -369,8 +373,11 @@ impl Controller {
             0xCC => done,
             0xD1 => {
                 // `0x448`'s end → `0xD2` (`0x00BF4280`): the fall `0x449`
-                // (blend 1/6 s); the frame's push `+0x2800` (not tracked:
-                // zero) would be added to the velocity.
+                // (blend 1/6 s). Its enter adds the push `+0x2800` (the hit
+                // entry's `+0x20` vector, stored by `0x00C04430`), but
+                // `0x00BF4070` clears it on entry and again right after it
+                // requests `0xD2`, so only a hit in that one frame could leave
+                // one: the port keeps none (zero).
                 if done {
                     self.damage_action = 0xD2;
                     self.neutral_camera();

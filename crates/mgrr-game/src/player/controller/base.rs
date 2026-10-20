@@ -48,6 +48,7 @@ impl Controller {
             fall_pending: None,
             air: ActionAir::default(),
             idle_turned: None,
+            idle_from_zangeki: 0,
             ground_drop: 0.0,
             vault: VaultWork::default(),
             air_attack: AirAttackWork::default(),
