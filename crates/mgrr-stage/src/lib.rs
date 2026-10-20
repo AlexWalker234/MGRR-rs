@@ -18,6 +18,7 @@ pub mod costume;
 pub mod gpu;
 pub mod gad;
 pub mod light;
+pub mod light_pool;
 pub mod lighting;
 pub mod shadow;
 pub mod tone;

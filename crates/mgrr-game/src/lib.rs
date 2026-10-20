@@ -114,6 +114,7 @@ pub mod keyboard;
 pub mod pad_device;
 pub mod engine_misc_e3;
 pub mod save_work;
+pub mod cobj_e3;
 pub mod lockon_cam;
 pub mod model_draw;
 pub mod motion_tracks;

@@ -2510,14 +2510,14 @@
 0x009F82E0	documented	Engine: Object base
 0x009F8460	translated	Engine: Object base
 0x009F8470	translated	Engine: Object base
-0x009F88E0	documented	Engine: Object base
-0x009F8930	documented	Engine: Object base
+0x009F88E0	translated	Engine: Object base (cobj_e3.rs)
+0x009F8930	translated	Engine: Object base (cobj_e3.rs)
 0x009F8940	translated	Engine: Object base
 0x009F8A10	translated	Engine: Object base
 0x009F8A30	translated	Engine: Object base
 0x009F8A40	translated	Engine: Object base
 0x009F8A50	translated	Engine: Object base
-0x009F8A60	documented	Engine: Object base
+0x009F8A60	translated	Engine: Object base (cobj_e3.rs)
 0x009F8A80	translated	Engine: Object base
 0x009F8AB0	translated	Engine: Object base
 0x009F8AE0	translated	Engine: Object base
@@ -2526,7 +2526,7 @@
 0x009F8B60	translated	Engine: Object base
 0x009F8B80	translated	
 0x009F8C40	translated	Engine: Object base
-0x009F8C60	documented	Engine: Object base
+0x009F8C60	translated	Engine: Object base (cobj_e3.rs)
 0x009F8CE0	translated	Engine: Object base
 0x009F8D30	translated	Engine: Object base
 0x009F8EA0	translated	Engine: Object base
@@ -2548,14 +2548,14 @@
 0x009F96E0	translated	Engine: Object base
 0x009F9970	translated	Engine: Object base
 0x009F9A00	translated	Engine: Object base
-0x009F9C10	documented	Engine: Object base
-0x009F9C30	documented	Engine: Object base
+0x009F9C10	translated	Engine: Object base (cobj_e3.rs)
+0x009F9C30	translated	Engine: Object base (cobj_e3.rs)
 0x009F9D10	translated	Engine: Object base
 0x009F9D60	translated	Engine: Object base
 0x009F9ED0	partial	Engine: Object base
 0x009F9F80	translated	Engine: Object base
 0x009FA070	translated	Engine: Object base
-0x009FAB30	documented	Engine: Object base
+0x009FAB30	translated	Engine: Object base (cobj_e3.rs)
 0x009FAB40	translated	Engine: Object base
 0x009FAB50	translated	Engine: Object base
 0x009FAB60	translated	Engine: Object base
@@ -2581,10 +2581,10 @@
 0x009FCD20	translated	Engine: Object base
 0x009FCDB0	translated	Engine: Object base
 0x009FD040	translated	Engine: Motion player / animation (motion_basics.rs)
-0x009FD1E0	documented	Engine: Object base
+0x009FD1E0	translated	Engine: Object base (cobj_e3.rs)
 0x009FD240	partial	Blade Mode cutter / debris: cut control creation (CutPermit::creates_control / created_draw_flag; CuttableInstance::draw_flag); missing: stage objects' +0x4A0 value (descriptor word via 0x00A005F0, inferred 0), 0x00A1BEF0
 0x009FD350	documented	Engine: Object base
-0x009FD5E0	documented	Engine: Object base
+0x009FD5E0	translated	Engine: Object base (cobj_e3.rs)
 0x009FD630	translated	Engine: Object base
 0x009FD6A0	translated	Engine: Object base
 0x009FD6C0	translated	Engine: Object base
@@ -2615,9 +2615,9 @@
 0x009FFDF0	documented	Engine: Object base
 0x00A005F0	translated	Engine: Object base
 0x00A006C0	translated	Engine: Object base
-0x00A00730	documented	Engine: Object base
-0x00A0076F	documented	Engine: Object base
-0x00A008C0	documented	Engine: Object base
+0x00A00730	translated	Engine: Object base (cobj_e3.rs)
+0x00A0076F	translated	Engine: Object base (cobj_e3.rs)
+0x00A008C0	translated	Engine: Object base (cobj_e3.rs)
 0x00A00A60	translated	Engine: Loaders and resources (obj_res.rs)
 0x00A00BD0	translated	Engine: Loaders and resources (obj_res.rs)
 0x00A00CA0	translated	Engine: Loaders and resources (obj_res.rs)
@@ -2931,9 +2931,9 @@
 0x00A2B3A0	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A2D740	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
 0x00A2D7F0	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A2D800	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A2D8E0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A2D9A0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2D800	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (obj_handle.rs cobject_dtor)
+0x00A2D8E0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (light_pool.rs)
+0x00A2D9A0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (light_pool.rs)
 0x00A2DC20	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
 0x00A2DEE0	translated	
 0x00A2E730	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -2965,11 +2965,11 @@
 0x00A33CF0	translated	
 0x00A341D0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A35200	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A36040	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A36510	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A36040	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (light_pool.rs)
+0x00A36510	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (light_pool.rs)
 0x00A36590	translated	
-0x00A380B0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A381F0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A380B0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (light_pool.rs)
+0x00A381F0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (light_pool.rs)
 0x00A382A0	partial	
 0x00A389E0	partial	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [mgrr-stage light.rs set_work / step_blend; missing: field-by-field check vs exe, A424B0 copy of +0xC / +0x228..+0x264 from the old Work, +0xBF0 shadow index update]
 0x00A391A0	partial	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [mgrr-stage light.rs set_work / step_blend; missing: field-by-field check vs exe, A424B0 copy of +0xC / +0x228..+0x264 from the old Work, +0xBF0 shadow index update]
@@ -2980,7 +2980,7 @@
 0x00A3C710	partial	
 0x00A3D4D0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A3E5B0	replaced	port renderer / engine (wgpu, Bevy)
-0x00A40C60	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A40C60	partial	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (light_pool.rs; missing the bone attach transform, a closure)
 0x00A40E10	translated	
 0x00A424B0	partial	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [mgrr-stage light.rs set_work / step_blend; missing: field-by-field check vs exe, A424B0 copy of +0xC / +0x228..+0x264 from the old Work, +0xBF0 shadow index update]
 0x00A43E40	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -3011,7 +3011,7 @@
 0x00A4B560	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4B740	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4BF60	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
-0x00A4C6C0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4C6C0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (light_pool.rs)
 0x00A4C6D0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4C6E0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4C720	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)

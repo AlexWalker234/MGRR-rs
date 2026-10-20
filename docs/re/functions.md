@@ -5326,14 +5326,14 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009F82E0` | documented | read a cloth collision record from BXM: two bone ids, `weight`, `radius`, `offset1`, `offset2` |
 | `0x009F8460` | documented | `+0xBD8` bit 31 set |
 | `0x009F8470` | documented | `+0xBD8` bit 31 clear |
-| `0x009F88E0` | documented | `cObj` destructor (its `cXmlBinary` member) (~230 callers) |
-| `0x009F8930` | documented | pair store (thunk) |
+| `0x009F88E0` | translated (`cobj_e3.rs`) | `cObj` destructor (its `cXmlBinary` member) (~230 callers) |
+| `0x009F8930` | translated (`cobj_e3.rs`) | pair store (thunk) |
 | `0x009F8940` | documented | `cObj` set-up from a creation record: ids, position, rotation, scale, parent matrix and its inverse, `+0x490` / `+0x49C` |
 | `0x009F8A10` | documented | `cObj` class id from a source object and its model set-up (`0x00A12110`) |
 | `0x009F8A30` | documented | empty virtual (+0x10 of ~300 classes) |
 | `0x009F8A40` | documented | empty virtual (+0x14) |
 | `0x009F8A50` | documented | `cObj` +0x18 pose: skip unless bones moved; `0x00A16680`; flag 0x10000 |
-| `0x009F8A60` | documented | `cObj` model draw set-up (`0x00A19180` with `+0x518`) |
+| `0x009F8A60` | translated (`cobj_e3.rs`) | `cObj` model draw set-up (`0x00A19180` with `+0x518`) |
 | `0x009F8A80` | documented | `cObj` draw: the shadow pass when flag 0x1000000 without 0x40000 |
 | `0x009F8AB0` | documented | `cObj` +0x3C: empty |
 | `0x009F8AE0` | documented | time group push: keep the current group, switch to a new one (vfunc +0x3C) (~140 callers) |
@@ -5341,7 +5341,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009F8B40` | documented | the object's time group id (`+0x4D8` when pushed, else the group's) (~570 callers) |
 | `0x009F8B60` | documented | the object's time group record (~260 callers) |
 | `0x009F8C40` | documented | time group callback `+0x4DC` vfunc +4 |
-| `0x009F8C60` | documented | yaw from the object to a point (object frame) (~25 callers) |
+| `0x009F8C60` | translated (`cobj_e3.rs`) | yaw from the object to a point (object frame) (~25 callers) |
 | `0x009F8CE0` | documented | first visible mesh of a mesh group (model `+0xB8` groups) |
 | `0x009F8D30` | documented | any mesh group visible |
 | `0x009F8EA0` | documented | object id → name (`pl0010`, `em0010`, prefixes from `DAT_01890198`; "eObjInvalid", "Null", "Unknow"; DLC prefixes) (~90 callers) |
@@ -5362,14 +5362,14 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009F96E0` | documented | weapon / enemy ids of the sword-type weapon list (63 ids) |
 | `0x009F9970` | documented | weapon / item ids of the second list (13 ids) |
 | `0x009F9A00` | documented | object memory group by id (player kinds 1..3 / 8, enemies 8 / 10, weapons 7 / 8 / 10, items 7 / 9, 0xA0000 effects 9 / 11 / 12) |
-| `0x009F9C10` | documented | object factory init |
-| `0x009F9C30` | documented | object factory shutdown |
+| `0x009F9C10` | translated (`cobj_e3.rs`) | object factory init |
+| `0x009F9C30` | translated (`cobj_e3.rs`) | object factory shutdown |
 | `0x009F9D10` | documented | object id alias table (`DAT_0189E8A0` pairs) for enemy / 0xF0000 ids |
 | `0x009F9D60` | documented | object heap by memory group (`0x009F9A00`), main or sub heap, plus a "shared" flag |
 | `0x009F9ED0` | partial | object creation table entry by id and variant (records of 0xC8 bytes from `DAT_01890208`). Lookup ported generically in `obj_id::find_keyed_entry`; the static 0xC8-byte table at 0x01890208 is not extracted yet |
 | `0x009F9F80` | documented | packed flag table: read a 1-bit flag by key |
 | `0x009FA070` | documented | packed flag table: read a 2-bit value by key |
-| `0x009FAB30` | documented | `cObj` +4: class info `DAT_01B7B380` |
+| `0x009FAB30` | translated (`cobj_e3.rs`) | `cObj` +4: class info `DAT_01B7B380` |
 | `0x009FAB40` | documented | `cObj` +0x2C: empty |
 | `0x009FAB50` | documented | `cObj` +0x30: empty |
 | `0x009FAB60` | documented | `cObj` +0x34: empty |
@@ -5394,9 +5394,9 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009FCBD0` | documented | cloth collision file: `CLOTH_AT_NUM` records from `CLOTH_AT_WK_LIST` (`0x009F82E0`) |
 | `0x009FCD20` | documented | cloth wind file: `CLOTH_WIND_NUM` |
 | `0x009FCDB0` | documented | read a cloth wind record: `WindType`, `PartsNo`, `Offset`, `Offset2`, `Radius`, `Power`, `Timer`, `SwingRate`, `SwingSpd`, `DelayMax`, `RotMax`, `RotSpd`, `RotType` (radius 0.1 default) |
-| `0x009FD1E0` | documented | `cObj` destructor (deleting form) |
+| `0x009FD1E0` | translated (`cobj_e3.rs`) | `cObj` destructor (deleting form) |
 | `0x009FD350` | documented | `cObj` model create (`0x00A17C30`): shared model unless listed (`DAT_0189EDB8`), shadow / LOD defaults by id class (background / item classes), cull AABB, special cases (0x11011, ids of `DAT_01890128`, 0xD5500 flag 0x400), 0x60000 weapon flags |
-| `0x009FD5E0` | documented | `cObj` model create from a resource |
+| `0x009FD5E0` | translated (`cobj_e3.rs`) | `cObj` model create from a resource |
 | `0x009FD630` | documented | copy the class / owner ids and the model from a source object |
 | `0x009FD6A0` | documented | drop the attached-to object `+0x518` when it is dying |
 | `0x009FD6C0` | documented | `cObj` +0xC: stop and release the effect controller `+0x4DC` (~300 classes) |
@@ -5418,9 +5418,9 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009FFDF0` | documented | cloth: the world wind from the global wind work (`DAT_01BE8EA0` modes 1..3) into a source: power 0.4 × /z/, 5..8 s cycles, 10° swing, 0.35..0.7 rad |
 | `0x00A005F0` | documented | `cObj` set the ids / owner / room (warning when already set) |
 | `0x00A006C0` | documented | `cObj` release its resources, model and process |
-| `0x00A00730` | documented | `cObj` +8 create (~300 classes): its object record, the model from the DAT (`dummy.wmb` / `.wtb` / `.wta` / `.wtp` fallbacks), `_param.bxm`, `CutInfo.bxm`; id 0x700000 has none |
-| `0x00A0076F` | documented | `cObj` create, model part (members, `_param.bxm`, `CutInfo.bxm`) |
-| `0x00A008C0` | documented | `cObj` create from a source object (player / enemy kinds share the source's model) |
+| `0x00A00730` | translated (`cobj_e3.rs`) | `cObj` +8 create (~300 classes): its object record, the model from the DAT (`dummy.wmb` / `.wtb` / `.wta` / `.wtp` fallbacks), `_param.bxm`, `CutInfo.bxm`; id 0x700000 has none |
+| `0x00A0076F` | translated (`cobj_e3.rs`) | `cObj` create, model part (members, `_param.bxm`, `CutInfo.bxm`) |
+| `0x00A008C0` | translated (`cobj_e3.rs`) | `cObj` create from a source object (player / enemy kinds share the source's model) |
 | `0x00A01300` | documented | cloth: free the collision records |
 | `0x00A01350` | documented | cloth simulation step (caller `BehaviorAppBase` +0x54 `0x00A9D3E0`): owner checks; reset after teleports; per substep: Verlet-style particle move with damping (`m_SpdRate`), gravity (`m_GravityVec`, parent gravity), wind sources (world / local / data), spring and bundle constraints (`m_LimitSpringRate`, `m_Stretchy`, `m_ExpandMax`, `m_OriginalRate` back toward the rest pose), collision spheres / capsules / triangles (`m_Thick`, `m_HitAdjustRate`), rotation limits and fixed axes per node (`noDown` / `noSide` / `noFix` / `rotLimit`); bones written back from the particles; `et0502_fall` special case |
 
@@ -6144,3 +6144,4 @@ small object functions" (descriptions in `docs/re/r00_level.md`):
 - `render/gfx_sys.rs`: `0x00A2DC20` object light scales (4 tables at manager `+0x15C` / `+0x36C` / `+0x48C` / `+0x56C`, 8 slots × 7 words; object slot bytes `+0x374..+0x377` (8 → 0), column `+0x44D` → `+0x440`, outputs `+0x37C` scales and words 4 / 5 at `+0x38C` / `+0x39C`; game mode (`0x00E6B900` = 3) picks one slot for all four from the group key `+0x444` among the manager's 8 group bytes `+0x360`, else the first free one, `+0x448`); `0x00A497E0` room key → group base (low byte down to a multiple of 0x20, ≥ 0xE0 / < 0x100 → −1); `0x00A4C980` common room (first of 8 words at `+0x214` that is a room key with low byte 0..0xC0 step 0x20); phase checks `0x00A4A320` (0xC08 / 0xC09, 0xEF3..0xEF7), `0x00A4A350` (0xD20 / 0xD21, 0xE00..0xEFF, 0xC00..0xC0F, 0xC71..0xC7F, 0xD20..0xD2F, 0xD71..0xD7F), `0x00A4A3D0` (0xD20 / 0xD21); `0x00A4A6B0` / `0x00A4A6D0` `DAT_01BEA060` bit 14; `0x00A49D40` system word reset; `0x00A4B150` speed manager at 60 Hz then channel resets 0, 1, 2, 3, 3, 0; `0x00A4A4E0` start-up order; `0x00A4BF60` / `0x00A4C810` slot table idle check (busy kinds 2..0xC, 0xE..0x13); `0x00A28B50`.
 - `mgrr-stage` `light.rs`: `find_keyed` for the manager's five keyed lists (`0x00A331D0`..`0x00A33310`: exact (a, b), else the **last** entry with b = 0, else the list's default record; `find_work` used the first before); `pick_light_set` (`0x00A33360`: areas of kind ≠ 1, top-byte flags only when asked, `round(room) << 8 + round(No)`, else default room `+0x35E4` << 8); `release_lights` (`0x00A2D740`: free pool lights whose flags share a bit with the mask).
 - Left `documented`: `0x00A2D8E0` / `0x00A2D9A0` / `0x00A36040` / `0x00A36510` / `0x00A380B0` (pool light reset / copies / alloc / fill), `0x00A35200` (Work state reset, ~400 words), `0x00A381F0`, `0x00A40C60`, `0x00A4C6C0`. `0x00A424B0` / `0x00A389E0` / `0x00A391A0` are `partial` (the existing `set_work` / `step_blend`).
+- Batch 13 (engine3): ported to `mgrr-stage/src/light_pool.rs`: `0x00A2D8E0` reset, `0x00A2D9A0` pool copy (all but `+0x80` / `+0xAC`), `0x00A36040` room-light record copy (all but `+0x00` / `+0x64`), `0x00A36510` alloc, `0x00A380B0` fill, `0x00A381F0` object light set, `0x00A4C6C0` (returns 4) -> translated; `0x00A40C60` partial (the bone attach transform is a closure); `0x00A2D800` is `cobject_dtor`. `0x00A35200` stays `documented`. `0x009F8C60` (`cobj_e3.rs`): `atan2(dx, dz)` between the point and `+0x50`, both through the `+0xF0` matrix (rotation + row-3 translation).
