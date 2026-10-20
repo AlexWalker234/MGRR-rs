@@ -246,6 +246,20 @@ pub fn blade_allowed(h: &mut impl BladeInOutHost, i: &AllowedIn, w: &mut WorkBlo
     false
 }
 
+/// Motion flags 0x17 and 1 (`Flag0` bits; `0x00A8C760(n)` = bit n).
+pub const FLAG_17: u32 = 1 << 0x17;
+pub const FLAG_1: u32 = 1 << 1;
+
+/// Original: 0x00B89F30 (Blade Mode wanted from the action inputs) -- the
+/// tests before its `0x00B89E20` call: not under `DAT_01BEA090` bit 15, and
+/// motion flag 0x17 or 1 set or the Chance slow (`+0x341C`) running.
+pub fn wanted_gate(flags_090: u32, f0: u32, chance_slow: f32) -> bool {
+    if flags_090 & 0x8000 != 0 {
+        return false;
+    }
+    f0 & (FLAG_17 | FLAG_1) != 0 || chance_slow > 0.0
+}
+
 /// Original: 0x00B87BD0 (`Pl0000` slot 226: reset to idle) -- `0x00B7FA30(0)`,
 /// `+0x26E0` = 0, action 0 (then 1 when `0x00A8D9D0`), vtable `+0x39C`.
 pub fn back_to_idle(h: &mut impl BladeInOutHost, f: &mut BladeFields) {
@@ -413,5 +427,29 @@ mod tests {
         back_to_idle(&mut h, &mut f);
         assert_eq!(h.log, ["b7fa30:0", "act0:0", "act1:0", "v39c"]);
         assert_eq!(f.f26e0, 0);
+    }
+
+    /// `0x00B89F30`: bit 15 shuts it; else motion flag 0x17 or 1, or the
+    /// Chance slow, lets `0x00B89E20` run. The cancel bits (0, 17) do not.
+    #[test]
+    fn wanted_gate_flags() {
+        assert!(wanted_gate(0, FLAG_17, 0.0));
+        assert!(wanted_gate(0, FLAG_1, 0.0));
+        assert!(wanted_gate(0, 0, 3.0));
+        assert!(!wanted_gate(0, 0, 0.0));
+        assert!(!wanted_gate(0, 1 | 1 << 17, 0.0));
+        assert!(!wanted_gate(0x8000, FLAG_17 | FLAG_1, 5.0));
+    }
+
+    /// `0x00B89E20`: manager mode 5 with `+0x1400` shuts Blade Mode; mode 5
+    /// alone or `+0x1400` in another mode do not.
+    #[test]
+    fn mode5_with_1400_blocks() {
+        let mut w = WorkBlock::default();
+        let mut h = Mock { lt: true, ..Default::default() };
+        let base = AllowedIn::default();
+        assert!(!blade_allowed(&mut h, &AllowedIn { mode: 5, v1400: 1, ..base }, &mut w));
+        assert!(blade_allowed(&mut h, &AllowedIn { mode: 5, ..base }, &mut w));
+        assert!(blade_allowed(&mut h, &AllowedIn { mode: 2, v1400: 1, ..base }, &mut w));
     }
 }

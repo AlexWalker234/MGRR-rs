@@ -138,7 +138,7 @@ impl Controller {
         let mut rejump: Option<f32> = None;
 
         // --- State logic (before the motion step) ---
-        match self.act {
+        match { self.act } {
             Act::Idle => {
                 // `IdleStatePl0010` (`0x00BCA750` / `0x00BAB570`): the exe
                 // never sheathes here by itself (no timer); a sheathe the
@@ -1032,9 +1032,10 @@ impl Controller {
                     }
                 }
             }
-            Act::Jump | Act::Fall { ninja: false } if self.blade_wanted => {
-                // The jump / fall inputs (`0x00BBF3B0` / `0x00BC02D0`): Blade
-                // Mode (`0x00B89E20` → `0x00B7E090`) in the air too.
+            Act::Jump | Act::Fall { .. } if (self.act != Act::Jump || self.air.step != 0) && self.blade_allowed_exe(pad, cam_yaw) => {
+                // The jump input (`0x00BBF3B0`, actions 4 / 5) past phase 0
+                // and the fall input (`0x00BC02D0`, actions 0xB / 0xD):
+                // `0x00B89E20` → `0x00B7E090(0)`, no ground test.
                 self.enter(Act::Blade, pad, cam_yaw);
             }
             // The aerial attacks (`0x00B86B00(1, 1, 1)`): from the jump past
@@ -1115,7 +1116,7 @@ impl Controller {
                         // The landing's input (`0x00C09520`): ground moves
                         // at its move-cancel window.
                         let (f0b, _) = self.player.flags();
-                        if let Some(next) = self.ground_choice(pad).filter(|n| !matches!(n, Act::Walk | Act::Run) || f0b & flag0::MOVE_CANCEL != 0) {
+                        if let Some(next) = self.ground_moves(pad).filter(|n| !matches!(n, Act::Walk | Act::Run) || f0b & flag0::MOVE_CANCEL != 0) {
                             self.enter(next, pad, cam_yaw);
                         }
                     }
@@ -1128,7 +1129,9 @@ impl Controller {
                     use super::exe_inputs::ExeInput;
                     let which = if a == 0x5B { ExeInput::AerialLight } else { ExeInput::AerialStrong };
                     self.exe_action_input(which, 1, pad, cam_yaw);
-                } else if self.blade_wanted {
+                } else if self.blade_wanted_exe(f0, pad, cam_yaw) {
+                    // The inputs `0x00C09520` (0x5D), `0x00C096E0` (0x5E),
+                    // `0x00B8D3B0` (0x60): `0x00B89F30` → `0x00B7E090(0)`.
                     self.enter(Act::Blade, pad, cam_yaw);
                 }
                 if matches!(self.act, Act::AirAttack { action: 0x5B | 0x5C }) && self.player.finished() {
@@ -1212,7 +1215,9 @@ impl Controller {
                         self.yaw = turn_toward(self.yaw, t, TURN_RATE, TURN_MAX, MOVE_TURN_THRESHOLD);
                     }
                 }
-                match self.ground_choice(pad) {
+                // `0x00C0F180`: Blade Mode by `0x00B89F30` (not `0x00B89E20`).
+                let blade = self.blade_wanted_exe(f0, pad, cam_yaw);
+                match if blade { Some(Act::Blade) } else { self.ground_moves(pad) } {
                     Some(next) if !matches!(next, Act::Walk | Act::Run) => self.enter(next, pad, cam_yaw),
                     Some(next) if f0 & flag0::MOVE_CANCEL != 0 => self.enter(next, pad, cam_yaw),
                     _ if self.air.land_run && len2 <= WALK_KEEP2 => self.enter(Act::Idle, pad, cam_yaw),
@@ -1275,7 +1280,13 @@ impl Controller {
                     break 'attack;
                 }
                 let parry = self.work.pad.counters.light_press > 0 && f0 & (flag0::COMBO | flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 && self.parry_wanted(pad);
-                let next = if parry || (self.blade_wanted && self.body.grounded && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0) {
+                // The inputs of 0x4F / 0x50 / 0x51 / 0x52 (`0x00C088E0`,
+                // `0x00C08B10`, `0x00C0FFA0`, `0x00C09080`) and 0x7B
+                // (`0x00C0AD40`): no parry (`0x00B8CD60`), then `0x00B89F30`
+                // (inferred: phase 1, the attack's step 0 ran when it was
+                // entered).
+                let blade = !parry && self.blade_wanted_exe(f0, pad, cam_yaw);
+                let next = if parry || blade {
                     None
                 } else {
                     self.attack_transition(chain, w1, w25, x, y)
@@ -1283,11 +1294,11 @@ impl Controller {
                 if chain == Chain::Rush {
                     self.rush_tick(pad);
                 }
-                if self.blade_wanted && self.body.grounded && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 {
-                    self.enter(Act::Blade, pad, cam_yaw);
-                } else if self.work.pad.counters.light_press > 0 && f0 & (flag0::COMBO | flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 && self.parry_wanted(pad) {
+                if parry {
                     // Parry out of an attack (`0x00B8CD60` from the attack steps).
                     self.enter(Act::Guard, pad, cam_yaw);
+                } else if blade {
+                    self.enter(Act::Blade, pad, cam_yaw);
                 } else if let Some(n) = next {
                     self.enter(n, pad, cam_yaw);
                 } else if chain == Chain::Link && self.player.finished() {
@@ -1304,7 +1315,7 @@ impl Controller {
                 } else if self.jump_buffer > 0 && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 {
                     self.enter(Act::Jump, pad, cam_yaw);
                 } else if f0 & flag0::MOVE_CANCEL != 0 && moving {
-                    let next = self.ground_choice(pad).unwrap_or(Act::Idle);
+                    let next = self.ground_moves(pad).unwrap_or(Act::Idle);
                     self.enter(next, pad, cam_yaw);
                 } else if self.player.finished() {
                     self.enter(Act::Idle, pad, cam_yaw);

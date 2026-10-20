@@ -27,7 +27,6 @@ use super::*;
 mod bit {
     pub const COMBO: u32 = 1 << 1;
     pub const RUN_WINDOW: u32 = 1 << 17;
-    pub const BLADE_GATE: u32 = 1 << 23;
     pub const SPECIAL: u32 = 1 << 25;
     pub const JUMP_WINDOW: u32 = 1 << 28;
     pub const NO_PARRY: u32 = 1 << 31;
@@ -64,13 +63,10 @@ impl Controller {
         self.work.pad.counters.light_press > 0 && f0 & bit::NO_PARRY == 0 && self.parry_wanted(pad)
     }
 
-    /// Original: 0x00B89F30
-    ///
-    /// Blade Mode wanted from the special inputs: `Flag0` bit 23 or 1, or the
-    /// chance slow running (`+0x341C` > 0), and `0x00B89E20`.
-    fn blade_gated(&self, f0: u32) -> bool {
-        let gate = f0 & (bit::BLADE_GATE | bit::COMBO) != 0 || self.slow.hit_frames > 0.0;
-        self.blade_wanted && self.body.grounded && gate
+    /// Blade Mode wanted from the special inputs: `0x00B89F30`
+    /// (`Controller::blade_wanted_exe`).
+    fn blade_gated(&mut self, f0: u32, pad: &PadState, cam_yaw: f32) -> bool {
+        self.blade_wanted_exe(f0, pad, cam_yaw)
     }
 
     /// Original: 0x00C070A0
@@ -147,7 +143,7 @@ impl Controller {
             return;
         }
         // `0x00C09930`.
-        if self.blade_gated(f0) {
+        if self.blade_gated(f0, pad, cam_yaw) {
             self.enter(Act::Blade, pad, cam_yaw);
             return;
         }

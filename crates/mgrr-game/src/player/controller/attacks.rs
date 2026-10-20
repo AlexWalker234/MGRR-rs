@@ -59,12 +59,19 @@ impl Controller {
     }
 
     /// Ground action from the input, if any (the transitions shared by the
-    /// ground states).
-    pub(super) fn ground_choice(&self, pad: &PadState) -> Option<Act> {
-        // Blade Mode while the binding is held (LT / Shift).
-        if self.blade_wanted && self.body.grounded {
+    /// ground states), with the idle / walk / run inputs' Blade Mode first:
+    /// `0x00C0EB60` / `0x00C0ED60` / `0x00C0EEF0` call `0x00B89E20`
+    /// directly (no motion-flag gate, no ground test).
+    pub(super) fn ground_choice(&mut self, pad: &PadState) -> Option<Act> {
+        if self.blade_allowed_exe(pad, 0.0) {
             return Some(Act::Blade);
         }
+        self.ground_moves(pad)
+    }
+
+    /// [`Controller::ground_choice`] without Blade Mode: for the inputs that
+    /// took theirs through `0x00B89F30` already (attacks, landings).
+    pub(super) fn ground_moves(&self, pad: &PadState) -> Option<Act> {
         // The jump input `0x00B94500(1, 1, 1)` tests the free-run entry first:
         // outside the free run, the run button held with the stick pushed
         // (`0x00B8A4C0`) enters it and the press is gone; in the free run

@@ -153,10 +153,9 @@ impl InputsEngine for CtlInputs<'_> {
     fn action(&mut self) -> u32 {
         exe_of_act(self.c.act)
     }
-    /// `0x00B89F30`: motion flag `0x17` or 1, or the chance slow, and `0x00B89E20`.
+    /// `0x00B89F30` (`Controller::blade_wanted_exe`).
     fn blade_air(&mut self) -> bool {
-        let gate = self.motion_flag(0x17) || self.motion_flag(1) || self.c.slow.hit_frames > 0.0;
-        gate && self.blade_allowed()
+        self.c.blade_wanted_exe(self.f0, self.pad, 0.0)
     }
     /// `0x00B89E20` (`Controller::blade_allowed_exe`).
     fn blade_allowed(&mut self) -> bool {

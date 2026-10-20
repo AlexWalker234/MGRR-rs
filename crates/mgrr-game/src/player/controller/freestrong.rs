@@ -18,7 +18,6 @@ mod bit {
     pub const COMBO: u32 = 1 << 1;
     pub const PARRY_WINDOW: u32 = 1 << 11;
     pub const RUN_WINDOW: u32 = 1 << 17;
-    pub const BLADE_GATE: u32 = 1 << 23;
     pub const JUMP_WINDOW: u32 = 1 << 28;
     pub const NO_PARRY: u32 = 1 << 31;
 }
@@ -88,10 +87,8 @@ impl Controller {
                 }
             }
         }
-        let blade_gate = flag(bit::BLADE_GATE) || flag(bit::COMBO) || self.slow.hit_frames > 0.0;
-        let blade = self.blade_wanted && self.body.grounded && blade_gate;
-        // Input `0x79`: Blade Mode first.
-        if second && blade {
+        // Input `0x79` (`0x00C0B820`): Blade Mode first (`0x00B89F30`).
+        if second && self.blade_wanted_exe(f0, pad, cam_yaw) {
             self.enter(Act::Blade, pad, cam_yaw);
             return;
         }
@@ -111,7 +108,7 @@ impl Controller {
             // (`0x00B7E090(0)`); inside it, with the gates (`0x00BC32B0`,
             // `0x00BDA140`, `0x00416D50(0)`), the Zangeki jump
             // (`zangeki_jump.rs`). Nothing else runs this tick.
-            if blade {
+            if self.blade_wanted_exe(f0, pad, cam_yaw) {
                 if !flag(bit::PARRY_WINDOW) {
                     self.enter(Act::Blade, pad, cam_yaw);
                 } else if self.zangeki_jump_allowed() {

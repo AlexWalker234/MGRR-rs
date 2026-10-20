@@ -160,17 +160,31 @@ impl Controller {
         true
     }
 
-    /// Blade Mode may start: the duel and hit-stop gates, the work's hold
-    /// `+0x2F0` (dropped once LT is let go), then LT (`0x00B7A500`). The
-    /// state-machine mode (`0x00C13920` vfunc `+0x68`), `+0x1400`, `+0x3450`,
-    /// `+0x3860`, `+0x405C` and `+0x40B8` have no port home (0).
+    /// `+0x341C` (m_ChanceSlowTime, set by `0x00B85350`): the port's slow
+    /// timer, except a script's group scale (not `0x00B85350`).
+    pub(super) fn chance_slow_time(&self) -> f32 {
+        if self.slow.scripted { 0.0 } else { self.slow.timer }
+    }
+
+    /// Blade Mode may start: the duel and Chance-slow gates, mode 5 with
+    /// `+0x1400`, the work's hold `+0x2F0` (dropped once LT is let go), then
+    /// LT (`0x00B7A500`). The mode is the player manager's slot 2
+    /// (`0x00C13920` vfunc `+0x68`), `+0x1400` the pad work's. `+0x405C` is
+    /// 0 in the exe outside the constructor and its own countdown in
+    /// `0x00C064C0` (no other writer), so 0 is its value. Not ported (0):
+    /// `+0x3450` (argument 4 of `0x00B85350`; `Slow::start` does not carry
+    /// it), `+0x3860` (set only by `0x00B7CCC0`, the overheat-in vtable
+    /// slot) and `+0x40B8` (set by `0x00B95140` when the event QTE returns
+    /// to the fall 0xB; the port's return is the caller's scripted event).
     /// Original: 0x00B89E20 (Blade Mode allowed)
     pub(super) fn blade_allowed_exe(&mut self, pad: &PadState, cam_yaw: f32) -> bool {
         let i = AllowedIn {
             flags_090: self.flags_090(),
             flags_094: self.game_flags.f094,
             flags_060: self.game_flags.f060,
-            hit_frames: self.slow.hit_frames,
+            hit_frames: self.chance_slow_time(),
+            mode: self.manager.sub_weapon_kind(),
+            v1400: self.work.f1400 as i32,
             ..Default::default()
         };
         let mut w = self.zctx.block;
@@ -181,6 +195,15 @@ impl Controller {
         };
         self.zctx.block.w0bc = w.w0bc;
         ok
+    }
+
+    /// Blade Mode wanted from the attack / air / special inputs: not under
+    /// `DAT_01BEA090` bit 15; motion flag 0x17 or 1, or the Chance slow
+    /// running (`+0x341C` > 0); then `0x00B89E20` (only reached past those).
+    /// `f0` is the motion's `Flag0` (`0x00A8C760(n)` = bit n).
+    /// Original: 0x00B89F30 (Blade Mode wanted from the action inputs)
+    pub(super) fn blade_wanted_exe(&mut self, f0: u32, pad: &PadState, cam_yaw: f32) -> bool {
+        bio::wanted_gate(self.flags_090(), f0, self.chance_slow_time()) && self.blade_allowed_exe(pad, cam_yaw)
     }
 }
 
@@ -255,5 +278,59 @@ mod tests {
         assert!(until_out(&mut c, &none, &w, 120), "Blade Mode kept: {:?}", c.act);
         assert_eq!(c.act, Act::Fall { ninja: false });
         assert_eq!((c.zctx.block.w0fb, c.zctx.block.w062), (0, 0));
+    }
+
+    fn ground() -> CollisionWorld {
+        super::super::tests::box_world(&[(Vec3::new(-50.0, -1.0, -50.0), Vec3::new(50.0, 0.0, 50.0))])
+    }
+
+    /// `0x00B89E20` from the idle input: manager mode 5 (slot 2) with the
+    /// pad work's `+0x1400` keeps Raiden out of Blade Mode; mode 5 alone
+    /// lets LT in.
+    #[test]
+    #[ignore]
+    fn mode5_with_1400_keeps_lt_out() {
+        let mut c = controller(Vec3::ZERO);
+        let w = ground();
+        for _ in 0..5 {
+            c.tick(&PadState::default(), 0.0, &w);
+        }
+        c.manager.sub_weapon = 5;
+        c.work.f1400 = 1;
+        let lt = PadState { held: action::BLADE_MODE, pressed: action::BLADE_MODE, ..Default::default() };
+        c.tick(&lt, 0.0, &w);
+        assert_ne!(c.act, Act::Blade);
+        c.work.f1400 = 0;
+        c.tick(&lt, 0.0, &w);
+        assert_eq!(c.act, Act::Blade);
+    }
+
+    /// `0x00B89F30` in the light string's input: LT alone does not enter
+    /// Blade Mode outside motion flags 0x17 / 1 (and no Chance slow); the
+    /// old homemade gate took the cancel bits 0 / 17 instead.
+    #[test]
+    #[ignore]
+    fn attack_blade_needs_flag_17_or_1() {
+        let mut c = controller(Vec3::ZERO);
+        let w = ground();
+        for _ in 0..5 {
+            c.tick(&PadState::default(), 0.0, &w);
+        }
+        let light = PadState { held: action::LIGHT_ATTACK, pressed: action::LIGHT_ATTACK, ..Default::default() };
+        c.tick(&light, 0.0, &w);
+        assert!(matches!(c.act, Act::Attack { .. }), "{:?}", c.act);
+        let lt = PadState { held: action::BLADE_MODE, ..Default::default() };
+        for _ in 0..120 {
+            let (f0, _) = c.player.flags();
+            let gate = bio::wanted_gate(0, f0, c.chance_slow_time());
+            c.tick(&lt, 0.0, &w);
+            if c.act == Act::Blade {
+                assert!(gate, "Blade Mode outside flags 0x17 / 1");
+                return;
+            }
+            if !matches!(c.act, Act::Attack { .. }) {
+                break;
+            }
+        }
     }
 }
