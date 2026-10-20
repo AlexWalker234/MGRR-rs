@@ -57,6 +57,7 @@ mod parkour;
 mod tower;
 mod freestrong;
 mod action_inputs;
+mod exe_inputs;
 mod zangeki_jump;
 mod zangeki_vault;
 pub mod avoid_vault;

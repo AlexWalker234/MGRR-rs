@@ -5601,8 +5601,8 @@
 0x00B8CC70	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8CD60	translated	
 0x00B8CED0	partial	raiden: attack homing (target part radius / reach +0x1380 / +0x1384 as 0)
-0x00B8D240	partial	Raiden action inputs: typed on RaidenWork (player/raiden_action_work.rs); the controller's own handlers (controller/action_inputs.rs, attacks.rs) run instead, the tail calls the exe jump input; missing: exe action-id -> Act map, vtable +0x34C
-0x00B8D2F0	partial	Raiden action inputs: typed on RaidenWork (player/raiden_action_work.rs); the controller's own handlers (controller/action_inputs.rs, attacks.rs) run instead, the tail calls the exe jump input; missing: exe action-id -> Act map, vtable +0x34C
+0x00B8D240	translated	Raiden aerial light input 0x5B: typed and live from tick.rs AirAttack via controller/exe_inputs.rs; step (vt+0x320) answers false (controller lands), b86b00 arg 2 not traced
+0x00B8D2F0	translated	Raiden aerial strong input 0x5C: typed and live via controller/exe_inputs.rs (bounce +0x894 from +0x27C0 = attack_hit); step answers false
 0x00B8D3B0	partial	Raiden action inputs: typed on RaidenWork (player/raiden_action_work.rs); the controller's own handlers (controller/action_inputs.rs, attacks.rs) run instead, the tail calls the exe jump input; missing: exe action-id -> Act map, vtable +0x34C
 0x00B8DAA0	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
 0x00B8DBB0	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
@@ -6379,9 +6379,9 @@
 0x00C09F10	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
 0x00C09F70	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0A140	not in port	Raiden: action inputs (action 0x68: entered by the QTE mapper 0x00BF75D0 / other classes, not traced)
-0x00C0A340	partial	Raiden action inputs: typed on RaidenWork (player/raiden_action_work.rs); the controller's own handlers (controller/action_inputs.rs, attacks.rs) run instead, the tail calls the exe jump input; missing: exe action-id -> Act map, vtable +0x34C
+0x00C0A340	translated	Raiden action input 0x69..0x6C: typed (raiden_action_work.rs) and live from controller/action_inputs.rs via controller/exe_inputs.rs (exe action id -> Act map); inferred: phase 1, vt+0x320/+0x1D4 answers (controller physics)
 0x00C0A740	not in port	Raiden: action inputs (action 0x6D: entered only from 0x006AD880, outside Raiden)
-0x00C0A9A0	partial	Raiden action inputs: typed on RaidenWork (player/raiden_action_work.rs); the controller's own handlers (controller/action_inputs.rs, attacks.rs) run instead, the tail calls the exe jump input; missing: exe action-id -> Act map, vtable +0x34C
+0x00C0A9A0	translated	Raiden action input 0x6E: typed and live via controller/exe_inputs.rs; vt+0x34C (forced event) answers false (not modelled), phase 1 inferred
 0x00C0AB70	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0AD40	partial	Raiden action inputs: typed on RaidenWork (player/raiden_action_work.rs); the controller's own handlers (controller/action_inputs.rs, attacks.rs) run instead, the tail calls the exe jump input; missing: exe action-id -> Act map, vtable +0x34C
 0x00C0AF10	translated	Raiden: repeated small functions (functions.md raiden pass)

@@ -1,0 +1,262 @@
+//! The exe's typed action inputs (`player::raiden_action_work`) run on the controller:
+//! the map from `Pl0000` action ids (the behaviour table `0x00C054D4`, the requests of
+//! `0x00A8CAF0`) to [`Act`], and the [`InputsEngine`] answers from the controller's
+//! state.
+//!
+//! The typed input runs on a copy of `Controller::work` (the engine answers need the
+//! live one); the words the input itself writes (`+0xB78`, `+0x894`) are copied back.
+//! The first action an input requests wins (the inputs return after their request).
+
+use super::*;
+use crate::player::raiden_action_work::InputsEngine;
+
+/// The controller state of a `Pl0000` action id, where the port has one. `cur` is the
+/// state running (the id of an attack / air action keeps its variant).
+pub(super) fn act_of_exe(id: u32, cur: Act) -> Option<Act> {
+    Some(match id {
+        2 => Act::Walk,
+        3 => Act::Run,
+        // 4 the jump, 5 the jump out of the free run (`Controller::enter` makes 4 into 5).
+        4 | 5 => Act::Jump,
+        // `0xB` / `0xD` the falls, `0xC` / `0xE` the landings (`0x00C104B0`).
+        0xB | 0xD => Act::Fall { ninja: false },
+        0xC | 0xE => Act::Land,
+        0x38 => Act::TowerBrake,
+        0x39 => Act::TowerJump,
+        0x3A => Act::TowerRun,
+        0x3D | 0x3E => Act::MissileRun,
+        0x4F => Act::Attack { chain: Chain::Light, step: 0 },
+        0x50 => Act::Attack { chain: Chain::Link, step: 0 },
+        0x51 => Act::Attack { chain: Chain::Strong, step: 0 },
+        0x52 => Act::Attack { chain: Chain::Rush, step: 0 },
+        0x5B..=0x5E => Act::AirAttack { action: id },
+        0x61 => Act::Attack { chain: Chain::Directional, step: 0 },
+        0x6B | 0x6C => match cur {
+            Act::Attack { chain: Chain::Special, .. } => cur,
+            _ => return None,
+        },
+        0x79 => Act::FreeStrong { second: true },
+        0x7A => Act::FreeStrong { second: false },
+        0x7B => Act::Attack { chain: Chain::Duel, step: 0 },
+        0xB7 => Act::Guard,
+        0xB8 => Act::Parry { perfect: true },
+        0xB9 | 0xBA => Act::Parry { perfect: false },
+        0xC5..=0xDA => Act::Damage,
+        0xDF | 0xFB => Act::Event,
+        _ => return None,
+    })
+}
+
+/// The `Pl0000` action id of a controller state (`0x00A8CAB0`), 0 where the port has
+/// no single id.
+pub(super) fn exe_of_act(a: Act) -> u32 {
+    match a {
+        Act::Walk => 2,
+        Act::Run => 3,
+        Act::Jump => 4,
+        Act::Fall { .. } => 0xB,
+        Act::Land => 0xC,
+        Act::TowerBrake => 0x38,
+        Act::TowerJump => 0x39,
+        Act::TowerRun => 0x3A,
+        Act::AirAttack { action } => action,
+        Act::Attack { chain: Chain::Light, .. } => 0x4F,
+        Act::Attack { chain: Chain::Link, .. } => 0x50,
+        Act::Attack { chain: Chain::Strong, .. } => 0x51,
+        Act::Attack { chain: Chain::Rush, .. } => 0x52,
+        Act::Attack { chain: Chain::Directional, .. } => 0x61,
+        Act::Attack { chain: Chain::Duel, .. } => 0x7B,
+        Act::FreeStrong { second } => if second { 0x79 } else { 0x7A },
+        Act::Guard => 0xB7,
+        Act::Parry { perfect } => if perfect { 0xB8 } else { 0xB9 },
+        Act::Damage => 0xC5,
+        _ => 0,
+    }
+}
+
+/// Which typed input runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ExeInput {
+    /// `0x00C0A340` (`0x69`..`0x6C`).
+    C0A340,
+    /// `0x00C0A9A0` (`0x6E`).
+    C0A9A0,
+    /// `0x00B8D240` (`0x5B`).
+    AerialLight,
+    /// `0x00B8D2F0` (`0x5C`).
+    AerialStrong,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Next {
+    Enter(Act),
+    /// An aerial attack from `0x00B86B00` (`start_air_attack`'s `again`).
+    Air(u32, bool),
+}
+
+struct CtlInputs<'a> {
+    c: &'a mut Controller,
+    pad: &'a PadState,
+    f0: u32,
+    f1: u32,
+    next: Option<Next>,
+    /// The tail (`0x00B94500` called): its chooser takes a press at any time.
+    tail: bool,
+}
+
+impl CtlInputs<'_> {
+    fn request(&mut self, n: Next) {
+        if self.next.is_none() {
+            self.next = Some(n);
+        }
+    }
+}
+
+impl InputsEngine for CtlInputs<'_> {
+    fn motion_flag(&mut self, bit: u32) -> bool {
+        match bit {
+            0..=31 => self.f0 >> bit & 1 != 0,
+            32..=63 => self.f1 >> (bit - 32) & 1 != 0,
+            _ => false,
+        }
+    }
+    /// inferred: the controller's air / ground physics lands the actions, so the step
+    /// never reports its end here.
+    fn step(&mut self, _dt: f32) -> bool {
+        false
+    }
+    /// `0x00B8CD60`: the stance `0xB7` on the parry buffer with the target in reach.
+    /// inferred: true once it requested the stance (the decompile returns 0; its callers
+    /// stop on true).
+    fn parry(&mut self) -> bool {
+        if self.next.is_none() && self.c.parry_input(self.pad, self.f0) {
+            self.request(Next::Enter(Act::Guard));
+            return true;
+        }
+        false
+    }
+    fn set_action(&mut self, id: u32) {
+        let id = if id == 3 && !self.c.run_allowed() { 2 } else { id };
+        if let Some(a) = act_of_exe(id, self.c.act) {
+            self.request(Next::Enter(a));
+        }
+    }
+    fn action(&mut self) -> u32 {
+        exe_of_act(self.c.act)
+    }
+    /// `0x00B89F30`: motion flag `0x17` or 1, or the chance slow, and `0x00B89E20`.
+    fn blade_air(&mut self) -> bool {
+        let gate = self.motion_flag(0x17) || self.motion_flag(1) || self.c.slow.hit_frames > 0.0;
+        gate && self.blade_allowed()
+    }
+    /// `0x00B89E20`: not in the duel (`DAT_01BEA090 & 0x10`) and the Blade Mode input
+    /// (`0x00B7A500`); its other gates are not modelled.
+    fn blade_allowed(&mut self) -> bool {
+        !self.c.duel && self.c.blade_wanted
+    }
+    fn start_blade(&mut self) {
+        self.request(Next::Enter(Act::Blade));
+    }
+    /// `0x00B86B00(a, b, c, d)`: `a` lets the light, `c` the strong through.
+    /// inferred: `b` is not traced; the light goes on in the string while a `0x5B`
+    /// plays (`air_attack_choice`'s `again`), as the port's aerial code had it.
+    fn b86b00(&mut self, a: u32, _b: u32, c: u32, _d: u32) -> bool {
+        let again = self.c.act == (Act::AirAttack { action: 0x5B });
+        match self.c.air_attack_choice(self.pad, a != 0, again, c != 0) {
+            Some(x) => {
+                self.request(Next::Air(x, again));
+                true
+            }
+            None => false,
+        }
+    }
+    fn chooser(&mut self, _cfg: Option<&[u32; 10]>) -> bool {
+        match self.c.chooser(self.pad, self.f0, self.tail) {
+            Some(a) => {
+                self.request(Next::Enter(a));
+                true
+            }
+            None => false,
+        }
+    }
+    fn jump_input(&mut self, jump: bool, free_run: bool) -> bool {
+        self.tail = true;
+        match self.c.jump_input(jump, free_run) {
+            Some(a) => {
+                self.request(Next::Enter(a));
+                true
+            }
+            None => false,
+        }
+    }
+    /// inferred: `vtable +0x3EC` as the port's tail had it: the run button held with
+    /// the stick pushed.
+    fn free_run_allowed(&mut self) -> bool {
+        self.c.moving(self.pad) && self.pad.held(action::NINJA_RUN)
+    }
+    fn start_free_run(&mut self) {
+        self.request(Next::Enter(Act::NinjaRun));
+    }
+    fn leave(&mut self) {
+        self.request(Next::Enter(Act::Idle));
+    }
+    fn blade_mode(&mut self) -> bool {
+        self.c.act == Act::Blade
+    }
+}
+
+impl Controller {
+    /// Runs the typed input `which` for this tick; `phase` is the action's phase as the
+    /// exe input reads it (`+0x61C`). True when it changed the state.
+    pub(super) fn exe_action_input(&mut self, which: ExeInput, phase: u32, pad: &PadState, cam_yaw: f32) -> bool {
+        let (f0, f1) = self.player.flags();
+        let mut w = self.work.clone();
+        w.phase = phase;
+        w.inputs.bounce = 0.0;
+        w.inputs.f27c0 = self.attack_hit as u32;
+        let g = self.game_flags.clone();
+        let next = {
+            let mut e = CtlInputs { c: self, pad, f0, f1, next: None, tail: false };
+            match which {
+                ExeInput::C0A340 => w.action_input_c0a340(&g, &mut e),
+                ExeInput::C0A9A0 => w.action_input_c0a9a0(&g, &mut e),
+                ExeInput::AerialLight => w.aerial_light(&mut e),
+                ExeInput::AerialStrong => w.aerial_strong(&mut e),
+            }
+            e.next
+        };
+        self.work.inputs.fb78 = w.inputs.fb78;
+        if w.inputs.bounce != 0.0 {
+            // `+0x894`: the strong's bounce on a landed blow.
+            self.air.vel.y = w.inputs.bounce;
+        }
+        match next {
+            Some(Next::Enter(a)) => {
+                self.enter(a, pad, cam_yaw);
+                true
+            }
+            Some(Next::Air(x, again)) => {
+                self.start_air_attack(x, again, pad, cam_yaw);
+                true
+            }
+            None => false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exe_ids_round_trip() {
+        for id in [2u32, 3, 4, 0xB, 0xC, 0x38, 0x39, 0x3A, 0x4F, 0x50, 0x51, 0x52, 0x5B, 0x5C, 0x61, 0x7A, 0x79, 0x7B, 0xB7, 0xB8, 0xB9, 0xC5] {
+            let a = act_of_exe(id, Act::Idle).unwrap();
+            assert_eq!(exe_of_act(a), id, "{id:#x}");
+        }
+        assert_eq!(act_of_exe(5, Act::Idle), Some(Act::Jump));
+        assert_eq!(act_of_exe(0xE, Act::Idle), Some(Act::Land));
+        assert_eq!(act_of_exe(6, Act::Idle), None);
+        assert_eq!(act_of_exe(0x6C, Act::Idle), None);
+    }
+}

@@ -1092,11 +1092,6 @@ impl Controller {
                 if a != 0x5D {
                     self.air_attack_turn(pad, target_yaw, h);
                 }
-                // `0x00B8D2F0`: a blow of the strong landed (`+0x27C0`) →
-                // vertical velocity 0.3.
-                if a == 0x5C && self.attack_hit {
-                    self.air.vel.y = 0.3;
-                }
                 if a == 0x5D {
                     // `0x00B99960`: the dive. Rising (steps 0 / 1) and its
                     // loop (3): horizontal × 0.97, vertical × 0.994; outside
@@ -1138,15 +1133,16 @@ impl Controller {
                         }
                     }
                 }
-                if self.blade_wanted {
+                if a == 0x5B || a == 0x5C {
+                    // The inputs `0x00B8D240` / `0x00B8D2F0`, typed: parry, Blade Mode
+                    // (`0x00B89F30`), the combo window's `0x00B86B00`, the strong's
+                    // bounce on a landed blow (`+0x27C0` → `+0x894` = 0.3). inferred:
+                    // phase 1 (step 0 ran when the attack was entered).
+                    use super::exe_inputs::ExeInput;
+                    let which = if a == 0x5B { ExeInput::AerialLight } else { ExeInput::AerialStrong };
+                    self.exe_action_input(which, 1, pad, cam_yaw);
+                } else if self.blade_wanted {
                     self.enter(Act::Blade, pad, cam_yaw);
-                } else if a != 0x5D && f0 & flag0::COMBO != 0 {
-                    // In the combo window `0x00B86B00(1, 0, 1)` (the light
-                    // goes on) / `(1, 1, 1)` (the strong).
-                    let again = a == 0x5B;
-                    if let Some(next) = self.air_attack_choice(pad, true, again, true) {
-                        self.start_air_attack(next, again, pad, cam_yaw);
-                    }
                 }
                 if matches!(self.act, Act::AirAttack { action: 0x5B | 0x5C }) && self.player.finished() {
                     // The unit's end: the fall `0xB`.
