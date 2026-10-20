@@ -50,7 +50,7 @@ impl Controller {
     pub(super) fn has_action_input(chain: Chain, unit: u32) -> bool {
         use super::super::combo::{DASH_LIGHT_UNIT, DASH_STRONG_UNIT};
         match chain {
-            Chain::Directional | Chain::Special => true,
+            Chain::Directional | Chain::Special | Chain::Duel => true,
             Chain::Skill => matches!(unit, DASH_LIGHT_UNIT | DASH_STRONG_UNIT),
             _ => false,
         }
@@ -117,7 +117,7 @@ impl Controller {
         Some(if self.run_allowed() && pad.stick_len2() > RUN_THRESHOLD * RUN_THRESHOLD { Act::Run } else { Act::Walk })
     }
 
-    /// Original: 0x00C09930, 0x00C0A340, 0x00C0A9A0
+    /// Original: 0x00C09930, 0x00C0A340, 0x00C0A9A0, 0x00C0AD40
     ///
     /// One tick of the input of `0x61`, `0x69`..`0x6C` or `0x6E` (after the
     /// execute's turn in `tick.rs`); the action ends at its motion's end
@@ -128,7 +128,13 @@ impl Controller {
             // `0x00C0A340` / `0x00C0A9A0`, typed (`raiden_action_work`). inferred: phase
             // 1 (the port does not run the hold follow-up's phases 6 / 7 of `0x00B9B1D0`).
             use super::exe_inputs::ExeInput;
-            let which = if unit == DASH_STRONG_UNIT { ExeInput::C0A9A0 } else { ExeInput::C0A340 };
+            let which = if chain == Chain::Duel {
+                ExeInput::C0AD40
+            } else if unit == DASH_STRONG_UNIT {
+                ExeInput::C0A9A0
+            } else {
+                ExeInput::C0A340
+            };
             if !self.exe_action_input(which, 1, pad, cam_yaw) && self.player.finished() {
                 self.enter(Act::Idle, pad, cam_yaw);
             }

@@ -263,10 +263,9 @@ impl Controller {
             // (`controller/action_inputs.rs`); the other skill attacks'
             // inputs (`0x53`, `0x74`, `0x75`) are not in this group: they run
             // to their end.
-            // `0x00C0AD40` (input `0x7B`): the chooser on every frame, so a
-            // press starts the next `0x7B` at once.
-            Chain::Duel => (x || y).then_some(Act::Attack { chain: Chain::Duel, step: 0 }),
-            Chain::Rush | Chain::Special | Chain::Directional | Chain::Skill => None,
+            // `0x00C0AD40` (input `0x7B`) runs typed (`exe_inputs`, `ExeInput::C0AD40`):
+            // the chooser inside its window re-enters `0x7B`.
+            Chain::Duel | Chain::Rush | Chain::Special | Chain::Directional | Chain::Skill => None,
         }
     }
 

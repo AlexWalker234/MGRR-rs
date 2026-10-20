@@ -5651,7 +5651,7 @@
 0x00B90C80	replaced	Raiden: state destructor
 0x00B90CA0	replaced	Raiden: state destructor
 0x00B90CC0	replaced	Raiden: state destructor
-0x00B90D00	partial	raiden: DashStatePl0010 init (+0x90 timer)
+0x00B90D00	partial	raiden: DashStatePl0010 init: typed raiden_body_states::dash_init (all words); live keeps only +0x90
 0x00B90DF0	replaced	Raiden: state destructor
 0x00B90E10	replaced	raiden: DeadStatePl0010 (Zangeki cuts off): death leaves Blade Mode (Zangeki execute's life < 1 exit, the damage handler's 0xDA)
 0x00B90EA0	replaced	raiden: DeadStatePl0010 (Zangeki cuts off): death leaves Blade Mode (Zangeki execute's life < 1 exit, the damage handler's 0xDA)
@@ -5797,7 +5797,7 @@
 0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing not)
 0x00B99960	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
 0x00B99D60	translated	player/aerial_attack_5e.rs
-0x00B9BFD0	partial	Raiden duel input: exe logic in raiden_action_work (DUEL_INPUT_CHOOSER_CFG, chooser_window); the live chooser (controller/action_inputs.rs) does not test the window yet
+0x00B9BFD0	translated	Raiden duel input 0x7B: live (controller ExeInput::C0AD40 -> raiden_action_work, chooser window DUEL_INPUT_CHOOSER_CFG in exe_inputs chooser; +0x39E0 taken 0, only ever cleared)
 0x00B9D240	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
 0x00B9D430	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
 0x00B9D610	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -5823,7 +5823,7 @@
 0x00BA8B00	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA8BB0	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00BA8C40	translated	Raiden: repeated small functions (functions.md raiden pass)
-0x00BA8CD0	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
+0x00BA8CD0	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
 0x00BA8E20	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA8EF0	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA8FF0	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
@@ -5843,7 +5843,7 @@
 0x00BA9BF0	partial	raiden: ninja-run sheathe (0x487 on layer 4 not played)
 0x00BA9E10	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA9ED0	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BAA0F0	partial	raiden: DashStatePl0010 update (start / gear-up -> loop)
+0x00BAA0F0	partial	raiden: DashStatePl0010 update: typed raiden_body_states::dash_update (gear-up 0x36/0x3D/0x3E, bit-22 vtable +0x70 from proxy obj +0x550/+0x548, +0x24 0x25 -> -1); not wired (controller ninja run)
 0x00BAA250	translated	raiden: DashStatePl0010 exit
 0x00BAA3F0	translated	Raiden: dive roll / slide (player/controller.rs)
 0x00BAA4C0	translated	Raiden: dive roll / slide (player/controller.rs)
@@ -5853,9 +5853,9 @@
 0x00BAA8A0	translated	raiden: FreeFallStatePl0010 update
 0x00BAA9A0	translated	raiden: FreeFallStatePl0010 ground check
 0x00BAAA40	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BAAAD0	partial	raiden: GlobalStatePl0010 enter (mirror pairs, gravity x5)
-0x00BAAF90	partial	raiden: GlobalStatePl0010 exit (EST 8 stop, layers, gravity x0.75)
-0x00BAB090	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
+0x00BAAAD0	partial	raiden: GlobalStatePl0010 enter: mirror pairs + gravity x5 live; typed global_enter (ctx +0x40=2, +0x507C, attr bit 4); TLS refcount not
+0x00BAAF90	partial	raiden: GlobalStatePl0010 exit: gravity x0.75 live; typed global_exit (EST 8 0.2, layers 4/3/2, attr bit 4 off)
+0x00BAB090	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
 0x00BAB230	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAB310	partial	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAB440	partial	raiden: IdleStatePl0010 enter (unit 5 / 4; out of ZangekiState 0x44 unit 6 + +0x30 = 1: state +0x2C is the previous state id, written by 0x00D82410; not: the 0x00BAB310 unit when >= 0 (+0x34) beyond the NinjaStop case, +0x5080 = 1, DAT_01BEA090 bit 31 stops layers 5 / 4)
@@ -6109,15 +6109,15 @@
 0x00BC93E0	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC94A0	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC95C0	translated	Raiden: parkour post-executes (functions.md raiden pass)
-0x00BC9690	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
+0x00BC9690	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
 0x00BC97C0	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BC9860	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC9930	translated	
-0x00BC9C70	partial	raiden: DashStatePl0010 enter
+0x00BC9C70	partial	raiden: DashStatePl0010 enter: typed raiden_body_states::dash_enter (27-unit gear list, 0xA4/0xA5 branches unreachable, start 0x36, sheathe); not wired
 0x00BCA190	partial	Raiden: dive roll post (calls no foot effects; +0x560 fall velocity inferred from the roll displacement)
 0x00BCA480	translated	Raiden: parkour post-executes (functions.md raiden pass)
-0x00BCA620	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
-0x00BCA750	partial	raiden: IdleStatePl0010 execute (no sheathe; unit 7 after Blade Mode once the state time +0x8 > 1, the repeat per frame taken as a no-op (inferred); not: layer stops 8..11, the +0x4254 hip layer 0x00A96070 / unit 0xD, the 0x15 / 0x16 requests by +0x388 / +0x238 heights, the 0x32 / 0x19 / 0x4B request set when +0x24 != 5)
+0x00BCA620	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
+0x00BCA750	partial	raiden: IdleStatePl0010 execute: unit 7 tail live; typed raiden_body_states::idle_execute (layers 8..11 / +0xB74 request gate, +0x24 != 5 set 0x32/0x19/0x4B + +0x5080, hip unit 0xD, 0x15/0x16 height requests); gate + hip not wired (no layers 8..11 / records live)
 0x00BCAA10	partial	Landing [14]: parkour / dash / idle requests
 0x00BCAC70	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BCADE0	translated	LowOverJump end: FreeFall / dash / idle
@@ -6211,7 +6211,7 @@
 0x00BDC370	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDC910	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDC9E0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
-0x00BDCC40	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
+0x00BDCC40	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
 0x00BDCEA0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDD120	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BDD2F0	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)
@@ -6220,9 +6220,9 @@
 0x00BDE5D0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE790	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE9A0	translated	
-0x00BDEB40	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
+0x00BDEB40	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
 0x00BDEE30	documented	JumpStatePl0010: no R-00 input starts it from the free run (C07A90 requests action 5); port code removed
-0x00BDF1A0	partial	raiden: LandingStatePl0010 execute
+0x00BDF1A0	partial	raiden: LandingStatePl0010 execute: typed raiden_body_states::landing_execute (unit 100/0x66 requests, hip 0x80 by layer0 entry +0x28, foot fx); not wired
 0x00BDF390	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BDF470	translated	LowOverJump execute (foot effects behind the button: player/foot_fx.rs via controller foot_effects)
 0x00BDF590	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)
@@ -6236,7 +6236,7 @@
 0x00BE03C0	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE0670	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE08F0	translated	
-0x00BE09A0	partial	raiden: free-run Run state execute
+0x00BE09A0	partial	raiden: free-run Run execute: typed raiden_body_states::run_execute (0xE fall, turn 0.3/30deg, blend param, 0x16 after 1/6 s / 0x15 height requests, dash/idle 0x19); not wired; state ids 0x15/0x16 unnamed
 0x00BE0C60	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
 0x00BE0D50	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE0E30	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)
@@ -6359,7 +6359,7 @@
 0x00C05F10	partial	Raiden/Zangeki: event QTE execute (prelude + +0x500 from target +0x878 = PlayerNullCamera timed flag [port targets have none], exec_handler table, tail lengths; only events 8/9/0x24 dispatch; neck IK 0x00B7DA60 not)
 0x00C063C0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C064C0	partial	Raiden: main update; push-out sweep, decay bases 0.7/0.96, debug hit stops ported (raiden_main_update); missing: engine calls 0x00A8B7F0 0x00B87F20 0x00B93700 0x00BC27A0 0x00B954D0 0x00BE9130 0x00B7D1B0 0x00B88B90 0x00BEE8D0 etc., contact yaw operand, debug prints
-0x00C070A0	partial	
+0x00C070A0	partial	Raiden attack chooser: duel window (cfg words 4/6, flag 1 / 0x18+0x39E0) live in exe_inputs chooser; non-duel parts per functions.md
 0x00C07980	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C07A90	partial	Raiden free-run input: live from Act::NinjaRun (controller/exe_inputs.rs ExeInput::FreeRun); not live: phase areas (0x00C4FD00 list not loaded), kept mark +0x12B4 (0x00B90920), actions 6/0x60/0xB1 (no Act), manager mode (0 taken), +0x3860; NinjaStop keeps ground_choice
 0x00C07EE0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
@@ -6383,7 +6383,7 @@
 0x00C0A740	not in port	Raiden: action inputs (action 0x6D: entered only from 0x006AD880, outside Raiden)
 0x00C0A9A0	translated	Raiden action input 0x6E: typed and live via controller/exe_inputs.rs; vt+0x34C (forced event) answers false (not modelled), phase 1 inferred
 0x00C0AB70	translated	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0AD40	partial	Raiden duel input: exe logic in raiden_action_work (DUEL_INPUT_CHOOSER_CFG, chooser_window); the live chooser (controller/action_inputs.rs) does not test the window yet
+0x00C0AD40	translated	Raiden duel input 0x7B: live (controller ExeInput::C0AD40 -> raiden_action_work, chooser window DUEL_INPUT_CHOOSER_CFG in exe_inputs chooser; +0x39E0 taken 0, only ever cleared)
 0x00C0AF10	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B0E0	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B2B0	translated	Raiden: repeated small functions (functions.md raiden pass)

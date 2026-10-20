@@ -68,6 +68,8 @@ pub mod raiden_inputs;
 pub mod raiden_resets;
 pub mod raiden_rows_b10;
 pub mod raiden_b13;
+pub mod raiden_body_states;
+pub mod raiden_high_jump;
 pub mod engine_helpers_b13;
 pub mod raiden_pad;
 pub mod raiden_action_work;

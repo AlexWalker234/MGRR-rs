@@ -87,6 +87,8 @@ pub(super) enum ExeInput {
     AerialStrong,
     /// `0x00C07A90` (input `0x47`, the free run).
     FreeRun,
+    /// `0x00C0AD40` (input `0x7B`, Sam's duel attack).
+    C0AD40,
 }
 
 /// The player manager's mode (`0x00C13920` `vtable +0x68`).
@@ -178,8 +180,22 @@ impl InputsEngine for CtlInputs<'_> {
             None => false,
         }
     }
-    fn chooser(&mut self, _cfg: Option<&[u32; 10]>) -> bool {
-        match self.c.chooser(self.pad, self.f0, self.tail) {
+    /// Under Sam's duel (`DAT_01BEA090 & 0x10`) the chooser reads the presses only inside
+    /// the caller's window (`raw::chooser_window`: config words 4 / 6, motion flag 1 or
+    /// 0x18 with `+0x39E0`), at any time otherwise; outside the duel the port's
+    /// window rule (`Controller::chooser`) stays.
+    fn chooser(&mut self, cfg: Option<&[u32; 10]>) -> bool {
+        let mut any = self.tail;
+        if self.c.duel {
+            // `+0x39E0` is only ever cleared (see `player/glow.rs`): 0.
+            const F39E0: u32 = 0;
+            let open = raw::chooser_window(cfg.unwrap_or(&[0; 10]), self.motion_flag(1), self.motion_flag(0x18), F39E0);
+            if !open {
+                return false;
+            }
+            any = true;
+        }
+        match self.c.chooser(self.pad, self.f0, any) {
             Some(a) => {
                 self.request(Next::Enter(a));
                 true
@@ -281,6 +297,7 @@ impl Controller {
                 ExeInput::AerialLight => w.aerial_light(&mut e),
                 ExeInput::AerialStrong => w.aerial_strong(&mut e),
                 ExeInput::FreeRun => w.free_run_input(&mut e),
+                ExeInput::C0AD40 => w.action_input_c0ad40(&g, &mut e),
             }
             e.next
         };
