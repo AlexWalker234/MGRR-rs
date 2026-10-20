@@ -84,6 +84,9 @@ pub use datsu_chain::{CHAIN_BELOW, CHAIN_RADIUS};
 pub mod anim {
     pub const IDLE: u32 = 4;
     pub const IDLE_DRAWN: u32 = 5;
+    /// `IdleStatePl0010` out of Blade Mode (`0x00BAB440` unit 6, `0x00BCA750`
+    /// unit 7 once the state is past 1 frame).
+    pub const IDLE_FROM_ZANGEKI: [u32; 2] = [6, 7];
     pub const WALK_START: u32 = 29;
     pub const WALK_START_DRAWN: u32 = 28;
     pub const WALK_LOOP: u32 = 31;
@@ -622,6 +625,9 @@ pub struct Controller {
     pub air: ActionAir,
     /// The tick after a free-run turn (`TurnStatePl0010`): no second turn.
     idle_turned: Option<u64>,
+    /// `IdleStatePl0010 +0x30`: Idle was entered from `ZangekiState` (0x44, the
+    /// state's `+0x2C`): 1 = unit 6 playing, 2 = unit 7 started (`0x00BCA750`).
+    idle_from_zangeki: u8,
     /// `+0x41C0`: the last ground point `GroundTest` hit (`0x00B95720`).
     last_ground: Vec3,
     /// `+0x41E8`: the signed distance from `last_ground` while no ground is

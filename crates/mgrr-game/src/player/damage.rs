@@ -53,6 +53,10 @@ pub struct DamageWork {
     pub weight_timer: i32,
     /// `+0x3924`: the low-life slow has played (`0x00B7CC20`: below 30 %).
     pub low_life: bool,
+    /// `+0x3BC0`: the knock-flying hit was a launch (`0x00C04430`: `+0x90`
+    /// bit 21 sets it, bit 23 clears it); `0xD1` (`0x00BF4070`) reads it for
+    /// the rise 0.54 / the 22-frame apex hang and clears it.
+    pub launched: bool,
 }
 
 /// A hit record's level byte `+0x11` and flag words `+0x8C` / `+0x90`.
@@ -161,8 +165,13 @@ impl DamageWork {
         }
         // `+0x90`: bits 23 / 21 send Raiden flying (7), bit 29 the
         // knock-back `0xCB` (5).
-        if f90 & (0x80_0000 | 0x20_0000) != 0 {
+        if f90 & 0x80_0000 != 0 {
             level = 7;
+            self.launched = false;
+        }
+        if f90 & 0x20_0000 != 0 {
+            level = 7;
+            self.launched = true;
         }
         if f90 & 0x2000_0000 != 0 {
             level = 5;
@@ -407,6 +416,20 @@ mod tests {
         assert_eq!(w.react(hit, false, true, &mut rng).action, Some(0xD3));
         let mut w = DamageWork::default();
         assert_eq!(w.react(hit, false, false, &mut rng).action, Some(0xC6));
+    }
+
+    #[test]
+    fn launch_flag() {
+        let mut rng = crate::player::combo::Lcg(0);
+        let mut w = DamageWork::default();
+        let hit = |f90| HitIn { level: 0, dir: 0.0, damage: 10, f8c: 0, f90 };
+        assert_eq!(w.react(hit(0x20_0000), false, false, &mut rng).action, Some(0xD1));
+        assert!(w.launched);
+        assert_eq!(w.react(hit(0x80_0000), false, false, &mut rng).action, Some(0xD1));
+        assert!(!w.launched);
+        // Both bits: bit 21 is tested last.
+        w.react(hit(0xA0_0000), false, false, &mut rng);
+        assert!(w.launched);
     }
 
     #[test]

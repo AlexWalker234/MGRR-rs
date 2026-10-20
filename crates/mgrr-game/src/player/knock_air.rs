@@ -7,16 +7,21 @@
 //! off a rise; when the rise crosses 0 it stops at 0 and, with `+0x3BBC` set, clears it
 //! and starts the countdown `+0x3BC8` = `+0x3BC4`. Not rising: the countdown runs down
 //! by the rate while it is ≥ 0, and while it is still ≥ 0 the fall is only 0.05 of
-//! `+0x8A8`; the speed is then damped (`0x00FDC1F0`, the port's `AIR_DAMP^rate`, as
-//! the tower actions' share). Descending and standing (`0x008E2740` / the sweep
+//! `+0x8A8`; the speed is then damped by `0x00FDC1F0` (the CRT x87 `pow`, ST1^ST0):
+//! 0.999^rate (`DAT_0163E0C0`, the port's `AIR_DAMP^rate`, as the tower actions'
+//! share), 0.99^rate during the hang (`DAT_01641008`). A rise that crosses 0 after a
+//! frame with `+0x3808` set is first scaled by 0.5^rate (`DAT_01646BC0`), then set to
+//! 0 all the same (so it has no effect on the speed). Descending and standing (`0x008E2740` / the sweep
 //! `0x008EB310`): `+0x8A0` = 1, speed 0; standing after the proxy step x / z × 0.7.
 
 use super::controller::{AIR_DAMP, AIR_FALL};
 
 /// `0x00BF4070`: the hang's frames (`DAT` 15.0, 22.0 after a launch).
 pub const HANG_FRAMES: [f32; 2] = [15.0, 22.0];
-/// The fall's share during the hang (`0x00B7ADE0`).
+/// The fall's share during the hang (`0x00B7ADE0`, `DAT_0163D194`).
 pub const HANG_FALL_SHARE: f32 = 0.05;
+/// The damping base during the hang (`DAT_01641008`, f64 0.99000001), raised to the rate.
+pub const HANG_DAMP: f64 = 0.990_000_009_536_743_2;
 /// x / z kept a frame when standing after the step (`DAT_0163D2E8`).
 pub const GROUND_KEEP: f32 = 0.7;
 
@@ -53,8 +58,11 @@ pub fn integrate_vy(vy: f32, hang: &mut ApexHang, rate: f32) -> f32 {
         if hang.left >= 0.0 {
             hang.left -= rate;
         }
-        let fall = if hang.left >= 0.0 { AIR_FALL * rate * HANG_FALL_SHARE } else { AIR_FALL * rate };
-        (vy - fall) * AIR_DAMP.powf(rate)
+        if hang.left >= 0.0 {
+            (vy - AIR_FALL * rate * HANG_FALL_SHARE) * HANG_DAMP.powf(rate as f64) as f32
+        } else {
+            (vy - AIR_FALL * rate) * AIR_DAMP.powf(rate)
+        }
     } else {
         let v = vy - AIR_FALL * rate;
         if v < 0.0 {
@@ -95,6 +103,14 @@ mod tests {
         vy = integrate_vy(vy, &mut h, 1.0);
         assert!(h.left < 0.0);
         assert!((before - vy) > 0.009);
+    }
+
+    #[test]
+    fn hang_damps_by_0_99() {
+        let mut h = ApexHang { armed: false, frames: 15.0, left: 10.0 };
+        let vy = integrate_vy(-0.1, &mut h, 1.0);
+        assert_eq!(h.left, 9.0);
+        assert!((vy - (-0.1 - 0.0005) * 0.99).abs() < 1e-6);
     }
 
     #[test]

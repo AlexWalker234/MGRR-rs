@@ -1,7 +1,12 @@
 use super::*;
 
 impl Controller {
-    /// `0x00BB8D00(25)`: the ninja run with the stick and button, else Idle.
+    /// `0x00BB8D00(25)`: the ninja run with the stick and button, else Idle
+    /// (`BodyStatePl0010` enter's choice: Dash 10 when `+0xD28` is past
+    /// `kLowerLimitOfWalk`² and the held word `+0xCF8` has the run bit `+0xE48`,
+    /// else Idle 0x11).
+    ///
+    /// Original: 0x00BA95E0
     pub(super) fn dash_or_idle(&mut self, pad: &PadState, cam_yaw: f32) {
         let next = if self.moving(pad) && pad.held(action::NINJA_RUN) { Act::NinjaRun } else { Act::Idle };
         self.enter(next, pad, cam_yaw);
@@ -135,6 +140,16 @@ impl Controller {
                 // ninja run started ends when its motion has played.
                 if self.dash_sheathing && self.player.overlay.is_none() {
                     self.finish_sheathe();
+                }
+                // `0x00BCA750`'s tail: out of Blade Mode (`+0x30`) and the
+                // state's time `+0x8` (frames, added after this test by the
+                // base update `0x00D82260`) past 1 → unit 7
+                // (`0x00AA9280(7)`). inferred: the exe repeats the call each
+                // frame while `+0x30` stays set; its re-request is taken as a
+                // no-op (the play path `0x00A9F2F0` not traced), so it starts once.
+                if self.idle_from_zangeki == 1 && (self.act_time - dt) * 60.0 > 1.0 {
+                    self.idle_from_zangeki = 2;
+                    self.play_id(anim::IDLE_FROM_ZANGEKI[1], 5.0);
                 }
                 // The free-run Idle's turn request (`0x00BB8DD0`, priority
                 // 75 over the ninja run's 25): with the stick and RT and the

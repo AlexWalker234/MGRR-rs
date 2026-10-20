@@ -67,8 +67,18 @@ impl Controller {
                 // Out of a ninja-run stop Idle plays unit 5 `0200` whatever
                 // the blade (`0x00BAB570`: `FUN_00AA9280(5)` when the stops
                 // `8`..`11` end); else 5 drawn / 4 sheathed (`0x00BAB440`).
-                let id = if self.drawn || prev == Act::NinjaStop { anim::IDLE_DRAWN } else { anim::IDLE };
-                self.play_id(id, 5.0);
+                // The state's `+0x2C` is the id of the state it was switched
+                // from (`0x00D82410` writes the new node's `+0x2C` from the old
+                // one's `+4`): out of `ZangekiState` (0x44, Blade Mode) unit 6
+                // and `+0x30` = 1.
+                if prev == Act::Blade {
+                    self.idle_from_zangeki = 1;
+                    self.play_id(anim::IDLE_FROM_ZANGEKI[0], 5.0);
+                } else {
+                    self.idle_from_zangeki = 0;
+                    let id = if self.drawn || prev == Act::NinjaStop { anim::IDLE_DRAWN } else { anim::IDLE };
+                    self.play_id(id, 5.0);
+                }
             }
             Act::Walk => {
                 // `Pl0000` action 2 (`0x00BBEF10` step 0): the start, `0x1C`

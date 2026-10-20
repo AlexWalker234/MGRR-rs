@@ -5045,7 +5045,7 @@
 0x00B7AD20	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7AD80	translated	Small functions: shared default virtuals
 0x00B7AD90	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B7ADE0	partial	raiden: Pl0000 velocity integrator (apex hang not)
+0x00B7ADE0	partial	raiden: Pl0000 velocity integrator (vertical +0x894 with the apex hang +0x3BBC..+0x3BC8 and damping pow 0.999^rate / 0.99^rate in the hang via 0x00FDC1F0: player/knock_air.rs, knock-flying only; not: the x / z transform and the proxy step / sweep as one function)
 0x00B7B180	translated	Raiden target handles (player/targeting.rs)
 0x00B7B200	replaced	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7B230	replaced	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
@@ -5834,7 +5834,7 @@
 0x00BA9400	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA94B0	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00BA9540	translated	Raiden: repeated small functions (functions.md raiden pass)
-0x00BA95E0	partial	raiden: BodyStatePl0010 enter (dash / idle by stick + RT)
+0x00BA95E0	translated	raiden: BodyStatePl0010 enter (Dash 10 by stick past kLowerLimitOfWalk + run bit, else Idle 0x11: controller/tick.rs dash_or_idle)
 0x00BA9690	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00BA97C0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00BA98F0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
@@ -5858,7 +5858,7 @@
 0x00BAB090	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BAB230	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAB310	partial	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BAB440	partial	raiden: IdleStatePl0010 enter (unit 5 / 4 by +0xB74; not: state +0x2C == 0x44 (the Zangeki id) -> unit 6 and +0x30 = 1 -- the writer of state +0x2C not traced; the 0x00BAB310 unit when >= 0 (+0x34); +0x5080 = 1; DAT_01BEA090 bit 31 stops layers 5 / 4)
+0x00BAB440	partial	raiden: IdleStatePl0010 enter (unit 5 / 4; out of ZangekiState 0x44 unit 6 + +0x30 = 1: state +0x2C is the previous state id, written by 0x00D82410; not: the 0x00BAB310 unit when >= 0 (+0x34) beyond the NinjaStop case, +0x5080 = 1, DAT_01BEA090 bit 31 stops layers 5 / 4)
 0x00BAB570	translated	raiden: Idle update: sheathe end, unit 5 after a ninja stop
 0x00BAB720	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAB7C0	translated	raiden: Idle exit: a sheathe in progress ends
@@ -6117,7 +6117,7 @@
 0x00BCA190	partial	Raiden: dive roll post (calls no foot effects; +0x560 fall velocity inferred from the roll displacement)
 0x00BCA480	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCA620	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
-0x00BCA750	partial	raiden: IdleStatePl0010 execute (no sheathe; stop layers)
+0x00BCA750	partial	raiden: IdleStatePl0010 execute (no sheathe; unit 7 after Blade Mode once the state time +0x8 > 1, the repeat per frame taken as a no-op (inferred); not: layer stops 8..11, the +0x4254 hip layer 0x00A96070 / unit 0xD, the 0x15 / 0x16 requests by +0x388 / +0x238 heights, the 0x32 / 0x19 / 0x4B request set when +0x24 != 5)
 0x00BCAA10	partial	Landing [14]: parkour / dash / idle requests
 0x00BCAC70	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BCADE0	translated	LowOverJump end: FreeFall / dash / idle
@@ -6302,10 +6302,10 @@
 0x00BF26F0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF2740	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates
 0x00BF2CC0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates
-0x00BF4070	partial	Raiden: knock-flying reactions 0xD1..0xD4 (controller/reactions.rs; +0x890 integration 0x00B7ADE0 + apex hang live: player/knock_air.rs); not: launch flag +0x3BC0 (0.54 / 22-frame hang), HUD manager 0x00C1B9A0 vt+0x30, the matrix copy DAT_01BEA560
-0x00BF4280	partial	Raiden: knock-flying reactions 0xD1..0xD4 (controller/reactions.rs; +0x890 integration 0x00B7ADE0 + apex hang live: player/knock_air.rs); not: the push +0x2800 (not tracked, zero)
+0x00BF4070	partial	Raiden: knock-flying reactions 0xD1..0xD4 (controller/reactions.rs; +0x890 integration 0x00B7ADE0 + apex hang live: player/knock_air.rs; launch flag +0x3BC0 live: player/damage.rs launched, 0.54 rise / 22-frame hang); not: HUD manager 0x00C1B9A0 vt+0x30, the matrix copy DAT_01BEA560
+0x00BF4280	partial	Raiden: knock-flying reactions 0xD1..0xD4 (controller/reactions.rs; +0x890 integration 0x00B7ADE0 + apex hang live: player/knock_air.rs); not: the push +0x2800 (the hit entry's +0x20 vector from 0x00C04430; 0xD1 clears it on entry and after requesting 0xD2, so it is zero but for a hit that one frame; the port keeps none)
 0x00BF4480	partial	Raiden: knock-flying reactions 0xD1..0xD4 (controller/reactions.rs; +0x890 integration 0x00B7ADE0 + apex hang live: player/knock_air.rs); not: HUD manager 0x00C1B9A0 vt+0x30, +0x13F8 = 0 when sheathed
-0x00BF4570	partial	Raiden: knock-flying reactions 0xD1..0xD4 (controller/reactions.rs; +0x890 integration 0x00B7ADE0 + apex hang live: player/knock_air.rs); not: 0x00B895D0 (unread), +0x13F8 = 0 when sheathed
+0x00BF4570	partial	Raiden: knock-flying reactions 0xD1..0xD4 (controller/reactions.rs; +0x890 integration 0x00B7ADE0 + apex hang live: player/knock_air.rs; 0x00B895D0 upright live); not: +0x13F8 = 0 when sheathed
 0x00BF46D0	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
 0x00BF4950	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
 0x00BF4A00	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
