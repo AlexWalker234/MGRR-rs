@@ -65,6 +65,14 @@ mod counters;
 mod reactions;
 mod qte;
 mod battle;
+mod ops;
+mod fx41;
+mod setup3;
+mod leap;
+mod attacks;
+mod battle2;
+mod finish2;
+mod wallrun;
 
 use super::em0010::{Caution, Rng, TickIn, TickOut};
 use crate::player::controller::turn_toward;

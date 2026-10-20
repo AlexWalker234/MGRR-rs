@@ -911,6 +911,37 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x004198F0` and the `0x2000xx` handlers | paired events with Raiden | not started |  |
 | `0x7xxxx`, `0x1000xx` | QTEs, guard breaks | not started |  |
 
+### Sam: the exe-order ports over `SamOps` (batch 13)
+
+`em0020/ops.rs` holds the engine calls as the trait `SamOps` (plus a recording mock) and
+Sam's fields as `Work` (named by offset); the modules below keep each function's control
+flow and call order. Not wired into the live `Sam` (he is not reached in R-00 beyond the
+finish grab). Notes on the exe's own oddities, all ported as found:
+`0x00422050` steps 0..1 fall into step 2 (unit `0x27` replaces `0x2E` in the same frame);
+`0x0042A770` / `0x0042AA10` jump from step 1 to 4 when `0x45` ends (steps 2..3 unreachable);
+`0x0042BFC0` step 2 sets the step back to 1 (`0xF3` replays while `+0x10E4` counts);
+`0x0042DFF0` makes no update call and adds `+0x90` × (5, 0, 0) to `+0x50`;
+`0x004290A0` picks the other wall point on later runs; the timers test `>= 0` (Ghidra's
+`0 < f != (f == 0)`).
+
+| Address | Status | Rust |
+|---|---|---|
+| `0x004170E0`..`0x004171A0`, `0x00417250`, `0x0041BA60`, `0x0041C610` / `670` / `6D0`, `0x0041D070`, `0x0041D5B0`, `0x0041D5E0`, `0x0041D610`, `0x0041D700`, `0x0041D980` | translated | `em0020/fx41.rs` |
+| `0x0041D210`, `0x0041DC50`, `0x00420530`, `0x0041DE60`, `0x0041E8D0`, `0x0041F350`, `0x0041F500`, `0x0041EC40`, `0x00420150`, `0x004202B0`, `0x00422050`, `0x004222A0`, `0x00422E80` | translated | `em0020/setup3.rs` |
+| `0x00418280` | translated | `helpers41::init_fields` (the four w words are uninitialised stack in the exe) |
+| `0x0041A4D0` | translated | `player/controller/sam_struggle.rs` `pre_think` |
+| `0x0041A530` | partial | `sam_struggle.rs`: camera / HUD calls and the same-frame end test after a unit start not built |
+| `0x004229C0`, `0x00422DB9` | partial | `em0020/leap.rs` `leap_arc` / `land_tail`: the decompile's `+0x50` x / z = 0 stores in sub-steps 3 / 5 are ported as shown; check them in the listing |
+| `0x00428880`, `0x00428D30` | translated | `em0020/leap.rs` |
+| `0x004290A0` | translated | `em0020/wallrun.rs` |
+| `0x004206E0` | partial | `attacks::SLASH_WAVE` (constants); the spawn point / aim math over the euler matrix not |
+| `0x0042A770`, `0x0042AA10`, `0x0042AD40`, `0x0042B810`, `0x0042BAE0`, `0x0042BE00`, `0x0042BFC0`, `0x0042C740`, `0x0042C800`, `0x0042DFF0`, `0x0042E3D0` | translated | `em0020/attacks.rs` (`0x0042AD40`: the glide vector store is register-mangled, read as (0, 0, 1) turned by his yaw) |
+| `0x00425760` | partial | `em0020/finish2.rs` `think_struggle`: the effect point (Raiden's `+0x1190` bone 0 + 0.5 m through its euler round trip) is the caller's |
+| `0x004259F0`, `0x0042C560`, `0x00432D20`, `0x00433120` | translated | `em0020/finish2.rs` |
+| `0x00430F60`, `0x004312B0`, `0x00431610`, `0x00431700`, `0x00431A80`, `0x00431AE0`, `0x004320F0`, `0x00435DC0`, `0x00D51790` | translated | `em0020/battle2.rs` (`0x00D51790` also `radio::pa50_script`) |
+| `0x004357E0` | partial | `battle2::startup_params` (the parameter tail) and the lock latch; the field init and lock-on registration not |
+| `0x00425EB0`, `0x004378A0` | documented | not ported (attack collisions; hit intake) |
+
 ## Front-end, saves, HUD (subsystem 17)
 
 | Address | Name | Subsystem | Status | Notes |
