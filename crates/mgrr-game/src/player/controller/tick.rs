@@ -625,7 +625,7 @@ impl Controller {
                 // `kTurnMaxAngleForDiveRoll` taken as radians, unconverted
                 // like the exe) and the stick yaw, once. (Before it the
                 // saved parameters and the stale yaw: no turn here,
-                // *inferred*. The foot effects are not ported.)
+                // *inferred*. The foot effects: `foot_effects`.)
                 if self.surf.unit == DIVE_ROLL_UNITS[0] && !self.surf.turned && self.player.frame() >= 6.0 {
                     self.surf.turned = true;
                     if target_yaw.is_some() {

@@ -780,7 +780,7 @@
 0x005CC060	translated	Et000d: action 9 (6062; et000d.rs)
 0x005CCB80	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
 0x005D75A0	translated	Blade engine: Blade effect helpers
-0x005D7710	partial	Blade engine: Blade effect helpers
+0x005D7710	partial	Blade engine: blade effect start (blade/effect_helpers.rs: id, latch, placement); missing: 0x00E020F0(*(0x00A7C8A0()+0x4F0)) unresolved, vfuncs +0x6C/+0x88 caller's
 0x005D8170	replaced	Blade engine: Debris objects
 0x005D8180	replaced	Blade engine: Debris objects
 0x005D81C0	replaced	Blade engine: Debris objects
@@ -2501,9 +2501,9 @@
 0x009E5FD0	translated	Effects: EffectAttr call lookup (AttrTable::lookup: ban, AttrList ObjId/0x009DC560 by id, AttrAll 0x009E5E80; slot names inferred)
 0x009E7B70	replaced	Engine: Math and containers
 0x009E85D0	translated	Engine: Effect controller / effect start-stop
-0x009EC4B0	partial	Effects: hit EffectAttr request (fx::attr_request::hit_request, Effects::attr_effect: override, latch, kind/radius); missing: +0x3C bone default, queue limit DAT_01B7A890, callers pass no +0x40 value / +0x44 player default
+0x009EC4B0	partial	Effects: hit EffectAttr request (fx::attr_request::hit_request, default_target, default_bone); missing: queue limit DAT_01B7A890, callers pass no +0x40 value
 0x009EC6B0	translated	Engine: Hit / attack volumes and collision queries
-0x009F26B0	partial	Effects: cut-face EffectAttr request (fx::attr_request::cut_face_request, Effects::cut_face_effect: list 0x01B7A974, latch, kind/radius); missing: face attr/value (+0x28/+0x40), +0x3C bone default
+0x009F26B0	partial	Effects: cut-face EffectAttr request (fx::attr_request::cut_face_request, default_target, default_bone); missing: face attr/value (+0x28/+0x40)
 0x009F79C0	translated	Engine: Object base
 0x009F7A90	documented	Engine: Object base
 0x009F7B80	documented	Engine: Object base
@@ -4121,7 +4121,7 @@
 0x00AE0640	partial	
 0x00AE11F0	partial	BehaviorDatsu ride on the cut piece (enemy/cut.rs spine; cloth not)
 0x00AE1C40	partial	enemies
-0x00AE2430	partial	BehaviorDatsu glow EST 0 by kind (enemy/cut.rs)
+0x00AE2430	translated	BehaviorDatsu glow effect set-up (blade/datsu_gut_updates.rs gut_setup)
 0x00AE24F0	translated	BehaviorDatsu effect by kind (datsu_chain.rs)
 0x00AE2910	partial	BehaviorBulletBase hit-record dispatch by kind (enemy/gun.rs, boss/missile.rs per kind)
 0x00AE2BC0	partial	
@@ -4129,9 +4129,9 @@
 0x00AE2DF0	partial	
 0x00AE32E0	partial	
 0x00AE4000	translated	Blade engine: DatsuSetTable
-0x00AE4160	partial	BehaviorDatsu motions 0001 / 0002 (enemy/cut.rs)
+0x00AE4160	translated	BehaviorDatsu update kind 0 (blade/datsu_gut_updates.rs gut_update_k0, cloth ops)
 0x00AE4390	translated	Blade engine: DatsuSetTable
-0x00AE4460	partial	BehaviorDatsu glow colour by kind (enemy/cut.rs)
+0x00AE4460	translated	BehaviorDatsu update kind 3 (blade/datsu_gut_updates.rs gut_update_k3)
 0x00AE45B0	translated	Blade engine: DatsuSetTable
 0x00AE4660	partial	Blade engine: DatsuSetTable (gut attach, datsu_chain.rs)
 0x00AE4860	replaced	RAY hands: Em0200RightHand body chains (Havok compound body -> one Rapier hull per group, DEVIATION in boss/hand_break.rs)
@@ -4141,7 +4141,7 @@
 0x00AE5AD0	partial	
 0x00AE78B0	partial	bullet kinds 0x2F / 0x30 (sticky charge; creator not traced, not ported)
 0x00AE8970	partial	
-0x00AE8B50	partial	BehaviorDatsu update dispatcher (states 0..2 in enemy/cut.rs; 0x00AE1C40 by the enemies pass)
+0x00AE8B50	translated	BehaviorDatsu update dispatcher (blade/datsu_gut_updates.rs dispatch; call order)
 0x00AE8D00	partial	RAY part-QTE glow stop (the glow on +0x1B10 is not drawn)
 0x00AE8D70	partial	Em0200 route setup (RAY's set has no route)
 0x00AE8DB0	partial	Em0200 position hook keeping +0x1CA0 / +0x1CB0 in step (tail chain not ported)
@@ -5923,7 +5923,7 @@
 0x00BB14D0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
 0x00BB16F0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
 0x00BB17C0	translated	Raiden: dive roll / slide (player/controller.rs)
-0x00BB1870	partial	Raiden: dive roll / slide (player/controller.rs; foot effects not)
+0x00BB1870	translated	Raiden: sliding execute (stick yaw, turn params; calls no foot effects)
 0x00BB1900	translated	Raiden: dive roll / slide (player/controller.rs)
 0x00BB19A0	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
 0x00BB1B00	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
@@ -6035,7 +6035,7 @@
 0x00BBAD20	translated	Blade Mode
 0x00BBAED0	translated	Blade Mode
 0x00BBAF90	translated	Blade Mode
-0x00BBB050	partial	Et0006 zangekiEffect (player::et0006; stroke branch ported; costume 0xF9 / time scale not)
+0x00BBB050	partial	Et0006 placement (player::et0006 refresh; costume 0xF9 / time scale live in 0x005CA350, not here; missing: the 1.35 x up term's source (stack alias, unverified normalisation), offset w (1.0 / stroke x-axis))
 0x00BBB3A0	translated	raiden: Zangeki landing test
 0x00BBB430	partial	raiden: Zangeki landing request (cut flags inferred)
 0x00BBB500	translated	raiden: Zangeki air landing test
@@ -6114,7 +6114,7 @@
 0x00BC9860	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC9930	translated	
 0x00BC9C70	partial	raiden: DashStatePl0010 enter
-0x00BCA190	partial	Raiden: dive roll / slide (player/controller.rs; foot effects not)
+0x00BCA190	partial	Raiden: dive roll post (calls no foot effects; +0x560 fall velocity inferred from the roll displacement)
 0x00BCA480	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCA620	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BCA750	partial	raiden: IdleStatePl0010 execute (no sheathe; stop layers)
@@ -6134,7 +6134,7 @@
 0x00BCC490	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCC570	translated	
 0x00BCC5F0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
-0x00BCC900	partial	Raiden: dive roll / slide (player/controller.rs; foot effects not; airborne via vitals)
+0x00BCC900	partial	Raiden: sliding post (calls no foot effects; airborne via vitals; re-request of the playing end unit inferred)
 0x00BCCAD0	translated	raiden: TurnStatePl0010 update (snap)
 0x00BCCB70	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCCC40	replaced	raiden: free-run Walk state (port walks with action 2)
@@ -6165,10 +6165,10 @@
 0x00BD3340	translated	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BD3610	translated	Raiden: state type id
 0x00BD3620	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
-0x00BD3730	partial	parkour foot effects (player/controller.rs foot_effects: the feet pair; +0x59C / +0x5A0 not)
-0x00BD37F0	partial	parkour foot effects (player/controller.rs foot_effects: the feet pair; +0x59C / +0x5A0 not)
-0x00BD3910	partial	parkour foot effects (player/controller.rs foot_effects: the feet pair; +0x59C / +0x5A0 not)
-0x00BD39D0	partial	parkour foot effects (player/controller.rs foot_effects: the feet pair; +0x59C / +0x5A0 not)
+0x00BD3730	translated	parkour foot effects (player/foot_fx.rs; +0x59C/+0x5A0 never set in the exe: inert, wired in controller foot_effects)
+0x00BD37F0	translated	parkour foot effects (player/foot_fx.rs; +0x59C/+0x5A0 never set in the exe: inert, wired in controller foot_effects)
+0x00BD3910	translated	parkour foot effects (player/foot_fx.rs; +0x59C/+0x5A0 never set in the exe: inert, wired in controller foot_effects)
+0x00BD39D0	translated	parkour foot effects (player/foot_fx.rs; +0x59C/+0x5A0 never set in the exe: inert, wired in controller foot_effects)
 0x00BD3AF0	translated	Blade Mode
 0x00BD43F0	translated	Blade Mode
 0x00BD5700	not R-00	Raiden/Zangeki: sd0800 notice / plane effect (+0x520 never set in R-00)
@@ -6214,9 +6214,9 @@
 0x00BDCC40	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BDCEA0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDD120	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
-0x00BDD2F0	partial	Raiden: cat leaps / uneven cliff (player/controller.rs; foot effects not)
+0x00BDD2F0	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)
 0x00BDD4E0	partial	raiden: DashStatePl0010 execute (slashes, 2 s sheathe timer, AvoidMiddleOverJump search; deflect not)
-0x00BDE500	partial	Raiden: dive roll / slide (player/controller.rs; foot effects not)
+0x00BDE500	translated	Raiden: dive roll execute (turn, foot effects player/foot_fx.rs)
 0x00BDE5D0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE790	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE9A0	translated	
@@ -6224,9 +6224,9 @@
 0x00BDEE30	documented	JumpStatePl0010: no R-00 input starts it from the free run (C07A90 requests action 5); port code removed
 0x00BDF1A0	partial	raiden: LandingStatePl0010 execute
 0x00BDF390	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
-0x00BDF470	partial	LowOverJump execute (foot effects 0xD/0xC not)
-0x00BDF590	partial	Raiden: cat leaps / uneven cliff (player/controller.rs; foot effects not)
-0x00BDF6E0	partial	MiddleOverJump execute (wall request ported; foot effects not)
+0x00BDF470	translated	LowOverJump execute (foot effects behind the button: player/foot_fx.rs via controller foot_effects)
+0x00BDF590	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)
+0x00BDF6E0	translated	MiddleOverJump execute (wall request; foot effects player/foot_fx.rs)
 0x00BDF960	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BDFA10	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BDFB70	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
@@ -6239,7 +6239,7 @@
 0x00BE09A0	partial	raiden: free-run Run state execute
 0x00BE0C60	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
 0x00BE0D50	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE0E30	partial	Raiden: cat leaps / uneven cliff (player/controller.rs; foot effects not)
+0x00BE0E30	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)
 0x00BE11B0	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
 0x00BE1300	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
 0x00BE1450	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)

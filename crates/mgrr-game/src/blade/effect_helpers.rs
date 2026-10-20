@@ -22,6 +22,29 @@ pub fn blade_effect_id(kind: u32, alt: bool) -> Option<u32> {
     Some(if alt && (id == 0x10D || id == 0x10C) { ALT_EFFECT } else { id })
 }
 
+/// Where the started slash effect goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BladeEffectPlace {
+    /// Placed at the object's matrix (`0x00A8C930(0, ..)`).
+    AtObject,
+    /// Attached at the player (`0x00C13920()` `vtable +0x28(0)`, then
+    /// `0x00A963E0`); nothing when there is no player.
+    AtPlayer,
+}
+
+/// The place of the started effect: with `alt` (`0x00D467A0`) at the player,
+/// else at the object. Both follow `0x004039A0(id, self)` and
+/// `0x00E020F0(*(0x00A7C8A0() + 0x4F0))` (not resolved).
+///
+/// Original: 0x005D7710 (blade effect: placement)
+pub fn blade_effect_place(alt: bool) -> BladeEffectPlace {
+    if alt {
+        BladeEffectPlace::AtPlayer
+    } else {
+        BladeEffectPlace::AtObject
+    }
+}
+
 /// The `+0x870` latch.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct BladeEffect {
@@ -67,6 +90,8 @@ mod tests {
         assert_eq!(blade_effect_id(0x1B, true), Some(0x2B2));
         assert_eq!(blade_effect_id(0x1C, true), Some(0x107));
         assert_eq!(blade_effect_id(0x19, false), None);
+        assert_eq!(blade_effect_place(true), BladeEffectPlace::AtPlayer);
+        assert_eq!(blade_effect_place(false), BladeEffectPlace::AtObject);
     }
 
     #[test]

@@ -82,6 +82,17 @@ pub fn default_target(target: i32, has_owner: bool, player_4bc: Option<i32>) -> 
     }
 }
 
+/// The request's bone matrix `+0x3C` when it has an owner (`+0x20`) and none is
+/// set: with a player (`0x00A7C800`), the matrix of bone `+0x24` (16 bits,
+/// `0x00A12210`, *inferred*: called on the player) plus 0x10, when it has that
+/// bone; otherwise unchanged. Same in `0x009EC4B0` and `0x009F26B0`.
+pub fn default_bone<M>(cur: Option<M>, has_owner: bool, has_player: bool, player_bone: impl FnOnce() -> Option<M>) -> Option<M> {
+    if cur.is_some() || !has_owner || !has_player {
+        return cur;
+    }
+    player_bone()
+}
+
 /// `+0x28` becomes [`ATTR_OVERRIDE`] while `DAT_01BEA060` has bit 0x40 and
 /// the target is neither a player (`0x009F9350`) nor an enemy
 /// (`0x009F93B0`).
@@ -164,6 +175,10 @@ mod tests {
         assert_eq!(default_target(-1, true, Some(0x10010)), 0x10010);
         assert_eq!(default_target(-1, false, Some(0x10010)), -1);
         assert_eq!(default_target(0x20142, true, Some(0x10010)), 0x20142);
+        assert_eq!(default_bone(None, true, true, || Some(3)), Some(3));
+        assert_eq!(default_bone(Some(1), true, true, || Some(3)), Some(1));
+        assert_eq!(default_bone::<i32>(None, false, true, || Some(3)), None);
+        assert_eq!(default_bone::<i32>(None, true, false, || Some(3)), None);
         assert_eq!(override_attr(5, 0xF0001, 0x40), ATTR_OVERRIDE);
         assert_eq!(override_attr(5, 0x20142, 0x40), 5);
         assert_eq!(override_attr(5, 0xF0001, 0), 5);
