@@ -61,6 +61,7 @@ pub mod exec_states;
 pub mod exec_bodies;
 pub mod gekko_helpers;
 pub mod grab;
+pub mod legs;
 pub mod requests;
 pub mod rules;
 pub mod wire;
@@ -138,6 +139,21 @@ pub mod action {
 /// one lower leg, 9 / 10 one upper leg, 0xB / 0xC both lower, 0xD / 0xE both
 /// upper, 0xF everything (the even one of each pair is the mirrored motion,
 /// map flag 0x40).
+/// Original: 0x00B6CFB0 (exec 0x80000, the unit): `0x102`, `0x103` with
+/// `+0xE68` bit 0x8000000, `0x104` with 0x2000000, `0x105` with 0x1000000
+/// (the later test wins).
+pub fn death_unit(e68: u32) -> u32 {
+    if e68 & 0x0100_0000 != 0 {
+        0x105
+    } else if e68 & 0x0200_0000 != 0 {
+        0x104
+    } else if e68 & 0x0800_0000 != 0 {
+        0x103
+    } else {
+        0x102
+    }
+}
+
 pub fn fall_motion(state: u32) -> (u32, bool) {
     match state {
         7 | 8 => (0xDE, state == 8),
@@ -292,6 +308,18 @@ pub struct Gekko {
     /// `+0xDF8` / `+0xE00`: the queued action and its parameter (`-1` =
     /// none), requested at the end of the turn `0x40001`.
     pub queued: Option<(u32, u32)>,
+    /// The two leg objects' permits (`+0xE54` / `+0xE58`, `legs.rs`).
+    pub legs: legs::Legs,
+    /// Own effects to stop (`0x0043F5B0(id, fade)` on the custom effect
+    /// controller `+0x798`), drained into `TickOut::effects_stop`.
+    est_stops: Vec<(u32, f32)>,
+    /// The pairs `+0x824` / `+0x828` (the stun bodies: 4 / 0x78) and
+    /// `+0x81C` / `+0x820` (the stuck hold: 0 / 7), as the bodies write
+    /// them; their reader in the base hit code was not traced.
+    pub pair_824: (u16, u32),
+    pub pair_81c: (u16, u32),
+    /// `+0x1890`: the walk goal (the target's position while there is one).
+    pub goal: Option<Vec3>,
 }
 
 /// What the world gives the tug of war each frame (Raiden's half).
@@ -416,6 +444,11 @@ impl Gekko {
             point_reached: false,
             prev_action: 0,
             queued: None,
+            legs: legs::Legs::default(),
+            est_stops: Vec::new(),
+            pair_824: (0, 0),
+            pair_81c: (0, 0),
+            goal: None,
         };
         g.leg_counter_max = super::assets::param_hp(&g.params, 0x15, difficulty);
         g.leg_counter = g.leg_counter_max;
@@ -450,6 +483,8 @@ impl Gekko {
         // bits per family.
         let fam = a & 0xFFFF_0000;
         let mut param = param;
+        // The member controller `+0x1468` stopped (fade 1).
+        self.pending_stops.push((0x1468, 1.0));
         if fam != 0x80000 {
             self.prev_action = self.action;
             self.prev_param = self.param;
@@ -457,6 +492,7 @@ impl Gekko {
                 param |= 0x8000_0000;
             }
             self.e68 &= 0xEBFF_17FF;
+            self.legs.on_request();
             match fam {
                 0x50000 => self.e68 |= 0x2800_0000,
                 0x10000 => self.e68 &= !0x0800_0000,
@@ -605,10 +641,16 @@ impl Gekko {
 
     /// vtable +0x308 (`0x00A984B0`) toward the target.
     fn turn(&mut self, rate: f32, threshold: f32, max: f32) {
+        self.turn_off(rate, threshold, max, 0.0);
+    }
+
+    /// `turn` with the look-at yaw moved by `offset` (the nudges of
+    /// `+0x8F0..+0x8FC`).
+    fn turn_off(&mut self, rate: f32, threshold: f32, max: f32, offset: f32) {
         if let Some(p) = self.face {
             let d = p - self.body.pos;
             if d.x * d.x + d.z * d.z > 1e-6 {
-                self.yaw = turn_toward(self.yaw, d.x.atan2(d.z), rate, max, threshold);
+                self.yaw = turn_toward(self.yaw, wrap(d.x.atan2(d.z) + offset), rate, max, threshold);
             }
         }
     }
@@ -659,6 +701,12 @@ impl Gekko {
             let d = to - from;
             self.rush_ok = d.length() < 0.5 || input.world.raycast(from, d.normalize(), d.length()).is_none();
         }
+        // Original: 0x00B67D50 (per frame from `0x00B6FC90`): the goal
+        // `+0x1890` follows the target; `+0x18D0` is the arrival.
+        if input.target.present {
+            self.goal = Some(input.target.pos);
+        }
+        self.point_reached = self.goal.is_some_and(|g| legs::goal_reached(self.body.pos, g, self.action == action::WALK));
         if self.alive() {
             self.perceive(input, &mut out);
         }
@@ -680,6 +728,7 @@ impl Gekko {
         if self.action == action::CUT || (self.exploded && self.fade <= 0.0) {
             out.remove = true;
         }
+        out.effects_stop.append(&mut self.est_stops);
         out
     }
 
@@ -727,6 +776,7 @@ impl Gekko {
             action::WAIT => self.think_wait(input, out),
             action::WALK => self.think_walk(input, out),
             action::KICK => self.think_kick(input, out),
+            exec_states::id::TURN_QUEUED => self.think_turn_queued(input),
             // `0x00B60F60`: the corps cooldown, 5 s.
             action::KICK_WAIT => out.arm_cooldown = Some(5.0),
             action::LEGLESS => {
@@ -778,6 +828,67 @@ impl Gekko {
     /// Original: 0x00B64D60 (vtable +0x14C).
     pub fn can_take_hit_kind(&self, kind: u32, raiden_state1: bool) -> bool {
         rules::can_take_hit_kind(kind, self.hp, self.action == action::CUT, raiden_state1, self.cut_ready())
+    }
+
+    /// The legless bodies' tail (`0x00B621D0` / `0x00B62330` /
+    /// `0x00B6D6D0`): through the gate `0x00C158C0` both legs may attack and
+    /// the second cooldown is armed for 5 s. inferred: the game state bits
+    /// of `DAT_01BEA060` clear.
+    fn legs_permit_both(&mut self, input: &TickIn, out: &mut TickOut) {
+        let open = out.arm_leg_cooldown.is_none() && legs::gate(0, input.leg_cooldown);
+        if self.legs.permit_both(open) {
+            out.arm_leg_cooldown = Some(legs::LEG_COOLDOWN_S);
+        }
+    }
+
+    /// Original: 0x00B60AB0 (vt+0xFC, pause; the base part `0x00A8C110`
+    /// is the caller's): `+0xE68` bits 0xA0000000, the legs' flags cleared.
+    pub fn pause(&mut self) {
+        self.e68 |= 0xA000_0000;
+        self.legs.pause();
+    }
+
+    /// Original: 0x00B60B10 (vt+0x100, resume; the base part `0x00A8C180`
+    /// and the weapon link's `+0x108(7)` are the caller's): `+0xE68` bits
+    /// 0xA0000000 cleared, the legs' `+0xBAC` set.
+    pub fn resume(&mut self) {
+        self.e68 &= 0x5FFF_FFFF;
+        self.legs.resume();
+    }
+
+    /// The think of `0x40001` (`0x00B737E0`, `gekko_helpers::think`): the
+    /// close target queues the attack and moves the turn to step 4.
+    /// inferred: the nearby scan `0x00B72120` is "no other enemy attacking",
+    /// the space probes `+0x1810` / `+0x1820` / `+0x1824` are `rush_ok`;
+    /// the hit reaction `0x00B6F6A0` and `0x00A82E60` are taken as false.
+    fn think_turn_queued(&mut self, input: &TickIn) {
+        let t = &input.target;
+        let probe = i32::from(self.rush_ok);
+        let o = gekko_helpers::think(gekko_helpers::ThinkIn {
+            f187: self.step as i32,
+            f2a1: i32::from(t.present),
+            scan_ok: !input.other_attacking,
+            f2a3: t.dist2,
+            f2a8: t.abs_rel_yaw,
+            f604: probe,
+            f608: probe,
+            f609: probe,
+            f248: self.timer,
+            react: false,
+            engine_flag: false,
+        });
+        if let Some((param, step, a)) = o.attack {
+            self.queued = Some((a, param as u32));
+            self.step = step as u32;
+            return;
+        }
+        if let Some((a, _, param)) = o.request {
+            self.request(a, param);
+            return;
+        }
+        if o.calls_34c > 0 {
+            self.set_wait();
+        }
     }
 
     /// Original: 0x00B66D30 (vtable +0x350): the `SetWait` variant, the
@@ -909,7 +1020,14 @@ impl Gekko {
         let a = self.action;
         match a {
             action::IDLE => {
-                // `0x00B60BC0`: unit 5, 120 frames.
+                // `0x00B60BC0`: unit 5, 120 frames; the legs' permits one
+                // by one (`+0xE6C` bit 0x4000 skips them: no ported code
+                // sets it). Not ported: `+0xE68` 0x20000000 when
+                // `0x00AC46D0` (`+0x4A8` bit 31, not modelled).
+                // inferred: the game state bits of `DAT_01BEA060` clear.
+                if self.legs.permit_each(0, input.leg_cooldown) {
+                    out.arm_leg_cooldown = Some(legs::LEG_COOLDOWN_S);
+                }
                 if self.step == 0 {
                     self.play(0x05, 0.2, 1.0);
                     self.timer = 120.0;
@@ -1041,8 +1159,9 @@ impl Gekko {
                         6 => 0xC4,
                         _ => 0xC3,
                     };
-                    // `0x00B613E0`: mirrored by `+0xE50`.
+                    // `0x00B613E0`: mirrored by `+0xE50`; own effect 9 stopped.
                     self.play_mirrored(id, 1.0 / 6.0, self.mirror);
+                    self.est_stops.push((9, 10.0));
                     self.step = 1;
                 } else if self.finished() {
                     self.set_wait();
@@ -1085,6 +1204,7 @@ impl Gekko {
                         _ => 0xA6,
                     };
                     self.play(id, 1.0 / 30.0, 1.0);
+                    self.est_stops.push((9, 10.0));
                     self.step = 1;
                 } else if self.finished() {
                     self.set_wait();
@@ -1109,13 +1229,18 @@ impl Gekko {
                 }
             }
             action::LEG_CUT => {
-                // `0x00B6CE60`.
+                // `0x00B6CE60`: mirrored for the even leg states.
+                self.e68 |= 0x2600_0000;
+                self.db4 |= 8;
                 if self.step == 0 {
-                    let (id, _) = fall_motion(self.cut_state);
-                    self.play(id, 1.0 / 30.0, 1.0);
+                    let (id, m) = fall_motion(self.cut_state);
+                    self.mirror = m;
+                    self.play_mirrored(id, 1.0 / 30.0, m);
+                    self.e68 |= 0x1_0000;
                     out.sounds.push((0.0, "em0030_vo_fall".into()));
                     self.step = 1;
                 } else if self.finished() {
+                    self.e68 |= 0x1_0000;
                     self.request(action::LEGLESS, 0);
                 }
             }
@@ -1129,6 +1254,7 @@ impl Gekko {
                     self.loops_done = 0;
                     self.step = 1;
                 }
+                self.legs_permit_both(input, out);
             }
             action::LEGLESS_CRAWL => {
                 // `0x00B62330`: crawl turning toward the target.
@@ -1145,19 +1271,24 @@ impl Gekko {
                     self.step = 1;
                 }
                 self.turn(0.1, 0.01 * DEG, 0.5 * DEG);
+                self.legs_permit_both(input, out);
             }
             action::LEGLESS_ATTACK => {
-                // `0x00B6D6D0`.
+                // `0x00B6D6D0`: mirrored for 8 / 10 (or-ed into `+0xE50`).
+                self.e68 |= 0x2080_0000;
                 if self.step == 0 {
                     let id = if matches!(self.cut_state, 7 | 8) { 0xE1 } else { 0xD2 };
-                    self.play(id, 1.0 / 6.0, 1.0);
+                    self.mirror |= matches!(self.cut_state, 8 | 10);
+                    self.play_mirrored(id, 1.0 / 6.0, self.mirror);
                     self.step = 1;
-                } else if self.finished() {
+                } else if self.step == 1 && self.finished() {
                     self.request(action::LEGLESS, 0);
                 }
+                self.legs_permit_both(input, out);
             }
             action::LEGLESS_HIT => {
-                // `0x00B6D800`.
+                // `0x00B6D800`: mirrored for the even leg states.
+                self.e68 |= 0x2000_0000;
                 if self.step == 0 {
                     let id = match self.cut_state {
                         7 | 8 => 0xE2,
@@ -1166,7 +1297,8 @@ impl Gekko {
                         0xD | 0xE => 0xEE,
                         _ => 0xF4,
                     };
-                    self.play(id, 0.0, 1.0);
+                    self.mirror = matches!(self.cut_state, 8 | 10 | 0xC | 0xE);
+                    self.play_mirrored(id, 0.0, self.mirror);
                     self.step = 1;
                 } else if self.finished() {
                     self.request(action::LEGLESS, 0);
@@ -1174,6 +1306,9 @@ impl Gekko {
             }
             action::DEATH | action::LEGLESS_DEATH | action::EXPLODE => self.death(out),
             action::BREAK_DOWN => {
+                // `0x00B6CDB0` (its `+0xA50` call vt+0x344(3, 0, 0) is not
+                // ported).
+                self.db4 |= 8;
                 if self.step == 0 {
                     self.play(0x1AF, 5.0 / 60.0, 1.0);
                     self.step = 1;
@@ -1182,12 +1317,15 @@ impl Gekko {
                 }
             }
             action::STUNNED => {
-                // `0x00B61DA0` (the hit-stop pair `+0x824` = 4 / `+0x828` =
-                // 0x78 it sets each frame is not modelled).
+                // `0x00B61DA0`: the pair `+0x824` = 4 / `+0x828` = 0x78
+                // each frame.
                 self.db4 |= 8;
+                self.pair_824 = (4, 0x78);
                 self.stunned_body();
             }
             action::LEGLESS_STUN => {
+                // `0x00B6D930`: the pair `+0x824` = 4 / `+0x828` = 0x78.
+                self.pair_824 = (4, 0x78);
                 if self.step == 0 {
                     let (id, m) = match self.cut_state {
                         7 | 8 => (0xE4, self.cut_state == 8),
@@ -1573,7 +1711,20 @@ impl Gekko {
                 } else {
                     0x102
                 };
-                self.play(id, 1.0 / 6.0, 1.0);
+                if self.action == action::LEGLESS_DEATH {
+                    // `0x00B6DA70`: mirrored for the even leg states.
+                    self.mirror = matches!(self.cut_state, 8 | 10 | 0xC | 0xE);
+                    self.play_mirrored(id, 1.0 / 6.0, self.mirror);
+                } else {
+                    // `0x00B6CFB0`: the unit by the `+0xE68` family bits,
+                    // the armour of the body (no effect) and both legs.
+                    self.play(death_unit(self.e68), 1.0 / 6.0, 1.0);
+                    self.break_armour(0, false);
+                    self.break_armour(1, false);
+                    self.break_armour(2, false);
+                }
+                // Both deaths stop own effect 9 (`0x0043F5B0(9, 10)`).
+                self.est_stops.push((9, 10.0));
                 out.sounds.push((0.0, "em0030_se_dmg_spark_death".into()));
                 out.sounds.push((0.0, "em0030_vo_death".into()));
                 // `0x00B6CFB0` stops `+0x11C0` (fade 1) first; both deaths
@@ -1864,6 +2015,15 @@ impl Gekko {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn death_unit_by_family_bits() {
+        use super::death_unit;
+        assert_eq!(death_unit(0), 0x102);
+        assert_eq!(death_unit(0x0800_0000), 0x103);
+        assert_eq!(death_unit(0x0A00_0000), 0x104);
+        assert_eq!(death_unit(0x0B00_0000), 0x105);
+    }
+
     use super::*;
 
     #[test]

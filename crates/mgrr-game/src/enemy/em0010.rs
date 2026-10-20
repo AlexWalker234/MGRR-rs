@@ -469,6 +469,9 @@ pub struct TickIn<'a> {
     pub other_attacking: bool,
     /// The shared attack cooldown (`BattleSituation +0x44`, `0x00C15850`).
     pub global_cooldown: f32,
+    /// The second corps cooldown (`EnemyQueries +0x48`, armed by
+    /// `0x00C272A0`, tested by `0x00C158C0`): the Gekko legs' attacks.
+    pub leg_cooldown: f32,
     pub world: &'a crate::collision::CollisionWorld,
     /// World time scale (Blade Mode / Zandatsu slows).
     pub time: f32,
@@ -542,6 +545,8 @@ pub struct TickOut {
     pub sounds: Vec<(f32, String)>,
     /// Seconds for the shared attack cooldown (`0x00C27260`), if armed.
     pub arm_cooldown: Option<f32>,
+    /// Seconds for the second corps cooldown (`0x00C272A0`, `+0x48`).
+    pub arm_leg_cooldown: Option<f32>,
     /// The soldier finished vanishing (remove it).
     pub remove: bool,
     /// ESTs of the enemy's own effect pack to start at its chest

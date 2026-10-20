@@ -228,8 +228,10 @@ fn load_gut(up: &mut Uploads, stage: &StageInfo, vfs: &GameVfs, name: &str, held
 
 /// The shared attack cooldown of the enemies (`0x00C27260` arms it, in
 /// seconds × 60; `0x00C15850` tests it): one attack starts at a time.
+/// `.1` is the second cooldown (`EnemyQueries +0x48`, `0x00C272A0` /
+/// `0x00C158C0`), armed by the Gekko legs' attack permits.
 #[derive(Resource, Debug, Default, Clone, Copy)]
-pub struct AttackCooldown(pub f32);
+pub struct AttackCooldown(pub f32, pub f32);
 
 /// Effect packs of the enemy classes and their weapons.
 #[derive(Resource, Debug, Default, Clone)]
@@ -1246,6 +1248,9 @@ pub fn enemy_tick(
         let f = g.forward();
         f.x.atan2(f.z)
     });
+    if cooldown.1 > 0.0 {
+        cooldown.1 -= dt;
+    }
     if cooldown.0 > 0.0 {
         cooldown.0 -= dt;
     }
@@ -1319,7 +1324,7 @@ pub fn enemy_tick(
             }
         }
         let others: Vec<Vec3> = everyone.iter().filter(|o| o.0 != e).map(|o| o.1).collect();
-        let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, world, time: dt * brain.time_scale(), comrades: &comrades, target_life: status.life, camera_yaw, others: &others, blade_mode: status.blade.is_some(), on_screen: cams.iter().next().is_some_and(|(g, proj)| on_screen(g, proj, pos)) };
+        let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, leg_cooldown: cooldown.1, world, time: dt * brain.time_scale(), comrades: &comrades, target_life: status.life, camera_yaw, others: &others, blade_mode: status.blade.is_some(), on_screen: cams.iter().next().is_some_and(|(g, proj)| on_screen(g, proj, pos)) };
         // The corps' messages (`0x00B403F0`: 1 notice, 2 battle).
         if brain.alive() && enemy.info.corps != usize::MAX {
             for &(_, msg, at) in inbox.iter().filter(|m| m.0 == enemy.info.corps) {
@@ -1348,6 +1353,10 @@ pub fn enemy_tick(
         }
         if let Some(sec) = out.arm_cooldown {
             cooldown.0 = sec * 60.0;
+        }
+        // `0x00C272A0`: the second cooldown (`+0x48`).
+        if let Some(sec) = out.arm_leg_cooldown {
+            cooldown.1 = sec * 60.0;
         }
         // Push apart from Raiden and the other enemies (the Havok proxies
         // collide; *inferred* as a horizontal separation of the capsules).

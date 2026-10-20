@@ -4,9 +4,8 @@
 //! [`Gekko::exec_states`] for the actions it does not handle itself.
 //!
 //! Engine calls these bodies make that the rewrite has no counterpart for
-//! yet: the effect stop `0x0043F5B0(9, 10)` (owner check on effect id 9),
-//! `0x00A8D280()` (`0x50006` / `0x5000B`), and the hit-stop pair
-//! `+0x81C` / `+0x820` (0 / 7) of the stuck hold.
+//! yet: `0x00A8D280()` (`+0x760` = the time group 5 value, `0x50006` /
+//! `0x5000B`; the rewrite has no time groups).
 
 use super::{action, Gekko, DEG};
 use crate::enemy::em0010::TickIn;
@@ -86,6 +85,7 @@ impl Gekko {
         self.db4 |= 8;
         if self.step == 0 {
             self.play(id, 1.0 / 6.0, 1.0);
+            self.est_stops.push((9, 10.0));
             self.step = 1;
         } else if self.step == 1 && self.finished() {
             self.request(next, 0);
@@ -108,8 +108,14 @@ impl Gekko {
                 return;
             }
         }
-        if self.step == 1 && self.stuck_timer < 0.0 {
-            self.request(next, 0);
+        if self.step == 1 {
+            // `0x00B6CA40`: the pair `+0x81C` = 0 / `+0x820` = 7.
+            if zandatsu {
+                self.pair_81c = (0, 7);
+            }
+            if self.stuck_timer < 0.0 {
+                self.request(next, 0);
+            }
         }
     }
 
@@ -154,8 +160,8 @@ impl Gekko {
                 self.turn(0.1, 0.01 * DEG, 5.0 * DEG);
             }
             // Original: 0x00B62EB0 (exec 0x10001): units 8 → 9 (×10) → 10,
-            // 600 frames. Not ported: the ±90° nudge of
-            // `+0x8F0..+0x8FC` within (4 + √`DAT_01646208`) m is not ported.
+            // 600 frames; within 7 m the look-at yaw is nudged −90° / +90°
+            // on loops 1 / 2 (`legs::alert_nudge`).
             id::ALERT_WAIT => {
                 match self.step {
                     0 | 1 => {
@@ -197,12 +203,14 @@ impl Gekko {
                     self.timer -= dt;
                 }
                 if self.face.is_some() && self.step <= 3 {
-                    self.turn(0.1, 0.01 * DEG, 5.0 * DEG);
+                    let off = super::legs::alert_nudge(input.target.dist2, self.timer, self.loops_done);
+                    self.turn_off(0.1, 0.01 * DEG, 5.0 * DEG, off);
                 }
             }
             // Original: 0x00B6AFB0 (exec 0x40001): units 0x31 → 0x32 (120
             // frames) → 0x33 → the queued action. Step 3 only counts the
-            // timer; what moves it to step 4 was not found.
+            // timer; its think `0x00B737E0` queues the attack and moves it
+            // to step 4 (`Gekko::think_turn_queued`).
             id::TURN_QUEUED => {
                 match self.step {
                     0 => {
@@ -238,6 +246,10 @@ impl Gekko {
             // Original: 0x00B614C0 (exec 0x30003), mirrored by `+0xE50`.
             id::PARRIED_B => {
                 let unit = parried_b_unit(self.param);
+                if self.step == 0 {
+                    // Own effect 9 stopped (`0x0043F5B0(9, 10)`).
+                    self.est_stops.push((9, 10.0));
+                }
                 self.unit_then_wait(unit, 1.0 / 6.0, self.mirror);
             }
             // Original: 0x00B615A0 (exec 0x30004): 0x45 → 0x46 (×3) → 0x47.

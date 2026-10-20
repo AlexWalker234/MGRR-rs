@@ -399,6 +399,7 @@ mod tests {
                     target,
                     other_attacking: false,
                     global_cooldown: 0.0,
+                    leg_cooldown: 0.0,
                     world: &w,
                     time: 1.0,
                     comrades: &[],

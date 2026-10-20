@@ -183,7 +183,7 @@ mod tests {
         for _ in 0..240 {
             let input = TickIn {
                 target: TargetInfo { present: true, pos: Vec3::new(0.0, 0.0, 3.0), dist2: 9.0, hdist2: 9.0, ..Default::default() },
-                other_attacking: false, global_cooldown: 0.0, world: &w, time: 1.0, comrades: &[], target_life: 1.0, camera_yaw: 0.0, others: &[],
+                other_attacking: false, global_cooldown: 0.0, leg_cooldown: 0.0, world: &w, time: 1.0, comrades: &[], target_life: 1.0, camera_yaw: 0.0, others: &[],
                 blade_mode: false, on_screen: true,
             };
             s.tick(&input);
