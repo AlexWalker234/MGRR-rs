@@ -2624,7 +2624,7 @@
 0x00A00F80	translated	Engine: Loaders and resources (obj_res.rs)
 0x00A01170	translated	Engine: Loaders and resources (obj_res.rs)
 0x00A01300	translated	Engine: Object base
-0x00A01350	documented	Engine: Object base
+0x00A01350	partial	Engine: Object base
 0x00A039E0	translated	Engine: chain physics / cParts (chain_setup.rs)
 0x00A040E0	translated	Engine: chain physics / cParts (chain_setup.rs)
 0x00A04230	translated	Engine: chain physics / cParts (chain_setup.rs)
@@ -8398,12 +8398,12 @@
 0x00E3A9E0	translated	Engine: motion runtime (functions.md motion pass)
 0x00E3AAE0	translated	Engine: motion runtime (functions.md motion pass)
 0x00E3AB70	translated	Engine: motion runtime (functions.md motion pass)
-0x00E3AC00	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3ADE0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3B160	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3AC00	translated	Engine: motion runtime
+0x00E3ADE0	translated	Engine: motion runtime
+0x00E3B160	translated	Engine: motion runtime
 0x00E3B310	translated	Engine: motion runtime
-0x00E3B3F0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3BAB0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3B3F0	translated	Engine: motion runtime
+0x00E3BAB0	translated	Engine: motion runtime
 0x00E3C3B0	translated	Engine: motion runtime
 0x00E3C4C0	partial	Engine: motion blend per-bone sampler (motion::blend_children)
 0x00E3C7F0	translated	Engine: motion runtime
