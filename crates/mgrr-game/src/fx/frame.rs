@@ -47,7 +47,13 @@ pub trait FrameHooks {
     fn f40f20(&mut self);
     /// `0x00F80F10` (generic effect shader reset).
     fn f80f10(&mut self);
-    /// Vtable `+0x10` of effect pool `i` (`DAT_01B7A9A0 + i * 0x7C`).
+    /// Vtable `+0x10` of effect pool `i` (`DAT_01B7A9A0 + i * 0x7C`): the
+    /// pools are 12 `EspModelShaderSetting` objects (vftable `0x016596C4`,
+    /// built by the static initialiser `0x015ECD30` → `0x009DCC20`, which
+    /// also tears them down to `cShaderSetting`); slot `+0x10` is
+    /// `0x009DCBC0` (not ported). `0x009D5EA0` runs it on all 12 after
+    /// `0x00F80F10`; `0x009EC9A0` picks pool `+0xA0` (or the second bank at
+    /// `0x01B7AC88` when `+8` is set).
     fn pool_slot4(&mut self, i: usize);
 }
 
@@ -312,6 +318,20 @@ impl Effects {
     /// the rest of the routine (`0x00D89E60(0x24)`, `0x00A00A60(0x40002,
     /// 0)`, the `0x00C1BD10` vtable calls, objects 0xF0033..0xF0036 losing
     /// bit 1 of `+0x364`, the `+0x304` calls) is not modelled. Returns 1.
+    ///
+    /// The rest, identified (batch 13): `0x00C1BD10` returns `DAT_01BEA188`,
+    /// the `NinjaRunEventManagerImplement` (vftable `0x016A710C`, made by
+    /// `0x00C647E0` → `0x00C62930`, freed by `0x00C1BCE0` through `+0x94`).
+    /// The routine calls its `+0x24` (`0x00C5F1C0`, arg 0), then for two
+    /// events (objects `0xF0033` / `0xF0034` looked up by `0x00A7F600`, their
+    /// `+0x364` bit 1 cleared, `0x00A7F290` around each): `+0x34`
+    /// (`0x00C5F010`: add an event, boxes (9, 4, 22) and (16, 3, 20)),
+    /// `+0x4C` (`0x00C1BC30`), `+0x64` (`0x00C2CD70`, args 4, 1), `+0x84`
+    /// (`0x00C2CFF0`), `+0x88` (`0x00C2D020`), then `+0x0C` (`0x00C1BBF0`,
+    /// arg 0). Object `0xF0035`, when present: bit 1 cleared and its vtable
+    /// `+0x304(1, "front")` and `+0x304(1, DAT_0164AC48)`. The first event's
+    /// stack arguments are garbled in the decompile; this part feeds the
+    /// ninja-run event manager, which the port does not have.
     ///
     /// Original: 0x008DCE10
     #[allow(dead_code)] // tested pure port; the scene setup's other callees are not modelled

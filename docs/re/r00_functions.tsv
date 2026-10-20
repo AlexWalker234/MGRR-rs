@@ -1124,7 +1124,7 @@
 0x008D90B0	replaced	Engine: Math and containers
 0x008D93A0	documented	Engine: Loaders and resources
 0x008D9490	replaced	Engine: Math and containers
-0x008DCE10	partial	Engine: scene setup effect part (Effects::scene_setup_effects); missing: 0x00D89E60, 0x00A00A60, 0x00C1BD10 vcalls, objects 0xF0033..36 +0x364 bit 1, +0x304 calls
+0x008DCE10	partial	Engine: scene setup effect part (Effects::scene_setup_effects); callees identified (DAT_01BEA188 = NinjaRunEventManagerImplement vt 0x016A710C: +0x24 0x00C5F1C0, +0x34 0x00C5F010, +0x4C 0x00C1BC30, +0x64 0x00C2CD70, +0x84 0x00C2CFF0, +0x88 0x00C2D020, +0x0C 0x00C1BBF0); missing: the manager, 0x00D89E60/0x00A00A60 calls, objects 0xF0033..36, first event's garbled args
 0x008E0A30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AA0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -4119,7 +4119,7 @@
 0x00ADFEE0	documented	Blade engine: Object base
 0x00AE0150	documented	Blade engine: Object base
 0x00AE0640	partial	
-0x00AE11F0	partial	BehaviorDatsu ride on the cut piece (live: enemy/cut.rs Spine follow, gated by datsu_live ride); missing: the cut-box search (+0xA08 bone/+0xA0C box/+0xA10 depth scoring), 0.15 offset kinds 0/3, +0xA14 yaw, +0xBFC/0x00941570
+0x00AE11F0	partial	BehaviorDatsu ride on the cut piece (live: enemy/cut.rs Spine follow, gated by datsu_live ride); missing: the cut-box search (boxes +0x330 +0xC0 stride 0x70, bone +0x68; score = closeness + 0x00A13390 box size (max axis len x +0x330 +0x30, cap 1) + box term + angle term; decompile stack garbled), 0.15 offset kinds 0/3, +0xA14 yaw, +0xBFC/0x00941570; port's cut has 2 halves, no boxes
 0x00AE1C40	partial	enemies
 0x00AE2430	translated	BehaviorDatsu glow effect set-up (blade/datsu_gut_updates.rs gut_setup; live via blade/datsu_live.rs Setup)
 0x00AE24F0	translated	BehaviorDatsu effect by kind (datsu_chain.rs)
@@ -6700,7 +6700,7 @@
 0x00C5ABE0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5AD80	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5AF90	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C5B080	partial	Zan list marker update (zan_marker_update.rs): missing the bone/target frame math (frame_pos host; D3DX multiply order unsettled)
+0x00C5B080	translated	Zan list marker update (zan_marker_update.rs): frame_pos ported from the L: listing (Euler order 5 axes, Z/Y/X turn); record/owner/bone gates are host lookups
 0x00C5BBB0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5BC40	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5BE80	translated	Enemy noise list
@@ -7415,8 +7415,8 @@
 0x00DCA7C0	translated	Raiden camera (camera_steer.rs)
 0x00DCC900	translated	Raiden camera (camera_steer.rs)
 0x00DCD850	partial	Engine: Camera direct view (camera_blend.rs)
-0x00DD03E0	partial	Raiden camera end step (camera_blend.rs): only the state blend; 0x00DCA7C0/0x00DCAD20/+0x928, sway 0x00DB9090/0x00DBE1B0/0x00DB53C0 sum, 0x00DE5D10 not wired
-0x00DD0E40	partial	Raiden camera auto pitch/yaw (camera_steer.rs): cases in camera_raiden.md 2b untranslated
+0x00DD03E0	partial	Raiden camera end step (camera_blend.rs, follow_cam compose_view/end_sway): slide->wall test->+0x928 latch->offset, sway wired, shake = screen::CameraShake; missing: wall/slide run before the state blend (port lerps finished views), work +0x155 switch, sway 0x00DB5740 +0x538 gate untraced
+0x00DD0E40	translated	Raiden camera auto pitch/yaw (follow_cam auto_follow, camera_steer.rs): all R-00 cases; 0x00DB34C0 subject-yaw branch (phase 0x470, id 0x20120) unreachable in R-00, not ported
 0x00DD1A30	partial	Engine: Camera direct view (camera_blend.rs)
 0x00DD1C90	translated	Engine: Camera states
 0x00DD2250	translated	Engine: Camera states
@@ -8866,7 +8866,7 @@
 0x00EC75E0	replaced	Engine: effect system (functions.md engine pass)
 0x00EC7600	replaced	Engine: effect system (functions.md engine pass)
 0x00EC7630	translated	Engine: effect system (functions.md engine pass)
-0x00EC7680	partial	Engine: effect system (functions.md engine pass)
+0x00EC7680	translated	Engine: effect pack header section 0 entry (fx/pack_loader.rs table_entry; not wired: no header.bxm reader in the port)
 0x00EC77E0	translated	Engine: effect system (functions.md engine pass)
 0x00EC78F0	translated	Engine: effect system (functions.md engine pass)
 0x00EC7A30	translated	Engine: effect system (functions.md engine pass)

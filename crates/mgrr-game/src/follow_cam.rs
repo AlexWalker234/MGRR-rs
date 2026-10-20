@@ -24,22 +24,19 @@
 //!    point follow (`0x00DB3540`); the stick / mouse (`0x00DB9880`); the
 //!    distance (`0x00DBD4B0`); the angles (`0x00DC4950`: velocity smoothed,
 //!    pitch limits); the eye (`0x00DB36C0`);
-//! 4. the view (`0x00DD03E0`): the pivot offset in camera space
-//!    (`0x00DB9090`) and the wall test (`0x00DCAD20`).
+//! 4. the view (`0x00DD03E0`): the view slide (`0x00DCA7C0`), the wall
+//!    test (`0x00DCAD20`), the `+0x928` latch, the pivot offset in camera
+//!    space (`0x00DB9090`), the sway (`0x00DBE1B0`, [`FollowCam::end_sway`]).
 //!
 //! Angles: the exe's pitch (`+0x360`) is positive with the camera above the
 //! target looking down; `pitch` here keeps the old convention (+ = looking
 //! up) for the callers and is `-ax`. The yaw (`+0x364`) is `atan2(dx, dz)` of
 //! the view direction in both.
 //!
-//! Translated but not driven (nothing in the port sets them yet): the
-//! camera override slots (`0x00DBE570`, `0x00DA5CD0` → [`apply_overrides`]),
-//! the blend between states (`0x00DB8AD0` / `0x00DA0060` / `0x00DA6B30` →
-//! [`state_blend_weight`]), the hand-held sway (`0x00DBE1B0` → [`Sway`]).
-//! DEVIATION / not translated yet: the wall steering while running along
-//! walls (`0x00DCC900` / `0x00DCA7C0`), the high-target pitch case of
-//! `0x00DD0E40` and every other `Camera::State*` (lock-on is still the
-//! inferred overlay below, Blade Mode the aim view).
+//! The hand-held sway (`0x00DBE1B0` → [`Sway`]) is wired but its switch
+//! (trigger act `CamFlag` "HANDSHAKE") is never set in R-00. DEVIATION: the
+//! end step's slide / wall test run before the state blend
+//! (`crate::camera_blend` lerps finished views, the exe records).
 
 use crate::collision::CollisionWorld;
 use crate::input::PadState;
@@ -985,11 +982,18 @@ pub struct FollowCam {
     pub run_weight: f32,
     /// Wall steering (`0x00DCC900`, `crate::camera_steer`): its state, Raiden's
     /// last position (`+0x900`), the steered flag (`+0x924`) and the slide's
-    /// distance (`+0x4A4`).
+    /// distance (`+0x4A4`) and its end-step latch (`+0x928`: `+0x4A4` when
+    /// the wall test is on, else −1; read by the next frame's slide).
     pub wall: crate::camera_steer::WallSteer,
     prev_pos: Option<Vec3>,
     steered: bool,
     slide_dist: f32,
+    dist_928: f32,
+    /// The hand-held sway (`cCameraGame +0x530`, `0x00DBE1B0`): its switch
+    /// (`*this`, set by the trigger act `CamFlag` "HANDSHAKE", which R-00
+    /// has none of) and its state.
+    pub sway_on: bool,
+    pub sway: Sway,
     /// "Camera handled while standing" (`+0x8EC`) and its release timer
     /// (`+0x8E8`).
     pub manual: bool,
@@ -1308,6 +1312,9 @@ impl FollowCam {
             prev_pos: None,
             steered: false,
             slide_dist: -1.0,
+            dist_928: -1.0,
+            sway_on: false,
+            sway: Sway::default(),
             manual: false,
             manual_timer: 30.0,
             sens_v_option: 5,
@@ -1536,7 +1543,11 @@ impl FollowCam {
                     (CONTROL_FRAMES - self.ctrl_timer) / CONTROL_FRAMES * 0.02 * d
                 };
                 self.set_auto_pitch(v);
-                self.auto_pitch = self.auto_pitch.clamp(self.work.lim.0, self.work.lim.1);
+                // `+0x788` is clamped only in the moving branch, not in the
+                // airborne run-button case.
+                if !self.manual && moving {
+                    self.auto_pitch = self.auto_pitch.clamp(self.work.lim.0, self.work.lim.1);
+                }
             }
         }
         if self.work.target.value_flag & G_ANGY != 0 {
@@ -1827,14 +1838,36 @@ impl FollowCam {
         }
     }
 
-    /// `0x00DD03E0` + `0x00DCAD20`: the pivot offset in camera space, then
-    /// the wall test: a 0.15 m sphere from Raiden's chest (lowered when his
-    /// head is under a ceiling) to 0.5 m past the eye; a hit moves the eye
-    /// to the sphere, the look-at onto the plane through the target and the
-    /// chest line, and shrinks the offset to what fits.
+    /// `0x00DD03E0` after the state blend, in the exe's order: the view
+    /// slide `0x00DCA7C0` (while steered; the record rebuilt from the slid
+    /// eye by `0x00DB8F60`), the wall test `0x00DCAD20` (a 0.15 m sphere from
+    /// Raiden's chest, lowered when his head is under a ceiling, to 0.5 m
+    /// past the eye; a hit moves the eye to the sphere, the look-at onto the
+    /// plane through the target and the chest line, and shrinks the offset
+    /// to what fits), the `+0x928` latch, then the pivot offset in camera
+    /// space (`0x00DB9090`).
+    ///
+    /// DEVIATION: the port runs this before the state blend
+    /// (`crate::camera_blend`, which lerps finished views); the exe blends
+    /// the records first. Not translated: the slide's work `+0x155` == 4
+    /// off switch (its writer is not traced).
     fn compose_view(&mut self, player_pos: Vec3, world: Option<&CollisionWorld>) {
         let (mut eye, mut target, mut off) = (self.cam_eye, self.target, self.offset);
         self.view_dist = self.dist;
+        if self.collide && self.steered {
+            if let Some(world) = world {
+                let ow = offset_world(eye, target, off);
+                let t = target + ow;
+                // `+0x4A4` = |target − eye| of the record before the slide.
+                self.slide_dist = (target - eye).length();
+                if let Some((e, yaw)) = crate::camera_steer::view_slide(world, player_pos, eye + ow, t, self.dist_928) {
+                    let ow = offset_world(e, t, off);
+                    eye = e - ow;
+                    target = t - ow;
+                    self.yaw = yaw;
+                }
+            }
+        }
         if self.collide {
             if let Some(world) = world {
                 if let Some((e, t, o)) = wall_test(world, player_pos, eye, target, off) {
@@ -1845,20 +1878,29 @@ impl FollowCam {
                 }
             }
         }
+        self.dist_928 = if self.collide { self.slide_dist } else { -1.0 };
         let ow = offset_world(eye, target, off);
         self.eye = eye + ow;
         self.target_point = target + ow;
-        // `0x00DD03E0` / `0x00DCA7C0`: the view slide while steered.
-        let last = if self.collide { self.slide_dist } else { -1.0 };
-        if self.collide && self.steered {
-            if let Some(world) = world {
-                self.slide_dist = (target - eye).length();
-                if let Some((e, yaw)) = crate::camera_steer::view_slide(world, player_pos, self.eye, self.target_point, last) {
-                    self.eye = e;
-                    self.yaw = yaw;
-                }
-            }
+    }
+
+    /// `0x00DD03E0`'s tail on the final view: the sway `0x00DBE1B0` turns
+    /// the target (switched off: its timer `+0x34` = 0). The shake sum
+    /// (`0x00DB53C0` → `+0x510`, the strongest of the 16 shake slots
+    /// `0x00DB1E20`, added to eye and target) is `crate::screen::CameraShake`;
+    /// the view set-up `0x00DE5D10` (eye, target, up `+0x490`) is the
+    /// caller's `Transform::looking_at`. `rand` draws −1..1 (`0x00DDE300`).
+    ///
+    /// Original: 0x00DD03E0 (sway step), 0x00DBE1B0
+    pub fn end_sway(&mut self, view: (Vec3, Vec3, f32), rand: impl FnMut() -> f32) -> (Vec3, Vec3, f32) {
+        if !self.sway_on {
+            self.sway.timer = 0.0;
+            return view;
         }
+        // inferred: `0x00DB5740` (0.25° amplitude) holds while the sway's
+        // `+0x538` is 0 (its writer is not traced) and no `0x00A8CAB0` object.
+        let t = self.sway.apply(view.0, view.1, 1.0, true, rand);
+        (view.0, t, view.2)
     }
 }
 
@@ -2142,6 +2184,19 @@ mod tests {
         assert!((s_curve(0.5, 0.2) - 0.5).abs() < 1e-6);
         assert!((s_curve(0.25, 0.0) - 0.25).abs() < 1e-6);
         assert_eq!(Ease::group(0.0).value(), 1.0);
+    }
+
+    #[test]
+    fn end_sway_off_and_on() {
+        let mut cam = FollowCam::new(table(), Vec3::ZERO, 0.0);
+        let v = (Vec3::ZERO, Vec3::Z * 3.0, 1.0);
+        cam.sway.timer = 5.0;
+        assert_eq!(cam.end_sway(v, || 1.0), v);
+        assert_eq!(cam.sway.timer, 0.0);
+        cam.sway_on = true;
+        let out = cam.end_sway(v, || 1.0);
+        assert_eq!(cam.sway.timer, 18.0);
+        assert!((out.1.length() - 3.0).abs() < 1e-4 && out.1 != v.1);
     }
 
     #[test]

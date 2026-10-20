@@ -256,6 +256,7 @@ pub(crate) fn scripted_camera(
     cam_block: Option<ResMut<crate::radio::CameraBlock>>,
     battle: Option<Res<crate::boss::BossBattle>>,
     mut tower: Local<crate::tower_cam::TowerCam>,
+    mut sway_rng: Local<u32>,
     radio: Option<Res<crate::radio::Radio>>,
 ) {
     let (Some(mut control), Some(stage), Ok((mut t, mut proj))) = (control, stage, cams.single_mut()) else { return };
@@ -342,6 +343,18 @@ pub(crate) fn scripted_camera(
             // The direct view (the motion camera track) or the state's with
             // the timed override and the state blend (`0x00DA8810`) last.
             let view = f.apply_blends(status.camera_req, view, status.motion_cam, normal, (status.position, status.yaw));
+            // `0x00DD03E0`'s tail (the state camera only: the direct view
+            // skips the end step): the sway, drawn by `0x00DDE300(-1, 1)`
+            // over the game's LCG (`0x01DD0814`).
+            let view = if normal && status.motion_cam.is_none() {
+                f.end_sway(view, || {
+                    *sway_rng = sway_rng.wrapping_mul(0x0019_660D).wrapping_add(0x3C6E_F35F);
+                    let r = (*sway_rng >> 8) as f32 / 16_777_215.0;
+                    (1.0 - r) * 1.0 + -1.0 * r
+                })
+            } else {
+                view
+            };
             // In-engine cutscenes (`crate::cutscene`) override everything.
             let (eye, target, fov) = cutscene.as_ref().map_or(view, |c| c.apply(view));
             let up = cutscene.as_ref().map_or(view_up, |c| c.up(eye, target));

@@ -1,28 +1,17 @@
 //! The Zan list's per-target marker update (0x00C5B080): whether a target is
 //! close enough for a marker, and the screen-space marker entry it appends.
 //!
-//! Partial: the bone-frame math that turns the target's offset into a world
-//! position (Euler extraction through 0x00DDBAA0 / `fpatan`, Z/Y/X rotation
-//! by the target's angles, three 0x00DDC1D0 + `D3DXVec3TransformNormal`
-//! passes) is not decoded well enough from the stack-confused decompile; it
-//! stays behind [`MarkerUpdateHost::frame_pos`], as do the gates on the
-//! copied record (two words outside [`ZanTarget`]) and the owner / bone
-//! lookups (0x00A81330, 0x00A7C8A0, 0x00A12210).
-//!
-//! Batch 13 trace of the frame math (x87 listing, the stack is realigned so
-//! both the decompile and `x87sym.py` lose the D3DX matrix slots): the bone
-//! matrix (0x40 bytes from bone `+0x10`) gives Euler angles x =
-//! atan2(m12/|r2|, m22/|r2|), y = 0x00DDBAA0(−m02/|r2|), z = atan2(m01/|r1|,
-//! m00/|r0|); three 0x00DDC1D0(.., 5) + TransformNormal passes; an identity
-//! matrix turned by the target's Z / Y / X angles (D3DXMatrixRotationZ/Y/X,
-//! each only when non-zero) and multiplied; a second Euler extraction and
-//! three more passes; the position mixes the target offset with the result.
-//! The operand order of the multiplies and which axis each pass yields are
-//! not settled, so the host keeps [`MarkerUpdateHost::frame_pos`].
+//! The bone-frame math (batch 13, from the `L:` listing: the stack is
+//! realigned by `AND ESP, -16`, so offsets were tracked by hand from the
+//! aligned frame) is [`frame_pos`]; the gates on the copied record, the owner
+//! and the bone lookup (0x00A81330, 0x00A7C8A0, 0x00A12210) stay behind
+//! [`MarkerUpdateHost::bone_matrix`].
 
 use bevy::prelude::*;
 
 use super::zan_list::{ZanTarget, ZanWord};
+use crate::camera_core::{mul, rot_x, rot_y, rot_z, transform_normal, Mat, IDENTITY};
+use crate::engine_math::{asin_clamped, euler_matrix};
 use super::zan_marker::{marker_pos, MarkerHost};
 
 /// The log line when the camera direction cannot be normalised
@@ -54,9 +43,11 @@ pub struct MarkerEntry {
 
 /// The engine side of the update.
 pub trait MarkerUpdateHost {
-    /// The target's world position (xyz + w lane), or `None` when a gate on
-    /// the copied record, the owner or the bone frame fails.
-    fn frame_pos(&mut self, t: &ZanTarget) -> Option<Vec4>;
+    /// The target bone's world matrix (0x40 bytes from bone `+0x10`), or
+    /// `None` when a gate on the copied record (its `+0x8C` id is −1, or the
+    /// word read as `local_a0` is 0), the owner (0x00A81330 / 0x00A7C8A0) or
+    /// the bone (0x00A12210) fails.
+    fn bone_matrix(&mut self, t: &ZanTarget) -> Option<Mat>;
     /// 0x00A7C800: the player exists.
     fn player_present(&self) -> bool;
     /// The player's position (`obj+0x40`).
@@ -81,6 +72,69 @@ pub trait MarkerUpdateHost {
     fn log(&mut self, s: &str);
     /// 0x00C4B740: append when the list has room (count < capacity).
     fn append(&mut self, e: MarkerEntry);
+}
+
+/// The Euler angles the update reads off a matrix (exe quirks kept: x and
+/// the asin of y both divide by the third row's length, z divides each
+/// operand by its own row's length).
+fn euler_of(m: &Mat) -> Vec3 {
+    let r0 = Vec3::new(m[0], m[1], m[2]).length();
+    let r1 = Vec3::new(m[4], m[5], m[6]).length();
+    let r2 = Vec3::new(m[8], m[9], m[10]).length();
+    let y = asin_clamped(-(m[2] / r2));
+    let x = (m[6] / r2).atan2(m[10] / r2);
+    let z = (m[1] / r1).atan2(m[0] / r0);
+    Vec3::new(x, y, z)
+}
+
+/// The frame of a target: its world position and the angles of the bone
+/// turned by the target's rotation.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TargetFrame {
+    /// The bone's translation plus the target offset along the bone's
+    /// scale-free axes.
+    pub pos: Vec4,
+    /// The Euler angles of `Rx · Ry · Rz · bone` (copied beside the position
+    /// into the stack block at `+0x1C0`; no reader traced).
+    pub angles: Vec3,
+}
+
+/// The bone-frame part of the update: the bone's Euler angles (see
+/// [`euler_of`]) rebuilt with 0x00DDC1D0 order 5 give its scale-free axes
+/// (`D3DXVec3TransformNormal` of Z, X, Y); the position is the translation
+/// row plus `offset.z · Z + offset.x · X + offset.y · Y`, summed in the
+/// exe's order. Then an identity turned by `D3DXMatrixRotationZ` /
+/// `Y` / `X` of the target's rotation (`+0x28` / `+0x24` / `+0x20`, each
+/// skipped when 0; `out = R · out`) multiplies the bone (`R · bone`) and its
+/// angles are read the same way (three more axis passes follow, whose
+/// results the rest of the update does not read).
+///
+/// inferred: the axes' w lanes (stack never written by the 3-float
+/// transforms) are taken as 0, so `pos.w` is the bone's `m33`.
+///
+/// Original: 0x00C5B080 (frame part)
+pub fn frame_pos(bone: &Mat, t: &ZanTarget) -> TargetFrame {
+    let e = euler_of(bone);
+    let r = euler_matrix(e, 5);
+    let zf = transform_normal(Vec3::Z, &r);
+    let xf = transform_normal(Vec3::X, &r);
+    let yf = transform_normal(Vec3::Y, &r);
+    let o = t.offset;
+    let lane = |i: usize, z: f32, x: f32, y: f32| ((z * o.z + bone[12 + i]) + x * o.x) + y * o.y;
+    let pos = Vec4::new(lane(0, zf.x, xf.x, yf.x), lane(1, zf.y, xf.y, yf.y), lane(2, zf.z, xf.z, yf.z), lane(3, 0.0, 0.0, 0.0));
+    let mut rot = IDENTITY;
+    let rr = t.rotation;
+    if rr.z != 0.0 {
+        rot = mul(&rot_z(rr.z), &rot);
+    }
+    if rr.y != 0.0 {
+        rot = mul(&rot_y(rr.y), &rot);
+    }
+    if rr.x != 0.0 {
+        rot = mul(&rot_x(rr.x), &rot);
+    }
+    let turned = mul(&rot, bone);
+    TargetFrame { pos, angles: euler_of(&turned) }
 }
 
 /// The distance limit: the target's own (`+0x44` as a float) when positive,
@@ -126,7 +180,8 @@ fn side_axis(host: &mut dyn MarkerUpdateHost) -> Vec4 {
 ///
 /// Original: 0x00C5B080
 pub fn update_marker(t: &ZanTarget, id: u32, forced: bool, host: &mut dyn MarkerUpdateHost, mh: &mut dyn MarkerHost) {
-    let Some(world) = host.frame_pos(t) else { return };
+    let Some(bone) = host.bone_matrix(t) else { return };
+    let world = frame_pos(&bone, t).pos;
     if !host.player_present() {
         return;
     }
@@ -169,6 +224,21 @@ mod tests {
     use super::super::zan_marker::PlaneFrames;
     use super::*;
 
+    #[test]
+    fn frame_pos_offsets_along_scale_free_axes() {
+        // A bone turned 90° about Y, scaled 2, at (1, 2, 3).
+        let mut bone = mul(&crate::camera_core::rot_y(std::f32::consts::FRAC_PI_2), &IDENTITY);
+        for v in bone.iter_mut().take(12) {
+            *v *= 2.0;
+        }
+        bone[12..16].copy_from_slice(&[1.0, 2.0, 3.0, 1.0]);
+        let t = ZanTarget { offset: Vec3::new(0.0, 0.5, 1.0), rotation: Vec3::new(0.0, 0.0, 0.3), ..target() };
+        let f = frame_pos(&bone, &t);
+        // Offset (0, .5, 1) in bone space: z → world +x (unscaled), y up.
+        assert!((f.pos - Vec4::new(2.0, 2.5, 3.0, 1.0)).length() < 1e-5, "{:?}", f.pos);
+        assert!((f.angles.y - (std::f32::consts::FRAC_PI_2 - 0.3)).abs() < 1e-3, "{:?}", f.angles);
+    }
+
     #[derive(Default)]
     struct H {
         world: Option<Vec4>,
@@ -181,8 +251,12 @@ mod tests {
         logs: usize,
     }
     impl MarkerUpdateHost for H {
-        fn frame_pos(&mut self, _: &ZanTarget) -> Option<Vec4> {
-            self.world
+        fn bone_matrix(&mut self, _: &ZanTarget) -> Option<Mat> {
+            self.world.map(|w| {
+                let mut m = IDENTITY;
+                m[12..16].copy_from_slice(&w.to_array());
+                m
+            })
         }
         fn player_present(&self) -> bool {
             true
