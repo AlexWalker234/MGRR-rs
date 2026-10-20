@@ -109,6 +109,7 @@ pub mod action {
 
 /// Pad scaling (`0x00A1D860`: `Pad_setStickParams(1000, 200, 600)` for the
 /// sticks, `(1000, 50, 100)` for the triggers).
+/// Original: 0x00A1D860 (input init: stick parameters)
 pub const STICK_SCALE: f32 = 1000.0;
 pub const STICK_DEADZONE: f32 = 200.0;
 pub const STICK_DIGITAL: f32 = 600.0;
@@ -328,6 +329,7 @@ pub fn pad_from_raw(raw: &RawInput, prev_held: u32, pressed_keys: &BTreeSet<Key>
 ///   larger than the previous tick's sets its bit by the sign (x >= 0 right;
 ///   y >= 0 `RS_UP`, y < 0 `RS_DOWN`: the exe's y is the other way round),
 ///   so a flick raises the bit on the frames its speed grows.
+/// Original: 0x00A1D9E0 (keyboard / mouse → pad), 0x00A1E8A0 (pad update)
 pub fn pad_from_raw_prev(raw: &RawInput, prev_held: u32, prev_mouse: Vec2, pressed_keys: &BTreeSet<Key>) -> PadState {
     let mut held = raw.buttons;
     let mut extra_held = 0;

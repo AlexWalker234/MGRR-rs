@@ -14,7 +14,12 @@
 pub mod anim;
 pub mod audio;
 pub mod blade;
+pub mod behaviour_utils;
 pub mod boss;
+pub mod game_control;
+pub mod gut_watch;
+pub mod hw_boot;
+pub mod motion_glue;
 pub mod camera;
 pub mod camera_blend;
 pub mod capture;
