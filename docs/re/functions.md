@@ -6171,7 +6171,7 @@ small object functions" (descriptions in `docs/re/r00_level.md`):
 | `0x00A52AD0` | replaced | main cleanup ("--- MAIN CLEANUP END ---"): engine and middleware teardown in order |
 | `0x00A52F10` | partial (`main_loop_flags.rs`) | startup: data root `<exe dir>GameData\`, Steam / archives / jobs (`MainJob0` CPUs 0 2 3 5 1, `MainUpdate` 0 1), render mode from `DAT_01B6EFCC` (0→0, 1→2, 3→8, else 4), heaps 0x280000 / 0x34A000 / 0x20B000, `GameTask` |
 | `0x00A53360` | replaced | program entry: startup, loop, cleanup, `0x00A4A570`, exit |
-| `0x00A54A60` | translated (`enemy/bezier_path.rs`) | Bezier path done: count > 0 and (count − 1) / 3 ≤ (int) t |
+| `0x00A54A60` | translated (`enemy/bezier_path.rs`) | Bezier path done: count ≤ 0, or (count − 1) / 3 ≤ (int) t |
 | `0x00A5C570` | translated (`obj_list.rs`) | record queue (5 × 0x30, `DAT_01B77CF0`) by key: overwrite, first free, or warning; with `DAT_01BEA060 & 0x40` straight to `0x0095F000` |
 | `0x00A5DC60` | translated (`enemy/bezier_path.rs`) | Bezier path: free the point and segment arrays, loaded = 0 |
 | `0x00A5DCC0` | translated (`enemy/bezier_path.rs`) | Bezier path load from XML: points, one 0x20-byte segment per three points (first index, bounding box, length `0x00A57720(0, 1, 0.1)`), `PARENTINFO` (`ParentId`, `PartsNo`, `HashNo` → parent object `0x00A18D70`) |
@@ -6275,3 +6275,9 @@ Ported from the `b13_ui` group (117 rows; 65 translated, 16 partial, 22 replaced
   `PUSH 0x1D` before a `0x00D82510` call and no `+0x24` store of 0x1D in the exe's Raiden
   code (the `PUSH 0x1d` sites in `0x00B7..0x00C3` are event / unit ids); `0x004056B0`
   ("_bridge_start", Ba0105) does not request it. Not live.
+  Path parameter (batch 14, raiden 2): both `0x00A581B0` calls (`0x00BAF972`,
+  `0x00BCBC67`) drop the returned parameter (`FSTP ST0`); the parameter is the node time
+  `+0x08`, which the base execute `0x00D82260` advances by the frame time. The path is
+  embedded at node `+0x54`. `0x00A581B0` past the end returns the segment count
+  (`FILD [ESP+0x18]`) and 0 with no points; `0x00A54A60` is true with no points
+  (count ≤ 0), else `(count − 1) / 3 ≤ (int) t`.

@@ -5118,7 +5118,7 @@
 0x00B7ED30	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7EDD0	translated	Raiden vitals / air helpers (player/vitals.rs; formats battle_param)
 0x00B7EE70	translated	Raiden vitals / air helpers (player/vitals.rs)
-0x00B7EF20	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
+0x00B7EF20	translated	Raiden: damage multiplier tables (raiden_action_work.rs MultTables::load, live at start-up from pl0010_battleParameter via BattleParamTable; consumers 0x00B8DCC0 / 0x00B8DD50 need the player manager 0x00C13920)
 0x00B7F4E0	partial	Raiden vitals / air helpers (player/vitals.rs; pure fns, not wired to the controller)
 0x00B7F530	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F550	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
@@ -5894,7 +5894,7 @@
 0x00BAEC70	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAED20	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAF6A0	translated	Raiden: repeated small functions (functions.md raiden pass)
-0x00BAF730	partial	Raiden: OvercomeBridge (player/overcome_bridge.rs state object: path 0x00A5E090 / 0x00A581B0 / 0x00A54A60 owned; not live: no requester of state 0x1D found in the exe; engine blocks reported)
+0x00BAF730	partial	Raiden: OvercomeBridge (player/overcome_bridge.rs state object: path 0x00A5E090 / 0x00A581B0 / 0x00A54A60 owned, parameter = node time +0x08 (0x00D82260); not live: no requester of state 0x1D found in the exe; engine blocks reported)
 0x00BAF9C0	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAFC00	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAFCD0	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
@@ -6125,7 +6125,7 @@
 0x00BCB030	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00BCB0F0	translated	MiddleOverJump end
 0x00BCB190	translated	Raiden: parkour post-executes (functions.md raiden pass)
-0x00BCB5B0	partial	Raiden: OvercomeBridge (player/overcome_bridge.rs state object: path 0x00A5E090 / 0x00A581B0 / 0x00A54A60 owned; not live: no requester of state 0x1D found in the exe; engine blocks reported)
+0x00BCB5B0	partial	Raiden: OvercomeBridge (player/overcome_bridge.rs state object: path 0x00A5E090 / 0x00A581B0 / 0x00A54A60 owned, parameter = node time +0x08 (0x00D82260); not live: no requester of state 0x1D found in the exe; engine blocks reported)
 0x00BCC000	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCC150	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCC1F0	translated	Raiden: parkour post-executes (functions.md raiden pass)

@@ -55,6 +55,14 @@ path), `0x00C0AD40` / `0x00B9BFD0` (duel: the chooser window under bit 0x10 not 
 `+0x1DF8` tables is four floats from `base - 8` = table `vtable +0x34/+0x3C/+0x44/+0x4C(id)`
 times `0x00B7EE70(id)`; the 24 single words (`+0x14B4`..`+0x1860`) are unscaled
 `vtable +0x34(id)`. Id lists in `TABLE_*_IDS` (the `+0x1CA4` list loads id 0 twice).
+The constructor `0x00AC0310` sets every word of the four tables (`+0x142C` 72 entries,
+`+0x19CC` 36, `+0x1C9C` 17, `+0x1DF0` 4, 0x14 bytes each) to 1.0, so skipped entries read
+1.0. The table object is `BattleParameterImplement` (vtable `0x016C0DAC`): `+0x34` / `+0x3C`
+/ `+0x44` / `+0x4C` = `0x00D756E0` / `0x00D75760` / `0x00D757E0` / `0x00D75860` return
+float f0..f3 of the record with that id, else of the first record (pl0010 has no ids 0 / 1:
+groups 10 / 11 and the `+0x1CA4` entries 15 / 16 read record 0x64's values). Live since
+batch 14 (raiden 2): `player/mod.rs` loads `Controller::work.inputs.tables` at start-up
+(`raiden_action_work::BattleParamTable`); on Normal every value read by the energy code is 1.0.
 
 - Key config `0x00B79E20` (called by `0x00AC2180` and `0x009C6770`) fills every mask
   word: layout 0 `+0xE08` RB, `+0xE14` / `+0xE2C` / `+0xE40` / `+0xE48` / `+0xE4C` RT,
