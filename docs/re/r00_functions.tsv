@@ -788,7 +788,7 @@
 0x005D8210	documented	Blade engine: Object base
 0x005D8280	replaced	Blade engine: Debris objects
 0x005D82F0	replaced	Blade engine: Debris objects
-0x005D83B0	partial	Blade engine: Debris objects
+0x005D83B0	translated	Blade engine: Debris objects (debris_objects::MotionWait::post_update; no live caller: pieces have no motion wait)
 0x005D8490	replaced	Blade engine: Debris objects
 0x005D84B0	replaced	Blade engine: Debris objects
 0x005D84D0	replaced	Blade engine: Debris objects
@@ -811,13 +811,13 @@
 0x005D93F0	ported	Blade engine: Debris objects
 0x005D9490	ported	Blade Mode cutter / debris: explosion request (call 0x400)
 0x005D95E0	ported	Blade Mode cutter / debris: mean cut-face normal
-0x005D97E0	partial	Blade engine: Debris objects
+0x005D97E0	partial	Blade engine: Debris objects; scale / _EFD mesh flag helpers; missing: which object 0x00ACDEA0 returns (scale id source), model matrix copy 0x009F8AE0, +0x840/+0x844 copy; not wired
 0x005D9950	translated	Blade engine: Debris objects
 0x005D9A30	translated	Blade engine: Debris objects
 0x005D9B40	translated	Blade engine: Debris objects
 0x005D9D00	translated	Blade engine: Debris objects
 0x005D9DB0	translated	Blade Mode cutter / debris: debris life
-0x005DBB10	partial	Blade engine: Debris objects
+0x005DBB10	partial	Blade engine: Debris objects; bullet_copy_moves_body; missing: 0x005D97E0's model matrix copy (0x009F8AE0), no Bullet live path
 0x005DBB40	translated	Blade engine: Debris objects
 0x005DBB60	translated	Blade engine: Debris objects
 0x005DBE60	translated	Blade engine: Debris objects
@@ -827,14 +827,14 @@
 0x005DC150	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005DC230	replaced	Blade engine: Debris objects
 0x005DC290	replaced	Blade engine: Debris objects
-0x005DC340	partial	Blade engine: Debris objects
+0x005DC340	translated	Blade engine: Debris objects (debris_objects::Rescore / removal_score; the +0x524 copy has no identified reader, so not wired)
 0x005DD9B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005DDA00	partial	Blade Mode cutter / debris: BehaviorDebrisBase update
 0x005DDE10	translated	Blade Mode cutter / debris: BehaviorDebrisObject update (blade::debris_object::debris_object_tick: 0x005DCDE0 floor catch, 0x30330 early explosion; gate 0x00916970 = collisions off, inferred)
 0x005DE320	partial	Blade engine: Debris objects: thunk of 0x005DDA00 (base update; missing as there: +0x920 6 s life, _DEB0 fade, DAT_01B372F8 delete-all, +0x894 delete, timers +0x948/+0x958)
 0x005DF3A0	partial	Blade Mode cutter / debris: BehaviorDebrisBase startup
 0x005E04A0	partial	Blade Mode cutter / debris: BehaviorDebrisObject startup; missing: source-ground floor (+0xBC/+0xC0 under 0x009F8D30), per-id cases not R-00, +0x225 / +0x1A4 words
-0x005E1730	partial	Blade engine: Debris objects
+0x005E1730	translated	Blade engine: Debris objects (debris_objects::bullet_startup; BehaviorDebrisBullet has no live path: cut missiles are not debris objects yet)
 0x005E1820	replaced	Blade engine: Debris objects
 0x005E1870	ported	Blade Mode cutter / debris: debris activation push
 0x005E2C20	ported	Blade engine: Debris objects: BehaviorDebrisBullet +0x54, thunk of 0x005E1870 (pieces::cut_push / gate_push)
@@ -1765,35 +1765,35 @@
 0x00927840	replaced	Blade engine: Physics wrappers
 0x009287C0	translated	Blade Mode cutter / debris: DRInfo level values
 0x00928830	translated	Blade Mode cutter / debris: DRInfo level values
-0x009288B0	documented	Blade engine: DRInfo damage levels
-0x00928930	documented	Blade engine: DRInfo damage levels
-0x00928A20	documented	Blade engine: DRInfo damage levels
-0x00928DE0	documented	Blade engine: DRInfo damage levels
-0x00928FF0	documented	Blade engine: DRInfo damage levels
-0x00929100	documented	Blade engine: DRInfo damage levels
-0x009291C0	documented	Blade engine: DRInfo damage levels
-0x00929290	documented	Blade engine: DRInfo damage levels
-0x009295C0	documented	Blade engine: DRInfo damage levels
-0x00929840	documented	Blade engine: DRInfo damage levels
-0x009298F0	documented	Blade engine: DRInfo damage levels
-0x00929A50	documented	Blade engine: DRInfo damage levels
-0x00929D00	documented	Blade engine: DRInfo damage levels
-0x00929E60	documented	Blade engine: DRInfo damage levels
-0x0092A0A0	documented	Blade engine: DRInfo damage levels
-0x0092A530	documented	Blade engine: DRInfo damage levels
-0x0092A5D0	documented	Blade engine: DRInfo damage levels
-0x0092A6D0	documented	Blade engine: DRInfo damage levels
-0x0092A7D0	documented	Blade engine: DRInfo damage levels
-0x0092AC10	documented	Blade engine: DRInfo damage levels
-0x0092AE50	documented	Blade engine: DRInfo damage levels
-0x0092AEB0	partial	Blade Mode cutter / debris: DRInfo damage work (objects::DamageWork)
-0x0092B2C0	documented	Blade engine: DRInfo damage levels
-0x0092B350	documented	Blade engine: DRInfo damage levels
-0x0092B420	documented	Blade engine: DRInfo damage levels
-0x0092B460	documented	Blade engine: DRInfo damage levels
-0x0092B4E0	documented	Blade engine: DRInfo damage levels
-0x0092B680	partial	Blade Mode cutter / debris: DRInfo damage work (objects::DamageWork)
-0x0092BCD0	partial	Blade Mode cutter / debris: DRInfo damage work (objects::DamageWork)
+0x009288B0	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x00928930	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x00928A20	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x00928DE0	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x00928FF0	partial	Blade engine: DRInfo damage levels; meshes shown/hidden per level, per-level Havok bodies (ColList) not modelled (events only)
+0x00929100	partial	Blade engine: DRInfo damage levels; meshes shown/hidden per level, per-level Havok bodies (ColList) not modelled (events only)
+0x009291C0	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x00929290	partial	Blade engine: DRInfo damage levels; meshes shown/hidden per level, per-level Havok bodies (ColList) not modelled (events only)
+0x009295C0	partial	Blade engine: DRInfo damage levels; mesh alpha kept in the work, not drawn; 0x0092AC10 return value unresolved (inferred done at 0)
+0x00929840	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x009298F0	partial	Blade engine: DRInfo damage levels; meshes shown/hidden per level, per-level Havok bodies (ColList) not modelled (events only)
+0x00929A50	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x00929D00	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x00929E60	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x0092A0A0	partial	Blade engine: DRInfo damage levels; CORE<n> effect pack (0x004039A0 with -1) unresolved, timer-break effect placement (normalised direction) unresolved
+0x0092A530	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x0092A5D0	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x0092A6D0	partial	Blade engine: DRInfo damage levels; CORE<n> effect pack (0x004039A0 with -1) unresolved, timer-break effect placement (normalised direction) unresolved
+0x0092A7D0	partial	Blade engine: DRInfo damage levels; meshes shown/hidden per level, per-level Havok bodies (ColList) not modelled (events only)
+0x0092AC10	partial	Blade engine: DRInfo damage levels; mesh alpha kept in the work, not drawn; 0x0092AC10 return value unresolved (inferred done at 0)
+0x0092AE50	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x0092AEB0	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x0092B2C0	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x0092B350	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x0092B420	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x0092B460	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x0092B4E0	partial	Blade engine: DRInfo damage levels; only the first DamageRigid entry is kept (R-00 objects have one)
+0x0092B680	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
+0x0092BCD0	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
 0x0092BF50	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0092C060	replaced	Blade engine: Physics wrappers
 0x0092C070	replaced	Blade engine: Physics wrappers
@@ -2582,7 +2582,7 @@
 0x009FCDB0	translated	Engine: Object base
 0x009FD040	documented	Engine: Motion player / animation
 0x009FD1E0	documented	Engine: Object base
-0x009FD240	partial	Blade Mode cutter / debris: cut control creation (load_cuttables)
+0x009FD240	partial	Blade Mode cutter / debris: cut control creation (load_cuttables); missing: +0x4A0 bit 3 (+0x364 0x400000 kept off), cut control word 0 reader (DRInfo CUTOFF sets it)
 0x009FD350	documented	Engine: Object base
 0x009FD5E0	documented	Engine: Object base
 0x009FD630	translated	Engine: Object base
