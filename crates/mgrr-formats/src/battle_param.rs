@@ -83,6 +83,14 @@ impl BattleParams {
         self.records.iter().find(|r| r.unknown == key).or(self.records.first())
     }
 
+    /// The record the id getters read: the one with `id`, else the first record.
+    /// Original: 0x00D756E0 / 0x00D75760 / 0x00D757E0 / 0x00D75860
+    /// (`BattleParameterImplement` vtable `+0x34` / `+0x3C` / `+0x44` / `+0x4C`: f0..f3;
+    /// `+0x5C` `0x00D75960` reads the difficulty-0 column the same way)
+    pub fn by_id_or_first(&self, id: u32) -> Option<&BattleParam> {
+        self.get(id).or(self.records.first())
+    }
+
     /// Float column `col` (0..3) of record `id`.
     pub fn float(&self, id: u32, col: usize) -> Option<f32> {
         self.get(id).and_then(|r| r.floats.get(col).copied())

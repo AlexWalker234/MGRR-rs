@@ -206,6 +206,8 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
         let params = table.as_ref().map(|t| blade::BladeParams::from_table(t, 1)).unwrap_or_default();
         let energy_params = table.as_ref().map(|t| energy::EnergyParams::from_table(t, cli.difficulty_index())).unwrap_or_default();
         let cut_stop = table.as_ref().map(blade_states::CutStopParams::from_table).unwrap_or_default();
+        let mut mult_tables = raiden_action_work::MultTables::default();
+        mult_tables.load(table.is_some(), &mut raiden_action_work::BattleParamTable { table: table.as_ref().unwrap_or(&Default::default()), difficulty: cli.difficulty_index() });
         if let Some(t) = table {
             commands.insert_resource(PlayerParams(std::sync::Arc::new(t)));
         }
@@ -229,6 +231,8 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
         // `0x00BE8060`: the fuel cells (the manager's extra-cell count is `--fuel-cells`).
         c.energy = energy::setup(prologue, params.cell_first, params.cell_other, Some(cli.fuel_cells as i32)).0;
         c.energy_params = energy_params;
+        // `0x00C02660` → `0x00B7EF20`: the attack / damage multiplier tables from `+0x754`.
+        c.work.inputs.tables = mult_tables;
         // `DAT_01BEA090` bit 31 (player category 1) for the motions.
         c.prologue = loadout.category == 1;
         // Weapon slot 2 (`0x00C245E0` channel 0) is loaded with the stage, then

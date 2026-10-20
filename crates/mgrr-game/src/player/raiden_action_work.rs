@@ -942,8 +942,53 @@ pub struct MultTables {
 }
 
 impl Default for MultTables {
+    /// Original: 0x00AC0310 (Pl0000 constructor, the table part): every word of the
+    /// `+0x142C` (72), `+0x19CC` (36), `+0x1C9C` (17) and `+0x1DF0` (4) entries is 1.0.
     fn default() -> Self {
-        MultTables { entries: [MultEntry::default(); 129] }
+        MultTables { entries: [MultEntry { v: [1.0; 4], single: 1.0 }; 129] }
+    }
+}
+
+/// The battle-parameter table (`pl0010_battleParameter.bin`) as the `+0x754` object:
+/// `vtable +0x34 / +0x3C / +0x44 / +0x4C` = the float columns f0..f3 of the record with
+/// that id, and the scale `0x00B7EE70` at `difficulty` (`0x009C4BF0`).
+pub struct BattleParamTable<'a> {
+    pub table: &'a mgrr_formats::battle_param::BattleParams,
+    pub difficulty: u32,
+}
+
+impl BattleParamTable<'_> {
+    /// The id getters fall back to the first record (pl0010 has no ids 0 / 1, which the
+    /// `+0x1434` groups 10 / 11 and the `+0x1CA4` entries 15 / 16 ask for).
+    fn rec(&self, id: i32) -> Option<&mgrr_formats::battle_param::BattleParam> {
+        self.table.by_id_or_first(id as u32)
+    }
+    fn col(&self, id: i32, c: usize) -> f32 {
+        self.rec(id).map_or(0.0, |r| r.floats[c])
+    }
+}
+
+impl ParamTable for BattleParamTable<'_> {
+    /// Original: 0x00B7EE70 (vtable `+0x5C` / `+0x64` / `+0x6C` / `+0x74` by difficulty
+    /// 0 / 2 / 3 / 4: the column when above 0, else 1; difficulty 1 is 1).
+    fn scale(&mut self, id: i32) -> f32 {
+        let col = mgrr_formats::battle_param::BattleParams::difficulty_column(self.difficulty);
+        match (self.rec(id), col) {
+            (Some(r), Some(c)) if r.by_difficulty[c] > 0.0 => r.by_difficulty[c],
+            _ => 1.0,
+        }
+    }
+    fn v34(&mut self, id: i32) -> f32 {
+        self.col(id, 0)
+    }
+    fn v3c(&mut self, id: i32) -> f32 {
+        self.col(id, 1)
+    }
+    fn v44(&mut self, id: i32) -> f32 {
+        self.col(id, 2)
+    }
+    fn v4c(&mut self, id: i32) -> f32 {
+        self.col(id, 3)
     }
 }
 
@@ -1192,7 +1237,7 @@ mod tests {
         t.load(true, &mut P);
         assert_eq!(t.value(MultTables::ATTACK, 0), 270.5);
         assert_eq!(t.entries[6].single, 0x11B as f32, "+0x14B4 is entry 6's fifth word");
-        assert_eq!(t.value(MultTables::SECOND, 0), 0.0, "group 0 is skipped");
+        assert_eq!(t.value(MultTables::SECOND, 0), 1.0, "group 0 is skipped (constructor 1.0)");
         assert_eq!(t.value(MultTables::SECOND, 12), 0x161 as f32 + 0.5);
         assert_eq!(t.value(MultTables::MODE, 1), 0x188 as f32 + 0.5);
         let mut u = MultTables::default();
@@ -1374,5 +1419,31 @@ mod tests {
         w.pad.counters.interact_press = 4;
         assert!(w.item_point(&mut S));
         assert_eq!(w.pad.counters.interact_press, 0);
+    }
+
+    #[test]
+    #[ignore]
+    fn retail_mult_tables() {
+        let vfs = mgrr_vfs::Vfs::open_default().expect("install");
+        let bytes = vfs.read("pl/pl0010.dat").unwrap();
+        let dat = mgrr_formats::dat::Dat::parse(&bytes).unwrap();
+        let t = mgrr_formats::battle_param::BattleParams::parse(dat.get("pl0010_battleParameter.bin").unwrap()).unwrap();
+        let mut missing = Vec::new();
+        let groups = TABLE_1434_IDS.iter().chain(TABLE_19D4_IDS.iter()).filter(|&&f| f != -1).flat_map(|&f| (0..6).map(move |k| f + k));
+        let singles = TABLE_SINGLES.iter().map(|&(_, id)| id);
+        let rest = TABLE_1CA4_IDS.iter().chain(TABLE_1DF8_IDS.iter()).copied().filter(|&id| id != -1);
+        for id in groups.chain(singles).chain(rest) {
+            if t.get(id as u32).is_none() {
+                missing.push(id);
+            }
+        }
+        missing.dedup();
+        println!("missing ids: {missing:x?}");
+        let mut m = MultTables::default();
+        m.load(true, &mut BattleParamTable { table: &t, difficulty: 1 });
+        println!("attack[0] {} difficulty[0] {} mode {:?}", m.value(MultTables::ATTACK, 0), m.value(MultTables::DIFFICULTY, 0), (0..4).map(|k| m.value(MultTables::MODE, k)).collect::<Vec<_>>());
+        let e = crate::player::energy::EnergyParams::from_table(&t, 1);
+        assert_eq!(m.value(MultTables::ATTACK, 0), e.weapon_gain);
+        assert_eq!(m.value(MultTables::DIFFICULTY, 0), e.costume_gain);
     }
 }

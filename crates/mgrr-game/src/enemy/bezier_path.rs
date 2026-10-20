@@ -124,18 +124,21 @@ impl BezierPath {
 
     /// `0x00A581B0`: the point `dist` metres past parameter `t` (segment
     /// `trunc(t)`, local `t − trunc(t)`), and the new parameter. Past the
-    /// end: the last point (the exe's return value there is not set; `t`
-    /// is kept). The exe then moves the point by the path's parent bone
-    /// (`+0x34`); the paths here have none.
+    /// end: the last point and the segment count as the parameter (the
+    /// exe loads the count it computed, `FILD [ESP+0x18]`); no points: 0
+    /// (the point is left unwritten there; the last point here). The exe
+    /// then moves the point by the path's parent bone (`+0x34`); the paths
+    /// here have none.
     /// Original: 0x00A581B0
     pub fn point_at(&self, dist: f32, t: f32) -> (Vec3, f32) {
         let n = self.segments() as i32;
-        if n == 0 {
-            return (self.last(), t);
+        if self.points.is_empty() {
+            return (self.last(), 0.0);
         }
+        let end = (self.last(), n as f32);
         let mut i = t as i32;
         if i >= n || i < 0 {
-            return (self.last(), t);
+            return end;
         }
         let c = self.seg(i as usize);
         let (u, walked) = param_at_length(&c, t - i as f32, dist, 0.1);
@@ -144,7 +147,7 @@ impl BezierPath {
         }
         i += 1;
         if i >= n {
-            return (self.last(), t);
+            return end;
         }
         let mut rest = dist - walked;
         if rest <= 0.0 {
@@ -163,7 +166,7 @@ impl BezierPath {
             rest -= len;
             i += 1;
         }
-        (self.last(), t)
+        end
     }
 }
 
@@ -297,10 +300,11 @@ impl PathFile {
         self.segments = Vec::new();
     }
 
-    /// Original: 0x00A54A60 (the path is done: a positive point count and
-    /// the segment part of `t` (truncated) at or past the last segment).
+    /// Original: 0x00A54A60 (the path is done: no points (count 0 or
+    /// negative), or the segment part of `t` (truncated) at or past the
+    /// last segment).
     pub fn at_end(&self, t: f32) -> bool {
-        self.count > 0 && (self.count as i32 - 1) / 3 <= t as i32
+        (self.count as i32) <= 0 || (self.count as i32 - 1) / 3 <= t as i32
     }
 }
 
@@ -327,8 +331,11 @@ mod tests {
         assert_eq!(p.segments(), 2);
         let (q, t) = p.point_at(4.0, 0.0);
         assert!((q.x - 4.0).abs() < 0.2 && t > 1.0 && t < 2.0, "{q} {t}");
-        let (q, _) = p.point_at(100.0, 0.0);
+        let (q, t) = p.point_at(100.0, 0.0);
         assert_eq!(q, Vec3::new(6.0, 0.0, 0.0));
+        // Past the end the exe returns the segment count.
+        assert_eq!(t, 2.0);
+        assert_eq!(p.point_at(0.3, 5.0).1, 2.0);
     }
 
     #[test]

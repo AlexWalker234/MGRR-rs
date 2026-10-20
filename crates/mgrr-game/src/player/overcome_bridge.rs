@@ -26,9 +26,12 @@ pub struct OvercomeBridge {
     pub node_20: u32,
     /// `+0x30` landed, `+0x34` unit, `+0x38` pad counter.
     pub node: BridgePostNode,
-    /// `+0x08`: the path parameter `0x00A581B0` advances.
+    /// `+0x08`: the node time, advanced by the base execute `0x00D82260`
+    /// (the frame time) and read as the path parameter. `0x00A581B0`'s
+    /// returned parameter is dropped by both callers (`FSTP ST0` after the
+    /// calls at `0x00BAF972` / `0x00BCBC67`).
     pub t: f32,
-    /// `+0x50`: the bridge path.
+    /// `+0x54`: the bridge path (`+0x50` its object pointer in the exe).
     pub path: Option<BezierPath>,
 }
 
@@ -61,29 +64,29 @@ impl OvercomeBridge {
         Some(e)
     }
 
-    /// Original: 0x00A54A60 on the node's path: a positive point count and
+    /// Original: 0x00A54A60 on the node's path: true with no points, else
     /// the segment part of `t` at or past the last segment.
     pub fn path_end(&self) -> bool {
-        match &self.path {
-            Some(p) => !p.points.is_empty() && (p.points.len() as i32 - 1) / 3 <= self.t as i32,
-            None => false,
-        }
+        let n = self.path.as_ref().map_or(0, |p| p.points.len() as i32);
+        n <= 0 || (n - 1) / 3 <= self.t as i32
     }
 
-    /// Original: 0x00A581B0 (`PATH_STEP` on from `+0x08`, which it advances).
-    fn follow(&mut self) -> Option<V3> {
+    /// Original: 0x00A581B0 (the point `PATH_STEP` past the node time; the
+    /// returned parameter is not kept).
+    fn follow(&self) -> Option<V3> {
         let p = self.path.as_ref().filter(|p| p.segments() > 0)?;
-        let (pt, t) = p.point_at(PATH_STEP, self.t);
-        self.t = t;
-        Some(pt.to_array())
+        Some(p.point_at(PATH_STEP, self.t).0.to_array())
     }
 
-    /// Original: 0x00BAF730 (OvercomeBridge execute) with its path follow.
-    pub fn execute(&mut self, a: &mut ParkourActor, yaw_to_bridge: f32) -> BridgeExec {
+    /// Original: 0x00BAF730 (OvercomeBridge execute) with its path follow,
+    /// then the base execute `0x00D82260` adds the frame time `dt` to `t`.
+    pub fn execute(&mut self, a: &mut ParkourActor, yaw_to_bridge: f32, dt: f32) -> BridgeExec {
         let a54a60 = self.path_end();
         let path_point = if self.node.landed == 0 { self.follow() } else { None };
         let i = BridgeIn { node_30: self.node.landed, a54a60, path_point };
-        overcome_bridge_execute(a, &i, yaw_to_bridge)
+        let out = overcome_bridge_execute(a, &i, yaw_to_bridge);
+        self.t += dt;
+        out
     }
 
     /// Original: 0x00BCB5B0 (OvercomeBridge post). `i.path_end` is filled
@@ -124,15 +127,18 @@ mod tests {
         assert_eq!(g.g070 & 0x80000, 0x80000);
         assert_eq!(s.path.as_ref().unwrap().segments(), 1);
         assert!(!s.path_end());
-        let x = s.execute(&mut a, 0.0);
+        let dt = 1.0 / 60.0;
+        let x = s.execute(&mut a, 0.0, dt);
         let p = x.push.unwrap();
         assert!(p[0] > 0.0 && p[1] > 0.0, "{p:?}");
-        assert!(s.t > 0.0 && s.t < 1.0);
-        for _ in 0..200 {
-            s.execute(&mut a, 0.0);
+        assert_eq!(s.t, dt);
+        // The node time is the path parameter: one segment ends after 1.0.
+        while s.t < 1.0 {
+            assert!(!s.path_end());
+            s.execute(&mut a, 0.0, dt);
         }
-        // Past the end: `t` is kept and the last point comes back.
-        assert_eq!(s.execute(&mut a, 0.0).push, Some([10.0, 0.0, 0.0]));
+        assert!(s.path_end());
+        assert_eq!(s.execute(&mut a, 0.0, dt).push, Some([10.0, 0.0, 0.0]));
         let mut f = 1;
         assert!(s.exit(true, &mut a, &mut f, &mut g).is_some());
         assert!(s.path.is_none());
