@@ -27,6 +27,35 @@ pub fn table_name(i: u32) -> String {
     format!("{:03}.{}", i % 1000, ext)
 }
 
+/// The header's attributes read by [`table_entry`] (`DAT_016D477C`,
+/// `DAT_016D4780`).
+pub const ATTR_ID: &str = "id";
+pub const ATTR_SST: &str = "sst";
+
+/// Original: 0x00EC7680 (header section 0, entry `index`): with the pack's
+/// `header.bxm` loaded (vtable `+8`), the root's (`+4`) first child
+/// (`+0x14(root, 0)`) is section 0 and its child `index` the entry; the
+/// entry must have an `id` attribute (`+0x9C`, value by `+0xD8`, default
+/// 0); `sst` (`0x009CA8A0`, default 0) equal to 1 adds 1000. The number
+/// then names the file as [`table_name`] does (`ldiv` by 1000: the three
+/// digits of the remainder from `0x016CACF0`, the extension by the
+/// quotient from `0x016D4768`) and it is looked up in DAT part 0
+/// (`0x00DE3D80`). Returns (number, file) when found (the exe's 1 with
+/// both out-parameters written), else `None` (0, nothing written).
+///
+/// `id` / `sst` are the entry's attribute values (`None` = missing; a
+/// missing entry is `id` = `None`).
+/// inferred: numbers outside 0..1999 are `None` (the exe would index past
+/// the two extension words it was checked with).
+pub fn table_entry(id: Option<i32>, sst: Option<i32>, find: impl Fn(u32, &str) -> Option<u32>) -> Option<(u32, u32)> {
+    let mut n = id?;
+    if sst.unwrap_or(0) == 1 {
+        n += 1000;
+    }
+    let n = u32::try_from(n).ok().filter(|&n| n < 2000)?;
+    find(0, &table_name(n)).map(|f| (n, f))
+}
+
 /// Original: 0x00F4B160 names for texture id `id`: `NNN.wta` (part 0),
 /// `NNN.wtp` and `NNN.wtb` (part 1).
 pub fn texture_names(id: u32) -> [String; 3] {
@@ -206,6 +235,15 @@ mod tests {
         fn add_table(&mut self, f: u32) {
             self.log.push(format!("table {f}"));
         }
+    }
+
+    #[test]
+    fn section0_entry() {
+        let find = |part: u32, n: &str| (part == 0 && (n == "012.sst" || n == "007.est")).then_some(5);
+        assert_eq!(table_entry(Some(12), Some(1), find), Some((1012, 5)));
+        assert_eq!(table_entry(Some(7), None, find), Some((7, 5)));
+        assert_eq!(table_entry(Some(12), Some(0), find), None);
+        assert_eq!(table_entry(None, Some(1), find), None);
     }
 
     #[test]

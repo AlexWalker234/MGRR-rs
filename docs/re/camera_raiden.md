@@ -277,6 +277,22 @@ Off when work `+0x155` = 4. `StateNormal` update `0x00DD1F30` decays the ramp by
 Also called by `0x00DD0510` (another state's update, ECX = its `+0x28` block,
 skipped while an override slot's `+0x294` rate runs or input / R3 is active).
 
+### `0x00DD03E0` end step (batch 13)
+
+Order: state blend `0x00DB8AD0` → slide `0x00DCA7C0` → wall test `0x00DCAD20` →
+`+0x928` = `+0x4A4` when `+0x920`, else −1 → offset `0x00DB9090` → sway `0x00DBE1B0`
+(on `+0x460`, switch `*(+0x530)`; off: timer `+0x564` = 0) → shake `0x00DB53C0`
+(`+0x500`: when on, the strongest of the 16 shake slots at `DAT_01DC5F60` stride
+0x44 by `0x00DB1E20` when `0x00DB1F20` counts any and `DAT_01BEB8E0` = 0; `+0x510`
+added to eye and target) → `0x00DE5D10(eye, target, up +0x490)` → `0x00DB8090`
+(view / projection matrices). `0x00DB8F60` rebuilds a record from (eye, target,
+offset): up (0,1,0), the offset turned by the horizontal view direction and
+subtracted from both. `0x00DB8AD0` past the blend copies the state view and
+normalises the up `+0x490` (zero → (0,1,0)), fov `+0x94` = `+0x4A8`.
+Port: `FollowCam::compose_view` (slide, wall test, latch, offset; runs before the
+state blend: DEVIATION), `FollowCam::end_sway`, `screen::CameraShake`.
+`0x00DD0E40`: the `+0x788` clamp belongs to the moving branch only (fixed).
+
 ### `0x00DCA7C0` (the view slide, `0x00DD03E0` first step after the blend, and `0x00DCEDE0`)
 
 Runs when `+0x920` (wall test on) and `+0x924` (steered this frame) and work `+0x155`
