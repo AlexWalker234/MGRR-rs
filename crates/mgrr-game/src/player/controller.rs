@@ -46,6 +46,7 @@ use bevy::prelude::*;
 use mgrr_anim::FRAMES_PER_SECOND;
 
 mod base;
+mod pad_work;
 mod reactions;
 mod attacks;
 mod enter;
@@ -776,6 +777,12 @@ pub struct Controller {
     /// clears it every frame): the walk action ran this frame. Read by `0x00DB57D0`.
     /// Original: 0x00B93700
     pub walk_flag: bool,
+    /// The exe's pad work and the action-input words (`player::raiden_pad`,
+    /// `player::raiden_action_work`): the pad update `0x00B93790` and the frame clears
+    /// `0x00B93700` run on it at the start of every tick.
+    pub work: super::raiden_pad::RaidenWork,
+    /// The `DAT_01BEAxxx` game flags the pad-side functions read (none set by the port yet).
+    pub game_flags: super::raiden_pad::GameFlags,
     /// Effects of this tick (moved into `TickOut::fx`).
     fx: Vec<FxEvent>,
     /// Effect stops of this tick (moved into `TickOut::fx_stops`).

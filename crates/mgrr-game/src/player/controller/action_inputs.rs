@@ -98,11 +98,8 @@ impl Controller {
     /// in the move-cancel window (bit 0) the chooser, the free run, then
     /// walk / run past 300 (run past 900 unless the duel).
     fn action_input_tail(&mut self, pad: &PadState, f0: u32) -> Option<Act> {
-        if f0 & bit::JUMP_WINDOW != 0 && self.jump_buffer > 0 {
-            return Some(Act::Jump);
-        }
-        if f0 & bit::RUN_WINDOW != 0 && pad.pressed(action::NINJA_RUN) && pad.stick_len2() > 90000.0 {
-            return Some(Act::NinjaRun);
+        if let Some(a) = self.jump_input(f0 & bit::JUMP_WINDOW != 0, f0 & bit::RUN_WINDOW != 0) {
+            return Some(a);
         }
         if f0 & flag0::MOVE_CANCEL == 0 {
             return None;
