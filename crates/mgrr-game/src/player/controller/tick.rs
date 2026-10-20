@@ -1512,7 +1512,10 @@ impl Controller {
         }
 
         // --- Physics ---
-        let gravity = if self.act.freerun() { physics::FREERUN_GRAVITY } else { physics::GRAVITY };
+        // `GlobalStatePl0010` (`0x00BAAAD0` / `0x00BAAF90`): the proxy's gravity is the
+        // world's × 5 while the machine runs (the free-run Idle `Act::NinjaStop` too),
+        // × 0.75 again on its exit.
+        let gravity = if self.act.freerun() || self.act == Act::NinjaStop { physics::FREERUN_GRAVITY } else { physics::GRAVITY };
         let before = self.body.pos;
         match self.act {
             // Placed by the boss module (the partner's locator / the missile).

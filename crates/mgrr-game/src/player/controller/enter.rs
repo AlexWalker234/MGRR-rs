@@ -14,6 +14,19 @@ impl Controller {
         if act == Act::Land || (act.freerun() && !prev.freerun()) {
             self.wall_popped = false;
         }
+        // `GlobalStatePl0010` enter (`0x00BAAAD0`, from `0x00B8A510`): context `+0x40`
+        // (the gear) = 2, `+0x38` / `+0x3C` = 0. (Out of `Act::NinjaStop` the exe also
+        // passes it again: the Idle's `+0x5080` ends the free run first.)
+        if act.freerun() && !prev.freerun() {
+            self.gear = 2;
+        }
+        // `GlobalStatePl0010` exit (`0x00BAAF90`, the machine reset of `0x00B8A620`):
+        // the gear-up's EST 8 stops over 0.2 s (Idle / Run stop it in their enters);
+        // layers 4 / 3 / 2 off below (the run's layers); the gravity by `freerun`.
+        let machine = |a: Act| a.freerun() || a == Act::NinjaStop;
+        if machine(prev) && !machine(act) && !matches!(act, Act::Idle | Act::Run) {
+            self.fx_stops.push(FxStop { est: 8, fade: 0.2, delay: 0.0, ctl: None });
+        }
         // The free-run entry of the jump input (`0x00B94500`) clears the
         // press; a buffered press does not jump out of the run's first frame.
         if act == Act::NinjaRun && !prev.freerun() {
