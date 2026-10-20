@@ -247,21 +247,23 @@ pub fn save_counts(possessions: &[Possession], part: u32, out: &mut [i32; 32]) {
     }
 }
 
-/// Rebuild the possessions from saved counts. `clear` is `0x00DD3290()`
-/// (the list is emptied first); the slice stops at the first zero id;
+/// Rebuild the possessions from saved counts. Nothing happens unless
+/// `ready` (`0x00DD3290()` answers non-zero); then the list is emptied
+/// (its size zeroed when it has storage); the slice stops at the first zero id;
 /// `lookup` is `0x0094DFD0`; `apply` is the possession's vfunc `+0x28(n)`.
 /// Original: 0x00953D50
 pub fn load_counts(
     list: &mut Vec<Possession>,
     save: &[i32; 32],
     part: u32,
-    clear: bool,
+    ready: bool,
     lookup: impl Fn(u32) -> Option<Desc>,
     mut apply: impl FnMut(&mut Possession, i32),
 ) {
-    if clear {
-        list.clear();
+    if !ready {
+        return;
     }
+    list.clear();
     for i in save_range(part) {
         let id = SAVE_IDS[i];
         if id == 0 {
@@ -288,11 +290,11 @@ pub fn load_and_copy(
     save: &[i32; 32],
     copy: &mut [i32; 32],
     part: u32,
-    clear: bool,
+    ready: bool,
     lookup: impl Fn(u32) -> Option<Desc>,
     apply: impl FnMut(&mut Possession, i32),
 ) {
-    load_counts(list, save, part, clear, lookup, apply);
+    load_counts(list, save, part, ready, lookup, apply);
     *copy = *save;
 }
 
@@ -489,7 +491,8 @@ pub enum ActiveOp {
 
 /// Take the first `0x1000` entry into `this+0x18`; with a `+0x1C` object,
 /// use it, and with a player (`0x00C13920` vfunc `+0x28(-1)`) clear what is
-/// within 3 m of it and run the `+0x1EC` object's vfunc `+0x114`.
+/// within 3 m of it and run the vfunc `+0x114` of the object at the item's
+/// `+0x7B0` (word 0x1EC; the earlier note read it as byte `+0x1EC`).
 /// Original: 0x009484D0
 pub fn take_active(list: &[ActiveEntry], slot: &mut Option<usize>, player: Option<[f32; 4]>, has_1ec: bool) -> Vec<ActiveOp> {
     let mut v = Vec::new();

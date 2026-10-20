@@ -539,27 +539,53 @@ impl DamageWork {
         if self.fading {
             self.timer10 -= rate;
             if self.timer10 >= 0.0 {
-                // `0x009295C0`: per call, not scaled by the world rate.
-                self.alpha = (self.alpha - self.rate).max(0.0);
+                // `0x009295C0`: per call, not scaled by the world rate; its
+                // answer is not used here.
+                group_fade_step(&mut self.alpha, self.rate);
             } else {
                 self.fading = false;
                 self.deleted = true;
                 events.push(DamageEvent::Deleted);
             }
         }
-        if self.group_fade.is_some() {
-            // `0x0092AC10`: the group's meshes lose `rate` (min 0). Its
-            // return value is lost in the decompile; inferred: done at 0.
-            self.group_alpha = (self.group_alpha - self.rate).max(0.0);
-            if self.group_alpha <= 0.0 {
-                self.group_fade = None;
-            }
+        if self.group_fade.is_some() && group_fade_step(&mut self.group_alpha, self.rate) {
+            self.group_fade = None;
         }
+    }
+}
+
+/// One frame of a fading mesh alpha (`+0x2C`): `rate` off, clamped at 0.
+/// Returns whether it went below 0 (an alpha landing exactly on 0 does not
+/// count; the next call does).
+/// Original: 0x009295C0 (the fading level's meshes), 0x0092AC10 (the
+/// `ALFnn` group's `MeshList` meshes, matched by name). Both answer 1 when
+/// any mesh was clamped (the byte at `[esp+0xE]`, set beside the clamp in
+/// `0x0092AC10`'s listing); `0x0092BCD0` ends the group fade (entry `+7` =
+/// 0xFF) on `0x0092AC10`'s answer and ignores `0x009295C0`'s (the `DELAL`
+/// fade ends on its `+0x10` timer).
+pub fn group_fade_step(alpha: &mut f32, rate: f32) -> bool {
+    let a = *alpha - rate;
+    if a < 0.0 {
+        *alpha = 0.0;
+        true
+    } else {
+        *alpha = a;
+        false
     }
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn group_fade_ends_below_zero() {
+        let mut a = 0.5;
+        assert!(!super::group_fade_step(&mut a, 0.25));
+        assert!(!super::group_fade_step(&mut a, 0.25));
+        assert_eq!(a, 0.0);
+        assert!(super::group_fade_step(&mut a, 0.25));
+        assert_eq!(a, 0.0);
+    }
+
     use super::*;
 
     fn level(hp: f32, command: &str, sound: &str) -> DamageLevel {
@@ -717,6 +743,9 @@ mod tests {
         assert!(ev.contains(&DamageEvent::BodiesWord1fe { id: 3, value: 2.0 }));
         assert_eq!(w.group_fade, Some(3));
         w.update(1.0, 0, &mut ev);
+        w.update(1.0, 0, &mut ev);
+        // At exactly 0 the fade goes on; it ends when a step goes below 0.
+        assert_eq!((w.group_fade, w.group_alpha), (Some(3), 0.0));
         w.update(1.0, 0, &mut ev);
         assert_eq!(w.group_fade, None);
     }

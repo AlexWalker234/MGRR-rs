@@ -3304,7 +3304,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x0092A5D0` | translated | entry free: the five levels' body / mesh lists and the two command lists freed |
 | `0x0092A6D0` | partial | level effect with the direction from the object (`+0x40`) to the hit point (normalised; (0,1,0) fallback), then `0x0092A0A0` |
 | `0x0092A7D0` | partial | `CommandList`: for the entry whose index byte (`DAT_0164A424`) matches: `ColList` bodies rebuilt (`0x008F2630` when `+0x48`), `MeshList` meshes collected, `Command` words run through `0x00929290` |
-| `0x0092AC10` | partial | `CommandList` fade: meshes of the matching entry lose alpha by the rate `+0x18` (min 0) |
+| `0x0092AC10` | translated | `CommandList` fade: meshes of the matching entry lose alpha by the rate `+0x18` (min 0); answers 1 when a mesh went below 0 (byte `[esp+0xE]`, set beside the clamp; exactly 0 does not count), and `0x0092BCD0` then ends the group fade (`+7` = 0xFF) |
 | `0x0092AE50` | translated | free every entry (`0x0092A5D0`), count 0 |
 | `0x0092AEB0` | translated | DRInfo command word for the whole object: `RECONST` (rebuild the level's bodies), `MDEL` (`DAT_0164D564`; 4 chars → all levels off; 6 → hex seconds × 60 into `+0x10`, flag bit 30), `DELAL` + hex seconds → fade over that time (rate 1 / frames, flag bit 30, owner `+0x364` 0x100000 off; 0 s only warns), `DEL` (`DAT_0164D530`) + 2 hex seconds (5 chars, else 0) → `+4` = n × 60 frames, all bodies motion 4, bit 31; `COM` (`DAT_0164D52C`) + decimal n → `CommandList` n; `RTIME` + hex → `+0x14` = `0x00DDE300(0, n)` frames, bit 28; `TIME` (`DAT_0164D51C`) + hex → `+0x14` = n × 60, bit 28; `CUTOFF` → the owner's cut control (`+0x370`) word 0 = 1 and `+0x364` 0x400000 off (not "shadow": `0x009FD240` sets that pair up when it creates the cut control); `BULLET` → bit 25; `PL` (`DAT_0164D508`) → bit 23; `EM` (`DAT_0164D504`) → bit 24 (all substring tests) |
 | `0x0092B2C0` | translated | resize the entry array (init new 0xA0 entries, free removed ones; warns past the capacity) |
@@ -3539,7 +3539,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00944DE0` | documented | same as `0x00944D60` |
 | `0x009452B0` | documented | first listed item with flag 0x200 and a value: its value, or 0 when flag 0x10 (then `0x00938DB0` on its `+0x4C`) (caller `0x00B7C5B0`) |
 | `0x00948180` | documented | hide and delete every object of a kind within a radius of a point (`0x00A81540`), then mark the debris pending (`0x0093DB80`) |
-| `0x009484D0` | documented | use the first item with flag 0x1000 (caller `0x00B7C5B0`, ..): its object's vfunc +0x324, body flag 1 off (`0x005E2DD0`), clears objects within 3 m of the player (`0x00948180`), its owner vfunc +0x114 |
+| `0x009484D0` | documented | use the first item with flag 0x1000 (caller `0x00B7C5B0`, ..): its object's vfunc +0x324, body flag 1 off (`0x005E2DD0`), clears objects within 3 m of the player (`0x00948180`), the vfunc +0x114 of the object at the item's `+0x7B0` (word index 0x1EC) |
 | `0x009491E0` | documented | `cItemBase` +0: name "cItemBase" |
 | `0x009491F0` | documented | `cItemBase` +8: empty |
 | `0x00949200` | documented | `cItemBase` +0xC: empty |
@@ -3684,7 +3684,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00953370` | documented | `cItemStageDropChip` +0x14: empty |
 | `0x00953AA0` | documented | load one rate table BXM and add it |
 | `0x00953D30` | documented | save the possessions (`0x009517C0` into `DAT_01B758AC`) |
-| `0x00953D50` | documented | rebuild the possessions from the saved counts |
+| `0x00953D50` | translated | rebuild the possessions from the saved counts; nothing at all unless `0x00DD3290()` answers non-zero, then the list is always emptied |
 | `0x00953E30` | documented | add one of an item to the possessions (creating it), under the lock |
 | `0x009544A0` | documented | new `cItemStageDropChip` |
 | `0x009544C0` | documented | `cItemStageDrop` +0x1C pick-up: the possession: if not full +1, else (outside phase lists `0x00A4A350`) BP for its value; display, SE, hidden, gone; set items marked taken; phase 0x220's 0x2A5686E6 sets flag 0x57 and `P220_DANBO` |

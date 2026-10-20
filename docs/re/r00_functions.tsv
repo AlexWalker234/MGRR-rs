@@ -1773,18 +1773,18 @@
 0x00929100	partial	Blade engine: DRInfo damage levels; meshes shown/hidden per level, per-level Havok bodies (ColList) not modelled (events only)
 0x009291C0	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
 0x00929290	partial	Blade engine: DRInfo damage levels; meshes shown/hidden per level, per-level Havok bodies (ColList) not modelled (events only)
-0x009295C0	partial	Blade engine: DRInfo damage levels; mesh alpha kept in the work, not drawn; 0x0092AC10 return value unresolved (inferred done at 0)
+0x009295C0	translated	Blade engine: DRInfo damage levels; damage_rigid::group_fade_step (return value resolved from the listing); mesh alpha drawn by the owner, not in the port
 0x00929840	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
 0x009298F0	partial	Blade engine: DRInfo damage levels; meshes shown/hidden per level, per-level Havok bodies (ColList) not modelled (events only)
 0x00929A50	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
 0x00929D00	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
 0x00929E60	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
-0x0092A0A0	partial	Blade engine: DRInfo damage levels; CORE<n> effect pack (0x004039A0 with -1) unresolved, timer-break effect placement (normalised direction) unresolved
+0x0092A0A0	partial	Blade engine: DRInfo damage levels; CORE<n>: 0x004039A0(n, obj, -1) then the 0x0040EA80(obj)+0x888 effect gets +0x50 = the passed vector, +0x68 |= 4, 0x00A8C930(0); own id: 0x004039A0(n, obj, 0), 0x00A8C890(0) effect +0x50 = vector. Unresolved: which pack -1 selects, whether effect +0x50 is a position or a direction (timer path passes the normalised obj+0x40 -> model+0x50 vector, (0,1,0) on zero length), the hit path's [esp+0x70] vector
 0x0092A530	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
 0x0092A5D0	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
-0x0092A6D0	partial	Blade engine: DRInfo damage levels; CORE<n> effect pack (0x004039A0 with -1) unresolved, timer-break effect placement (normalised direction) unresolved
+0x0092A6D0	partial	Blade engine: DRInfo damage levels; CORE<n>: 0x004039A0(n, obj, -1) then the 0x0040EA80(obj)+0x888 effect gets +0x50 = the passed vector, +0x68 |= 4, 0x00A8C930(0); own id: 0x004039A0(n, obj, 0), 0x00A8C890(0) effect +0x50 = vector. Unresolved: which pack -1 selects, whether effect +0x50 is a position or a direction (timer path passes the normalised obj+0x40 -> model+0x50 vector, (0,1,0) on zero length), the hit path's [esp+0x70] vector
 0x0092A7D0	partial	Blade engine: DRInfo damage levels; meshes shown/hidden per level, per-level Havok bodies (ColList) not modelled (events only)
-0x0092AC10	partial	Blade engine: DRInfo damage levels; mesh alpha kept in the work, not drawn; 0x0092AC10 return value unresolved (inferred done at 0)
+0x0092AC10	translated	Blade engine: DRInfo damage levels; damage_rigid::group_fade_step (return value resolved from the listing); mesh alpha drawn by the owner, not in the port
 0x0092AE50	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
 0x0092AEB0	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
 0x0092B2C0	translated	Blade engine: DRInfo damage levels (blade/damage_rigid.rs)
@@ -1934,7 +1934,7 @@
 0x0093B4A0	partial	
 0x0093BCB0	replaced	Blade engine: DatsuSetTable
 0x0093BD60	replaced	Blade engine: DatsuSetTable
-0x0093BDD0	partial	Blade engine: DatsuSetTable
+0x0093BDD0	translated	Blade engine: DatsuSetTable
 0x0093BED0	replaced	Blade engine: DatsuSetTable
 0x0093C000	replaced	Blade engine: DatsuSetTable
 0x0093C010	replaced	Blade engine: DatsuSetTable
@@ -2008,17 +2008,17 @@
 0x00941A90	partial	Blade Mode cutter / debris: debris manager addHandle (DebrisManager::add_handle + age restart in debris_tick); missing: room, +0x80=30, +8=300 under 0x00D466F0, class-change re-pick
 0x00942E00	partial	Blade Mode cutter / debris: debris manager add (slot by owner); missing: closed flag +0xA4, the 12-entry owner id list / slot +0xB8 mark
 0x009432A0	translated	Blade engine: Debris manager (DebrisManager::handles_of)
-0x00944D60	partial	Blade engine: Items
-0x00944DA0	partial	Blade engine: Items
-0x00944DE0	partial	Blade engine: Items
-0x009452B0	partial	Blade engine: Items
-0x00948180	partial	Blade engine: Items
-0x009484D0	partial	Blade engine: Items
+0x00944D60	translated	Blade engine: Items
+0x00944DA0	translated	Blade engine: Items
+0x00944DE0	translated	Blade engine: Items
+0x009452B0	translated	Blade engine: Items
+0x00948180	translated	Blade engine: Items
+0x009484D0	translated	Blade engine: Items
 0x009491E0	translated	Blade engine: Items
 0x009491F0	translated	Blade engine: Items
 0x00949200	translated	Blade engine: Items
 0x00949290	translated	Blade engine: Items
-0x00949590	partial	Blade engine: Items
+0x00949590	translated	Blade engine: Items
 0x00949650	translated	Blade engine: Items
 0x00949660	translated	Blade engine: Items
 0x009496E0	translated	Blade engine: Items
@@ -2054,7 +2054,7 @@
 0x00949B50	translated	Blade engine: Items
 0x00949BA0	translated	Blade engine: Items
 0x00949BC0	translated	Blade engine: Items
-0x00949BE0	partial	Blade engine: Items
+0x00949BE0	translated	Blade engine: Items
 0x00949C40	translated	Blade engine: Items
 0x00949C60	translated	Blade engine: Items
 0x0094A8E0	translated	Blade engine: Items
@@ -2080,15 +2080,15 @@
 0x0094C9A0	translated	Blade engine: Items
 0x0094C9D0	translated	Blade engine: Items
 0x0094CB90	translated	items (enemy drops)
-0x0094CD30	partial	Blade engine: Items
+0x0094CD30	translated	Blade engine: Items
 0x0094CDE0	translated	Blade engine: Items
 0x0094CDF0	translated	Blade engine: Items
 0x0094CE00	translated	Blade engine: Items
 0x0094CE10	translated	Blade engine: Items
-0x0094CE50	partial	Blade engine: Items
+0x0094CE50	translated	Blade engine: Items
 0x0094D060	translated	Blade engine: Items
-0x0094D0D0	partial	Blade engine: Items
-0x0094D120	partial	Blade engine: Items
+0x0094D0D0	translated	Blade engine: Items
+0x0094D120	translated	Blade engine: Items
 0x0094D160	translated	Blade engine: Items
 0x0094D1B0	translated	Blade engine: Items
 0x0094D1C0	translated	Blade engine: Items
@@ -2098,31 +2098,31 @@
 0x0094D290	translated	Blade engine: Items
 0x0094D2D0	translated	Blade engine: Items
 0x0094D320	translated	Blade engine: Items
-0x0094D380	partial	Blade engine: Items
+0x0094D380	translated	Blade engine: Items
 0x0094D3C0	translated	Blade engine: Items
 0x0094D420	translated	Blade engine: Items
 0x0094D430	translated	Blade engine: Items
 0x0094D440	translated	Blade engine: Items
-0x0094D480	partial	Blade engine: Items
-0x0094D510	partial	Blade engine: Items
+0x0094D480	translated	Blade engine: Items
+0x0094D510	translated	Blade engine: Items
 0x0094D560	translated	Blade engine: Items
-0x0094D7D0	partial	Blade engine: Items
+0x0094D7D0	translated	Blade engine: Items
 0x0094D820	translated	Blade engine: Items
 0x0094D870	translated	Blade engine: Items
 0x0094D8D0	translated	Blade engine: Items
 0x0094D8F0	translated	Blade engine: Items
 0x0094D910	translated	Blade engine: Items
-0x0094D950	partial	Blade engine: Items
+0x0094D950	translated	Blade engine: Items
 0x0094D9A0	translated	Blade engine: Items
 0x0094D9B0	translated	Blade engine: Items
 0x0094DA00	translated	Blade engine: Items
-0x0094DA60	partial	Blade engine: Items
+0x0094DA60	translated	Blade engine: Items
 0x0094DAE0	translated	Blade engine: Items
 0x0094DAF0	translated	Blade engine: Items
-0x0094DB00	partial	Blade engine: Items
-0x0094DB50	partial	Blade engine: Items
-0x0094DCB0	partial	Blade engine: Items
-0x0094DE20	partial	Blade engine: Items
+0x0094DB00	translated	Blade engine: Items
+0x0094DB50	translated	Blade engine: Items
+0x0094DCB0	translated	Blade engine: Items
+0x0094DE20	translated	Blade engine: Items
 0x0094DF20	translated	items (enemy drops)
 0x0094DFD0	translated	items (enemy drops)
 0x0094E140	translated	Blade engine: Items
@@ -2141,7 +2141,7 @@
 0x0094F210	not R-00	class not created in R-00 (other chapters / DLC)
 0x0094F2A0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0094F460	translated	Blade engine: Items
-0x0094F600	partial	Blade engine: Items
+0x0094F600	translated	Blade engine: Items
 0x0094F760	replaced	Rust std collections / allocators
 0x0094F790	replaced	Rust std collections / allocators
 0x0094F820	replaced	Rust std collections / allocators
@@ -2149,13 +2149,13 @@
 0x0094FB10	translated	Blade engine: Items
 0x0094FC20	translated	Blade engine: Items
 0x0094FE80	translated	enemies
-0x00950090	partial	Blade engine: Items
+0x00950090	translated	Blade engine: Items
 0x009500F0	translated	Blade engine: Items
-0x00950190	partial	Blade engine: Items
+0x00950190	translated	Blade engine: Items
 0x009501D0	translated	Blade engine: Items
-0x00950280	partial	Blade engine: Items
-0x009502C0	partial	Blade engine: Items
-0x009503E0	partial	Blade engine: Items
+0x00950280	translated	Blade engine: Items
+0x009502C0	translated	Blade engine: Items
+0x009503E0	translated	Blade engine: Items
 0x00950420	translated	items (enemy drops)
 0x00950640	translated	Blade engine: Items
 0x00950700	translated	items (enemy drops)
@@ -2171,14 +2171,14 @@
 0x00952510	replaced	Rust std collections / allocators
 0x00952560	replaced	Rust std collections / allocators
 0x00952810	replaced	Rust std collections / allocators
-0x00952A10	partial	Blade engine: Items
-0x00952B90	partial	Blade engine: Items
-0x00952C50	partial	Blade engine: Items
-0x00952D00	partial	Blade engine: Items
+0x00952A10	translated	Blade engine: Items
+0x00952B90	translated	Blade engine: Items
+0x00952C50	translated	Blade engine: Items
+0x00952D00	translated	Blade engine: Items
 0x00952DB0	partial	items (enemy drops)
-0x00952E60	partial	Blade engine: Items
-0x00952F10	partial	Blade engine: Items
-0x00953180	partial	Blade engine: Items
+0x00952E60	translated	Blade engine: Items
+0x00952F10	translated	Blade engine: Items
+0x00953180	translated	Blade engine: Items
 0x00953290	translated	Blade engine: Items
 0x00953340	translated	Blade engine: Items
 0x00953350	translated	Blade engine: Items
@@ -2186,25 +2186,25 @@
 0x00953370	translated	Blade engine: Items
 0x00953680	translated	items (enemy drops)
 0x00953960	translated	items (enemy drops)
-0x00953AA0	partial	Blade engine: Items
+0x00953AA0	translated	Blade engine: Items
 0x00953D30	translated	Blade engine: Items
-0x00953D50	partial	Blade engine: Items
-0x00953E30	partial	Blade engine: Items
+0x00953D50	translated	Blade engine: Items
+0x00953E30	translated	Blade engine: Items
 0x009544A0	translated	Blade engine: Items
-0x009544C0	partial	Blade engine: Items
-0x009546D0	partial	Blade engine: Items
-0x00954780	partial	Blade engine: Items
-0x00954980	partial	Blade engine: Items
+0x009544C0	translated	Blade engine: Items
+0x009546D0	translated	Blade engine: Items
+0x00954780	translated	Blade engine: Items
+0x00954980	translated	Blade engine: Items
 0x00954A90	partial	items (enemy drops)
 0x00955380	translated	items (enemy drops)
-0x00955810	partial	Blade engine: Items
+0x00955810	translated	Blade engine: Items
 0x00955CB0	translated	items (enemy drops)
 0x009568F0	partial	items (enemy drops)
-0x00957480	partial	Blade engine: Items
+0x00957480	translated	Blade engine: Items
 0x00957640	partial	items (enemy drops)
 0x009577E0	partial	items (enemy drops)
-0x00957930	partial	Blade engine: Items
-0x00957BD0	partial	Blade engine: Items
+0x00957930	translated	Blade engine: Items
+0x00957BD0	translated	Blade engine: Items
 0x0095A420	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095A430	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095A440	not R-00	class not created in R-00 (other chapters / DLC)
@@ -2220,10 +2220,10 @@
 0x0095C990	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095C9D0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095CA40	not R-00	class not created in R-00 (other chapters / DLC)
-0x0095CAC0	partial	Blade engine: gut_watch::player_value; 0x00BDA140 value not identified
+0x0095CAC0	translated	Blade engine: gut_watch::player_energy_empty (Pl0000_energyEmpty 0x00BDA140 on the Raiden-cast player)
 0x0095CB30	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095CBA0	not R-00	class not created in R-00 (other chapters / DLC)
-0x0095CC20	partial	Blade engine: gut_watch::player_value; 0x00BDA140 value not identified
+0x0095CC20	translated	Blade engine: gut_watch::player_energy_empty (Pl0000_energyEmpty 0x00BDA140 on the Raiden-cast player)
 0x0095DF90	translated	Blade engine: watch lists / record table (gut_watch.rs)
 0x0095E0D0	translated	Blade engine: watch lists / record table (gut_watch.rs)
 0x0095E1B0	translated	Blade engine: watch lists / record table (gut_watch.rs)

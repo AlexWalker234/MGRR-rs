@@ -110,8 +110,10 @@ pub struct Possession {
     pub x68: i32,
     /// `+0x6C`: gun reload amount.
     pub x6c: i32,
-    /// `+0x64` of a cure: the per-difficulty value records.
-    pub cure_table: Vec<Vec<u32>>,
+    /// `+0x64` of a cure: the value words, five per use (one per
+    /// difficulty): repair at words 0 / 5 / 10, electrolyte at 15; the
+    /// difficulty is added to the word index (`0x0094DB50`).
+    pub cure_table: Vec<u32>,
 }
 
 /// The message id of an item hash for the get display.
@@ -411,7 +413,7 @@ impl Possession {
     // ---- cure ----
 
     fn cure_value(&self, difficulty: usize, word: usize) -> u32 {
-        self.cure_table.get(difficulty).and_then(|r| r.get(word)).copied().unwrap_or(0)
+        self.cure_table.get(word + difficulty).copied().unwrap_or(0)
     }
 
     /// Use a cure item. With a count it is always consumed; it only gives
@@ -525,11 +527,12 @@ mod tests {
     #[test]
     fn cure_use_always_consumes() {
         let mut c = Possession::new(Kind::Cure, Desc { id: ID_REPAIR, max: 3, ..Default::default() });
-        c.cure_table = vec![(0..16).collect()];
-        c.set_count(2);
+        c.cure_table = (0..20).collect();
+        c.set_count(3);
         let (ok, fx) = c.cure_use(1, true, 0);
         assert!(ok);
         assert_eq!(fx[0], Effect::Repair(5));
+        assert_eq!(c.cure_use(2, true, 2).1[0], Effect::Repair(12));
         let (ok, fx) = c.cure_use(0, false, 0);
         assert!(!ok && fx.is_empty());
         assert!(c.is_empty());
