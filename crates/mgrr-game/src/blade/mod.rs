@@ -21,6 +21,7 @@ pub mod datsu_gut_ops;
 pub mod datsu_table;
 pub mod debris;
 pub mod debris_budget;
+pub mod debris_object;
 pub mod debris_objects;
 pub mod debris_slots;
 pub mod effect_helpers;
@@ -127,7 +128,7 @@ impl Plugin for BladePlugin {
             .add_systems(OnEnter(AppState::InGame), setup_blade)
             .add_systems(
                 FixedUpdate,
-                (apply_cuts, object_damage, step_pieces, debris::debris_tick, step_explosions).chain().in_set(GameSet::Objects).after(crate::player::player_tick).run_if(in_state(AppState::InGame)),
+                (apply_cuts, object_damage, step_pieces, debris::debris_tick, debris_object::debris_object_tick, step_explosions).chain().in_set(GameSet::Objects).after(crate::player::player_tick).run_if(in_state(AppState::InGame)),
             )
             .add_systems(FixedUpdate, sword_cuts.in_set(GameSet::Motion).after(crate::player::attach_sword).run_if(in_state(AppState::InGame)))
             .add_systems(FixedUpdate, (cut_guide, final_pass_variant).in_set(GameSet::Camera).run_if(in_state(AppState::InGame)))

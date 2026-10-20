@@ -799,7 +799,7 @@
 0x005D8650	translated	Blade engine: Debris objects
 0x005D8680	translated	Blade engine: Debris objects
 0x005D8EC0	replaced	Blade engine: Debris objects
-0x005D8ED0	partial	Blade engine: Debris objects
+0x005D8ED0	partial	Blade engine: Debris objects: BehaviorDebrisBullet +0x50, thunk of 0x005D83B0 (motion_finished helper; motion-driven debris not wired)
 0x005D8EE0	translated	Blade engine: Debris objects
 0x005D9020	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005D9170	replaced	Blade engine: Debris objects
@@ -830,14 +830,14 @@
 0x005DC340	partial	Blade engine: Debris objects
 0x005DD9B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005DDA00	partial	Blade Mode cutter / debris: BehaviorDebrisBase update
-0x005DDE10	partial	Blade Mode cutter / debris: BehaviorDebrisObject update (base 0x005DDA00 SelfExplode, 0x30330 early explosion early_explode_at); missing: 0x005DCDE0 for soldier pieces, 0x00916970 gate, not wired
-0x005DE320	partial	Blade engine: Debris objects
+0x005DDE10	translated	Blade Mode cutter / debris: BehaviorDebrisObject update (blade::debris_object::debris_object_tick: 0x005DCDE0 floor catch, 0x30330 early explosion; gate 0x00916970 = collisions off, inferred)
+0x005DE320	partial	Blade engine: Debris objects: thunk of 0x005DDA00 (base update; missing as there: +0x920 6 s life, _DEB0 fade, DAT_01B372F8 delete-all, +0x894 delete, timers +0x948/+0x958)
 0x005DF3A0	partial	Blade Mode cutter / debris: BehaviorDebrisBase startup
-0x005E04A0	partial	Blade Mode cutter / debris: BehaviorDebrisObject startup
+0x005E04A0	partial	Blade Mode cutter / debris: BehaviorDebrisObject startup; missing: source-ground floor (+0xBC/+0xC0 under 0x009F8D30), per-id cases not R-00, +0x225 / +0x1A4 words
 0x005E1730	partial	Blade engine: Debris objects
 0x005E1820	replaced	Blade engine: Debris objects
 0x005E1870	ported	Blade Mode cutter / debris: debris activation push
-0x005E2C20	partial	Blade engine: Debris objects
+0x005E2C20	ported	Blade engine: Debris objects: BehaviorDebrisBullet +0x54, thunk of 0x005E1870 (pieces::cut_push / gate_push)
 0x005E2C70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005E2DD0	replaced	Blade engine: Debris objects
 0x005E3F70	replaced	Blade engine: Debris objects
@@ -1984,7 +1984,7 @@
 0x0093DC20	translated	Blade engine: Debris manager (debris_budget purge request +0x89C/+0x8A0)
 0x0093DC50	translated	Blade engine: Debris manager (debris_budget low limits +0x8A4, DAT_01DC5560/5568)
 0x0093DCD0	translated	Blade engine: Debris manager
-0x0093E110	partial	Blade engine: Debris manager: cast to class DAT_01B35324 (no Rust class tree)
+0x0093E110	translated	Blade engine: Debris manager: cast to the debris class 0x01B35324 (port: a slot handle is always a piece; centre = 0x005D9B40 = piece translation)
 0x0093E2B0	translated	Blade engine: Debris manager
 0x0093E330	translated	Blade engine: Debris manager
 0x0093E370	translated	Blade engine: Debris manager
@@ -2005,8 +2005,8 @@
 0x00941450	replaced	Blade engine: Debris manager
 0x00941570	translated	Blade engine: Debris manager (DebrisManager::class_objects_of, +0xBFC; callers not wired)
 0x00941600	translated	Blade engine: Debris manager (DebrisManager::class_objects_of, +0xBFC; callers not wired)
-0x00941A90	partial	Blade Mode cutter / debris: debris manager (debris::DebrisManager)
-0x00942E00	partial	Blade Mode cutter / debris: debris manager (debris::DebrisManager)
+0x00941A90	partial	Blade Mode cutter / debris: debris manager addHandle (DebrisManager::add_handle + age restart in debris_tick); missing: room, +0x80=30, +8=300 under 0x00D466F0, class-change re-pick
+0x00942E00	partial	Blade Mode cutter / debris: debris manager add (slot by owner); missing: closed flag +0xA4, the 12-entry owner id list / slot +0xB8 mark
 0x009432A0	translated	Blade engine: Debris manager (DebrisManager::handles_of)
 0x00944D60	partial	Blade engine: Items
 0x00944DA0	partial	Blade engine: Items
@@ -2315,7 +2315,7 @@
 0x009772A0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009773C0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00977DD0	replaced	Blade Mode cutter / debris
-0x00978340	partial	Blade Mode cutter / debris
+0x00978340	replaced	Blade Mode cutter / debris: MeshCut_cutModel (mgrr_cut::slice)
 0x009793A0	ported	Blade engine: MeshCut_* mesh cutting
 0x00979550	ported	Blade engine: MeshCut_* mesh cutting
 0x009796D0	translated	Blade Mode mesh cutting (mgrr-cut)
@@ -4018,7 +4018,7 @@
 0x00ACE6C0	partial	Blade engine: Object base
 0x00ACE700	partial	Blade engine: Object base
 0x00ACE740	documented	Blade engine: Object base
-0x00ACEB90	partial	Blade engine: Debris manager: debris child init (owner +0x51C / +0x83C, 0x00942E00 add, parent +0xBFC/+0xC00/+0xC04 copy, 0x0093E3F0); not ported
+0x00ACEB90	partial	Blade engine: Debris manager: BehaviorEmBase debris child init (owner +0x51C/+0x83C, 0x00942E00 add, +0xBFC/+0xC00/+0xC04 copy, 0x0093E3F0); not ported: the port's slots hold no BehaviorEmBase (caller of vfunc +0x334 not traced), so class_objects_of / handles_of have no caller
 0x00ACEC90	partial	Blade engine: Object base
 0x00ACED80	partial	Blade engine: Object base
 0x00ACEE90	documented	Blade engine: Object base

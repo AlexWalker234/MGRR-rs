@@ -91,6 +91,8 @@ pub struct Piece {
     /// Its life in seconds (`+0x924`: [`DEBRIS_LIFE`], or the debris
     /// manager's 5 s, `0x005D84F0`).
     pub life: f32,
+    /// Its life was set (`+0x89C`, `0x005D84F0`).
+    pub life_set: bool,
     /// Its own copies of the materials while it fades (alpha in
     /// `prefogcolor_enhance.w`, [`PREFOG_ENHANCE`]).
     pub fading: crate::render::fade::MeshFade,
@@ -108,6 +110,7 @@ impl Piece {
     /// `0x005D84F0`: a new life, its clock restarted.
     pub fn set_life(&mut self, life: f32) {
         self.life = life;
+        self.life_set = true;
         self.age = 0.0;
     }
 }
@@ -198,7 +201,7 @@ pub fn spawn_piece(
         let Some(m) = surface_mesh(&mesh, si) else { continue };
         commands.spawn((Mesh3d(meshes.add(m)), MeshMaterial3d(material.clone()), Transform::IDENTITY, Visibility::Inherited, ChildOf(e)));
     }
-    commands.entity(e).insert(Piece { body, mesh: Arc::new(mesh), model: model.clone(), cap, bounds, generation, fixed, age: 0.0, ghost: false, life: debris_life(&model.id), fading: Default::default() });
+    commands.entity(e).insert(Piece { body, mesh: Arc::new(mesh), model: model.clone(), cap, bounds, generation, fixed, age: 0.0, ghost: false, life: debris_life(&model.id), life_set: false, fading: Default::default() });
     Some(e)
 }
 

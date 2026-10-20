@@ -235,15 +235,29 @@ impl DebrisManager {
         (self.seed >> 16) & 0x7FFF
     }
 
-    fn rand(&mut self) -> f32 {
+    /// A random in 0..=1 (`0x00DDE300(0, 1)`'s role).
+    pub fn rand(&mut self) -> f32 {
         self.seed = self.seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
         ((self.seed >> 8) & 0xFFFF) as f32 / 65_535.0
     }
 
     /// `0x00942E00` / `0x00941A90`: a piece of `owner`; false when the 12
-    /// slots are taken. A new slot's centre starts at `centre` (the exe takes the
-    /// owner's position: 0x005D9B40 for debris, else the object's +0x40).
+    /// slots are taken. A new slot's centre starts at `centre`: the added
+    /// object's position (`0x0093E110` casts it to the debris class; a
+    /// debris takes the mean of its mesh parts' translations, `0x005D9B40`,
+    /// any other object its `+0x40`).
     pub fn add(&mut self, owner: u64, params: Option<DebrisUnit>, entity: Entity, centre: Vec3) -> bool {
+        self.add_handle(owner, params, entity, centre).is_some()
+    }
+
+    /// Original: 0x00941A90 (addHandle) — as [`Self::add`]; on success the
+    /// objects of the slot's handles (the new one included), whose age
+    /// `+0x884` the exe then sets to 0 when they are debris with neither the
+    /// fade started (`+0x944`) nor a set life (`+0x89C`): the caller filters.
+    /// Not ported: the slot's `+0x80` = 30 and `+0x00` = 0 (no reader traced),
+    /// `+0x08` = 300 when `0x00D466F0()` holds, and the re-pick of the
+    /// parameters when the caller's flag is set and the class changed.
+    pub fn add_handle(&mut self, owner: u64, params: Option<DebrisUnit>, entity: Entity, centre: Vec3) -> Option<Vec<Entity>> {
         let slot = match self.slots.iter().position(|s| s.owner == owner) {
             Some(i) => i,
             None if self.slots.len() < SLOTS => {
@@ -253,7 +267,7 @@ impl DebrisManager {
             }
             None => {
                 warn!("DebrisHandleList:addHandle() no blank, failure.");
-                return false;
+                return None;
             }
         };
         let s = &mut self.slots[slot];
@@ -263,7 +277,7 @@ impl DebrisManager {
             }
         }
         s.handles.push(Handle { entity, queued: false, done: false, heavy: false, order: 0, delay: 0.0 });
-        true
+        Some(s.handles.iter().map(|h| h.entity).collect())
     }
 
     /// Original: 0x009432A0 (the live handles of `owner`'s slot, at most
@@ -478,9 +492,21 @@ pub fn debris_tick(
     for (e, h) in &added {
         let phase = stage.as_ref().and_then(|s| s.desc.phase.as_deref()).and_then(mgrr_stage::costume::phase_number).unwrap_or(0);
         let unit = params.as_ref().and_then(|p| p.for_class(&param_class(&h.class, phase)));
-        // DEVIATION: the piece's own position stands in for the owner's.
+        // `0x0093E110` / `0x005D9B40`: a piece's one mesh part is at its
+        // transform.
         let centre = pieces.get(e).map_or(Vec3::ZERO, |(_, t)| t.translation);
-        manager.add(h.owner, unit, e, centre);
+        if let Some(slot) = manager.add_handle(h.owner, unit, e, centre) {
+            // `0x00941A90`: the slot's debris restart their clocks unless
+            // fading (`+0x944`) or with a set life (`+0x89C`).
+            for o in slot {
+                if let Ok((mut p, _)) = pieces.get_mut(o) {
+                    let fading = !timers.contains(o) && p.age > p.life - super::pieces::DEBRIS_FADE;
+                    if !p.life_set && !fading {
+                        p.age = 0.0;
+                    }
+                }
+            }
+        }
         let spot_clear = fx.as_ref().and_then(|f| f.attrs.as_ref()).is_none_or(|a| !a.flag_bit30(EXPLOSION_CALL, None, &h.class));
         if spot_clear {
             let t = SelfExplode::new(manager.roll());
@@ -586,6 +612,19 @@ mod tests {
         assert_eq!(m.handles_of(7, 4, &|e| e != a), vec![b]);
         assert!(m.class_objects_of(7, &|_| false).is_empty());
         assert_eq!(m.class_objects_of(8, &|_| true), vec![c]);
+    }
+
+    #[test]
+    fn add_handle_lists_the_slot() {
+        let mut m = DebrisManager::default();
+        let (a, b, c) = (Entity::from_bits(1 << 32 | 1), Entity::from_bits(1 << 32 | 2), Entity::from_bits(1 << 32 | 3));
+        assert_eq!(m.add_handle(7, None, a, Vec3::ZERO), Some(vec![a]));
+        assert_eq!(m.add_handle(8, None, c, Vec3::ZERO), Some(vec![c]));
+        assert_eq!(m.add_handle(7, None, b, Vec3::ZERO), Some(vec![a, b]));
+        for k in 0..10 {
+            assert!(m.add(100 + k, None, a, Vec3::ZERO));
+        }
+        assert_eq!(m.add_handle(200, None, a, Vec3::ZERO), None);
     }
 
     #[test]

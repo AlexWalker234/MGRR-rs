@@ -1034,6 +1034,11 @@ its unit the one with its index (`0x00943E80` → `0x00944300`). **R-00's soldie
   handles of an owner), `0x00941570` / `0x00941600` (`+0xBFC` / `+0xC00` on the
   owner-class `0x01BE9C78` entries). `0x005DDE10`: a `0x30330` piece older than 1/6 s
   re-aims its explosion to age + 0.1 × rand (`blade::debris::early_explode_at`).
+  Wired in `blade::debris_object::debris_object_tick` (after `debris_tick`), with the
+  soldier pieces' floor catch `0x005DCDE0` ("debrisFall": one 30 m ray down against
+  the stage, then below floor + 0.2 the piece is put on the floor and its vertical
+  speed × −linear damping = 0). `0x00941A90` also restarts the age of the slot's
+  pieces (no fade, no set life) whenever a handle is added (`DebrisManager::add_handle`).
 * **RAY's armour debris** (`boss::spawn_debris`): the exe attaches it with
   `0x00ACF8B0` → `0x00ACA990` (`obj_base_ac2::PartsModel::attach`); the port has no
   `Ac2Engine` for the ECS, so the piece is baked at the bone instead (open).
