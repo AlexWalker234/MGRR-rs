@@ -4808,44 +4808,44 @@
 0x00B60B10	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B60B70	documented	Small functions: Em0030
 0x00B60B80	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B60BC0	partial	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B60CC0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B60DE0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B60F60	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B60F90	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B61090	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B61190	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B60BC0	partial	Em0030 (Gekko): exec 0x10000: 0x00AC46D0 bit, legs +0xBB0 / corps cooldown (0x00C158C0) not ported
+0x00B60CC0	translated	Em0030 (Gekko): exec_states bodies (no requester in the rewrite yet)
+0x00B60DE0	partial	Em0030 (Gekko): exec 0x10008: +0x18D0 producer 0x00B67D50 not live
+0x00B60F60	translated	Em0030 (Gekko): corps cooldown 5 s (KICK_WAIT think) / may_stomp live
+0x00B60F90	translated	Em0030 (Gekko): exec_states bodies (no requester in the rewrite yet)
+0x00B61090	translated	Em0030 (Gekko): exec_states bodies (no requester in the rewrite yet)
+0x00B61190	translated	Em0030 (Gekko): exec_states bodies (no requester in the rewrite yet)
 0x00B61230	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
-0x00B613E0	partial	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B614C0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B615A0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B613E0	partial	Em0030 (Gekko): effect stop 0x0043F5B0(9,10) not ported
+0x00B614C0	partial	Em0030 (Gekko): effect stop 0x0043F5B0(9,10) not ported
+0x00B615A0	translated	Em0030 (Gekko): exec_states bodies (no requester in the rewrite yet)
 0x00B61730	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B61760	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B617C0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B61810	replaced	trivial constant (engine glue: the port has no vtable slot for it)
-0x00B61880	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B61880	partial	Em0030 (Gekko): 0x00A8D280() not ported
 0x00B61920	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B619D0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B61A30	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B61C30	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B619D0	partial	Em0030 (Gekko): 0x50008 think live (no target → SetWait); hit body switch not ported
+0x00B61A30	partial	Em0030 (Gekko): 0x00A8D280() not ported
+0x00B61C30	translated	Em0030 (Gekko): exec_states bodies (no requester in the rewrite yet)
 0x00B61CF0	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
-0x00B61DA0	partial	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B61DA0	partial	Em0030 (Gekko): exec 0x60002: +0x824/+0x828 (4/0x78) hit-stop pair not modelled
 0x00B61F50	translated	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B62010	partial	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62010	translated	Em0030 (Gekko): exec 0x60004 stagger (+0xE68 0x40000, +0xDB4 8)
 0x00B62140	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B621D0	partial	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B62330	partial	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B624E0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B62610	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B621D0	partial	Em0030 (Gekko): legless: legs +0xBB0 and corps cooldown via 0x00C158C0 not ported
+0x00B62330	partial	Em0030 (Gekko): legless: legs +0xBB0 and corps cooldown via 0x00C158C0 not ported
+0x00B624E0	translated	Em0030 (Gekko): exec_states bodies (no requester in the rewrite yet)
+0x00B62610	partial	Em0030 (Gekko): pure in rules.rs, no caller in the rewrite
 0x00B62680	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B626B0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B62770	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62770	translated	Em0030 (Gekko): side test, live in Gekko::request (rules::side_test)
 0x00B62870	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B628B0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62900	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B629F0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B62A10	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B62A40	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B629F0	translated	Em0030 (Gekko): corps cooldown 5 s (KICK_WAIT think) / may_stomp live
+0x00B62A10	partial	Em0030 (Gekko): pure in rules.rs, no caller in the rewrite
+0x00B62A40	partial	Em0030 (Gekko): pure in rules.rs, no caller in the rewrite
 0x00B62AD0	partial	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62B20	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62B50	partial	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
@@ -4872,30 +4872,30 @@
 0x00B62E00	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B62E10	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62E20	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B62EB0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62EB0	partial	Em0030 (Gekko): exec 0x10001: yaw nudge of +0x8F0..+0x8FC not ported
 0x00B63170	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B632F0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B63370	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
 0x00B63440	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B634D0	replaced	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B63500	translated	
-0x00B63890	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B63890	partial	Em0030 (Gekko): kick_body (mirror, blends, π turn, +0xE68/+0xDB4, timer); 0x00A8D280() not ported
 0x00B63A60	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B63C30	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B63E00	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B64060	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B643B0	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B64580	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B63C30	partial	Em0030 (Gekko): kick_body (mirror, blends, π turn, +0xE68/+0xDB4, timer); 0x00A8D280() not ported
+0x00B63E00	partial	Em0030 (Gekko): mirrored + flags done; 0x00A8D280(), timer 90, bone ease / Zandatsu target / effects not ported
+0x00B64060	partial	Em0030 (Gekko): mirrored + flags done; 0x00A8D280(), timer 90, bone ease / Zandatsu target / effects not ported
+0x00B643B0	partial	Em0030 (Gekko): kick_body (mirror, blends, π turn, +0xE68/+0xDB4, timer); 0x00A8D280() not ported
+0x00B64580	partial	Em0030 (Gekko): mirrored + flags done; 0x00A8D280(), timer 90, bone ease / Zandatsu target / effects not ported
 0x00B64880	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64930	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64990	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64A00	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B64B30	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B64B30	partial	Em0030 (Gekko): effect stop 0x0043F5B0(9,10) not ported
 0x00B64C10	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64D60	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B659E0	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B66A90	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
-0x00B66B20	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B66B20	partial	Em0030 (Gekko): request: weapon link, effect stop, legs +0xBB0/+0xBAC, vt+0x314, 0x00A962D0 not ported
 0x00B66D00	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B66D30	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B66D60	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
@@ -4943,7 +4943,7 @@
 0x00B6A9A0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6ADF0	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6AE90	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B6AFB0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6AFB0	partial	Em0030 (Gekko): exec 0x40001: what moves step 3 to 4 not found
 0x00B6B170	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6B350	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6B4B0	partial	Em0030 (Gekko): wire in the world; camera/weapon calls and zone producers not ported
@@ -4954,11 +4954,11 @@
 0x00B6BC60	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B6BE30	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6C7B0	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B6C990	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B6CA40	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B6CB80	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B6CC30	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B6CCE0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6C990	partial	Em0030 (Gekko): effect stop 0x0043F5B0(9,10) not ported
+0x00B6CA40	partial	Em0030 (Gekko): exec 0x70001: +0x81C/+0x820 (0/7) not ported; Zandatsu target via cut_ready
+0x00B6CB80	partial	Em0030 (Gekko): effect stop 0x0043F5B0(9,10) not ported
+0x00B6CC30	translated	Em0030 (Gekko): exec_states bodies (no requester in the rewrite yet)
+0x00B6CCE0	partial	Em0030 (Gekko): effect stop 0x0043F5B0(9,10) not ported
 0x00B6CDB0	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B6CE60	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B6CFB0	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
