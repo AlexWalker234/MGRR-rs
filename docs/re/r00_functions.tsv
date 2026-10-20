@@ -933,9 +933,9 @@
 0x005FCA60	replaced	Rust std collections / allocators
 0x005FD990	replaced	Rust std collections / allocators
 0x005FF620	translated	Blade engine: Object base
-0x00600000	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00600000	translated	Game system 1: RAY roof pod bullets (engine_helpers_b13::pod_bullets)
 0x00601C30	translated	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
-0x00602820	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00602820	translated	Game system 1: impact wave (engine_helpers_b13::impact_wave op list)
 0x00602CB0	translated	Rocket blast impactWave (enemy::impact_wave)
 0x00602D50	translated	Rocket blast impactWave (enemy::impact_wave)
 0x00602DC0	translated	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
@@ -1017,7 +1017,7 @@
 0x00871630	translated	Engine: Physics wrappers
 0x00876530	translated	Engine: Raiden-side helpers
 0x00877430	replaced	Engine: Raiden-side helpers
-0x008774A0	partial	Engine: Raiden-side helpers
+0x008774A0	translated	Engine: Raiden-side helpers (player/engine_helpers_b13.rs; engine calls as trait methods)
 0x008779B0	translated	Engine: Raiden-side helpers
 0x00877AD0	translated	Engine: Raiden-side helpers
 0x00877E00	replaced	Rust std collections / allocators
@@ -1035,10 +1035,10 @@
 0x00888C30	not R-00	class not created in R-00 (other chapters / DLC)
 0x00888D60	not R-00	class not created in R-00 (other chapters / DLC)
 0x00889160	not R-00	class not created in R-00 (other chapters / DLC)
-0x0088FAA0	partial	Engine: Raiden-side helpers
+0x0088FAA0	translated	Engine: Raiden-side helpers (engine_helpers_b13::collect_guts over raiden_helpers_85c::gut_candidate_ok)
 0x00892D90	replaced	Rust std collections / allocators
 0x00892DC0	replaced	Rust std collections / allocators
-0x0089C390	partial	Engine: Raiden-side helpers
+0x0089C390	translated	Engine: Raiden-side helpers (datsu_start + engine_helpers_b13::datsu_pick_gut: last qualifying gut wins, yaw unused; ray casts / 0x00D82510 are host inputs)
 0x0089D170	not R-00	class not created in R-00 (other chapters / DLC)
 0x0089D610	translated	Engine: Raiden-side helpers
 0x0089D880	not R-00	class not created in R-00 (other chapters / DLC)
@@ -1066,7 +1066,7 @@
 0x008A4F70	replaced	Rust std collections / allocators
 0x008A4F80	documented	Engine: Lock-on entries and enemy caution helpers
 0x008A50C0	documented	Engine: Lock-on entries and enemy caution helpers
-0x008A5FC0	partial	Engine: Raiden-side helpers
+0x008A5FC0	translated	Engine: Raiden-side helpers (player/engine_helpers_b13.rs; engine calls as trait methods)
 0x008A6450	translated	Engine: Items and possessions
 0x008A66B0	translated	Engine: Raiden-side helpers
 0x008A9ED0	not R-00	class not created in R-00 (other chapters / DLC)
@@ -1075,7 +1075,7 @@
 0x008AA0F0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008AA950	translated	Engine: Raiden-side helpers
 0x008AA9E0	translated	Engine: Raiden-side helpers
-0x008AAA30	partial	Engine: Raiden-side helpers
+0x008AAA30	translated	Engine: Raiden-side helpers (player/engine_helpers_b13.rs; engine calls as trait methods)
 0x008ABC80	translated	Engine: Raiden-side helpers
 0x008ABE00	translated	Engine: Raiden-side helpers
 0x008ABF00	translated	Engine: Raiden-side helpers
@@ -1086,7 +1086,7 @@
 0x008B3A60	not R-00	class not created in R-00 (other chapters / DLC)
 0x008B7810	translated	Engine: Raiden-side helpers
 0x008B8630	replaced	Engine: Raiden-side helpers
-0x008B86A0	partial	Engine: Raiden-side helpers
+0x008B86A0	translated	Engine: Raiden-side helpers (player/engine_helpers_b13.rs; engine calls as trait methods)
 0x008B8BB0	translated	Engine: Raiden-side helpers
 0x008B8CC0	translated	Engine: Raiden-side helpers
 0x008B9050	replaced	Rust std collections / allocators
@@ -1095,9 +1095,9 @@
 0x008B9DA0	translated	Engine: Raiden-side helpers
 0x008BCB20	not R-00	class not created in R-00 (other chapters / DLC)
 0x008BD040	not R-00	class not created in R-00 (other chapters / DLC)
-0x008C23E0	partial	Engine: Raiden-side helpers
+0x008C23E0	translated	Engine: Raiden-side helpers (engine_helpers_b13::collect_guts over raiden_helpers_85c::gut_candidate_ok)
 0x008C8C50	translated	Engine: Raiden-side helpers
-0x008CE550	partial	Engine: Raiden-side helpers
+0x008CE550	translated	Engine: Raiden-side helpers (datsu_start + engine_helpers_b13::datsu_pick_gut: last qualifying gut wins, yaw unused; ray casts / 0x00D82510 are host inputs)
 0x008CEA20	replaced	Rust std collections / allocators
 0x008CF660	not R-00	class not created in R-00 (other chapters / DLC)
 0x008D0ED0	not R-00	class not created in R-00 (other chapters / DLC)
@@ -5797,7 +5797,7 @@
 0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing not)
 0x00B99960	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
 0x00B99D60	translated	player/aerial_attack_5e.rs
-0x00B9BFD0	partial	Raiden duel attack 0x7B state: typed; not live (controller tick.rs plays the units)
+0x00B9BFD0	translated	Raiden duel attack 0x7B state (raiden_action_work::duel; matches the exe; wiring is the controller's)
 0x00B9D240	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
 0x00B9D430	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
 0x00B9D610	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -6079,18 +6079,18 @@
 0x00BC1D10	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC27A0	partial	
 0x00BC2BD0	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC2E10	partial	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC2E10	translated	Raiden: energy refill / special allowed / effect zones + mash-out / attached effect / blade contact (raiden_b13, effect_zones, raiden_bm_helpers)
 0x00BC2F00	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC3000	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC3100	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC31D0	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC3230	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC32B0	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC3370	partial	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3370	translated	Raiden: energy refill / special allowed / effect zones + mash-out / attached effect / blade contact (raiden_b13, effect_zones, raiden_bm_helpers)
 0x00BC33F0	translated	Raiden: deflect window, glow, hit effects
 0x00BC3470	translated	Raiden: slot 248 effect bound to a controller (effect_at_raiden_ctl)
 0x00BC34F0	translated	Raiden: deflect window, glow, hit effects
-0x00BC3690	partial	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3690	translated	Raiden: energy refill / special allowed / effect zones + mash-out / attached effect / blade contact (raiden_b13, effect_zones, raiden_bm_helpers)
 0x00BC39F0	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC3B00	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC3C20	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
@@ -6102,8 +6102,8 @@
 0x00BC4C20	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC6E00	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC7740	not R-00	Raiden: action 0x43 / event-QTE 0x16 (em0120 object chain)
-0x00BC89D0	partial	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC8A30	partial	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC89D0	translated	Raiden: energy refill / special allowed / effect zones + mash-out / attached effect / blade contact (raiden_b13, effect_zones, raiden_bm_helpers)
+0x00BC8A30	translated	Raiden: energy refill / special allowed / effect zones + mash-out / attached effect / blade contact (raiden_b13, effect_zones, raiden_bm_helpers)
 0x00BC8C50	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC8DE0	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC93E0	translated	Raiden: parkour post-executes (functions.md raiden pass)
@@ -6187,25 +6187,25 @@
 0x00BD7640	partial	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD9220	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BD9360	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
-0x00BD9460	partial	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BD9460	translated	Raiden: energy / thrown weapon (raiden_b13: free_run_infos, fuel_pickup, hit_energy_amount, sai_frame_step; neutral_reset::contact_pass)
 0x00BD94E0	replaced	Rust std collections / allocators
 0x00BD9590	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BD9660	partial	raiden: run action 3 (+0x9A4, 0x00B895D0 not)
-0x00BD9E50	partial	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BD9E50	translated	Raiden: energy / thrown weapon (raiden_b13: free_run_infos, fuel_pickup, hit_energy_amount, sai_frame_step; neutral_reset::contact_pass)
 0x00BD9F60	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDA020	translated	raiden: Blade Mode energy state / total
 0x00BDA060	translated	items (enemy drops)
 0x00BDA140	translated	raiden: Blade Mode energy state / total
 0x00BDA170	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDA1B0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
-0x00BDA230	partial	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDA230	translated	Raiden: energy / thrown weapon (raiden_b13: free_run_infos, fuel_pickup, hit_energy_amount, sai_frame_step; neutral_reset::contact_pass)
 0x00BDA2B0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDA2D0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDA310	partial	raiden: hit callback (+0x27C0 from combat; the rest not)
-0x00BDA8A0	partial	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDA8A0	translated	Raiden: energy / thrown weapon (raiden_b13: free_run_infos, fuel_pickup, hit_energy_amount, sai_frame_step; neutral_reset::contact_pass)
 0x00BDBFD0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDC060	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
-0x00BDC0F0	partial	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDC0F0	translated	Raiden: energy / thrown weapon (raiden_b13: free_run_infos, fuel_pickup, hit_energy_amount, sai_frame_step; neutral_reset::contact_pass)
 0x00BDC120	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDC2A0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDC370	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
@@ -6273,7 +6273,7 @@
 0x00BE7F50	translated	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE8060	translated	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE8310	translated	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
-0x00BE8330	partial	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
+0x00BE8330	translated	Raiden: energy tick (energy::EnergyClock::tick_gated + raiden_b13::ab0_switch / game_state / regen_busy)
 0x00BE86F0	translated	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE8AA0	translated	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE8E60	translated	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
@@ -6281,9 +6281,9 @@
 0x00BE9130	translated	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE9580	translated	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE9590	partial	
-0x00BE9E40	partial	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
-0x00BEA700	partial	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
-0x00BEC070	partial	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
+0x00BE9E40	translated	Raiden: parry targets / view ray (player/parry_targets.rs; collectors and cast are host inputs)
+0x00BEA700	translated	Raiden: parry targets / view ray (player/parry_targets.rs; collectors and cast are host inputs)
+0x00BEC070	translated	Raiden: missile run target (boss/missile.rs missile_run_pick; collector order and cast are host inputs)
 0x00BEC5A0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BEE830	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BEE8D0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates
@@ -6313,10 +6313,10 @@
 0x00BF54E0	translated	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
 0x00BF5600	translated	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
 0x00BF5690	partial	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
-0x00BF6B80	partial	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
-0x00BF6DA0	partial	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass) missing: handle identities of the first retarget test; sphere cast is a host call
+0x00BF6B80	translated	Raiden: missile run inputs with resolved handles cur +0x3EE8 / prev +0x3EEC / next +0x3EF0 (raiden_b13::missile_input_3d / _3e); 0x00B8FC60's handle and the >4 retarget handle (inferred next) unresolved
+0x00BF6DA0	translated	Raiden: missile run inputs with resolved handles cur +0x3EE8 / prev +0x3EEC / next +0x3EF0 (raiden_b13::missile_input_3d / _3e); 0x00B8FC60's handle and the >4 retarget handle (inferred next) unresolved
 0x00BF75D0	partial	
-0x00BF88F0	partial	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
+0x00BF88F0	translated	Raiden: Pl0010Constant defaults (raiden_rows_b10::raiden_consts, C_0163B728 = 0.1; the constant read is 0x00BF2680 / 0x00BC9930)
 0x00BF89B0	partial	Raiden/Zangeki: ZangekiChance execute (forced exit, timer hold wired; event_qte_state aim_limits/chance_timer pure: +0xCFC bit 0x20, 0x2070A object, 0x00BBB050 camera, 0x00BBC000 marks not)
 0x00BF8BD0	translated	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
 0x00BF8E60	partial	Raiden/Zangeki: event-QTE execute (plan in event_qte_plan/exec; +0x500/DAT_01BEA9A0/+0x32C via event_qte_state::exec_flags; event not reachable in R-00, engine calls not)
@@ -6358,7 +6358,7 @@
 0x00C05D50	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C05F10	partial	Raiden/Zangeki: event QTE execute (prelude + +0x500 from target +0x878 = PlayerNullCamera timed flag [port targets have none], exec_handler table, tail lengths; only events 8/9/0x24 dispatch; neck IK 0x00B7DA60 not)
 0x00C063C0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C064C0	partial	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C064C0	partial	Raiden: main update; push-out sweep, decay bases 0.7/0.96, debug hit stops ported (raiden_main_update); missing: engine calls 0x00A8B7F0 0x00B87F20 0x00B93700 0x00BC27A0 0x00B954D0 0x00BE9130 0x00B7D1B0 0x00B88B90 0x00BEE8D0 etc., contact yaw operand, debug prints
 0x00C070A0	partial	
 0x00C07980	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C07A90	partial	Raiden free-run input: live from Act::NinjaRun (controller/exe_inputs.rs ExeInput::FreeRun); not live: phase areas (0x00C4FD00 list not loaded), kept mark +0x12B4 (0x00B90920), actions 6/0x60/0xB1 (no Act), manager mode (0 taken), +0x3860; NinjaStop keeps ground_choice
@@ -6383,7 +6383,7 @@
 0x00C0A740	not in port	Raiden: action inputs (action 0x6D: entered only from 0x006AD880, outside Raiden)
 0x00C0A9A0	translated	Raiden action input 0x6E: typed and live via controller/exe_inputs.rs; vt+0x34C (forced event) answers false (not modelled), phase 1 inferred
 0x00C0AB70	translated	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0AD40	partial	Raiden duel input 0x7B: typed; not live (the chooser's window under DAT_01BEA090 bit 0x10 not settled; attacks.rs Chain::Duel runs)
+0x00C0AD40	translated	Raiden duel input 0x7B (raiden_action_work: DUEL_INPUT_CHOOSER_CFG, chooser_window: chooser only inside motion flag 1 / flag 0x18 + 0x39E0 window)
 0x00C0AF10	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B0E0	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B2B0	translated	Raiden: repeated small functions (functions.md raiden pass)
@@ -8090,7 +8090,7 @@
 0x00E08640	translated	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E086A0	translated	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E08740	translated	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E087F0	partial	Raiden
+0x00E087F0	translated	Raiden: light list step (engine_helpers_b13::LightList::step, light_node_step)
 0x00E13A40	translated	Engine: Math and containers
 0x00E14350	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E144A0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)

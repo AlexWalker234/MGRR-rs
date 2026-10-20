@@ -247,15 +247,24 @@ impl EnergyClock {
     /// `0x00BE8330` (from the dispatcher, `dt` = `+0x910`): the total, the
     /// delay, the regen step every second until cell 0 is full
     /// (`0x00BDA060(x, 1)`; 0 in the data), and the gauge state. Returns
-    /// the new state when it changed. Not ported: the `0x00C1BD80` gate and
-    /// the `+0xAB0` game-state switch (`0x0085C0E0`).
+    /// the new state when it changed (the HUD calls `0x00B78F70` / `0x00B79000` /
+    /// `0x00B79090` follow it). The `0x00C1BD80` gate is [`EnergyClock::tick_gated`],
+    /// the `+0xAB0` game-state switch `raiden_b13::ab0_switch`.
     /// Original: 0x00BE8330 (Pl0000_energyTick)
     pub fn tick(&mut self, e: &mut Energy, p: &EnergyParams, dt: f32) -> Option<GaugeState> {
+        self.tick_gated(e, p, dt, false)
+    }
+
+    /// [`EnergyClock::tick`] with the `0x00C1BD80` gate: `busy` (the low 4 bits of the
+    /// word it reads, `raiden_b13::regen_busy`) skips the regen step. The `+0xAB0`
+    /// switch that follows is `raiden_b13::ab0_switch`.
+    /// Original: 0x00BE8330 (Pl0000_energyTick, gated)
+    pub fn tick_gated(&mut self, e: &mut Energy, p: &EnergyParams, dt: f32, busy: bool) -> Option<GaugeState> {
         self.last_total = e.total();
         if self.delay > 0.0 {
             self.delay -= dt;
         }
-        if self.delay < 0.0 {
+        if !busy && self.delay < 0.0 {
             self.regen_state = 0;
             // `0x00B87910(0)`: *inferred* "cell 0 full" (the doc's reading).
             if e.cell0_short() {
