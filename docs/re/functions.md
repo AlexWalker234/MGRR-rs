@@ -5321,7 +5321,7 @@ Havok internals `replaced` (the port uses Rapier).
 | Address | Status | What it does |
 |---|---|---|
 | `0x009F79C0` | documented | cloth / spring work reset (gravity scale 1, angle limit 60°, damping 0.1, 1.5 unless kept) |
-| `0x009F7A90` | documented | cloth work: release its debug lines |
+| `0x009F7A90` | translated (`cloth_capsules.rs`) | cloth work: release its debug lines |
 | `0x009F7B80` | documented | cloth collision debug draw (capsule / sphere) |
 | `0x009F82E0` | documented | read a cloth collision record from BXM: two bone ids, `weight`, `radius`, `offset1`, `offset2` |
 | `0x009F8460` | documented | `+0xBD8` bit 31 set |
@@ -5384,7 +5384,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009FB780` | documented | cloth: two wind sources applied to a particle (scale `+0xB88`) |
 | `0x009FB990` | documented | cloth reset to the bones: particle positions from their bone offsets × the model scale (bone `+0xB98` length) |
 | `0x009FBB20` | documented | cloth wind sources set-up from data (count `+0x930`, owner `+0xB00`) |
-| `0x009FBC50` | documented | cloth collision capsules from bone pairs (each frame; off when the owner hides) |
+| `0x009FBC50` | translated (`cloth_capsules.rs`) | cloth collision capsules from bone pairs (each frame; off when the owner hides) |
 | `0x009FBDD0` | documented | cloth wind source step: pulse sine, rotating direction (swing / random by mode), interval timer |
 | `0x009FC170` | documented | cloth debug draw of the wind sources (all or one) |
 | `0x009FC5E0` | documented | cloth collision list free |

@@ -2505,7 +2505,7 @@
 0x009EC6B0	translated	Engine: Hit / attack volumes and collision queries
 0x009F26B0	partial	Effects: cut-face EffectAttr request (fx::attr_request::cut_face_request, default_target, default_bone); missing: face attr/value (+0x28/+0x40)
 0x009F79C0	translated	Engine: Object base
-0x009F7A90	documented	Engine: Object base
+0x009F7A90	translated	Engine: Object base (cloth_capsules.rs)
 0x009F7B80	documented	Engine: Object base
 0x009F82E0	documented	Engine: Object base
 0x009F8460	translated	Engine: Object base
@@ -2570,7 +2570,7 @@
 0x009FB780	translated	Engine: Object base
 0x009FB990	translated	Engine: Object base
 0x009FBB20	translated	Engine: Object base
-0x009FBC50	documented	Engine: Object base
+0x009FBC50	translated	Engine: Object base (cloth_capsules.rs)
 0x009FBDD0	documented	Engine: Object base
 0x009FC170	documented	Engine: Object base
 0x009FC5E0	translated	Engine: Object base
