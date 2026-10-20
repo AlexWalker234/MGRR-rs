@@ -39,6 +39,7 @@ impl Controller {
             sai: None,
             et0006: Default::default(),
             zctx: crate::player::blade_states::ZangekiCtx::new(),
+            blade_fields: Default::default(),
             zexit: Default::default(),
             hand_ik: Default::default(),
             air_vel: Vec3::ZERO,

@@ -68,6 +68,9 @@ impl Controller {
         if act != Act::Blade && self.blade.take().is_some() {
             // Left Blade Mode without its exit (a fall): stop the slow.
             self.slow.end();
+            // *inferred*: the resume slot is cleared as the traced leaves do.
+            let b = &mut self.zctx.block;
+            (b.w0fb, b.w0fc, b.w062) = (0, 0, 0);
         }
         self.set(act);
         match act {

@@ -76,7 +76,9 @@ impl Controller {
         };
         let et = Et000d::start_action9(self.body.pos, self.yaw);
         let yaw = self.yaw;
-        self.enter_blade(yaw, out);
+        // Action 0x46 (`0x00B89C20`), then `Zangeki` (0x44).
+        self.set(Act::Blade);
+        self.zangeki_enter(yaw, out);
         out.sounds.retain(|(_, s)| s != "bgm_Zangeki_Enter");
         self.bgm_kind = 5;
         self.yaw = yaw;

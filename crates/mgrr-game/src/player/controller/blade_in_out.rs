@@ -1,6 +1,8 @@
 //! Raiden's way into and out of Blade Mode (`0x00B7E090`, `0x00B8A040`,
-//! `0x00B8A140`), the "Blade Mode allowed" test with its side effects on the
-//! work (`0x00B89E20`) and the reset to idle (`0x00B87BD0`).
+//! `0x00B8A140`), the leave check of action 0x45's input (`0x00B89F80`), the
+//! "Blade Mode allowed" test with its side effects on the work (`0x00B89E20`)
+//! and the reset to idle (`0x00B87BD0`). The Controller's host is in
+//! `blade_in_out_live.rs`.
 //!
 //! The bodies are engine-call sequences; each call is a method of
 //! [`BladeInOutHost`] made in the exe's order, and the fields the functions
@@ -75,6 +77,55 @@ pub struct BladeFields {
     pub f2c60: f32,
     /// `DAT_01DC08D4`.
     pub g_dc08d4: u32,
+    /// `+0x26D8`: set by action 0x45's input (`0x00B95270`) every frame.
+    pub f26d8: u32,
+    /// `+0x3188`: 180 when that input leaves Blade Mode.
+    pub f3188: f32,
+}
+
+/// Inputs of the leave check `0x00B89F80`.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct LeaveIn {
+    /// `DAT_01BEA090`.
+    pub flags_090: u32,
+    /// `+0x3BCC`.
+    pub f3bcc: u32,
+    /// `+0x40C8`.
+    pub kind_40c8: i32,
+    /// `0x00B83E50` on the work: `+0x2F4..+0x300` clear, `+0x304` < 1,
+    /// `+0x5D8` <= 0.
+    pub work_idle: bool,
+    /// `+0x3860`.
+    pub v3860: u32,
+}
+
+/// Original: 0x00B89F80 (Raiden: leave Blade Mode?) -- forced by
+/// `DAT_01BEA090` bit 0x8000 or `+0x3BCC`; a raised work hold `+0x2F0`
+/// (dropped once LT is let go) forces it too; kind 4, bit 0x20000000 or a
+/// busy work (`0x00606DE0` without `0x00B83E50`) keep Blade Mode; `+0x3860`
+/// forces; else it leaves once LT is not held (`0x00B7A500`).
+pub fn leave_check(h: &mut impl BladeInOutHost, i: &LeaveIn, w: &mut WorkBlock) -> bool {
+    if i.flags_090 & 0x8000 != 0 || i.f3bcc != 0 {
+        return true;
+    }
+    if h.work_ok() && w.w0bc != 0 {
+        if !h.lt_entry() {
+            w.w0bc = 0;
+        }
+        if w.w0bc != 0 {
+            return true;
+        }
+    }
+    if i.kind_40c8 == 4 || i.flags_090 & 0x2000_0000 != 0 {
+        return false;
+    }
+    if h.work_ok() && !i.work_idle {
+        return false;
+    }
+    if i.v3860 != 0 {
+        return true;
+    }
+    !h.lt_entry()
 }
 
 /// Original: 0x00B7E090 (Raiden: enter Blade Mode) -- `kind` goes to
@@ -328,6 +379,31 @@ mod tests {
         h.log.clear();
         assert!(!blade_allowed(&mut h, &duel, &mut w));
         assert!(h.log.is_empty());
+    }
+
+    #[test]
+    fn leave_check_order() {
+        let mut w = WorkBlock::default();
+        let idle = LeaveIn { work_idle: true, ..Default::default() };
+        // LT held: stays; let go: leaves.
+        let mut h = Mock { work: true, lt: true, ..Default::default() };
+        assert!(!leave_check(&mut h, &idle, &mut w));
+        h.lt = false;
+        assert!(leave_check(&mut h, &idle, &mut w));
+        // A busy work (a slash's `+0x2F8`, `+0x5D8`) keeps it.
+        assert!(!leave_check(&mut h, &LeaveIn { work_idle: false, ..idle }, &mut w));
+        // Kind 4 keeps it; `+0x3BCC` forces it before every hold.
+        assert!(!leave_check(&mut h, &LeaveIn { kind_40c8: 4, ..idle }, &mut w));
+        h.lt = true;
+        assert!(leave_check(&mut h, &LeaveIn { f3bcc: 1, kind_40c8: 4, ..idle }, &mut w));
+        // The work hold forces it while LT stays held, and drops on release.
+        w.w0bc = 1;
+        assert!(leave_check(&mut h, &idle, &mut w));
+        h.lt = false;
+        h.log.clear();
+        assert!(leave_check(&mut h, &idle, &mut w));
+        assert_eq!(w.w0bc, 0);
+        assert_eq!(h.log, ["lt", "lt"]);
     }
 
     #[test]

@@ -158,10 +158,10 @@ impl InputsEngine for CtlInputs<'_> {
         let gate = self.motion_flag(0x17) || self.motion_flag(1) || self.c.slow.hit_frames > 0.0;
         gate && self.blade_allowed()
     }
-    /// `0x00B89E20`: not in the duel (`DAT_01BEA090 & 0x10`) and the Blade Mode input
-    /// (`0x00B7A500`); its other gates are not modelled.
+    /// `0x00B89E20` (`Controller::blade_allowed_exe`).
     fn blade_allowed(&mut self) -> bool {
-        !self.c.duel && self.c.blade_wanted
+        // The camera yaw only feeds a leave the test cannot make here.
+        self.c.blade_allowed_exe(self.pad, 0.0)
     }
     fn start_blade(&mut self) {
         self.request(Next::Enter(Act::Blade));

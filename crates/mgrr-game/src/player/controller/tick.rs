@@ -1430,8 +1430,10 @@ impl Controller {
         if std::mem::take(&mut self.zangeki_vault_due) {
             self.start_zangeki_vault(&mut out);
         }
+        // The action inputs' Blade Mode (`0x00B89E20` → `0x00B7E090(0)`),
+        // asked for this tick: action 0x45 and the work's state 0x44.
         if self.act == Act::Blade && self.blade.is_none() {
-            self.enter_blade(cam_yaw, &mut out);
+            self.blade_mode_in(0, pad, cam_yaw, &mut out);
         }
 
         // --- Motion step: root motion, sounds ---
