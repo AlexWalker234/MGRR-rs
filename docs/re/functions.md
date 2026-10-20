@@ -905,7 +905,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x004277E0`, `0x0042E600` | combo end, hop | partial | their first / last units |
 | `0x004280D0` | dash | partial | straight, not the spline |
 | `0x0042FDD0`, `0x00430030`, `0x00430290`, `0x004306B0`, `0x004307C0`, `0x00430D10`, `0x0042C180` | counters, flinch, knockback, recover, parried | translated |  |
-| `0x00D51790` | `pa50` sub-phase script | partial | `radio::pa50_script`: half life, the duel flag, Raiden at 1; the camera (`0x00A4D790`) and Raiden's `0x00D44940` / `0x00B8A040` not |
+| `0x00D51790` | `pa50` sub-phase script | partial | `em0020/battle2.rs` decides the steps, `radio::pa50_script` applies them: half life, the duel flag, Raiden at 1; the camera (`0x00A4D790`) and Raiden's `0x00D44940` / `0x00B8A040` not |
 | `0x00D47A60`, `0x00D47AA0` | `pa50` steps | translated | flag 0xE once `0x0041DBB0` holds |
 | `0x0041DB20`, `0x0041DBB0` | after the finish; fight 2 over | translated | `start_after_finish`, `second_fight_over` (Raiden's vtable +0x1FC taken as true) |
 | `0x004198F0` and the `0x2000xx` handlers | paired events with Raiden | not started |  |
@@ -938,7 +938,7 @@ finish grab). Notes on the exe's own oddities, all ported as found:
 | `0x0042A770`, `0x0042AA10`, `0x0042AD40`, `0x0042B810`, `0x0042BAE0`, `0x0042BE00`, `0x0042BFC0`, `0x0042C740`, `0x0042C800`, `0x0042DFF0`, `0x0042E3D0` | translated | `em0020/attacks.rs` (`0x0042AD40`: the glide vector store is register-mangled, read as (0, 0, 1) turned by his yaw) |
 | `0x00425760` | partial | `em0020/finish2.rs` `think_struggle`: the effect point (Raiden's `+0x1190` bone 0 + 0.5 m through its euler round trip) is the caller's |
 | `0x004259F0`, `0x0042C560`, `0x00432D20`, `0x00433120` | translated | `em0020/finish2.rs` |
-| `0x00430F60`, `0x004312B0`, `0x00431610`, `0x00431700`, `0x00431A80`, `0x00431AE0`, `0x004320F0`, `0x00435DC0`, `0x00D51790` | translated | `em0020/battle2.rs` (`0x00D51790` also `radio::pa50_script`) |
+| `0x00430F60`, `0x004312B0`, `0x00431610`, `0x00431700`, `0x00431A80`, `0x00431AE0`, `0x004320F0`, `0x00435DC0`, `0x00D51790` | translated | `em0020/battle2.rs` (`radio::pa50_script` applies `0x00D51790`'s steps; one Rust copy since batch 14) |
 | `0x004357E0` | partial | `battle2::startup_params` (the parameter tail) and the lock latch; the field init and lock-on registration not |
 | `0x00425EB0`, `0x004378A0` | documented | not ported (attack collisions; hit intake) |
 

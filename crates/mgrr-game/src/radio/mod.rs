@@ -541,7 +541,8 @@ fn run_triggers(
     }
 }
 
-/// `pa50.cpp`'s sub-phase script (`0x00D51790`) and its steps
+/// `pa50.cpp`'s sub-phase script (`0x00D51790`, decided by
+/// [`crate::enemy::em0020::battle2::pa50_script`]) and its steps
 /// (`0x00D47A60` / `0x00D47AA0`): Sam's three fights.
 ///
 /// * `btl_sam_2_start`: Raiden's life halved (`FUN_00A8EE20(max / 2)`),
@@ -571,43 +572,48 @@ fn pa50_script(
         entered.insert(0, sub.clone());
     }
     *last = sub.clone();
+    use crate::enemy::em0020::battle2::{pa50_script as script, Pa50};
     for sub in entered {
-        match sub.as_str() {
-            "btl_sam_2_start" => {
-                for mut c in &mut player {
-                    c.hp = crate::player::controller::MAX_HP / 2;
-                }
-                for (mut en, mut vis, mut b) in &mut brains {
-                    if let Brain::Sam(s) = &mut *b {
-                        s.start_after_finish();
-                    }
-                    // *Inferred*: the first fight's Sam (corps 0) leaves with
-                    // the finish event cf00 (`pa50.trg` #105 tests corps 0
-                    // gone before it places corps 1).
-                    if en.info.corps == 0 && en.active {
-                        en.active = false;
-                        *vis = Visibility::Hidden;
-                    }
-                }
-                info!("pa50: btl_sam_2_start: Raiden at half life, Sam past his finish");
-            }
-            "btl_sam_2_end" | "btl_sam_3" => {
-                let mut first = false;
-                for (_, _, mut b) in &mut brains {
-                    if let Brain::Sam(s) = &mut *b {
-                        first |= !s.duel;
-                        s.duel = true;
-                        s.start_after_finish();
+        // `DAT_01BEA090` bit 0x10: the duel already started.
+        let bea090 = if flags_duel(&brains) { 0x10 } else { 0 };
+        for step in script(&sub, bea090) {
+            match step {
+                Pa50::FindSam => {
+                    for (mut en, mut vis, mut b) in &mut brains {
+                        if let Brain::Sam(s) = &mut *b {
+                            s.start_after_finish();
+                        }
+                        // *Inferred*: the first fight's Sam (corps 0) leaves with
+                        // the finish event cf00 (`pa50.trg` #105 tests corps 0
+                        // gone before it places corps 1).
+                        if sub == "btl_sam_2_start" && en.info.corps == 0 && en.active {
+                            en.active = false;
+                            *vis = Visibility::Hidden;
+                        }
                     }
                 }
-                if first || sub == "btl_sam_2_end" {
+                Pa50::PlayerHalfHp => {
+                    for mut c in &mut player {
+                        c.hp = crate::player::controller::MAX_HP / 2;
+                    }
+                    info!("pa50: {sub}: Raiden at half life, Sam past his finish");
+                }
+                Pa50::SecondPart => {
+                    for (_, _, mut b) in &mut brains {
+                        if let Brain::Sam(s) = &mut *b {
+                            s.duel = true;
+                        }
+                    }
+                }
+                Pa50::PlayerDown => {
                     for mut c in &mut player {
                         c.hp = 1;
                     }
                     info!("pa50: {sub}: the duel (flag 0x10), Raiden at 1 hit point");
                 }
+                // `0x00A4D790` (the end camera / warp) is not ported.
+                Pa50::Warp { .. } => {}
             }
-            _ => {}
         }
     }
     // *Inferred*: fight 2 cannot be lost — `0x0041DBB0`'s other branch ends
