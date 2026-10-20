@@ -58,6 +58,9 @@ pub mod tower_cam;
 pub mod engine_math;
 #[allow(dead_code)]
 pub mod obj_id;
+pub mod obj_read;
+pub mod obj_res;
+pub mod res_lookup;
 #[allow(dead_code)]
 pub mod obj_base;
 pub mod obj_base_a9;
