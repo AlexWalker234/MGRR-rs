@@ -143,10 +143,14 @@ pub fn count_ids(ids: &[u32]) -> u32 {
     ids.iter().take(128).filter(|i| COUNTED_IDS.contains(i)).count() as u32
 }
 
-/// Original: 0x0095CAC0 / 0x0095CC20 (the player's `0x00BDA140` value, 0
-/// without a player of the expected class).
-pub fn player_value(player: Option<u32>) -> u32 {
-    player.unwrap_or(0)
+/// Whether the player's energy is empty: the current player
+/// (`0x00C13920` vfunc `+0x28(-1)`, resolved by `0x00A7C8A0`) cast to
+/// `DAT_01BE9DB8` (Raiden), then `Pl0000_energyEmpty` (`0x00BDA140`). No
+/// player, an unresolved handle or another class give `false`. The two
+/// addresses are identical copies.
+/// Original: 0x0095CAC0 / 0x0095CC20
+pub fn player_energy_empty(raiden: Option<&crate::player::blade::Energy>) -> bool {
+    raiden.is_some_and(|e| e.is_empty())
 }
 
 #[cfg(test)]
@@ -163,6 +167,13 @@ mod tests {
         assert!(!w.step(500.0, |h| h == 1));
         assert_eq!(w.entries.len(), 1);
         assert_eq!(count_ids(&[0x2C300, 0x21010, 5]), 2);
+    }
+
+    #[test]
+    fn energy_empty() {
+        let e = crate::player::blade::Energy::new(false, &Default::default(), 0);
+        assert!(!player_energy_empty(None));
+        assert_eq!(player_energy_empty(Some(&e)), e.is_empty());
     }
 
     #[test]
