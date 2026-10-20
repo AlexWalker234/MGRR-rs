@@ -8,7 +8,19 @@ set -u
 cd "$(dirname "$0")/../.."
 . ../env.sh 2>/dev/null || true
 if [ "${1:-}" = merge ]; then
-  git merge --no-edit "$2" >/tmp/mgrr_merge.log 2>&1 || { grep -E "CONFLICT|error" /tmp/mgrr_merge.log; exit 1; }
+  if ! git merge --no-edit "$2" >/tmp/mgrr_merge.log 2>&1; then
+    # Docs conflicts resolve themselves: the TSV keeps the more advanced status per
+    # row, appended .md sections keep both sides. Code conflicts stop the merge.
+    for f in $(git diff --name-only --diff-filter=U); do
+      case "$f" in
+        *r00_functions.tsv) python tools/re/tsv_merge.py ;;
+        *.md) python tools/re/keep_both.py "$f" ;;
+        *) echo "CONFLICT (code) $f"; exit 1 ;;
+      esac
+      git add "$f"
+    done
+    git commit -q --no-edit || { grep -E "CONFLICT|error" /tmp/mgrr_merge.log; exit 1; }
+  fi
   echo "merged $2"
   shift 2
 fi
