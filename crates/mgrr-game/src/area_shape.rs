@@ -187,6 +187,13 @@ pub trait ShapeReader {
     fn read_vec4(&mut self, field: i32, out: &mut Vec4);
     /// vt+0x4C.
     fn read_vec2(&mut self, field: i32, out: &mut Vec2);
+    /// vt+0x48: three floats (kind 8's `Point0..7`). Default: the vt+0x44
+    /// read with `w` dropped (*inferred*: readers without a 3-float path).
+    fn read_vec3(&mut self, field: i32, out: &mut Vec3) {
+        let mut v = out.extend(0.0);
+        self.read_vec4(field, &mut v);
+        *out = v.truncate();
+    }
 }
 
 fn rd_u8(r: &mut dyn ShapeReader, node: u32, name: &str, out: &mut u8) {

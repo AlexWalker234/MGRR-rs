@@ -6144,3 +6144,29 @@ small object functions" (descriptions in `docs/re/r00_level.md`):
 - `render/gfx_sys.rs`: `0x00A2DC20` object light scales (4 tables at manager `+0x15C` / `+0x36C` / `+0x48C` / `+0x56C`, 8 slots × 7 words; object slot bytes `+0x374..+0x377` (8 → 0), column `+0x44D` → `+0x440`, outputs `+0x37C` scales and words 4 / 5 at `+0x38C` / `+0x39C`; game mode (`0x00E6B900` = 3) picks one slot for all four from the group key `+0x444` among the manager's 8 group bytes `+0x360`, else the first free one, `+0x448`); `0x00A497E0` room key → group base (low byte down to a multiple of 0x20, ≥ 0xE0 / < 0x100 → −1); `0x00A4C980` common room (first of 8 words at `+0x214` that is a room key with low byte 0..0xC0 step 0x20); phase checks `0x00A4A320` (0xC08 / 0xC09, 0xEF3..0xEF7), `0x00A4A350` (0xD20 / 0xD21, 0xE00..0xEFF, 0xC00..0xC0F, 0xC71..0xC7F, 0xD20..0xD2F, 0xD71..0xD7F), `0x00A4A3D0` (0xD20 / 0xD21); `0x00A4A6B0` / `0x00A4A6D0` `DAT_01BEA060` bit 14; `0x00A49D40` system word reset; `0x00A4B150` speed manager at 60 Hz then channel resets 0, 1, 2, 3, 3, 0; `0x00A4A4E0` start-up order; `0x00A4BF60` / `0x00A4C810` slot table idle check (busy kinds 2..0xC, 0xE..0x13); `0x00A28B50`.
 - `mgrr-stage` `light.rs`: `find_keyed` for the manager's five keyed lists (`0x00A331D0`..`0x00A33310`: exact (a, b), else the **last** entry with b = 0, else the list's default record; `find_work` used the first before); `pick_light_set` (`0x00A33360`: areas of kind ≠ 1, top-byte flags only when asked, `round(room) << 8 + round(No)`, else default room `+0x35E4` << 8); `release_lights` (`0x00A2D740`: free pool lights whose flags share a bit with the mask).
 - Left `documented`: `0x00A2D8E0` / `0x00A2D9A0` / `0x00A36040` / `0x00A36510` / `0x00A380B0` (pool light reset / copies / alloc / fill), `0x00A35200` (Work state reset, ~400 words), `0x00A381F0`, `0x00A40C60`, `0x00A4C6C0`. `0x00A424B0` / `0x00A389E0` / `0x00A391A0` are `partial` (the existing `set_work` / `step_blend`).
+## Batch 13: UI / HUD, radar, reticle, area geometry (2026-10-19)
+
+Ported from the `b13_ui` group (117 rows; 65 translated, 16 partial, 22 replaced, 14 still documented):
+
+- `crates/mgrr-game/src/area_geom.rs`: closest point on a segment (`0x00D909F0`) / triangle (`0x00D90BF0`),
+  segment-vs-box SAT (`0x00D91800`, epsilon `_DAT_01646D48` = 1e-6; earlier notes called it box-vs-box),
+  plane records (`0x00D93A30`, `0x00D93A90`, `0x00D93B70`, `0x00D99510`), triangle normal (`0x00D95F80`,
+  `(c−a)×(b−a)`, up when degenerate), the inner-side test (`0x00D95AC0`) and the kind-7 six-face box
+  (`0x00D95C60`), the kind-8 hull read and its six normals (`0x00D93E70`, `0x00D93BD0`), the kind
+  dispatcher (`0x00D95780`), the sphere tests (`0x00D95490`, `0x00D954D0`, `0x00D96A00`).
+  `ShapeReader::read_vec3` is vt+0x48.
+- `crates/mgrr-game/src/ui/ui_ctrl.rs`: UI work dirty flags, content-check frame thunks, pad / mouse
+  detection with the button repeat (fires at 10 frames, then every third frame), the ext-502 arc clamp,
+  the state "finished" node flags, the 28-layer draw ordering, the UI part state machine, cursor hit
+  records (button codes 1/2/3/4 → 1/2/4/3), the hit list, the hit-node registration, the HUD part
+  layout loads (`hud0060`, `hud0044`, `hud0523`, `hud0517/0516/0511`, `hud0512` or prologue package 4
+  layout 1), the prim shader constants per draw mode (modes 1/3/4 white; screen colour
+  `DAT_01DC2050..5C` unless blend 2; mode 9 grid uses the fade colour) and the shader-set override of
+  `0x00CCBA80` (blend 3 → 1, 4 → 2 unless mode 6/8, 5 → 3, 6 → 4).
+- `crates/mgrr-game/src/ui/radar_ctrl.rs`: lock-part marker setters, active-part copy, objective table
+  reset, `cRadarMap` ctor defaults and shown setter, icon part ctors / resets, the radar-map build gate,
+  the icon boot blink (`0x00D32910`: 13 / 13 / 7 / 13 frames), the kind-2 target slots, `cEnemyTargetDisp`,
+  the 32-slot object register, the `pa10` hint voice gate, `CollisionAttackData` proxies.
+- Still `documented`: `0x00C1D090`, `0x00C2ECA0`, `0x00C2EFA0`, `0x00C54210`, `0x00CE0370`, `0x00CE12E0`,
+  `0x00CF68C0`, `0x00CF6B20`, `0x00CF9770`, `0x00CFD880`, `0x00D78120`, `0x00D78DA0`, `0x00D7A140`,
+  `0x00D7AD60` (TSV notes say what is missing).
