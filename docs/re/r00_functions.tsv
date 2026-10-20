@@ -842,32 +842,32 @@
 0x005E2DD0	replaced	Blade engine: Debris objects
 0x005E3F70	replaced	Blade engine: Debris objects
 0x005E3F80	replaced	Blade engine: Debris objects
-0x005E3FC0	documented	Blade engine: Enemy debris
-0x005E4070	documented	Blade engine: Enemy debris
-0x005E4090	documented	Blade engine: Enemy debris
-0x005E40B0	documented	Blade engine: Enemy debris
-0x005E41A0	documented	Blade engine: Enemy debris
-0x005E41B0	documented	Blade engine: Enemy debris
-0x005E41E0	documented	Blade engine: Enemy debris
-0x005E45D0	documented	Blade engine: Enemy debris
-0x005E4600	documented	Blade engine: Enemy debris
+0x005E3FC0	replaced	Blade engine: Enemy debris (engine glue: vtable thunk / class info / RTTI / destructor / cleanup; Rust drop)
+0x005E4070	replaced	Blade engine: Enemy debris (engine glue: vtable thunk / class info / RTTI / destructor / cleanup; Rust drop)
+0x005E4090	replaced	Blade engine: Enemy debris (engine glue: vtable thunk / class info / RTTI / destructor / cleanup; Rust drop)
+0x005E40B0	replaced	Blade engine: Enemy debris (engine glue: vtable thunk / class info / RTTI / destructor / cleanup; Rust drop)
+0x005E41A0	replaced	Blade engine: Enemy debris (engine glue: vtable thunk / class info / RTTI / destructor / cleanup; Rust drop)
+0x005E41B0	partial	Blade engine: Enemy debris: logic in blade::em_debris; Em0010DebrisActor/Test not spawned by the port (pieces use BehaviorDebrisObject)
+0x005E41E0	replaced	Blade engine: Enemy debris (engine glue: vtable thunk / class info / RTTI / destructor / cleanup; Rust drop)
+0x005E45D0	replaced	Blade engine: Enemy debris (engine glue: vtable thunk / class info / RTTI / destructor / cleanup; Rust drop)
+0x005E4600	replaced	Blade engine: Enemy debris (engine glue: vtable thunk / class info / RTTI / destructor / cleanup; Rust drop)
 0x005E4650	replaced	Blade engine: Enemy debris
 0x005E46A0	replaced	Blade engine: Enemy debris
-0x005E46D0	documented	Blade engine: Enemy debris
-0x005E4AB0	documented	Blade engine: Enemy debris
-0x005E4B60	documented	Blade engine: Enemy debris
-0x005E4E40	documented	Blade engine: Enemy debris
-0x005E4E90	documented	Blade engine: Enemy debris
-0x005E4EE0	documented	Blade engine: Enemy debris
+0x005E46D0	translated	Blade engine: Enemy debris (blade::em_debris)
+0x005E4AB0	replaced	Blade engine: Enemy debris (engine glue: vtable thunk / class info / RTTI / destructor / cleanup; Rust drop)
+0x005E4B60	partial	Blade engine: Enemy debris: logic in blade::em_debris; Em0010DebrisActor/Test not spawned by the port (pieces use BehaviorDebrisObject)
+0x005E4E40	replaced	Blade engine: Enemy debris (engine glue: vtable thunk / class info / RTTI / destructor / cleanup; Rust drop)
+0x005E4E90	partial	Blade engine: Enemy debris: logic in blade::em_debris; Em0010DebrisActor/Test not spawned by the port (pieces use BehaviorDebrisObject)
+0x005E4EE0	partial	Blade engine: Enemy debris: logic in blade::em_debris; Em0010DebrisActor/Test not spawned by the port (pieces use BehaviorDebrisObject)
 0x005E56B0	replaced	Blade engine: Enemy debris
-0x005E5760	documented	Blade engine: Enemy debris
-0x005E6080	documented	Blade engine: Enemy debris
-0x005E6290	documented	Blade engine: Enemy debris
-0x005E6520	documented	Blade engine: Enemy debris
-0x005E6620	documented	Blade engine: Enemy debris
-0x005E69D0	documented	Blade engine: Enemy debris
-0x005E6A30	documented	Blade engine: Enemy debris
-0x005E7680	documented	Blade engine: Enemy debris
+0x005E5760	partial	Blade engine: Enemy debris: logic in blade::em_debris; Em0010DebrisActor/Test not spawned by the port (pieces use BehaviorDebrisObject)
+0x005E6080	partial	Blade engine: Enemy debris: logic in blade::em_debris; Em0010DebrisActor/Test not spawned by the port (pieces use BehaviorDebrisObject)
+0x005E6290	partial	Blade engine: Enemy debris: logic in blade::em_debris; Em0010DebrisActor/Test not spawned by the port (pieces use BehaviorDebrisObject)
+0x005E6520	partial	Blade engine: Enemy debris: logic in blade::em_debris; Em0010DebrisActor/Test not spawned by the port (pieces use BehaviorDebrisObject)
+0x005E6620	partial	Blade engine: Enemy debris: logic in blade::em_debris; Em0010DebrisActor/Test not spawned by the port (pieces use BehaviorDebrisObject)
+0x005E69D0	translated	Blade engine: Enemy debris (blade::em_debris)
+0x005E6A30	partial	Blade engine: Enemy debris: logic in blade::em_debris; Em0010DebrisActor/Test not spawned by the port (pieces use BehaviorDebrisObject)
+0x005E7680	partial	Blade engine: Enemy debris: logic in blade::em_debris; Em0010DebrisActor/Test not spawned by the port (pieces use BehaviorDebrisObject)
 0x005E81E0	translated	items (enemy drops)
 0x005E8280	translated	items (enemy drops)
 0x005E86C0	translated	Blade engine: Items
@@ -1866,71 +1866,71 @@
 0x0092ED00	replaced	Blade engine: Physics wrappers
 0x0092ED60	replaced	Rust std collections / allocators
 0x0092EE30	replaced	Blade engine: Physics wrappers
-0x0092F1C0	documented	Blade engine: Physics wrappers
+0x0092F1C0	partial	Blade engine: Physics wrappers: gate in blade::radial_push::contact_report; sound/effect table 0x009CC2E0 and material lookup 0x008FE990 not ported
 0x0092F750	replaced	Blade engine: Physics wrappers
 0x0092F760	replaced	Blade engine: Physics wrappers
-0x0092F970	documented	Blade engine: Physics wrappers
+0x0092F970	translated	Blade engine: Physics wrappers (blade::radial_push)
 0x0092FAE0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0092FB00	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0092FC40	replaced	Blade engine: Physics wrappers
 0x0092FC90	replaced	Blade engine: Physics wrappers
-0x0092FD20	documented	Blade engine: Physics wrappers
-0x00930150	documented	Blade engine: Physics wrappers
+0x0092FD20	translated	Blade engine: Physics wrappers (blade::radial_push)
+0x00930150	translated	Blade engine: Physics wrappers (blade::radial_push)
 0x00930340	replaced	Blade engine: Physics wrappers
 0x009303D0	replaced	Blade engine: Physics wrappers
-0x00930610	documented	Blade engine: Physics wrappers
-0x009312F0	documented	Blade engine: Other functions in these ranges
-0x00931300	documented	Blade engine: Other functions in these ranges
-0x00931310	documented	Blade engine: Other functions in these ranges
-0x00931320	documented	Blade engine: Other functions in these ranges
-0x00931330	documented	Blade engine: Other functions in these ranges
-0x00931340	documented	Blade engine: Other functions in these ranges
-0x009313F0	documented	Blade engine: Other functions in these ranges
-0x00931400	documented	Blade engine: Other functions in these ranges
-0x00931460	documented	Blade engine: Other functions in these ranges
-0x009315F0	documented	Blade engine: Other functions in these ranges
-0x009316E0	documented	Blade engine: Other functions in these ranges
-0x009317C0	documented	Blade engine: Other functions in these ranges
+0x00930610	translated	Blade engine: Physics wrappers (blade::radial_push)
+0x009312F0	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x00931300	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x00931310	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x00931320	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x00931330	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x00931340	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x009313F0	translated	Blade engine: motion glue (motion_glue.rs)
+0x00931400	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x00931460	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x009315F0	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x009316E0	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x009317C0	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
 0x009323A0	documented	Engine: Camera direct-view slot writers (camera_raiden.md §2)
-0x00932660	documented	Blade engine: Other functions in these ranges
-0x009326B0	documented	Blade engine: Other functions in these ranges
-0x00932710	documented	Blade engine: Other functions in these ranges
-0x00932720	documented	Blade engine: Other functions in these ranges
-0x00932730	documented	Blade engine: Other functions in these ranges
-0x009327A0	documented	Blade engine: Other functions in these ranges
-0x009327D0	documented	Blade engine: Other functions in these ranges
-0x00932810	documented	Blade engine: Other functions in these ranges
-0x00932820	documented	Blade engine: Other functions in these ranges
-0x00932860	documented	Blade engine: Other functions in these ranges
-0x00932870	documented	Blade engine: Other functions in these ranges
-0x00932C20	documented	Blade engine: Other functions in these ranges
-0x00932CC0	documented	Blade engine: Other functions in these ranges
-0x00932E50	documented	Blade engine: Other functions in these ranges
-0x00932EC0	documented	Blade engine: Other functions in these ranges
-0x00932EE0	documented	Blade engine: Other functions in these ranges
-0x00932F40	documented	Blade engine: Other functions in these ranges
+0x00932660	replaced	Blade engine: HKX data register/release on DAT load (port reads hkx through mgrr-vfs)
+0x009326B0	replaced	Blade engine: HKX data register/release on DAT load (port reads hkx through mgrr-vfs)
+0x00932710	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x00932720	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x00932730	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x009327A0	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x009327D0	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x00932810	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x00932820	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x00932860	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x00932870	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x00932C20	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x00932CC0	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x00932E50	translated	Blade engine: motion glue (motion_glue.rs)
+0x00932EC0	translated	Blade engine: motion glue (motion_glue.rs)
+0x00932EE0	replaced	Blade engine: empty vtable slot / stub / forwarder (engine glue)
+0x00932F40	partial	Blade engine: SeTrack decision in motion_glue::se_track; Wwise post with RigidAttrTypes switch not wired
 0x009330F0	translated	Engine: motion camera tracks (motion_cam.rs)
-0x009335E0	documented	Blade engine: Other functions in these ranges
+0x009335E0	translated	Blade engine: motion glue (motion_glue.rs)
 0x00935480	translated	Stage collision: room col load toggles
 0x009357C0	documented	Stage collision: room col load toggles
 0x00935B70	translated	Collision: room colLink loader
-0x009360C0	documented	Blade engine: Game control flags
-0x00936750	documented	Blade engine: Game control flags
-0x009367E0	documented	Blade engine: Game control flags
-0x00936BC0	documented	Blade engine: Game control flags
-0x00937370	documented	Blade engine: Game control flags
-0x009373D0	documented	Blade engine: Game control flags
-0x00937530	documented	Blade engine: Game control flags
-0x00937770	documented	Blade engine: Game control flags
-0x009378B0	documented	Blade engine: Game control flags
-0x00937920	documented	Blade engine: Game control flags
-0x00937980	documented	Blade engine: Game control flags
-0x009379E0	documented	Blade engine: Game control flags
-0x00937A30	documented	Blade engine: Game control flags
-0x00937A90	documented	Blade engine: Game control flags
-0x00938050	documented	Blade engine: Game control flags
+0x009360C0	translated	Blade engine: Game control flags (game_control.rs)
+0x00936750	translated	Blade engine: Game control flags (game_control.rs)
+0x009367E0	translated	Blade engine: Game control flags (game_control.rs)
+0x00936BC0	translated	Blade engine: Game control flags (game_control.rs)
+0x00937370	translated	Blade engine: Game control flags (game_control.rs)
+0x009373D0	translated	Blade engine: Game control flags (game_control.rs)
+0x00937530	partial	Blade engine: Game control flags (game_control.rs): SE +0x3C stop, 0x00CAE000/0x00CAE0A0, 0x009846C0/0x00984A00 left to the caller; owners not in the port
+0x00937770	translated	Blade engine: Game control flags (game_control.rs)
+0x009378B0	translated	Blade engine: Game control flags (game_control.rs)
+0x00937920	translated	Blade engine: Game control flags (game_control.rs)
+0x00937980	translated	Blade engine: Game control flags (game_control.rs)
+0x009379E0	translated	Blade engine: Game control flags (game_control.rs)
+0x00937A30	translated	Blade engine: Game control flags (game_control.rs)
+0x00937A90	translated	Blade engine: Game control flags (game_control.rs)
+0x00938050	translated	Blade engine: Game control flags (game_control.rs)
 0x00938DB0	partial	
-0x009398E0	documented	Blade engine: Game control flags
+0x009398E0	partial	Blade engine: Game control flags (game_control.rs): SE +0x3C stop, 0x00CAE000/0x00CAE0A0, 0x009846C0/0x00984A00 left to the caller; owners not in the port
 0x0093B4A0	partial	
 0x0093BCB0	replaced	Blade engine: DatsuSetTable
 0x0093BD60	replaced	Blade engine: DatsuSetTable
@@ -2216,30 +2216,30 @@
 0x0095A5F0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095A780	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095A7D0	not R-00	class not created in R-00 (other chapters / DLC)
-0x0095C6A0	documented	Blade engine: Other functions in these ranges
+0x0095C6A0	replaced	Blade engine: vsprintf_s into a fixed buffer (Rust format!)
 0x0095C990	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095C9D0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095CA40	not R-00	class not created in R-00 (other chapters / DLC)
-0x0095CAC0	documented	Blade engine: Other functions in these ranges
+0x0095CAC0	partial	Blade engine: gut_watch::player_value; 0x00BDA140 value not identified
 0x0095CB30	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095CBA0	not R-00	class not created in R-00 (other chapters / DLC)
-0x0095CC20	documented	Blade engine: Other functions in these ranges
-0x0095DF90	documented	Blade engine: Other functions in these ranges
-0x0095E0D0	documented	Blade engine: Other functions in these ranges
-0x0095E1B0	documented	Blade engine: Other functions in these ranges
+0x0095CC20	partial	Blade engine: gut_watch::player_value; 0x00BDA140 value not identified
+0x0095DF90	translated	Blade engine: watch lists / record table (gut_watch.rs)
+0x0095E0D0	translated	Blade engine: watch lists / record table (gut_watch.rs)
+0x0095E1B0	translated	Blade engine: watch lists / record table (gut_watch.rs)
 0x0095E3E0	not R-00	class not created in R-00 (other chapters / DLC)
-0x0095E440	documented	Blade engine: Other functions in these ranges
-0x0095E530	documented	Blade engine: Other functions in these ranges
+0x0095E440	translated	Blade engine: watch lists / record table (gut_watch.rs)
+0x0095E530	translated	Blade engine: watch lists / record table (gut_watch.rs)
 0x0095E630	not R-00	class not created in R-00 (other chapters / DLC)
-0x0095E690	documented	Blade engine: Other functions in these ranges
-0x0095E780	documented	Blade engine: Other functions in these ranges
-0x0095E950	documented	Blade engine: Other functions in these ranges
-0x0095EA40	documented	Blade engine: Other functions in these ranges
-0x0095F000	documented	Blade engine: Other functions in these ranges
+0x0095E690	translated	Blade engine: watch lists / record table (gut_watch.rs)
+0x0095E780	translated	Blade engine: watch lists / record table (gut_watch.rs)
+0x0095E950	translated	Blade engine: watch lists / record table (gut_watch.rs)
+0x0095EA40	translated	Blade engine: watch lists / record table (gut_watch.rs)
+0x0095F000	translated	Blade engine: watch lists / record table (gut_watch.rs)
 0x0095F110	replaced	Rust std collections / allocators
-0x0095F140	documented	Blade engine: Other functions in these ranges
-0x0095F260	documented	Blade engine: Other functions in these ranges
-0x0095F380	documented	Blade engine: Other functions in these ranges
+0x0095F140	translated	Blade engine: watch lists / record table (gut_watch.rs)
+0x0095F260	translated	Blade engine: watch lists / record table (gut_watch.rs)
+0x0095F380	translated	Blade engine: watch lists / record table (gut_watch.rs)
 0x0095FA90	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095FC60	not R-00	class not created in R-00 (other chapters / DLC)
 0x0096F200	translated	Blade Mode cutter / debris
@@ -2858,39 +2858,39 @@
 0x00A1BEF0	partial	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1BF60	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1C110	partial	Blade engine: ModelCutCtrl / CutModel / CutParts
-0x00A1C2F0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1C2F0	translated	Blade engine: ModelCutCtrl prepare (mgrr-cut ctrl::prepare_cut)
 0x00A1C430	translated	Blade Mode cutter / debris: cutter / cut request (CutCommand::cutter, in_cutter_boxes)
 0x00A1C5B0	translated	Blade Mode cutter / debris: cut-face effects (call 0x100, EffectAttr)
 0x00A1C790	translated	Blade Mode cutter / debris: cut-face effects (call 0x100, EffectAttr)
 0x00A1C910	ported	Blade Mode cutter / debris: ModelCutCtrl_createCutObjects
 0x00A1CD90	replaced	Blade Mode cutter / debris: ModelCutCtrl job stages
 0x00A1D230	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
-0x00A1D280	documented	Blade engine: Other functions in these ranges
-0x00A1D2D0	documented	Blade engine: Other functions in these ranges
-0x00A1D370	documented	Blade engine: Other functions in these ranges
-0x00A1D390	documented	Blade engine: Other functions in these ranges
-0x00A1D3A0	documented	Blade engine: Other functions in these ranges
-0x00A1D3F0	documented	Blade engine: Other functions in these ranges
-0x00A1D400	documented	Blade engine: Other functions in these ranges
-0x00A1D5C0	documented	Blade engine: Other functions in these ranges
-0x00A1D670	documented	Blade engine: Other functions in these ranges
-0x00A1D720	documented	Blade engine: Other functions in these ranges
-0x00A1D730	documented	Blade engine: Other functions in these ranges
-0x00A1D740	documented	Blade engine: Other functions in these ranges
-0x00A1D790	documented	Blade engine: Other functions in these ranges
-0x00A1D7B0	documented	Blade engine: Other functions in these ranges
-0x00A1D830	documented	Blade engine: Other functions in these ranges
-0x00A1D860	documented	Blade engine: Other functions in these ranges
-0x00A1D9E0	documented	Blade engine: Other functions in these ranges
-0x00A1E1E0	documented	Blade engine: Other functions in these ranges
-0x00A1E8A0	documented	Blade engine: Other functions in these ranges
-0x00A1EBC0	documented	Blade engine: Other functions in these ranges
-0x00A1EF10	documented	Blade engine: Other functions in these ranges
-0x00A1EF40	documented	Blade engine: Other functions in these ranges
+0x00A1D280	partial	Blade engine: hw_boot::pad_button; map DAT_01B77E60 filled at run time (writer not traced)
+0x00A1D2D0	partial	Blade engine: hw_boot::pad_button; map DAT_01B77E60 filled at run time (writer not traced)
+0x00A1D370	replaced	Blade engine: window / heaps / locks / boot tables (winit, Bevy, Rust allocator)
+0x00A1D390	replaced	Blade engine: window / heaps / locks / boot tables (winit, Bevy, Rust allocator)
+0x00A1D3A0	replaced	Blade engine: window / heaps / locks / boot tables (winit, Bevy, Rust allocator)
+0x00A1D3F0	replaced	Blade engine: window / heaps / locks / boot tables (winit, Bevy, Rust allocator)
+0x00A1D400	replaced	Blade engine: window / heaps / locks / boot tables (winit, Bevy, Rust allocator)
+0x00A1D5C0	replaced	Blade engine: window / heaps / locks / boot tables (winit, Bevy, Rust allocator)
+0x00A1D670	translated	Blade engine: window resolution table + title (hw_boot.rs; window by winit)
+0x00A1D720	replaced	Blade engine: window / heaps / locks / boot tables (winit, Bevy, Rust allocator)
+0x00A1D730	replaced	Blade engine: window / heaps / locks / boot tables (winit, Bevy, Rust allocator)
+0x00A1D740	replaced	Blade engine: window / heaps / locks / boot tables (winit, Bevy, Rust allocator)
+0x00A1D790	replaced	Blade engine: window / heaps / locks / boot tables (winit, Bevy, Rust allocator)
+0x00A1D7B0	replaced	Blade engine: window / heaps / locks / boot tables (winit, Bevy, Rust allocator)
+0x00A1D830	replaced	Blade engine: window / heaps / locks / boot tables (winit, Bevy, Rust allocator)
+0x00A1D860	partial	Blade engine: input.rs (pad_from_raw_prev / stick constants); pad repeat timings and DInput device init replaced by Bevy input
+0x00A1D9E0	partial	Blade engine: input.rs (pad_from_raw_prev / stick constants); pad repeat timings and DInput device init replaced by Bevy input
+0x00A1E1E0	replaced	Blade engine: window / heaps / locks / boot tables (winit, Bevy, Rust allocator)
+0x00A1E8A0	partial	Blade engine: input.rs (pad_from_raw_prev / stick constants); pad repeat timings and DInput device init replaced by Bevy input
+0x00A1EBC0	translated	Blade engine: DOF defaults (mgrr-stage gad::DofBlock)
+0x00A1EF10	translated	Blade engine: light table (hw_boot.rs)
+0x00A1EF40	translated	Blade engine: light table (hw_boot.rs)
 0x00A1F620	translated	Blade engine: Object base
 0x00A1F630	translated	Blade engine: Object base
-0x00A1FCC0	documented	Blade engine: Other functions in these ranges
-0x00A1FFE0	documented	Blade engine: Other functions in these ranges
+0x00A1FCC0	translated	Blade engine: light table (hw_boot.rs)
+0x00A1FFE0	translated	Blade engine: light table (hw_boot.rs)
 0x00A200A0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A201F0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A202B0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -3170,40 +3170,40 @@
 0x00A82090	translated	Blade engine: Object base
 0x00A82610	translated	Blade engine: Behaviour utilities
 0x00A82640	translated	Blade engine: Behaviour utilities
-0x00A826C0	documented	Blade engine: Behaviour utilities
-0x00A826E0	documented	Blade engine: Behaviour utilities
+0x00A826C0	replaced	Blade engine: Behaviour utilities (engine glue: forwarder / array free / Havok filter store / debug draw)
+0x00A826E0	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
 0x00A82790	translated	RAY: look-at
 0x00A82840	translated	RAY: look-at
 0x00A82870	translated	RAY: look-at
-0x00A828A0	documented	Blade engine: Behaviour utilities
+0x00A828A0	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
 0x00A828E0	translated	RAY: look-at
-0x00A829B0	documented	Blade engine: Behaviour utilities
-0x00A82A50	documented	Blade engine: Behaviour utilities
-0x00A82AC0	documented	Blade engine: Behaviour utilities
+0x00A829B0	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
+0x00A82A50	replaced	Blade engine: Behaviour utilities (engine glue: forwarder / array free / Havok filter store / debug draw)
+0x00A82AC0	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
 0x00A82B40	translated	
-0x00A82D10	documented	Blade engine: Behaviour utilities
-0x00A82D50	documented	Blade engine: Behaviour utilities
+0x00A82D10	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
+0x00A82D50	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
 0x00A82D70	translated	enemies
-0x00A82DD0	documented	Blade engine: Behaviour utilities
-0x00A82E00	documented	Blade engine: Behaviour utilities
-0x00A82E30	documented	Blade engine: Behaviour utilities
+0x00A82DD0	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
+0x00A82E00	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
+0x00A82E30	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
 0x00A82E60	translated	caution state 1
-0x00A82E70	documented	Blade engine: Behaviour utilities
+0x00A82E70	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
 0x00A82E80	translated	caution state 3 or 4
 0x00A82F60	replaced	Rust std collections / allocators
 0x00A82F70	replaced	Rust std collections / allocators
 0x00A831E0	translated	Blade engine: Behaviour utilities
-0x00A83270	documented	Blade engine: Behaviour utilities
+0x00A83270	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
 0x00A832D0	translated	Blade engine: Behaviour utilities
 0x00A83330	translated	Blade engine: Behaviour utilities
 0x00A83990	translated	Blade engine: Behaviour utilities
-0x00A83FD0	documented	Blade engine: Behaviour utilities
-0x00A84000	documented	Blade engine: Behaviour utilities
-0x00A84140	documented	Blade engine: Behaviour utilities
-0x00A84420	documented	Blade engine: Behaviour utilities
+0x00A83FD0	replaced	Blade engine: Behaviour utilities (engine glue: forwarder / array free / Havok filter store / debug draw)
+0x00A84000	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
+0x00A84140	replaced	Blade engine: Behaviour utilities (engine glue: forwarder / array free / Havok filter store / debug draw)
+0x00A84420	replaced	Blade engine: Behaviour utilities (engine glue: forwarder / array free / Havok filter store / debug draw)
 0x00A84720	translated	RAY: look-at
 0x00A84780	partial	RAY: look-at
-0x00A84D60	documented	Blade engine: Behaviour utilities
+0x00A84D60	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
 0x00A85150	translated	Blade engine: Enemy caution / lock-on helpers
 0x00A852E0	translated	Blade engine: Enemy caution / lock-on helpers
 0x00A85340	translated	
@@ -3258,7 +3258,7 @@
 0x00A89F40	translated	Blade engine: Enemy caution / lock-on helpers
 0x00A89FA0	replaced	Rust std collections / allocators
 0x00A8A0A0	translated	raiden: obstacle thickness (Havok casts)
-0x00A8A710	documented	Blade engine: Behaviour utilities
+0x00A8A710	replaced	Blade engine: Behaviour utilities (engine glue: forwarder / array free / Havok filter store / debug draw)
 0x00A8B0F0	partial	Blade engine: Object base; partial: 0x00A7C7F0 handle args not visible in decompile
 0x00A8B210	translated	Blade engine: Object base
 0x00A8B590	translated	Blade engine: Object base
@@ -3339,7 +3339,7 @@
 0x00A8CE90	translated	Blade engine: Object base
 0x00A8CF00	translated	Blade engine: Object base
 0x00A8CF20	translated	Blade engine: Object base
-0x00A8CF30	documented	Blade engine: Behaviour utilities
+0x00A8CF30	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
 0x00A8D230	translated	Blade engine: Object base
 0x00A8D280	translated	Blade engine: Object base
 0x00A8D2A0	translated	Blade engine: Object base
@@ -3356,7 +3356,7 @@
 0x00A8D980	partial	Blade engine: Object base; partial: rider object and its middle arg come from unresolved registers
 0x00A8D9D0	translated	Blade engine: Object base
 0x00A8DA30	translated	Blade engine: Object base
-0x00A8DB10	documented	Blade engine: Behaviour utilities
+0x00A8DB10	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
 0x00A8DE10	translated	Blade engine: Object base
 0x00A8E2B0	translated	Blade engine: Object base
 0x00A8E350	documented	Behavior: glow-sphere reaction (no caller, dead)
@@ -3570,7 +3570,7 @@
 0x00A97E60	translated	Blade engine: Object base
 0x00A97EF0	translated	Blade engine: Object base
 0x00A97F80	translated	Blade engine: Object base
-0x00A980D0	documented	Blade engine: Behaviour utilities
+0x00A980D0	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
 0x00A981B0	translated	
 0x00A98280	translated	Blade engine: Object base
 0x00A982F0	translated	Blade engine: Object base
@@ -3800,7 +3800,7 @@
 0x00AB7CF0	partial	Blade engine: Object base
 0x00AB7D10	translated	Blade engine: Object base
 0x00AB7D80	translated	Blade engine: Object base
-0x00AB84C0	documented	Blade engine: Enemy debris
+0x00AB84C0	replaced	Blade engine: Enemy debris (engine glue: vtable thunk / class info / RTTI / destructor / cleanup; Rust drop)
 0x00AB8D90	translated	Blade engine: Object base
 0x00AB8E00	translated	RAY's roof props: Ba0017 destructor
 0x00AB97C0	translated	RAY's roof props: Ba0105 destructor
@@ -3903,10 +3903,10 @@
 0x00AC6A70	partial	Blade engine: DatsuSetTable
 0x00AC6F30	translated	Blade engine: Object base
 0x00AC6FC0	translated	Blade engine: Object base
-0x00AC7060	documented	Blade engine: Behaviour utilities
-0x00AC70A0	documented	Blade engine: Behaviour utilities
-0x00AC70B0	documented	Blade engine: Behaviour utilities
-0x00AC7100	documented	Blade engine: Behaviour utilities
+0x00AC7060	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
+0x00AC70A0	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
+0x00AC70B0	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
+0x00AC7100	replaced	Blade engine: vsprintf_s into a fixed buffer (Rust format!)
 0x00AC7150	translated	Blade engine: Object base
 0x00AC7700	translated	Blade engine: Object base
 0x00AC7740	translated	Blade engine: Object base

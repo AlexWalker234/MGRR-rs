@@ -66,7 +66,7 @@ pub(crate) fn wrap(mut a: f32) -> f32 {
 }
 
 /// `0x00A828E0` (with `0x00DDE210`): `cur` toward `target`.
-fn ease(cur: f32, target: f32, rate: f32, step: f32, cap: f32) -> f32 {
+pub(crate) fn ease(cur: f32, target: f32, rate: f32, step: f32, cap: f32) -> f32 {
     let d = wrap(target - cur);
     if d < step && -step < d {
         return target;

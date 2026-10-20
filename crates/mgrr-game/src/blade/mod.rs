@@ -28,6 +28,8 @@ pub mod debris_objects;
 pub mod damage_rigid;
 pub mod debris_slots;
 pub mod effect_helpers;
+pub mod em_debris;
+pub mod radial_push;
 pub mod objects;
 pub mod physics;
 pub mod pieces;

@@ -324,3 +324,29 @@ mod tests {
         assert_eq!(c.work, CutWork::default());
     }
 }
+
+/// Original: 0x00A1C2F0 (prepare the cut): the skeleton
+/// ([`ModelCutCtrl::skeleton`]) must succeed, then the box binding
+/// (`0x00971ED0`) runs once per box and one batch part (0x80 bytes,
+/// `0x009740F0`, see `render_cut`) is built per model batch; the first
+/// failure stops with a "prepare failed" warning. Returns the batch-part
+/// count (`+0x44`).
+pub fn prepare_cut(skeleton_ok: bool, boxes: usize, mut bind: impl FnMut() -> bool, batches: usize, mut batch: impl FnMut(usize) -> bool) -> Option<usize> {
+    if !skeleton_ok {
+        return None;
+    }
+    if !(0..boxes).all(|_| bind()) {
+        return None;
+    }
+    (0..batches).all(&mut batch).then_some(batches)
+}
+
+#[cfg(test)]
+mod prepare_tests {
+    #[test]
+    fn prepare_stops_on_failure() {
+        assert_eq!(super::prepare_cut(true, 2, || true, 3, |_| true), Some(3));
+        assert_eq!(super::prepare_cut(false, 0, || true, 0, |_| true), None);
+        assert_eq!(super::prepare_cut(true, 1, || true, 3, |i| i < 2), None);
+    }
+}
