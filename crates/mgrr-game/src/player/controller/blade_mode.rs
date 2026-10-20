@@ -14,6 +14,10 @@ impl Controller {
     pub(super) fn enter_blade(&mut self, cam_yaw: f32, out: &mut TickOut) {
         self.set(Act::Blade);
         self.blade = Some(Blade::enter(&self.slow, &self.energy));
+        // `ZangekiReady`'s enter (`0x00BE4C10`): context `+0x2F8` / `+0x300`.
+        self.zctx.ready_enter();
+        // Context `+0x528`: Blade Mode entered with a slow mode (`0x00BE5120`).
+        self.zctx.f528[0] = self.blade.as_ref().is_some_and(|b| b.mode != blade::SlowMode::Off) as u32;
         info!("Blade Mode entered: {:?} (slow {:.0} frames left)", self.blade.as_ref().map(|b| b.mode), self.slow.timer);
         // `Zangeki` root enter (`0x00BE5120`, first entry): with a slow mode
         // (`+0x528`) `Et0006` takes mode 0 (core EST `0xF0`); Raiden's velocity
@@ -98,6 +102,9 @@ impl Controller {
         // velocity cleared, else idle.
         let resume_fall = self.blade.as_ref().is_some_and(|b| b.air) && !self.body.grounded;
         self.blade = None;
+        // `0x00BD2F70`: the context's lists and fields, Raiden's fields.
+        self.zctx.exit();
+        self.zexit.exit();
         // `0x00BD2F70`: the left-hand IK out at once (`0x00E25500(0)`).
         self.hand_ik.fader.fade_out(0.0);
         // Left from `ZangekiHold`: its exit's fade (`0x00BB5E40`).
@@ -121,7 +128,22 @@ impl Controller {
     /// (`+0x3C` / `+0x8C` / `+0x90`).
     /// Original: 0x00BE5C40, 0x00BE5280, 0x00BE1500 (slash enters)
     pub(super) fn start_slash_line(&mut self, kind: SlashKind, line: (Vec2, Vec2)) {
+        // `ZangekiCut` takes its line from the head of context `+0x178`
+        // (an empty list leaves for `ZangekiIdle`, 0x3D at 100).
+        // *inferred*: the requesters push it through `0x00BB98C0` (from
+        // `0x00BBAD20` / `0x00BBB5E0` / `0x00BBBC20`); the port's request
+        // carries the line, pushed here.
+        let line = if kind == SlashKind::Cut {
+            self.zctx.cut_lines.push(line);
+            match self.zctx.cut_line() {
+                Some(l) => l,
+                None => return,
+            }
+        } else {
+            line
+        };
         let Some(b) = self.blade.as_mut() else { return };
+        b.exec = Default::default();
         // `0x00BD3AF0`: the left-hand IK fades out over 1/30.
         self.hand_ik.fader.fade_out(crate::player::hand_ik::SLASH_FADE);
         b.phase = Phase::Slash { kind, line, cut_done: false };
@@ -153,6 +175,17 @@ impl Controller {
         // motion) leaves the clipped line's middle / 900 in
         // `DAT_01D618B4` / `B8` for `Et0006`'s refresh.
         self.et0006.slash_offset = blade::setup_offset(line.0, line.1);
+        // The shared tail (`+0x5C4`, the Intercept query `0x00C58E90`, the
+        // cut sound `0x00B92F30(0)`, Cut's list head dropped `0x00BB9840`,
+        // `+0x2F8`, the four listener slots; the deflect window above).
+        self.zctx.slash_enter(kind);
+        // `0x00BB9F50`'s globals. *inferred*: Raiden's vtable `+0x270` (the
+        // power) was not traced and is taken as 0; the 200 m ray that shifts
+        // the plane's origin (`0x00B83FB0`) is not ported.
+        let (pitch, kind_40c8) = self.blade.as_ref().map_or((0.0, 0), |b| (b.pitch, if b.event.is_some() { 8 } else if b.on_parts { 0xF } else { 0 }));
+        let power = crate::player::blade_states::cut_power(0, kind_40c8, self.zctx.f528[0] != 0, self.zctx.f330);
+        let frame = blade::plane_frame(self.body.pos, self.yaw, line.0, line.1, pitch);
+        crate::player::blade_states::fill_cut_globals(&mut self.zctx.cut_globals, frame, blade::line_angle(line.0, line.1), power);
         let m = blade::slash_motion(line.0, line.1, !air);
         self.play_id(m.lead(), 2.0);
         let mut tracks = Vec::new();
@@ -478,6 +511,16 @@ impl Controller {
                         b.hit_gate = true;
                     }
                 }
+                // The Zandatsu window (Raiden's kind `+0x40C8` 8 for an
+                // event QTE, 0xF on parts; its other kinds are not modelled)
+                // and the `+0x2F4` clear (Raiden's hit stop `+0x343C` < 0).
+                let kind_40c8 = if b.event.is_some() { 8 } else if b.on_parts { 0xF } else { 0 };
+                let w = b.exec.window(&mut self.zctx, kind_40c8, 0, frame);
+                if w.start || w.bbbef0 {
+                    // `0x0085C270` / `0x00BBBEF0`: not ported.
+                    info!("Zandatsu window: {w:?}");
+                }
+                self.zctx.clear_2f4(self.slow.hit_frames);
                 let cut = kind == SlashKind::Cut;
                 // Cut samples the stick in its window (frames 5..30,
                 // `+0x1E0` / `+0x1E4`) or all along after a stroke (`+0x568`).
@@ -554,10 +597,13 @@ impl Controller {
                         b.buf_light |= light;
                         b.buf_strong |= strong;
                     } else {
-                        if light || b.buf_light {
+                        // The gate clears `+0x2F8`; with `+0x500` set no
+                        // button chain.
+                        self.zctx.f2f8 = false;
+                        if !self.zctx.f500 && (light || b.buf_light) {
                             ask(80, Req::Yoko);
                         }
-                        if strong || b.buf_strong {
+                        if !self.zctx.f500 && (strong || b.buf_strong) {
                             ask(80, Req::Tate);
                         }
                         if let Some((line, _)) = b.stroke_cut() {
@@ -714,6 +760,8 @@ impl Controller {
     pub fn blade_cut_entered(&mut self) {
         if let Some(b) = self.blade.as_mut() {
             if let Phase::Slash { kind, .. } = b.phase {
+                // `DAT_01D61AC4`: a rumble is due (`+0xB4` / Cut `+0x20C`).
+                b.exec.cut_entered();
                 // *Inferred*: the slash's first hit (`SlashFirstHitSlot`,
                 // event 0x13, sender not traced) taken as this signal.
                 b.first_hit = true;

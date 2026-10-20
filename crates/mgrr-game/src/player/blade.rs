@@ -489,6 +489,9 @@ pub struct Blade {
     /// Blade Mode on a boss part (`ZangekiOnParts`, `start_part_blade`):
     /// Raiden's kind `+0x40C8` = 0xF (`0x00BB75F0`, `0x00BFFF20`).
     pub on_parts: bool,
+    /// The current slash's Zandatsu window / rumble counter / late re-arm
+    /// (`blade_states::SlashExec`), reset by every slash enter.
+    pub exec: super::blade_states::SlashExec,
 }
 
 /// `ZangekiMove` (`0x00BB6E70` enter, `0x00BE4030` execute).
@@ -604,6 +607,7 @@ impl Blade {
             on_parts: false,
             air: false,
             landed: false,
+            exec: Default::default(),
         }
     }
 

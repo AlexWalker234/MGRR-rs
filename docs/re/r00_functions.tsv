@@ -5590,7 +5590,7 @@
 0x00B8C220	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C2B0	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C350	partial	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
-0x00B8C400	not R-00	Raiden/Zangeki: sd0800 notice / plane effect (+0x520 never set in R-00)
+0x00B8C400	partial	Raiden: effect-facing check after a slash (blade_states::face_check, pure; ids 0xD0800..2, 5 m, dot 0.3); missing: a7f7b0 lookup / c209f0 vt+0x14(0xB) send, +0xBFC setter
 0x00B8C600	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C630	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C660	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
@@ -6031,7 +6031,7 @@
 0x00BB9840	translated	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB98C0	translated	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB9B10	translated	Blade Mode: slash blend set (blade::slash_motion)
-0x00BB9F50	partial	Blade Mode cutter / debris: slash cut set-up (plane frame, B4/B8 setup_offset)
+0x00BB9F50	partial	Blade Mode cutter / debris: slash cut set-up (plane frame, B4/B8 setup_offset, globals 1850/1860/A4..B0 via blade_states::fill_cut_globals, cut_power); missing: 200 m ray b83fb0 origin shift, Raiden vt+0x270 power, +0x18C, b93000 hand-off
 0x00BBAD20	translated	Blade Mode
 0x00BBAED0	translated	Blade Mode
 0x00BBAF90	translated	Blade Mode
@@ -6161,7 +6161,7 @@
 0x00BD1D40	translated	Raiden: part-QTE aim (player/event_aim.rs)
 0x00BD2460	translated	Blade Mode
 0x00BD2570	partial	Blade Mode: zangeki execute (controller/blade_mode.rs blade_pre + aim feed); missing: lock-on camera c26530 calls, player height +0x378 via vtable 0x84/0x88, +0x5d8/+0x504 timers, a93060 local[0x1031] timer, DAT_01bea090 bit 0x40 clear, debug menu/stick-history drawing
-0x00BD2F70	partial	Blade Mode: exit_blade (controller/blade_mode.rs); missing: effect-handle clears +0x170..17c/+0x318/+0x31c, d89e60(0x22/0x15), player-field resets [0x4a4..0x4ac]/[0x2ee]/[0x2ef]/[0x102f]/[0xf89..f97], +0x528/52c/530/520/5cc/5d8 resets, c2ddc0, bgm_Ripper_Exit3 condition, vtable 400+8
+0x00BD2F70	partial	Blade Mode: exit_blade (blade_mode.rs + ZangekiCtx::exit / ExitPlayerFields::exit; ripper_exit3 condition pure); missing: d89e60(0x22/0x15), c2ddc0, b8a1d0, a83990 x3, 85def0, vtable 400+8, DAT_01bea9a0/01dc08bc, ripper_exit3 inputs
 0x00BD3340	translated	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BD3610	translated	Raiden: state type id
 0x00BD3620	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
@@ -6243,11 +6243,11 @@
 0x00BE11B0	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
 0x00BE1300	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
 0x00BE1450	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
-0x00BE1500	partial	Blade Mode: Cut enter (start_slash_line, blade.rs); missing: empty-line-list 0x3d request, c58e90 +0x5b8 camera, bb9f50/b92f30/bb9840, the four event slots (0x13/0x14/0x1d/0x12), local[0xb01]=10, DAT_01d618d4, a7c960 calls
-0x00BE18E0	partial	Blade Mode: Cut execute (blade_pre Slash/Cut; hold on Flag0 bit 0 now needs stroke_cuts>=2 per +0x3f4); missing: 5ca1a0(2) on lock target, rumble vtable 0x214, bd5700 (+0x520), Zandatsu kinds 2/0xe/8 branch (85c270, bbbef0, +0x210), +0x500 gate, b8bd70/b7ab80, +0x2f4 clear
+0x00BE1500	partial	Blade Mode: Cut enter (start_slash_line + blade_states::ZangekiCtx::slash_enter: list +0x178 head/drop, +0x5C4, +0x2F8, slots, cut sound pick, deflect, 0x00BB9F50 globals); missing: Intercept query not served (no lock-on parts in the tick), listener objects / event bus, cut sound units 0x005EE210..
+0x00BE18E0	partial	Blade Mode: Cut execute (blade_pre; SlashExec window + 2F4 clear wired; 5ca1a0(2) is a no-op); missing: rumble send (Raiden [0x1023..0x1026]), bd5700, 85c270/bbbef0 bodies, +0x500 branch b8bd70/b7ab80/slow, frame windows clearing +0x2F8, frame-60/late re-arm wiring (work +0x7D0)
 0x00BE2090	partial	event set-up
 0x00BE2410	translated	Blade Mode
-0x00BE2560	partial	Blade Mode: Hold execute (blade.rs hold_tick + hold_fade, blade_pre Hold); missing: event-QTE per-kind angles (+0x330 kinds), [0x102d] snap, 5ca1a0 target call, DAT_01d618e0 matrix, amount>0.1 counter +0x4c..+0x50 before the stroke reset, b8c400 on previous state 0x31/0x45/0x46
+0x00BE2560	partial	Blade Mode: Hold execute (hold_tick + hold_fade, blade_pre Hold); missing: event-QTE per-kind angles (+0x330), [0x102d] snap, DAT_01d618e0 matrix, amount>0.1 counter +0x4c..+0x50, b8c400 wiring (face_check pure; +0xBFC setter not traced)
 0x00BE32A0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE34F0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE3740	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
@@ -6255,15 +6255,15 @@
 0x00BE3BE0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE3E30	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE3E60	translated	Blade Mode
-0x00BE3F10	partial	Blade Mode: Idle execute (blade_pre Idle); missing: +0x330==1 a92f90/e36ac0 call, b8c400 on previous state 0x31/0x45/0x46
+0x00BE3F10	partial	Blade Mode: Idle execute (blade_pre Idle; b8c400 = blade_states::face_check, pure); missing: +0x330==1 a92f90/e36ac0 call, face_check wiring (+0xBFC setter and prev-state not traced)
 0x00BE4030	translated	Blade Mode
-0x00BE4C10	partial	Blade Mode: Ready enter (Blade::enter, blade.rs); missing: +0x2f8/+0x300 flags (no consumer), bd6530 motion 0xed pick via bbc780, a7c8a0 target obj[0x234] clear
-0x00BE4D00	partial	Blade Mode: Ready execute (blade_pre Ready + ready_slows; first-tick guard +0x30 ported); missing: +0x34 button latch, +0x40bc, chance-slow b85350/+0x341c details, hit-stop ease +0x4c/+0x50, LT-release timer +0x84 -> +0x300, a7c8a0 obj[0x234] clear, b8c400
+0x00BE4C10	partial	Blade Mode: Ready enter (Blade::enter + ZangekiCtx::ready_enter +0x2F8/+0x300); missing: bd6530 motion 0xED pick via bbc780, held target +0x8D0 clear (no target field)
+0x00BE4D00	partial	Blade Mode: Ready execute (blade_pre Ready + ready_slows); missing: +0x34 latch, +0x40bc, chance-slow b85350/+0x341c details, hit-stop ease +0x4c/+0x50, LT-release timer +0x84 -> +0x300, target +0x8D0 clear, b8c400 wiring (face_check pure)
 0x00BE5120	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE5280	partial	Blade Mode: Tate enter (start_slash_line, blade.rs next_tate); missing: +0x310 line-index wrap, c58e90 +0x5b8 camera, bb9f50/b92f30, four event slots, local[0xb01]=10, a7c960 calls
-0x00BE5640	partial	Blade Mode: Tate execute (blade_pre Slash, blade_cut_entered, blade_post rearm); missing: 5ca1a0(2), rumble vtable 0x214, bd5700 (+0x520), Zandatsu branch +0x78/+0xb8 (85c270, bbbef0, piVar[500]=10), +0x500 gate, b8bd70, +0x2f4 clear; hold uses stick_out, not the raw 200 threshold
-0x00BE5C40	partial	Blade Mode: Yoko enter (start_slash_line, blade.rs next_yoko); missing: +0x308 line-index wrap, c58e90 +0x5b8 camera, bb9f50/b92f30, four event slots, local[0xb01]=10, a7c960 calls
-0x00BE6000	partial	Blade Mode: Yoko execute (blade_pre Slash, blade_cut_entered quirk kept, blade_post rearm); missing: 5ca1a0(2), rumble vtable 0x214, bd5700 (+0x520), Zandatsu branch +0x78/+0xb8, +0x500 gate, b8bd70, +0x2f4 clear; hold uses stick_out, not the raw 200 threshold
+0x00BE5280	partial	Blade Mode: Tate enter (start_slash_line, next_tate wrap, blade_states slash_enter); missing: Intercept query not served, listener objects, cut sound units, a7c7f0/a7c960 handle copy target unresolved
+0x00BE5640	partial	Blade Mode: Tate execute (blade_pre; SlashExec window, 2F4 clear, +0x500 gate, +0x2F8 clear; 5ca1a0(2) no-op); missing: rumble send, bd5700, 85c270/bbbef0 bodies, frame-60 b8bd70 + late re-arm wiring (work +0x7D0); hold uses stick_out, not raw 200
+0x00BE5C40	partial	Blade Mode: Yoko enter (start_slash_line, next_yoko wrap, blade_states slash_enter); missing: Intercept query not served, listener objects, cut sound units, a7c7f0/a7c960 handle copy target unresolved
+0x00BE6000	partial	Blade Mode: Yoko execute (blade_pre; SlashExec window, 2F4 clear, +0x500 gate, +0x2F8 clear; 5ca1a0(2) no-op); missing: rumble send, bd5700, 85c270/bbbef0 bodies, frame-60 b8bd70 + late re-arm wiring (work +0x7D0); hold uses stick_out, not raw 200
 0x00BE6600	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE6620	partial	
 0x00BE6C90	replaced	Rust std collections / allocators

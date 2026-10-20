@@ -601,6 +601,10 @@ pub struct Controller {
     pub et000d_vault: Option<std::sync::Arc<super::et000d::EtMotion>>,
     /// Raiden's Blade Mode effect object (his `+0x4BC`, `player::et0006`).
     pub et0006: super::et0006::Et0006,
+    /// The Zangeki state context's fields (`player::blade_states`).
+    pub zctx: super::blade_states::ZangekiCtx,
+    /// Raiden's fields the Zangeki exit resets (`0x00BD2F70`).
+    pub zexit: super::blade_states::ExitPlayerFields,
     /// The left-hand IK post-control (`+0x3BF0`, `player::hand_ik`).
     pub hand_ik: super::hand_ik::HandIk,
     /// Horizontal velocity in the air (m/s).

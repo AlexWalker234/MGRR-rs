@@ -1024,6 +1024,54 @@ its unit the one with its index (`0x00943E80` → `0x00944300`). **R-00's soldie
   piece keeps its owner. The cut stage objects' own explosions (`CutModel::explosion`,
   `blade::Explosions`) stay *inferred* (unit 0's timing).
 
+### The slash states' context fields *(exe, 2026-10-19; `player::blade_states`)*
+
+* **Shared slash-enter tail** (Cut `0x00BE1500`, Tate `0x00BE5280`, Yoko
+  `0x00BE5C40`), after the motion `0x00BD3AF0`: context `+0x5C4` = 0; the
+  Intercept list `0x00C58E90` into `+0x5B8` (half angle π/4, extra reach 100
+  for Cut, 10 for Tate / Yoko); the set-up `0x00BB9F50`; the cut sound
+  `0x00B92F30(ctx, 0)`; Cut only: the list `+0x178` loses its head
+  (`0x00BB9840`); `+0x2F8` = 1; four new listener slots registered with
+  events 0x13 / 0x14 / 0x1D / 0x12 (`SlashFirstHit`, `DatsuTargetCreate`,
+  `SlashKogekkoBall`, `EntryCutTarget`); `+0x3F8` = `+0x3C0` (rad) × 180/π − 90;
+  Raiden's `+0x2C04` = 10 (the deflect window); the slash's own counters
+  cleared (Cut `+0x208..+0x210`, Tate / Yoko `+0xB0..+0xB8`); Tate / Yoko
+  copy a null handle twice (`0x00A7C7F0` → `0x00A7C960`); Cut sets
+  `DAT_01D618D4` = 1. Cut with an empty `+0x178` leaves at once (request 0x3D,
+  priority 100). The line index wrap (`+0x308` / `+0x310` past 100 or not
+  chained) is `Blade::next_yoko` / `next_tate`.
+* **Ready enter** `0x00BE4C10`: context `+0x2F8` = `+0x300` = 1; with a held
+  target (`0x00A81330`) of class `DAT_01B35260`, its `+0x8D0` cleared.
+* **Slash executes** (Yoko `0x00BE6000`, Tate `0x00BE5640`, Cut
+  `0x00BE18E0`): `0x005CA1A0(2)` on a held target from frame 10 with `+0x528`
+  is a no-op (mode 2 refused). Rumble: on `DAT_01D61AC4` one is due; sent via
+  Raiden's vtable `+0x214` when `[0x1023]` is set and fewer than `[0x1024]`
+  were sent. Zandatsu window: Raiden's kind `+0x40C8` 2 / 0xE / 8, no
+  `DAT_01BEA090 & 0x80000800`, context `+0x3E4` or `+0x3E8` → armed; from slash
+  frame 12 `0x0085C270` (context `+0x3E4` = 0, `+0x2F4` = 1), then
+  `0x00BBBEF0(ctx, 0)` and the late re-arm (Raiden's work `[0x176]` = 10 until
+  context `+0x5CC` < 0, then `0x00BBC0E0(0.3 / Cut 0.1, 180, 1, 0.1)`). Frame 60
+  with the first hit: the deep slow (no Zandatsu) or `0x00B8BD70` (Zandatsu
+  and `+0x3C8`). `+0x2F4` clears once Raiden's `+0x343C` < 0. Yoko / Tate take
+  chained buttons only with context `+0x500` = 0 and clear `+0x2F8` at the gate.
+* **`0x00BB9F50` globals**: `DAT_01D61850` = 1, the plane frame into
+  `DAT_01D61860`, `A0` = context `+0x18C`, `A4` = `+0x3C0`, `A8` = the power
+  (Raiden's vtable `+0x270`; 3 for kind 4; 0 without `+0x528`; 3 for kind 8
+  with `+0x330` = 1), `AC` = 1, `B0` = −1; the plane's origin moves by the
+  offsets when a 200 m ray (`0x00B83FB0`) hits.
+* **`0x00B8C400`** (Idle / Hold / Ready after Cut 0x31 / Tate 0x45 / Yoko
+  0x46, with Raiden's `+0xBFC`, cleared after): objects 0xD0800..0xD0802
+  (`0x00A7F7B0`) within 5 m that Raiden faces (dot ≥ 0.3) send 0xB through
+  `0x00C209F0`'s vtable `+0x14`.
+* **Exit `0x00BD2F70`**: context lists `+0x170..+0x17C`, `+0x318`, `+0x31C`
+  emptied and freed; `+0xD0` / `+0x520` / `+0x528..+0x530` / `+0x5D8` = 0,
+  `+0x408` = −1, `+0x5CC` = −1; Raiden `+0x10F4` = 1, `[0x4A4..6]`,
+  `[0x4AA..C]`, `+0xBB8`, `+0x40BC` = 0, `+0xBBC` = 2, the two quaternions at
+  `+0x3E30` / `+0x3E50` identity; `bgm_Ripper_Exit3` unless (no
+  `DAT_01BEA090 & 0x20`, phase high byte 10 / 0xE or outside 4..7 with
+  `DAT_01B75898` = 0, no `DAT_01BEA094 & 0x800`), and only with
+  `0x00BC3230(0)` = 0.
+
 ## Zandatsu and enemies
 
 Enemies read the same `CutQueue` commands (plane, origin, reach, swing). Subsystem 13

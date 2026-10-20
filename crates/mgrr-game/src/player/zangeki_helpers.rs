@@ -379,8 +379,7 @@ pub fn early_end_lands(probe: Option<f32>, grounded: bool) -> bool {
 ///
 /// Shifts the 16-byte entries of the list at work `+0x178` down by one and
 /// lowers the count. The exe's loop underflows on an empty list; here that is
-/// a no-op.
-#[allow(dead_code)] // tested pure port; the port keeps no Zangeki ring list
+/// a no-op. Used by the free cut's enter (`blade_states`).
 pub fn ring_drop_oldest<T>(list: &mut Vec<T>) {
     if !list.is_empty() {
         list.remove(0);

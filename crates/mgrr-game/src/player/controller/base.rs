@@ -39,6 +39,8 @@ impl Controller {
             vault_message: None,
             et000d_vault: None,
             et0006: Default::default(),
+            zctx: crate::player::blade_states::ZangekiCtx::new(),
+            zexit: Default::default(),
             hand_ik: Default::default(),
             air_vel: Vec3::ZERO,
             ground_vel: Vec3::ZERO,
