@@ -64,6 +64,7 @@ pub mod grab;
 pub mod legs;
 pub mod requests;
 pub mod rules;
+pub mod vt_slots;
 pub mod wire;
 
 /// `CharacterControl_create(this, 4.0, 1.0, 20, ..)` in `0x00B722B0`.
@@ -320,6 +321,9 @@ pub struct Gekko {
     pub pair_81c: (u16, u32),
     /// `+0x1890`: the walk goal (the target's position while there is one).
     pub goal: Option<Vec3>,
+    /// `+0x18B0`: the home point placement sets from the route's first
+    /// point (`vt_slots::placement`; `None` until a route sets it).
+    pub home: Option<Vec3>,
 }
 
 /// What the world gives the tug of war each frame (Raiden's half).
@@ -449,6 +453,7 @@ impl Gekko {
             pair_824: (0, 0),
             pair_81c: (0, 0),
             goal: None,
+            home: None,
         };
         g.leg_counter_max = super::assets::param_hp(&g.params, 0x15, difficulty);
         g.leg_counter = g.leg_counter_max;
@@ -800,7 +805,8 @@ impl Gekko {
         }
     }
 
-    /// The side the target is on for a turn (`0x00B62AD0`): 4 left (positive
+    /// The side the target is on for a turn (from `TargetInfo`; the exe's
+    /// angle helper `0x00B62AD0` is `vt_slots::facing_angle`): 4 left (positive
     /// yaw), 3 right, 2 behind (beyond 120°, `0x0163DAC4`).
     fn turn_side(t: &TargetInfo) -> u32 {
         if t.abs_rel_yaw > 120.0 * DEG {
@@ -996,23 +1002,41 @@ impl Gekko {
         }
     }
 
-    /// The walk's think (`0x00B73910`).
+    /// Original: 0x00B73910 (the walk's think). Inside 3.5 m when it may
+    /// attack: the kick (`0x50000`, target within 135° of the facing) or
+    /// the back kick (`0x50005`). After step 0 inside 3 m: a turn `0x40003`
+    /// queued and requested, its side from the target's facing to the
+    /// Gekko (`0x00B62AD0`: ≤ 0 → 3, else 4) while `+0x17F0` is 0 (the
+    /// rewrite never sets it), else 2 with the two LCG rolls. Not ported:
+    /// the navigation test `0x00A8D3D0(6)` (taken as reachable), the jump
+    /// requests on `0x00A8D3D0(7 / 8 / 10)` and the side reaction
+    /// `0x00B6F6A0` (`gekko_helpers`); `+0x183C` is taken as 0.
     fn think_walk(&mut self, input: &TickIn, out: &mut TickOut) {
         if self.step > 3 {
             return;
         }
         let t = input.target;
-        if t.dist2 < 12.25 && self.may_attack(input) {
-            if t.abs_rel_yaw <= 135.0 * DEG {
-                self.arm(action::KICK, 0, out);
-            } else {
-                self.arm(action::KICK_BACK, 0, out);
+        if t.present {
+            if t.dist2 < 12.25 && self.may_attack(input) {
+                let a = if t.abs_rel_yaw <= 135.0 * DEG { action::KICK } else { action::KICK_BACK };
+                self.queued = Some((a, 0));
+                self.arm(a, 0, out);
+                return;
             }
+            if self.step != 0 && t.dist2 < 9.0 {
+                if let Some(angle) = vt_slots::facing_angle(Some((t.pos, t.yaw)), self.body.pos) {
+                    let side = if angle <= 0.0 { 3 } else { 4 };
+                    self.queued = Some((action::TURN, side));
+                    self.request(action::TURN, side);
+                    return;
+                }
+                self.set_wait();
+            }
+        }
+        if t.dist2 > 9.0 {
             return;
         }
-        if t.dist2 < 9.0 {
-            self.set_wait();
-        }
+        self.set_wait();
     }
 
     fn execute(&mut self, input: &TickIn, out: &mut TickOut) {
@@ -1046,7 +1070,7 @@ impl Gekko {
                 }
                 self.timer -= dt;
             }
-            action::WALK => self.walk(dt),
+            action::WALK => self.walk(dt, input.target.present),
             action::TURN => {
                 if self.step == 0 {
                     let id = match self.param & 0xFFFF {
@@ -1142,14 +1166,19 @@ impl Gekko {
                     self.request(action::LAND_RECOVER, 0);
                 }
             }
+            // Original: 0x00B6A460 (exec 0x10004): unit 0x8E, then the
+            // combat wait `0x40000` (not `SetWait`); the own cooldown is
+            // held at interval × 60 every frame. `0x00AC8AB0` at the end
+            // is not modelled.
             action::LAND_RECOVER => {
+                self.e68 |= 0x2000_0000;
                 if self.step == 0 {
                     self.play(0x8E, 1.0 / 12.0, 1.0);
                     self.step = 1;
-                } else if self.finished() {
-                    self.set_wait();
-                    self.attack_cooldown = self.attack_interval * 60.0;
+                } else if self.step == 1 && self.finished() {
+                    self.request(action::WAIT, 0);
                 }
+                self.attack_cooldown = self.attack_interval * 60.0;
             }
             action::PARRIED => {
                 if self.step == 0 {
@@ -1395,10 +1424,31 @@ impl Gekko {
     /// one at the same height it picks by a roll: 1 / 3 the wire throw
     /// (inside 10 m, when it may jump), 0 / 2 the rush `0x50007` (not
     /// ported: no rush action here, so it only waits); then the wait. The
-    /// queued branch (parameter bit `0x40000`, `0x00B73040`'s stuck-ready
-    /// wait) is not ported: nothing here sets that bit.
+    /// queued branch (parameter bit `0x40000`) is below.
     fn turn_end(&mut self, input: &TickIn, out: &mut TickOut) {
         let t = input.target;
+        // The queued branch (parameter 2 with bit 0x40000): a roll of 0..7
+        // picks the follow-up queued behind the combat wait `0x40000`
+        // (requested with parameter 0x40000): 1 the jump slam while there
+        // is room (`+0x1828`), 2 the combo, 5 the wire throw when it may
+        // jump; anything else waits. `[0x24F]` (`+0x93C`) = 12 is not
+        // modelled.
+        if self.param & 0xFFFF == 2 && self.param & 0x40000 != 0 {
+            let next = match self.rng.int(0, 7) {
+                1 => self.rush_ok.then_some(action::JUMP_SLAM),
+                2 => Some(action::COMBO),
+                5 if self.can_jump() => Some(action::WIRE_THROW),
+                _ => None,
+            };
+            match next {
+                Some(a) => {
+                    self.queued = Some((a, 0x40000));
+                    self.request(action::WAIT, 0x40000);
+                }
+                None => self.set_wait(),
+            }
+            return;
+        }
         if self.param & 0xFFFF == 2 && self.param & 0x40000 == 0 {
             if self.prev_param != 2 || t.dy.abs() >= 1.0 {
                 if t.dist2 < 36.0 && self.rng.int(0, 5) == 2 {
@@ -1483,20 +1533,45 @@ impl Gekko {
     }
 
     /// `0x00B6B170`: walk start, loop, stop; turn (0.2, 0.01°, 4°).
-    fn walk(&mut self, _dt: f32) {
+    /// Original: 0x00B6B170 (exec 0x40002). Steps as the exe's: 0 start
+    /// `0x36` (`+0x18D4` = 1), 1 until it ends, 2 loop `0x37` (blend 1/30,
+    /// `[0x248]` = 90), 3 walks on (the move to step 4 is made outside the
+    /// body; *its writer was not traced*), 4 stop `0x38`, or `0x39` past
+    /// frame 23 of the loop, 5 at its end the queued action `+0xDF8` with
+    /// `+0xE00`. With a target it turns (0.2, 0.01°, 4°).
+    fn walk(&mut self, _dt: f32, has_target: bool) {
+        if self.step == 0 {
+            self.play(0x36, 1.0 / 6.0, 1.0);
+            self.step = 1;
+            self.f18d4 = true;
+        }
         match self.step {
-            0 => {
-                self.play(0x36, 1.0 / 6.0, 1.0);
-                self.step = 1;
-            }
-            1 if self.finished() => {
+            1 if self.finished() => self.step = 2,
+            2 => {
                 self.play(0x37, 1.0 / 30.0, 1.0);
                 self.timer2 = 90.0;
-                self.step = 2;
+                self.step = 3;
+            }
+            4 => {
+                let id = if self.motion.frame() > 23.0 { 0x39 } else { 0x38 };
+                self.play(id, 1.0 / 6.0, 1.0);
+                self.step = 5;
+            }
+            5 if self.finished() => {
+                // `-1` (none) falls back to the wait (*inferred*: the
+                // request of -1 is refused by `0x00B66B20`).
+                match self.queued.take() {
+                    Some((a, p)) => {
+                        self.request(a, p);
+                    }
+                    None => self.set_wait(),
+                }
             }
             _ => {}
         }
-        self.turn(0.2, 0.01 * DEG, 4.0 * DEG);
+        if has_target {
+            self.turn(0.2, 0.01 * DEG, 4.0 * DEG);
+        }
     }
 
     /// Original: 0x00B63890 / 0x00B63A60 / 0x00B63C30 / 0x00B63E00 / 0x00B643B0

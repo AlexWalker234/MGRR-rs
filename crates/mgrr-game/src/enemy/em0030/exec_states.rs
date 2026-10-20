@@ -15,6 +15,7 @@ pub mod id {
     pub const ALERT_WAIT: u32 = 0x10001;
     pub const LOOK_WAIT: u32 = 0x10002;
     pub const WALK_TO: u32 = 0x10008;
+    pub const LOST: u32 = 0x20001;
     pub const TURN_QUEUED: u32 = 0x40001;
     pub const PARRIED_B: u32 = 0x30003;
     pub const PARRIED_LOOP: u32 = 0x30004;
@@ -138,6 +139,23 @@ impl Gekko {
                     self.timer -= dt;
                 }
                 self.turn(0.1, 0.1 * DEG, 5.0 * DEG);
+            }
+            // Original: 0x00B6AE90 (exec 0x20001, lost): unit 0x4D, 90
+            // frames; at its end the walk goal is the home point `+0x18B0`
+            // (no route here: the route point `0x00A8D790` is not ported),
+            // then `0x10008`, stuck-ready cleared.
+            id::LOST => {
+                if self.step == 0 {
+                    let (u, blend, t) = super::vt_slots::LOST_UNIT;
+                    self.play(u, blend, 1.0);
+                    self.timer = t;
+                    self.step = 1;
+                } else if self.step == 1 && self.finished() {
+                    self.goal = self.home;
+                    self.point_reached = false;
+                    self.request(id::WALK_TO, 0);
+                    self.e68 &= !0x800_0000;
+                }
             }
             // Original: 0x00B60DE0 (exec 0x10008): units 8 → 9 until the
             // point is reached (`+0x18D0`).
