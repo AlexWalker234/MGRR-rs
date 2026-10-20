@@ -24,7 +24,7 @@ pub struct EventQteFields {
     /// copies to Raiden's `[0xF7D]` / `[0xF7E]`; cleared by the exit.
     /// *unresolved*: no writer of them was read.
     pub f4_100: [u32; 4],
-    /// `+0x334`: set by `0x00B89DF0` (called from `0x00538A90` only), 0 at
+    /// `+0x334`: set by `0x00B89DF0` (`MonQteObj`'s hit `0x00538A90`), 0 at
     /// the enter; `0x00BFCA80` holds `+0x500` while it is set.
     pub f334: bool,
     /// `+0x32C`: set to 1 by every event execute's end path and by the
@@ -214,14 +214,16 @@ pub fn exec_handler(event_330: i32) -> u32 {
 /// Original: 0x00C05F10 (the prelude before the switch): Raiden's
 /// `+0x3E24` / `+0x3E40` = 0 and the quaternions `+0x3E30` / `+0x3E50` =
 /// identity (the exit-field block), and `+0x500` = 1 when the state's
-/// target `+0x30` exists and its `+0x878` is set (`0x00B80AC0` sets it once
-/// the target's life `+0x870` runs out: *inferred* the dead flag).
-pub fn exec_prelude(ctx: &mut ZangekiCtx, raiden: &mut super::blade_states::ExitPlayerFields, target_dead: bool) {
+/// target `+0x30` exists and its `+0x878` is set: `PlayerNullCamera`'s
+/// timed mode `0x00B80AC0` sets it at its start when its life `+0x870` is
+/// not negative (the object then ends once the life runs out;
+/// [`super::zangeki_writers::null_camera_mode2`]).
+pub fn exec_prelude(ctx: &mut ZangekiCtx, raiden: &mut super::blade_states::ExitPlayerFields, target_timed: bool) {
     raiden.f3e24 = 0;
     raiden.q3e30 = [0.0, 0.0, 0.0, 1.0];
     raiden.f3e40 = 0;
     raiden.q3e50 = [0.0, 0.0, 0.0, 1.0];
-    if target_dead {
+    if target_timed {
         ctx.f500 = true;
     }
 }
@@ -275,7 +277,8 @@ pub fn bfca80_frame(ctx: &mut ZangekiCtx, ended: bool) -> Option<(f32, f32, f32,
 }
 
 /// Original: 0x00B89DF0 (Raiden's `+0x7D0` context `+0x334` = 1; called
-/// from `0x00538A90`, not ported).
+/// only from `MonQteObj`'s hit check `0x00538A90`, whose decision is
+/// [`super::zangeki_writers::mon_qte_hit`]).
 pub fn mark_334(ctx: &mut ZangekiCtx) {
     ctx.ev.f334 = true;
 }
@@ -309,10 +312,10 @@ pub fn move_request(bea094: u32, kind_40c8: i32, locked: bool, l3: bool, standin
 pub struct LandingGate {
     pub f2f4: bool,
     pub f2f8: bool,
-    /// `+0x2FC`: *unresolved* (no writer read); the port passes false.
+    /// `+0x2FC`: [`super::blade_states::ZangekiCtx::f2fc`].
     pub f2fc: bool,
     pub f300: bool,
-    /// `+0x304`: *unresolved* (no writer read); the port passes 0.
+    /// `+0x304`: [`super::blade_states::ZangekiCtx::f304`].
     pub f304: i32,
     pub f5d8: f32,
     pub kind_40c8: i32,

@@ -96,6 +96,7 @@ pub mod pl0000_frame;
 pub mod carried_object;
 pub mod freerun_params;
 pub mod state_machine;
+pub mod zangeki_writers;
 
 use crate::anim::{AnimClock, Animator};
 use crate::game::{AppState, GameClock, GameSet, GameVfs};

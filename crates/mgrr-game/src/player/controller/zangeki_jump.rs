@@ -156,7 +156,10 @@ impl Controller {
         if let Some(b) = self.blade.as_mut() {
             b.aim_yaw = yaw;
             b.event = Some(EVENT);
-            b.arm_slow(&self.blade_params, &mut self.slow, blade::event_qte::ENTER_EASE);
+            // `0x00BCDBC0`: the slow by the event kind (Blade Mode's, or the
+            // fixed `0x00B85350` ones of events 9 / 0x12 / 0x1E..0x20).
+            let kind = crate::player::event_qte_state::enter_slow(crate::player::blade_states::event_kind_330(true, EVENT));
+            crate::player::zangeki_writers::apply_enter_slow(kind, b, &self.blade_params, &mut self.slow, blade::event_qte::ENTER_EASE);
             b.phase = Phase::Idle;
             b.stroke_cuts = 0;
             b.cut_count = 0;

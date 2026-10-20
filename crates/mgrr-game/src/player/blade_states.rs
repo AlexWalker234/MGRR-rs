@@ -113,6 +113,14 @@ pub struct ZangekiCtx {
     /// lock-on parts: the caller serves it (R-00 registers no flag-0x10
     /// part, so the list stays empty there).
     pub intercept_query: Option<(f32, f32)>,
+    /// `+0x2FC`: set by `ZangekiOnParts`' enter `0x00BB75F0`, cleared by
+    /// `ZangekiIntercept`'s init / no-target timer / exit (`0x00BCFB70`,
+    /// `0x00BFF980`, `0x00BB6B30`); the landing request waits for it
+    /// (`zangeki_writers`).
+    pub f2fc: bool,
+    /// `+0x304`: counted down and cleared by the root execute `0x00BD2570`
+    /// (`zangeki_writers::root_304`); no writer of a positive value read.
+    pub f304: i32,
     /// The listener slots the current slash registered.
     pub slots: Vec<u32>,
     /// The cut sound unit `0x00B92F30(ctx, 0)` picked at the last enter.

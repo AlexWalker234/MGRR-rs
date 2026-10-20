@@ -89,6 +89,7 @@ pub fn ctx_tick(ctx: &mut ZangekiCtx) {
             ctx.f5cc = -1.0;
         }
     }
+    super::zangeki_writers::root_304(ctx);
     ctx.f5d8 = (ctx.f5d8 - 1.0).max(0.0);
 }
 

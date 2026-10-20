@@ -427,12 +427,14 @@ impl Controller {
         // `0x00BBB430` (Ready / Idle / Hold / Cut / Tate / Yoko, priority
         // 100): entered in the air and touched down (`+0x3C4`), the context's
         // `+0x2F4` / `+0x2F8` / `+0x300` clear, `+0x5D8` ≤ 0 and Raiden's kind
-        // not 8 / 0xF → the landing. `+0x2FC` / `+0x304` have no port
-        // (*unresolved*: no writer read), passed clear.
+        // not 8 / 0xF → the landing; `+0x2FC` / `+0x304` from the context
+        // (`zangeki_writers`).
         let mut gate = crate::player::event_qte_state::LandingGate {
             f2f4: self.zctx.f2f4,
             f2f8: self.zctx.f2f8,
+            f2fc: self.zctx.f2fc,
             f300: self.zctx.f300,
+            f304: self.zctx.f304,
             f5d8: self.zctx.f5d8,
             kind_40c8,
             landed_3c4: b.air && b.landed,
