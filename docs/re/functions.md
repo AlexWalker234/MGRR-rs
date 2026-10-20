@@ -5474,7 +5474,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A0076F` | translated (`cobj_e3.rs`) | `cObj` create, model part (members, `_param.bxm`, `CutInfo.bxm`) |
 | `0x00A008C0` | translated (`cobj_e3.rs`) | `cObj` create from a source object (player / enemy kinds share the source's model) |
 | `0x00A01300` | documented | cloth: free the collision records |
-| `0x00A01350` | partial (batch 14, `cloth_step.rs`) | cloth simulation step (caller `BehaviorAppBase` +0x54 `0x00A9D3E0`): owner checks; reset after teleports; per substep: Verlet-style particle move with damping (`m_SpdRate`), gravity (`m_GravityVec`, parent gravity), wind sources (world / local / data), spring and bundle constraints (`m_LimitSpringRate`, `m_Stretchy`, `m_ExpandMax`, `m_OriginalRate` back toward the rest pose), collision spheres / capsules / triangles (`m_Thick`, `m_HitAdjustRate`), rotation limits and fixed axes per node (`noDown` / `noSide` / `noFix` / `rotLimit`); bones written back from the particles; `et0502_fall` special case |
+| `0x00A01350` | partial (batch 14, `cloth_step.rs` + `cloth_solve.rs`: every stage; only the argument-3 debug drawing left; no live host) | cloth simulation step (caller `BehaviorAppBase` +0x54 `0x00A9D3E0`): owner checks; reset after teleports; per substep: Verlet-style particle move with damping (`m_SpdRate`), gravity (`m_GravityVec`, parent gravity), wind sources (world / local / data), spring and bundle constraints (`m_LimitSpringRate`, `m_Stretchy`, `m_ExpandMax`, `m_OriginalRate` back toward the rest pose), collision spheres / capsules / triangles (`m_Thick`, `m_HitAdjustRate`), rotation limits and fixed axes per node (`noDown` / `noSide` / `noFix` / `rotLimit`); bones written back from the particles; `et0502_fall` special case |
 
 ### UI / HUD side
 
@@ -5721,10 +5721,46 @@ more than 0.2 resets and stops), sphere / wind passes (host), pose gather (`+0x9
 offset `+0x20` + position, pinned nodes' `+0x80` from the pin bone with word 0x2BE, `+0x14` / `+0x18` = lengths ×
 scale), integration (host), axis lock (word 0x2F3 1..3: zero x / y / z in the node bone's frame), word 0x2F1 = 0, ground
 clamp (host, word 0x2EB), pose blend (word 0x2E5 capped at 1, node `+0xFC` overrides when positive), stretch limit (word
-0x2D1: pinned / fixed nodes back to `+0x80`, then pull toward `+0xB0` by (d − `+0x14`)·k). Still open (host `solve` /
-`integrate`): the force matrix and integration (stack slots alias in the decompile), the bone rotation write-back
-(limits `+0xD0` / word 0x2E3, softness 0x2E4 / 0x2C1, `+0xF8` = 0.25 past 1.25× the limit), collisions, length
-iterations and velocities.
+0x2D1: pinned / fixed nodes back to `+0x80`, then pull toward `+0xB0` by (d − `+0x14`)·k).
+
+Port (batch 14, cloth 2, `cloth_solve.rs`; the late stages read from an `L:00a01350` listing because the decompile's stack
+slots alias): **force frame**: the uniform scale matrix (word 0x2C5) at ESP+0x290 is overwritten by `memcpy` when word
+0x2D0 ≥ -1 (model `+0x10`, then the word 0x2BD model's `+0x10`, then with word 0x2D0 ≥ 0 that bone via `0x00A12210` on
+the 0x2BD model when word 0x2F4 is set, else on the 0x2BC model); force = TransformNormal(words 0x2CC..0x2CE) into
+ESP+0x210..0x218, its w (ESP+0x21C) is never written (DEVIATION: 0). **Integration** (dt > 0): `+0x60` = position, pos +=
+force·dt, pos += `+0x40`·dt, `0x009FF550`, `0x009FB780`, pinned / fixed back to `+0x80`, `+0xF8` = 1. **Ground clamp**
+(word 0x2EB; frame = word 0x2BF model if set, else 0x2BC): model `+0x50` through the matrix at `+0xF0` (translation
+`+0x120`), ray `0x0090B490(start, 0, 0, 0, start, end, 0x1E, "et0502_fall")` from y+1 to y−5 (hit overwrites start); floor =
+hit y, else y + word 0x2F0; free nodes (pin 0xFFF or flag 0x2000) whose `+0xF0`-frame y is below the floor get y = floor and
+go back through `+0xB0` (translation `+0xE0`); word 0x2F1 = 1 only on the 0x2BC branch. Which of `+0xB0` / `+0xF0` is the
+inverse world matrix is not resolved. **Rotation pass** (per node, after the stretch limit; inverse scale 1/word 0x2C5 at
+ESP+0x4C): bone refresh `0x00A15310` when bone `+0xA2` & 0x8004 = 0; a = unit(rest axis `+0x30` × bone); d = unit(pos −
+`+0xB0`), len = |d| (zero → +y; < 0.001·`+0x14` → 0.1·`+0x14`, direction = unit(`+0x20`) when exactly 0); len ≤ `+0x14` ×
+word 0x2E8; angle = acos(a·d) (`0x00DDBB50`), applied when 1e-4 < angle < 3.1414928: limit `+0xD0` (if below word 0x2E3:
+lerp toward it by word 0x2E4), past the limit `+0xF8` = 0.25 when angle > 1.25·limit and angle = lerp(limit, angle, word
+0x2C1); bone = bone × RotationAxis(a × d, angle) when the axis is non-zero; bone translation = `+0xB0`; pos =
+TransformNormal(`+0x30`·len/scale, bone) + `+0xB0` (w = `+0x3C`·len/scale + target w). `DAT_01B7B374` (0 in the image, no
+xrefs) selects a second store that differs only in w. The inlined normalise logs `DAT_0163D0AC` and gives +y on NaN.
+**Iterations**: word 0x2C4 low u16 outer passes; each clears `+0xA0` to (0, 0, 0, w) (w = ESP+0x10C, never written in the
+function: DEVIATION 0), then with word 1: triangles (word 0x2EE = 0; nodes with `+0xC0` and `+0xC4`; side flag 0x4000
+flips the order) `0x009FB210(+0xB0, pos, +0xC0)` + `(+0xC0, pos, +0xC4)` (flipped: `(+0xB0, +0xC0, pos)` + `(+0xC0, +0xC4,
+pos)`), radius word 0x2C6, rate word 0x2E1·dt; every node `0x009FADB0`; with word 0x2EE midpoint / centroid pushes
+`0x009FAFB0` on (parent, node) [parent moved only when `+0xC8` < 1], (node, link), (side, node), (node, side, parent), (side
+2, side, node), each offset added to the node and the points involved; debug spheres (`0x00F96100`, 0.01, 0xFFFF00FF) with
+argument 3. Nested high u16 (byte 0xB12) length passes: link `+0xB4` (length `+0x18`, factor (d − L)·word 0x2C3 / d), then
+parent `+0xB0` (length `+0x14`, no factor); only when d² > L² or word 0x2EC; node gets f·`+0xC8`, target −(1 − `+0xC8`)·f;
+with word 0x2EF the node share goes to its `+0xA0` and the target share to `+0xBC` / `+0xB8` (if set), then all `+0xA0` are
+added and cleared; pinned / fixed reset. **Velocities**: inv = min(1/dt, 10) (`DAT_0163B618`); dt > 0: `+0x40` = (pos −
+`+0x60`) × word 0x2C2 × inv × `+0xF8`, zero when this step reset (ESP+0xDC = word 0x2F5 was set). **Write-back**: parent
+id 0xFFF copies the bone translation (4 floats) into `+0xB0`'s target; refresh; pinned / fixed reset; free nodes with
+flag 0x2000, word 0x2BE and a pin bone copy the pin bone matrix and sit at TransformCoord(`+0x20`, pin bone); others turn
+the bone onto the node like the rotation pass without limits and move it to `+0xB0`; bone `+0xA2` |= 0x20. **Twist
+fix-up**: nodes with link `+0x6` ≠ 0xFFF and `+0xD8` find the first other node whose bone id = link & 0xFFF; that bone's
+position in this bone's frame (D3DXMatrixInverse) gives atan2(z, y) − (π/2, or −π/2 when `+0xE8` < 0) wrapped by
+`0x00DDBA30`; bone = RotationX(angle) × bone, translation kept (FSUBRP `DE E1` checked: atan2 − base). Then `0x00A17B00`
+on the model; with argument 3: `0x009F7A90`, sphere debug draws, `0x009FC170(-1, 1)` (not ported). Constants: 0.001
+`0163DAFC`, 0.1 `0163B728`, 1e-4 `0163E0B8`, 3.1414928 `0165C3FC`, 1.25 `0163C7BC`, 0.25 `0163CB1C`, π/2 `0163B744`,
+10 `0163B618`. No live host yet: nothing calls the chain setup (`0x00A039E0`) or `UpdateHost::cloth_step` in the game.
 
 ### `0x00A039E0`–`0x00A07870`: chain setup, object data hooks, `cParts` (bones)
 
