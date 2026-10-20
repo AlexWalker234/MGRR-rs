@@ -5807,9 +5807,9 @@
 0x00B9F850	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA1840	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA1AF0	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00BA48C0	partial	Raiden: tower brake 0x38 / tower jump 0x39 (controller/tower_air.rs; lean blend positions from 0x00E33A10; camera values and +0x13FC/+0x3EA8.. not ported)
-0x00BA4EC0	partial	Raiden: tower brake 0x38 / tower jump 0x39 (controller/tower_air.rs; camera values and +0x13FC/+0x3EA8.. not ported)
-0x00BA5250	partial	Raiden: tower run action 0x3A (player/controller.rs tower_run)
+0x00BA48C0	partial	Raiden: tower brake 0x38 (controller/tower_air.rs; live: lean blend, speeds, integrator; missing: camera +0x590/+0x594 via 0x00A93610, +0x13FC=1 (sheath vis 0x00B8A740 not live), +0x3EA8; +0x3EAC/+0x3EB0 have no reader)
+0x00BA4EC0	translated	Raiden: tower jump 0x39 (controller/tower_air.rs tower_jump; live)
+0x00BA5250	partial	Raiden: tower run 0x3A (controller/tower.rs tower_run; live with integrator and speed 1.2; missing: step 2 sound-object bits +0x118C +0x280)
 0x00BA5D30	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA5E90	partial	Raiden: Sai weapon carry swing / grab hit (carried_object.rs); not live: the Sai weapon object is not ticked (sai_update unwired); 0x00B90310 turn and the +0xB90 placement matrix are host calls
 0x00BA65D0	partial	Raiden: Sai weapon carry swing / grab hit (carried_object.rs); not live: the Sai weapon object is not ticked (sai_update unwired); 0x00B90310 turn and the +0xB90 placement matrix are host calls
@@ -5920,8 +5920,8 @@
 0x00BB1050	translated	raiden: short cliff unit / scale / continuation / stick check
 0x00BB1110	translated	raiden: short cliff unit / scale / continuation / stick check
 0x00BB1260	partial	raiden: CliffOverShort node (nearest child)
-0x00BB14D0	translated	Raiden: ShortCliffOverJump enter (controller/jump.rs play_cliff_hop + raiden_short_cliff; +0x4170 flag and turn save have no consumer)
-0x00BB16F0	partial	Raiden: ShortCliffOverJump exit: collision back on the end paths; +0x4170 clear, turn restore, node +0x34 stop not modeled
+0x00BB14D0	translated	Raiden: ShortCliffOverJump enter (controller/jump.rs play_cliff_hop + raiden_short_cliff; +0x4170 = cliff.lock_4170, read by the free-run jump)
+0x00BB16F0	translated	Raiden: ShortCliffOverJump exit live (collision back on every exit path incl. the jump, +0x4170 cleared; turn restore and hop stop implicit: parkour turn constants used directly, next unit replaces the hop)
 0x00BB17C0	translated	Raiden: dive roll / slide (player/controller.rs)
 0x00BB1870	translated	Raiden: sliding execute (stick yaw, turn params; calls no foot effects)
 0x00BB1900	translated	Raiden: dive roll / slide (player/controller.rs)
@@ -6125,7 +6125,7 @@
 0x00BCB030	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00BCB0F0	translated	MiddleOverJump end
 0x00BCB190	translated	Raiden: parkour post-executes (functions.md raiden pass)
-0x00BCB5B0	partial	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCB5B0	partial	Raiden: OvercomeBridge post (parkour_posts.rs pure port); not live: no OvercomeBridge state / bridge path in the controller; engine blocks (bridge swap, BridgeRun set-up, landed set-up) reported only
 0x00BCC000	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCC150	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCC1F0	translated	Raiden: parkour post-executes (functions.md raiden pass)
@@ -6133,7 +6133,7 @@
 0x00BCC3A0	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCC490	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCC570	translated	
-0x00BCC5F0	partial	Raiden: ShortCliffOverJump update live (next hop blend by 0x00B824B0, end parkour>FreeFall>Dash/Idle); flag 0x1C -> +0x4170 and unit flag 0x4000 not modeled
+0x00BCC5F0	partial	Raiden: ShortCliffOverJump update live (next hop blend 0x00B824B0, end parkour>FreeFall>Dash/Idle, flag 0x1C clears +0x4170 -> free-run jump); missing: 0x00A96070(hop, 0x4000, 1) motion flag meaning unknown
 0x00BCC900	partial	Raiden: sliding post (calls no foot effects; airborne via vitals; re-request of the playing end unit inferred)
 0x00BCCAD0	translated	raiden: TurnStatePl0010 update (snap)
 0x00BCCB70	translated	Raiden: parkour post-executes (functions.md raiden pass)

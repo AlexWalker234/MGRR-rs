@@ -517,8 +517,25 @@ impl Controller {
                 if !long {
                     // `0x00BB9020`: the context's `+0x7C`.
                     self.cliff.released = crate::player::raiden_short_cliff::released(pad.held(action::NINJA_RUN), pad.stick_len2(), k.lower_limit_of_walk);
+                    // `0x00BCC5F0`: motion flag 0x1C (`0x00A8C760`, `Flag0`
+                    // bit 28) clears `+0x4170`, which the enter set.
+                    if f0 & (1 << 28) != 0 {
+                        self.cliff.lock_4170 = false;
+                    }
                 }
-                if long {
+                if !long && !self.cliff.lock_4170 && self.jump_buffer > 0 {
+                    // The free-run input `0x00C07A90` (action `0x47` runs it
+                    // under every parkour state): a jump press without
+                    // `+0x4170` leaves the free run for the jump (4 → 5).
+                    // The exit `0x00BB16F0`: the proxy's gravity back
+                    // (`+0x764` `+0x104` = 0), `+0x4170` = 0, the turn
+                    // parameters restored (the cliff turns with the parkour
+                    // constants directly), the hop's motion handle stopped
+                    // (the jump's own unit replaces it).
+                    self.vault.collide = true;
+                    self.cliff.lock_4170 = false;
+                    self.enter(Act::Jump, pad, cam_yaw);
+                } else if long {
                     // `0x00BCAC70`: the first unit's end → the second (rate,
                     // root scale, collision off); its end → FreeFall /
                     // Landing (`0x00BB90C0`).
@@ -1419,6 +1436,8 @@ impl Controller {
             Act::Event | Act::MissileRun => self.slow.player_rate() * self.event_rate,
             // The cliff units' playback rate (`0x00A96030`).
             Act::Cliff { .. } => self.cliff.rate,
+            // `0x00BA5250`: the tower run's `0x4B2` / `0x4B4` at speed 1.2.
+            Act::TowerRun => 1.2,
             // `0x00A96030` on the uneven cliff's jump.
             Act::UnevenCliff if self.leap.unit == UNEVEN_CLIFF_UNITS[1] => self.leap.rate,
             _ => 1.0,

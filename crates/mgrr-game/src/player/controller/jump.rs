@@ -279,6 +279,8 @@ impl Controller {
             let rec = self.analysis.short_cliff;
             self.play_cliff_hop(rec, true);
             self.cliff.second = true;
+            // `0x00BB14D0`: `+0x4170` = 1.
+            self.cliff.lock_4170 = true;
         }
     }
 

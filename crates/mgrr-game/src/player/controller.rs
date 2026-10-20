@@ -1126,6 +1126,10 @@ pub struct CliffWork {
     pub released: bool,
     /// The context's `+0x110`: the long cliff's pair alternates.
     pub long_pair: bool,
+    /// Actor `+0x4170` (a parkour move in progress: the free-run input's
+    /// jump is blocked): set by the short cliff's enter `0x00BB14D0`,
+    /// cleared at its motion flag 0x1C (`0x00BCC5F0`) and by its exit.
+    pub lock_4170: bool,
 }
 
 /// `0x00BB1260`: the "CliffOverShort" node's children (positions 1..6).
