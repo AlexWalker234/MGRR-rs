@@ -21,9 +21,10 @@ fn xyz(v: [f32; 4]) -> [f32; 3] {
 /// happened. The arc (`0x00422440`, 3.0 / 0.5) runs from `+0x40` to
 /// `+0x10F0` at 0.49 a frame (`0x00A581B0`), his yaw toward Raiden's
 /// `+0x40`. Returns true when the landing unit ends.
-///
-/// The decompile shows sub-steps 3 / 5 storing 0 into `+0x50` x / z (and 5
-/// into y) after the arc follow; ported as shown.
+/// Sub-step 3 takes the arc point's x / z and moves y toward it by
+/// |1 − t|; sub-step 5 takes the point (the listing at 0x00422C17 /
+/// 0x00422D42: the decompile shows zeros because the out buffer is
+/// zeroed before the call).
 pub fn leap_arc(w: &mut Work, o: &mut impl SamOps, alt: bool) -> bool {
     let air = if w.v1100 == 5 {
         let g = w.v894 - (9.8 / (w.v910 * 60.0)) * 5.0;
@@ -69,12 +70,12 @@ pub fn leap_arc(w: &mut Work, o: &mut impl SamOps, alt: bool) -> bool {
             }
             o.update(1.0);
             w.v894 = 0.49;
-            let (t, _) = o.arc_follow(0.49, w.v924);
+            let (t, p) = o.arc_follow(0.49, w.v924);
             w.v924 = t;
-            w.pos[0] = 0.0;
+            w.pos[0] = p[0];
             let k = if 1.0 < t { t - 1.0 } else { 1.0 - t };
-            w.pos[1] += (0.0 - w.pos[1]) * k;
-            w.pos[2] = 0.0;
+            w.pos[1] += (p[1] - w.pos[1]) * k;
+            w.pos[2] = p[2];
             w.rot[1] = o.yaw_to(o.raiden_v40());
             if t >= 2.0 {
                 w.v1100 = 4;
@@ -90,11 +91,11 @@ pub fn leap_arc(w: &mut Work, o: &mut impl SamOps, alt: bool) -> bool {
                 w.v1100 = 5;
             }
             w.v894 = 0.49;
-            let (t, _) = o.arc_follow(0.49, w.v924);
+            let (t, p) = o.arc_follow(0.49, w.v924);
             w.v924 = t;
-            w.pos[0] = 0.0;
-            w.pos[1] = 0.0;
-            w.pos[2] = 0.0;
+            w.pos[0] = p[0];
+            w.pos[1] = p[1];
+            w.pos[2] = p[2];
             w.rot[1] = o.yaw_to(o.raiden_v40());
             o.update(1.0);
             if t >= 2.0 {

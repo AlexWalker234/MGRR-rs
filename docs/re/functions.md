@@ -931,7 +931,7 @@ finish grab). Notes on the exe's own oddities, all ported as found:
 | `0x00418280` | translated | `helpers41::init_fields` (the four w words are uninitialised stack in the exe) |
 | `0x0041A4D0` | translated | `player/controller/sam_struggle.rs` `pre_think` |
 | `0x0041A530` | partial | `sam_struggle.rs`: camera / HUD calls and the same-frame end test after a unit start not built |
-| `0x004229C0`, `0x00422DB9` | partial | `em0020/leap.rs` `leap_arc` / `land_tail`: the decompile's `+0x50` x / z = 0 stores in sub-steps 3 / 5 are ported as shown; check them in the listing |
+| `0x004229C0`, `0x00422DB9` | translated | `em0020/leap.rs` `leap_arc` / `land_tail` (the arc point's stores checked in the listing: the decompile's zeros are the zeroed out buffer) |
 | `0x00428880`, `0x00428D30` | translated | `em0020/leap.rs` |
 | `0x004290A0` | translated | `em0020/wallrun.rs` |
 | `0x004206E0` | partial | `attacks::SLASH_WAVE` (constants); the spawn point / aim math over the euler matrix not |
