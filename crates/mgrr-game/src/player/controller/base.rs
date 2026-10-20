@@ -107,6 +107,8 @@ impl Controller {
             lean: 0.0,
             moving_ctx: false,
             walk_flag: false,
+            work: Default::default(),
+            game_flags: Default::default(),
             fx: Vec::new(),
             fx_stops: Vec::new(),
             event_aim: None,

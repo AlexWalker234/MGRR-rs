@@ -1,14 +1,12 @@
-//! Batch 13: shared helpers around the target / lock-on part manager
+//! Shared helpers around the target / lock-on part manager
 //! (`0x00C11AC0`..`0x00C4DF80`): the pick-up mesh passes with their `+0x930` latch, the
 //! radar init, lock-part record resets / copy / compare, the 32-list index gates, the
 //! on-screen test and the nearest-part search.
 //!
 //! The mesh name sets are `"_IM"` (`DAT_016A2D1C`), `"_GM"` (`DAT_016A2D18`) and `"_BM"`
 //! (`DAT_016A2D14`), matched by `0x00FDBBD0` against each part's mesh name.
-#![allow(dead_code)]
 
 use super::raiden_gates::{entity_list_offset, mesh_pass_c11ac0, mesh_pass_c11be0, mesh_pass_c11fd0, MeshPart};
-use super::raiden_pad_b13::Words;
 
 /// Mesh-owner calls of the three passes.
 pub trait MeshOwner {
@@ -57,51 +55,103 @@ pub trait RadarInit {
     fn db1db0(&mut self) {}
 }
 
-/// Original: 0x00C12690 (radar object init)
-pub fn radar_init_c12690(w: &mut Words, this: u32, e: &mut impl RadarInit) {
-    w.set(0x16F0, this);
-    e.vt8();
-    for _ in 0..3 {
-        e.da8390();
+/// The radar object's words `0x00C12690` initialises.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct RadarWork {
+    /// `+0x16F0`: the owner (`this`).
+    pub owner: u32,
+    pub f1010: u32,
+    pub f1370: u32,
+    pub f16e0: u32,
+    pub f16e4: u32,
+    /// `+0x16F4` (-1).
+    pub f16f4: i32,
+    /// `+0x16F8` (-1.0).
+    pub f16f8: f32,
+    pub f16fc: u32,
+    pub f1700: u32,
+    /// `+0x1704` (1.0).
+    pub f1704: f32,
+}
+
+impl RadarWork {
+    /// Original: 0x00C12690 (radar object init)
+    pub fn init(&mut self, this: u32, e: &mut impl RadarInit) {
+        self.owner = this;
+        e.vt8();
+        for _ in 0..3 {
+            e.da8390();
+        }
+        self.f1010 = 0;
+        self.f1370 = 0;
+        e.db1db0();
+        self.f16f8 = -1.0;
+        self.f16e0 = 0;
+        self.f16e4 = 0;
+        self.f16fc = 0;
+        self.f1704 = 1.0;
+        self.f1700 = 0;
+        self.f16f4 = -1;
     }
-    w.set(0x1010, 0);
-    w.set(0x1370, 0);
-    e.db1db0();
-    w.setf(0x16F8, -1.0);
-    w.set(0x16E0, 0);
-    w.set(0x16E4, 0);
-    w.set(0x16FC, 0);
-    w.setf(0x1704, 1.0);
-    w.set(0x1700, 0);
-    w.seti(0x16F4, -1);
 }
 
-/// Original: 0x00C14F90 (record reset after the base `0x00A7C950`)
-pub fn reset_c14f90(w: &mut Words) {
-    // u16 +4 = 0xFFFF, u16 +0x38 = 0 (the other halves of those words are kept).
-    let v = (w.u(4) & 0xFFFF_0000) | 0xFFFF;
-    w.set(4, v);
-    w.and(0x38, 0xFFFF_0000);
-    w.set(0x34, 0);
-    w.set(8, 0);
-    w.set(0xC, 0);
+/// The record `0x00C14F90` resets (after the base reset `0x00A7C950`).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PartRecord {
+    /// `+4` (u16, 0xFFFF = none) and the other half `+6` (kept).
+    pub index: u16,
+    pub f6: u16,
+    pub f8: u32,
+    pub fc: u32,
+    pub f34: u32,
+    /// `+0x38` (u16) and `+0x3A` (kept).
+    pub f38: u16,
+    pub f3a: u16,
 }
 
-/// Original: 0x00C15320 (lock-part record reset after the base `0x00A7C950`)
-pub fn reset_c15320(w: &mut Words) {
-    w.seti(8, -1);
-    for off in [0x50, 0x20, 0x24, 0x28, 0xC, 0x4C, 0x54, 0x30, 0x34] {
-        w.set(off, 0);
+impl PartRecord {
+    /// Original: 0x00C14F90 (record reset after the base `0x00A7C950`)
+    pub fn reset(&mut self) {
+        self.index = 0xFFFF;
+        self.f38 = 0;
+        self.f34 = 0;
+        self.f8 = 0;
+        self.fc = 0;
     }
-    w.setf(0x14, 0.5);
-    w.seti(0x58, -1);
-    w.setf(0x38, std::f32::consts::PI);
 }
 
-/// Original: 0x00C157C0 (`+4` = 1, base reset; with `attach` the `0x00A7C960(0x00A7C7F0())`
-/// call). Returns whether that call is made.
-pub fn reset_c157c0(w: &mut Words, attach: bool) -> bool {
-    w.set(4, 1);
+/// The lock-part record `0x00C15320` resets.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct LockPartRecord {
+    pub f8: i32,
+    pub fc: u32,
+    /// `+0x14` (0.5).
+    pub f14: f32,
+    pub f20: u32,
+    pub f24: u32,
+    pub f28: u32,
+    pub f30: u32,
+    pub f34: u32,
+    /// `+0x38` (pi).
+    pub f38: f32,
+    pub f4c: u32,
+    pub f50: u32,
+    pub f54: u32,
+    pub f58: i32,
+}
+
+impl LockPartRecord {
+    /// Original: 0x00C15320 (lock-part record reset after the base `0x00A7C950`)
+    pub fn reset(&mut self) {
+        *self = LockPartRecord { f8: -1, f14: 0.5, f58: -1, f38: std::f32::consts::PI, ..Default::default() };
+    }
+}
+
+/// `+4` = 1, base reset; with `attach` the `0x00A7C960(0x00A7C7F0())` call. Returns
+/// whether that call is made.
+/// Original: 0x00C157C0
+pub fn reset_c157c0(f4: &mut u32, attach: bool) -> bool {
+    *f4 = 1;
     attach
 }
 
@@ -273,17 +323,15 @@ mod tests {
 
     #[test]
     fn resets() {
-        let mut w = Words::default();
-        w.set(4, 0x1234_0000);
-        reset_c14f90(&mut w);
-        assert_eq!(w.u(4), 0x1234_FFFF);
-        reset_c15320(&mut w);
-        assert_eq!(w.f(0x14), 0.5);
-        assert_eq!(w.i(0x58), -1);
-        let mut w = Words::default();
-        radar_init_c12690(&mut w, 0x1000, &mut ());
-        assert_eq!(w.f(0x1704), 1.0);
-        assert_eq!(w.i(0x16F4), -1);
+        let mut r = PartRecord { index: 0, f6: 0x1234, f8: 3, ..Default::default() };
+        r.reset();
+        assert_eq!((r.index, r.f6, r.f8), (0xFFFF, 0x1234, 0));
+        let mut l = LockPartRecord { fc: 5, ..Default::default() };
+        l.reset();
+        assert_eq!((l.f14, l.f58, l.fc), (0.5, -1, 0));
+        let mut w = RadarWork::default();
+        w.init(0x1000, &mut ());
+        assert_eq!((w.f1704, w.f16f4, w.owner), (1.0, -1, 0x1000));
     }
     impl RadarInit for () {}
 

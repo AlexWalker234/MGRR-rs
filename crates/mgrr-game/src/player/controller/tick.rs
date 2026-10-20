@@ -39,6 +39,8 @@ impl Controller {
         // The damage handler's per-frame window (`+0x2848`).
         self.damage.tick();
         let mut out = TickOut::default();
+        // The exe pad update `0x00B93790`, then `0x00B93700` (`player::raiden_pad`).
+        self.pad_work_tick(pad, cam_yaw, dt * FRAMES_PER_SECOND);
         // The pad update's AR part (`0x00B93790`).
         self.ar_pad(pad, self.ar_on);
         // Input buffers (`0x00A9A4C0`).

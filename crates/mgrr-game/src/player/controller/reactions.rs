@@ -60,7 +60,8 @@ impl Controller {
         // (`vtable +0x30C`), then the reaction from the hit level.
         use super::super::damage::{self as dmg, HitIn};
         let forced = std::mem::take(&mut self.forced_knockback);
-        self.hp = (self.hp - damage).max(if forced { 1 } else { 0 });
+        // `0x00B94640` (`controller/pad_work.rs`).
+        self.take_damage(damage, if forced { 1 } else { 0 });
         if self.undying && self.hp == 0 {
             self.hp = 1;
             self.lethal_hit = true;
