@@ -100,14 +100,17 @@ impl Controller {
     }
 
     /// The enters: WallPop (`0x00BB29C0`) `0xC0`, `0xC1` for a wall over
-    /// 2 m, once an air time (`+0x507C`); the grabs (`0x00BB2870` /
-    /// `0x00BB2720`) `0xC4` / `0xC5`. All with the collision off. (The pop's
-    /// effect `0x22` with the button held is not ported.)
+    /// 2 m, once an air time (`+0x507C`), and with the run button held EST
+    /// `0x22` (`0x00AA92C0`); the grabs (`0x00BB2870` / `0x00BB2720`) `0xC4` /
+    /// `0xC5`. All with the collision off.
     pub(super) fn start_wall(&mut self, kind: WallKind) {
         let unit = match kind {
             WallKind::Pop => {
                 self.set(Act::WallPop);
                 self.wall_popped = true;
+                // `+0xCF8 & +0xE48`: every caller comes through `wall_candidate`,
+                // which asks for the run button held, so the EST always starts.
+                self.fx.push(FxEvent { est: 0x22, at: FxAt::Root, ctl: None });
                 if self.analysis.wall.height > 2.0 { WALL_POP_UNITS[1] } else { WALL_POP_UNITS[0] }
             }
             WallKind::Over => {

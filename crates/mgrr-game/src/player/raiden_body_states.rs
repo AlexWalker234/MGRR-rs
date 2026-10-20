@@ -493,6 +493,34 @@ pub fn global_exit(g: &mut GlobalWork) {
     g.ctx34 = 0;
 }
 
+// ---------------------------------------------------------------- Idle stop unit
+
+/// The stop pair `0x00BAB310` picks: `GearMax` (8 / 9 with EST `0x20` / `0x21`) or
+/// `GearMin` (10 / 11), the member by the foot phase (`0x00B8AFD0` 3: the first).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StopPair {
+    Max,
+    Min,
+}
+
+/// Original: 0x00BAB310 -- the free-run Idle's stop unit by the state it came from
+/// (`+0x2C`: 10 the Dash, 0x23, 0x25 the short cliff), the gear (context `+0x40`) and
+/// the landing units `0x68` / `0x69` / `0x64` present: `GearMax` from the Dash past gear
+/// 2, from 0x23 or over a landing unit; else `GearMin` from the Dash or the short
+/// cliff; else none (-1).
+pub fn idle_stop_pair(from: i32, gear: i32, landing_present: bool) -> Option<StopPair> {
+    if (from == 10 || from == 0x23 || landing_present) && (gear > 2 || from != 10) {
+        Some(StopPair::Max)
+    } else if from == 0x25 || from == 10 {
+        Some(StopPair::Min)
+    } else {
+        None
+    }
+}
+
+/// The landing units `0x00BAB310` asks about (`0x00A95CE0`).
+pub const IDLE_STOP_LANDING_UNITS: [u32; 3] = [0x68, 0x69, 0x64];
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -704,5 +732,15 @@ mod tests {
         global_exit(&mut g);
         assert!((g.gravity - -9.8 * 5.0 * 0.75).abs() < 1e-4);
         assert_eq!((g.attr2, g.layers_off.as_slice()), (0, &[4u32, 3, 2][..]));
+    }
+
+    #[test]
+    fn idle_stop_pairs() {
+        assert_eq!(idle_stop_pair(10, 3, false), Some(StopPair::Max));
+        assert_eq!(idle_stop_pair(10, 2, true), Some(StopPair::Min));
+        assert_eq!(idle_stop_pair(0x25, 0, false), Some(StopPair::Min));
+        assert_eq!(idle_stop_pair(0x25, 0, true), Some(StopPair::Max));
+        assert_eq!(idle_stop_pair(0x23, 0, false), Some(StopPair::Max));
+        assert_eq!(idle_stop_pair(-1, 3, false), None);
     }
 }

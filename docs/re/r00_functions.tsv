@@ -5811,8 +5811,8 @@
 0x00BA4EC0	partial	Raiden: tower brake 0x38 / tower jump 0x39 (controller/tower_air.rs; camera values and +0x13FC/+0x3EA8.. not ported)
 0x00BA5250	partial	Raiden: tower run action 0x3A (player/controller.rs tower_run)
 0x00BA5D30	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00BA5E90	partial	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BA65D0	partial	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA5E90	partial	Raiden: Sai weapon carry swing / grab hit (carried_object.rs); not live: the Sai weapon object is not ticked (sai_update unwired); 0x00B90310 turn and the +0xB90 placement matrix are host calls
+0x00BA65D0	partial	Raiden: Sai weapon carry swing / grab hit (carried_object.rs); not live: the Sai weapon object is not ticked (sai_update unwired); 0x00B90310 turn and the +0xB90 placement matrix are host calls
 0x00BA6810	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA83B0	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA83F0	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
@@ -5823,7 +5823,7 @@
 0x00BA8B00	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA8BB0	translated	Raiden: repeated small functions (functions.md raiden pass)
 0x00BA8C40	translated	Raiden: repeated small functions (functions.md raiden pass)
-0x00BA8CD0	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
+0x00BA8CD0	translated	Raiden: HighJump enter / update (raiden_high_jump, live via controller/high_jump_wire.rs; proxy +0x1C0/+0x1CC and +0x490 not traced)
 0x00BA8E20	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA8EF0	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA8FF0	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
@@ -5855,9 +5855,9 @@
 0x00BAAA40	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAAAD0	partial	raiden: GlobalStatePl0010 enter: live in Controller::enter (free-run entry: gear +0x40 = 2, +0x507C, gravity x5 incl. NinjaStop; mirror pairs at init; +0x38/+0x3C 0 in body_dash_enter); not: proxy attribute bit 4 (0x008E5270), TLS refcount (middleware)
 0x00BAAF90	partial	raiden: GlobalStatePl0010 exit: live in Controller::enter (leaving the machine: EST 8 stop 0.2, layers 4/3/2 off, gravity x0.75); not: proxy attribute bit 4 off (0x008E5370)
-0x00BAB090	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
+0x00BAB090	translated	Raiden: HighJump enter / update (raiden_high_jump, live via controller/high_jump_wire.rs; proxy +0x1C0/+0x1CC and +0x490 not traced)
 0x00BAB230	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BAB310	partial	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BAB310	translated	Raiden: free-run Idle stop unit (raiden_body_states::idle_stop_pair, live in controller/enter.rs NinjaStop; from Dash / short cliff)
 0x00BAB440	partial	raiden: IdleStatePl0010 enter (unit 5 / 4; out of ZangekiState 0x44 unit 6 + +0x30 = 1: state +0x2C is the previous state id, written by 0x00D82410; not: the 0x00BAB310 unit when >= 0 (+0x34) beyond the NinjaStop case, +0x5080 = 1, DAT_01BEA090 bit 31 stops layers 5 / 4)
 0x00BAB570	translated	raiden: Idle update: sheathe end, unit 5 after a ninja stop
 0x00BAB720	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
@@ -5894,7 +5894,7 @@
 0x00BAEC70	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAED20	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAF6A0	translated	Raiden: repeated small functions (functions.md raiden pass)
-0x00BAF730	partial	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BAF730	partial	Raiden: OvercomeBridge execute (parkour_narrow.rs; push = the 0x00A581B0 path point, fixed b13); not live: no Overcome state / bridge path in the controller
 0x00BAF9C0	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAFC00	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAFCD0	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
@@ -5920,8 +5920,8 @@
 0x00BB1050	translated	raiden: short cliff unit / scale / continuation / stick check
 0x00BB1110	translated	raiden: short cliff unit / scale / continuation / stick check
 0x00BB1260	partial	raiden: CliffOverShort node (nearest child)
-0x00BB14D0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
-0x00BB16F0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
+0x00BB14D0	translated	Raiden: ShortCliffOverJump enter (controller/jump.rs play_cliff_hop + raiden_short_cliff; +0x4170 flag and turn save have no consumer)
+0x00BB16F0	partial	Raiden: ShortCliffOverJump exit: collision back on the end paths; +0x4170 clear, turn restore, node +0x34 stop not modeled
 0x00BB17C0	translated	Raiden: dive roll / slide (player/controller.rs)
 0x00BB1870	translated	Raiden: sliding execute (stick yaw, turn params; calls no foot effects)
 0x00BB1900	translated	Raiden: dive roll / slide (player/controller.rs)
@@ -5946,7 +5946,7 @@
 0x00BB27E0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BB2870	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BB2930	translated	Raiden: wall grabs / wall pop (player/controller.rs)
-0x00BB29C0	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
+0x00BB29C0	translated	Raiden: wall pop / grabs (controller/parkour.rs, tick.rs; EST 0x22 at the pop, the grabs' let-go by the walk limit, foot fx via foot_effects; +0x41B4 consumer not traced)
 0x00BB2AB0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BB2B40	translated	Blade Mode
 0x00BB2BC0	translated	Raiden/Zangeki: ZangekiCut exit (Blade Mode helpers: time scales, hit stop, slot listeners, cut-plane globals)
@@ -6109,14 +6109,14 @@
 0x00BC93E0	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC94A0	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC95C0	translated	Raiden: parkour post-executes (functions.md raiden pass)
-0x00BC9690	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
+0x00BC9690	translated	Raiden: HighJump enter / update (raiden_high_jump, live via controller/high_jump_wire.rs; proxy +0x1C0/+0x1CC and +0x490 not traced)
 0x00BC97C0	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BC9860	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC9930	translated	
 0x00BC9C70	translated	raiden: DashStatePl0010 enter: live in body_dash_enter (27-unit list on base-layer unit, 0x25 short cliff, ctx +0x34 moving -> loop blend 0, start 0x36 + EST 9, sheathe; 0x00BA9990 veto inferred as sheathe running); proxy +0x104/+0x118 / turn save words have no live consumer
 0x00BCA190	partial	Raiden: dive roll post (calls no foot effects; +0x560 fall velocity inferred from the roll displacement)
 0x00BCA480	translated	Raiden: parkour post-executes (functions.md raiden pass)
-0x00BCA620	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
+0x00BCA620	translated	Raiden: HighJump enter / update (raiden_high_jump, live via controller/high_jump_wire.rs; proxy +0x1C0/+0x1CC and +0x490 not traced)
 0x00BCA750	partial	raiden: IdleStatePl0010 execute: live in Act::NinjaStop (body_wire.rs): units 8..11 / +0xB74 gate, window+stick, 0x32/0x19/0x4B requests, +0x5080 -> free-run input leaves to Pl0000 idle, 0x16/0x15 height requests, hip (ledge edge +0x4254/+0x4250, unit 0xD at frame 30, root flag 0x80); not: the turn/parkour request bodies (0x00BB8AE0/0x00BB8DD0 by the controller's own ports)
 0x00BCAA10	partial	Landing [14]: parkour / dash / idle requests
 0x00BCAC70	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
@@ -6133,14 +6133,14 @@
 0x00BCC3A0	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCC490	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCC570	translated	
-0x00BCC5F0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
+0x00BCC5F0	partial	Raiden: ShortCliffOverJump update live (next hop blend by 0x00B824B0, end parkour>FreeFall>Dash/Idle); flag 0x1C -> +0x4170 and unit flag 0x4000 not modeled
 0x00BCC900	partial	Raiden: sliding post (calls no foot effects; airborne via vitals; re-request of the playing end unit inferred)
 0x00BCCAD0	translated	raiden: TurnStatePl0010 update (snap)
 0x00BCCB70	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCCC40	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BCCDC0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BCCEE0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
-0x00BCD000	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
+0x00BCD000	translated	Raiden: wall pop / grabs (controller/parkour.rs, tick.rs; EST 0x22 at the pop, the grabs' let-go by the walk limit, foot fx via foot_effects; +0x41B4 consumer not traced)
 0x00BCD120	translated	Raiden/Zangeki: ZangekiChance init (zangeki_event_rows::chance_init, BGM wired in enter_blade; kind 2 via blade_states::kind_40c8)
 0x00BCD270	translated	raiden: ZangekiChance enter (Blade Mode slow at once, held timer)
 0x00BCD2C0	partial	Raiden/Zangeki: ZangekiChance exit (event_qte_state::chance_exit; velocity clear wired, +0x4058 no port field)
@@ -6164,7 +6164,7 @@
 0x00BD2F70	partial	Blade Mode: exit_blade (ZangekiCtx::exit incl. b8a1d0 reset_work_fields, DAT_01DC08BC, +0x330=0x26 after an event; ExitPlayerFields; guide plane 85def0 / spine a83990 x3 by dropping Blade); missing: d89e60(0x22/0x15) registry, c2ddc0 on DAT_01D616D0 (no manager access), ctx+0x190 vt+8(10,0,0), DAT_01bea9a0, ripper_exit3 inputs
 0x00BD3340	translated	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BD3610	translated	Raiden: state type id
-0x00BD3620	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
+0x00BD3620	translated	Raiden: wall pop / grabs (controller/parkour.rs, tick.rs; EST 0x22 at the pop, the grabs' let-go by the walk limit, foot fx via foot_effects; +0x41B4 consumer not traced)
 0x00BD3730	translated	parkour foot effects (player/foot_fx.rs; +0x59C/+0x5A0 never set in the exe: inert, wired in controller foot_effects)
 0x00BD37F0	translated	parkour foot effects (player/foot_fx.rs; +0x59C/+0x5A0 never set in the exe: inert, wired in controller foot_effects)
 0x00BD3910	translated	parkour foot effects (player/foot_fx.rs; +0x59C/+0x5A0 never set in the exe: inert, wired in controller foot_effects)
@@ -6211,7 +6211,7 @@
 0x00BDC370	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDC910	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDC9E0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
-0x00BDCC40	partial	Raiden: HighJump execute: stop records +0x94/+0x24 (records 1/0 +0x24) and the high-over hold (take-off or <= 1 s) live via raiden_high_jump::note_stop_records / over_hold; flight / turn / wall request by the controller's own copy (same terms), foot fx not
+0x00BDCC40	translated	Raiden: HighJump execute live via raiden_high_jump + controller/high_jump_wire.rs (foot fx via foot_effects)
 0x00BDCEA0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDD120	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BDD2F0	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)
@@ -6220,7 +6220,7 @@
 0x00BDE5D0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE790	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE9A0	translated	
-0x00BDEB40	partial	Raiden: HighJump execute: stop records +0x94/+0x24 (records 1/0 +0x24) and the high-over hold (take-off or <= 1 s) live via raiden_high_jump::note_stop_records / over_hold; flight / turn / wall request by the controller's own copy (same terms), foot fx not
+0x00BDEB40	translated	Raiden: HighJump execute live via raiden_high_jump + controller/high_jump_wire.rs (foot fx via foot_effects)
 0x00BDEE30	documented	JumpStatePl0010: no R-00 input starts it from the free run (C07A90 requests action 5); port code removed
 0x00BDF1A0	partial	raiden: LandingStatePl0010 execute: requests live (unit 100/0x66 Idle, 0x66 Dash; body_wire.rs); hip 0x80 by the ledge edge (+0x4254/+0x4250 = freerun edge) live through layer0_entry_28; foot fx by controller foot_effects
 0x00BDF390	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
@@ -6237,12 +6237,12 @@
 0x00BE0670	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE08F0	translated	
 0x00BE09A0	partial	raiden: free-run Run execute: typed raiden_body_states::run_execute (0xE fall, turn 0.3/30deg, blend param, 0x16 MiddleCatLeap after 1/6 s / 0x15 LowOverJump requests, dash/idle 0x19); not wired: no body Run (0x24) state live (Act::Run is Pl0000's run; the dash release asks Idle)
-0x00BE0C60	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
+0x00BE0C60	translated	Raiden: ShortCliffOverJump execute (parkour turn + stick yaw, 0x00BB9020 release, foot fx live)
 0x00BE0D50	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE0E30	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)
-0x00BE11B0	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
-0x00BE1300	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
-0x00BE1450	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
+0x00BE11B0	translated	Raiden: wall pop / grabs (controller/parkour.rs, tick.rs; EST 0x22 at the pop, the grabs' let-go by the walk limit, foot fx via foot_effects; +0x41B4 consumer not traced)
+0x00BE1300	translated	Raiden: wall pop / grabs (controller/parkour.rs, tick.rs; EST 0x22 at the pop, the grabs' let-go by the walk limit, foot fx via foot_effects; +0x41B4 consumer not traced)
+0x00BE1450	translated	Raiden: wall pop / grabs (controller/parkour.rs, tick.rs; EST 0x22 at the pop, the grabs' let-go by the walk limit, foot fx via foot_effects; +0x41B4 consumer not traced)
 0x00BE1500	partial	Blade Mode: Cut enter (start_slash_line + ZangekiCtx::slash_enter: list +0x178 head/drop, +0x5C4, +0x2F8, slots, cut unit -> CutterObject::place_and_play, deflect, 0x00BB9F50 globals + b93000 cut request); missing: Intercept query not served (no lock-on parts), listener objects / event bus (slot handlers documented), +0x178 pushes 0x00BB98C0 from the requesters (the port pushes the request's line)
 0x00BE18E0	partial	Blade Mode: Cut execute (SlashExec window -> 85c270 datsu_in + bbbef0 zandatsu_slow, +0x3E0 first hit -> frame-60 slow/restore b8bd70, late re-arm (+0x5D8=10, bbc0e0 once +0x5CC<0), +0x500 gate + Zandatsu cancel (b8bd70, b7ab80, bbc0e0 0.1), rumble counter (switch [0x1023] unresolved, 0)); missing: bd5700 plane effect (+0x520 never set in R-00), frame windows clearing +0x2F8 (kind 9), c1c880()+0xC second restore, DAT_01BEA090 test (passed 0)
 0x00BE2090	partial	event set-up

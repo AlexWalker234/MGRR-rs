@@ -68,6 +68,7 @@ mod tower_air;
 pub mod sam_struggle;
 mod tick;
 mod body_wire;
+mod high_jump_wire;
 mod jump;
 mod datsu_exit;
 mod event_arm;
@@ -953,23 +954,12 @@ pub const AIR_STRONG_HOLD: f32 = 0.01;
 /// `Flag0` bit 18 (`0x00A8C760(0x12)`).
 pub const FLAG0_AIR_SINK: u32 = 1 << 18;
 
-/// The high jumps' state (`+0x30` angle, `+0x34` speed, `+0x38` / `+0x3C`
-/// the last horizontal / vertical offsets, `+0x40` may land, `+0x48` time,
-/// `+0x4C` the gravity's accumulated drop, `+0x50` let go, `+0x54` a stop
-/// record seen, `+0x58` the speed scale).
+/// The high jumps' state: the exe's words (`raiden_high_jump::HighJumpWork`), the
+/// turn parameters and the live side's frame data.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct HighJumpWork {
-    pub angle: f32,
-    pub speed: f32,
-    pub x: f32,
-    pub y: f32,
-    pub may_land: bool,
-    pub t: f32,
-    pub drop: f32,
-    pub let_go: bool,
-    /// `+0x54`: an analyzer stop record (`+0x94` / `+0x24`) seen.
-    pub stop_seen: bool,
-    pub scale: f32,
+    pub w: crate::player::raiden_high_jump::HighJumpWork,
+    pub turn: crate::player::raiden_high_jump::Turn,
     /// The air unit `0xB5` plays.
     pub air: bool,
     /// `0xB5` passed frame 8: the wall request was made.

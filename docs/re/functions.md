@@ -6013,3 +6013,17 @@ effect id and `%4` gate are ported; the effect spawn is engine-bound), 0xBDA8A0 
   Slash vetoes: `DAT_01BEA094 |= 0xC0` only in phase p740 (`0x00D68EE0`: P740_START /
   ARMSTRONG / QTE), so 0 in R-00; `0x444` = event (2, 0x444, phase 0) playing
   (`0x00E678D0`, `0x00E7A6E0`; `0x00932720` is a stub returning 0).
+- High jumps live (b13-raiden-parkour-2): `controller/high_jump_wire.rs` runs
+  `raiden_high_jump` enter / update / execute (`0x00BA8CD0` / `0x00BAB090`, `0x00BC9690`
+  / `0x00BCA620`, `0x00BDCC40` / `0x00BDEB40`): the Landing request from the update
+  (no step-direction test), the let-go by the proxy's falling velocity (last frame's
+  flight step), the end by `0x00BB90C0` (`parkour_end_check`). Not traced: the proxy's
+  `+0x1C0` / `+0x1CC` (kept, 0), `+0x490` (phase 0x710 bodies), `0x008E0C00(+0x560)`.
+  Inferred: `0x00A95270(0xB5, 8)` once per jump; `+0x170` / `+0x174` the parkour turn.
+- Short cliff (b13-raiden-parkour-2, `player/raiden_short_cliff.rs`): hops blend 1/30 s
+  (`0x00A95F70`), from the update 0 when the new hop continues the last (`0x00B824B0`:
+  same unit, or up `0x82/83/87/88` / down `0x84/85/89/8A` keyed by a second hop);
+  `0x00BB9020` releases unless the run button is held with the stick past the walk
+  limit; the end asks FreeFall (off the ground, no ground within `+0x160`), Dash / Idle
+  (0x32) and the parkour kind (100, last: it replaces FreeFall). The HighJump and short
+  cliff executes end with the foot-effect tail (now in `foot_effects`).

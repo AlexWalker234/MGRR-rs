@@ -172,22 +172,35 @@ impl Controller {
                         self.start_dash_sheathe(false);
                     }
                 }
-                // Idle after a ninja run (`0x00BAB310`): `GearMax` slides to a
-                // stop (`6014` / `6015` with the dust EST `0x20` / `0x21`),
-                // `GearMin` stops short (`603C` / `603D`), on the foot phase.
-                let id = if self.gear >= 3 {
-                    let id = self.by_foot_phase(anim::NINJA_STOP_MAX);
-                    self.play_id(id, 0.0);
-                    self.fx.push(FxEvent { est: if id == anim::NINJA_STOP_MAX[0] { 0x20 } else { 0x21 }, at: FxAt::Root, ctl: None });
-                    id
-                } else {
-                    let id = self.by_foot_phase(anim::NINJA_STOP_MIN);
-                    self.play_id(id, 0.0);
-                    id
+                // The free-run Idle's stop unit (`0x00BAB310`, `raiden_body_states::
+                // idle_stop_pair`): `GearMax` slides to a stop (`6014` / `6015` with the
+                // dust EST `0x20` / `0x21`), `GearMin` stops short (`603C` / `603D`), on
+                // the foot phase. Its `+0x2C`: 10 out of the Dash, 0x25 out of the short
+                // cliff.
+                use crate::player::raiden_body_states::{idle_stop_pair, StopPair, IDLE_STOP_LANDING_UNITS};
+                let from = match prev {
+                    Act::NinjaRun => 10,
+                    Act::Cliff { long: false } => 0x25,
+                    _ => -1,
+                };
+                let landing = self.unit_id.is_some_and(|u| IDLE_STOP_LANDING_UNITS.contains(&u));
+                let id = match idle_stop_pair(from, self.gear as i32, landing) {
+                    Some(StopPair::Max) => {
+                        let id = self.by_foot_phase(anim::NINJA_STOP_MAX);
+                        self.play_id(id, 0.0);
+                        self.fx.push(FxEvent { est: if id == anim::NINJA_STOP_MAX[0] { 0x20 } else { 0x21 }, at: FxAt::Root, ctl: None });
+                        id as i32
+                    }
+                    Some(StopPair::Min) => {
+                        let id = self.by_foot_phase(anim::NINJA_STOP_MIN);
+                        self.play_id(id, 0.0);
+                        id as i32
+                    }
+                    None => -1,
                 };
                 // `0x00BAB440`: `+0x34` = the stop unit's handle, `+0x30` = 0 (not
                 // out of Blade Mode), the state time from 0.
-                self.idle_w.f34 = id as i32;
+                self.idle_w.f34 = id;
                 self.idle_w.f30 = false;
                 self.idle_w.time = 0.0;
                 self.gear = 2;

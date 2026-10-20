@@ -316,12 +316,11 @@ pub struct BridgeIn {
     pub node_30: u32,
     /// `0x00A54A60(node+8)`.
     pub a54a60: bool,
-    /// Record `+0xC4` / `+0xC8`.
-    pub rec_c4: f32,
-    pub rec_c8: f32,
-    /// The x that `0x00A581B0(0.3, node+8)` writes (not ported; `None` when the
-    /// caller has not computed it).
-    pub path_x: Option<f32>,
+    /// The point `0x00A581B0(&out, 0.3, node +8)` writes: 0.3 m on along the bridge's
+    /// path (`enemy::bezier_path::BezierPath::point_at`). It overwrites the record's
+    /// `+0xC4` / `+0xC8` the buffer held before; `None` for an empty path (the exe
+    /// then pushes a stale word: no push here).
+    pub path_point: Option<V3>,
 }
 
 /// What the OvercomeBridge execute asks for.
@@ -340,8 +339,8 @@ pub struct BridgeExec {
 ///
 /// Turns toward the bridge (record `+0xCC` object, `+0x50`) into `+0x8F4`. While
 /// node `+0x30` is clear: sends 0xF0033, drops the proxy collision flag when
-/// `0x00A54A60` agrees, and pushes (path x, record `+0xC4`, `+0xC8`) through vtable
-/// `+0x6C`. PARTIAL: the path x comes from `0x00A581B0` (not ported).
+/// `0x00A54A60` agrees, and pushes through vtable
+/// `+0x6C`: the point 0.3 m on along the bridge's path (`0x00A581B0`, given in).
 #[allow(dead_code)] // tested pure port; narrow/overcome state classes not wired yet
 pub fn overcome_bridge_execute(
     a: &mut ParkourActor,
@@ -354,9 +353,7 @@ pub fn overcome_bridge_execute(
         if i.a54a60 && a.turn.proxy_collision != 0 {
             a.turn.proxy_collision = 0;
         }
-        if let Some(x) = i.path_x {
-            out.push = Some([x, i.rec_c4, i.rec_c8]);
-        }
+        out.push = i.path_point;
     }
     out
 }
@@ -874,7 +871,7 @@ mod tests {
     fn bridge_execute() {
         let mut a = ParkourActor::default();
         a.turn.proxy_collision = 1;
-        let i = BridgeIn { node_30: 0, a54a60: true, rec_c4: 2.0, rec_c8: 3.0, path_x: Some(1.0) };
+        let i = BridgeIn { node_30: 0, a54a60: true, path_point: Some([1.0, 2.0, 3.0]) };
         let r = overcome_bridge_execute(&mut a, &i, 0.7);
         assert_eq!(r.notify, Some(0xF0033));
         assert_eq!(r.push, Some([1.0, 2.0, 3.0]));

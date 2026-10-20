@@ -67,7 +67,7 @@ impl Controller {
         // (`+0x59C` / `+0x5A0`) is never set in the exe: false here.
         let low_over_jump = self.act == Act::Vault && !self.vault.middle && !self.vault.avoid;
         let wrapped = low_over_jump || self.act == Act::MiddleCatLeap;
-        let parkour = matches!(self.act, Act::DiveRoll | Act::WallPop | Act::WallGrab { .. } | Act::UnevenCliff | Act::CatLeap | Act::MiddleCatLeap | Act::Vault);
+        let parkour = matches!(self.act, Act::DiveRoll | Act::WallPop | Act::WallGrab { .. } | Act::UnevenCliff | Act::CatLeap | Act::MiddleCatLeap | Act::Vault | Act::HighJump { .. } | Act::Cliff { long: false });
         if (parkour && tail_runs(wrapped, held)) || matches!(self.act, Act::NinjaRun | Act::Land) {
             let mut contacts = [false; 4];
             for foot in std::mem::take(&mut self.player.steps_fired) {
@@ -220,18 +220,17 @@ impl Controller {
     /// A short cliff's hop (`0x00BB14D0` / `0x00BCC5F0`): the scale and
     /// rate `1 / scale` within 0.85..1.15, the height scale `|h| /
     /// kBaseHeightOfCliff` (1 below `kSwitchHeightOfShortCliff` unless going
-    /// down), the root motion scaled (scale, height, scale); the node plays
-    /// its child at `scale · 6` (DEVIATION: the nearest child, not the
+    /// down), the root motion scaled (scale, height, scale), blended over 1/30 s
+    /// (from the update: none when it continues the last hop, `0x00B824B0`); the
+    /// node plays its child at `scale · 6` (DEVIATION: the nearest child, not the
     /// blend). The proxy's collision is off.
-    pub(super) fn play_cliff_hop(&mut self, rec: freerun::Cliff, first: bool, fade: f32) {
+    pub(super) fn play_cliff_hop(&mut self, rec: freerun::Cliff, first: bool) {
+        use crate::player::raiden_short_cliff as sc;
         let k = self.lib.constants.clone();
+        let old = self.cliff.unit;
         let unit = self.cliff_short_unit(rec, first);
         let scale = self.cliff_scale(unit, rec.dist);
-        let mut yscale = rec.height / k.freerun("kBaseHeightOfCliff", 1.0);
-        if !(k.freerun("kSwitchHeightOfShortCliff", 0.3) <= rec.height) && rec.signed > -0.3 {
-            yscale = 1.0;
-        }
-        let rate = (1.0 / scale).clamp(0.85, 1.15);
+        let (rate, yscale) = sc::hop_rate_and_lift(scale, rec.height, rec.signed, k.freerun("kSwitchHeightOfShortCliff", 0.3), k.freerun("kBaseHeightOfCliff", 1.0));
         self.cliff.unit = unit;
         if unit == 0x8C || unit == 0x8D {
             let node = CLIFF_SHORT_NODE[(unit - 0x8C) as usize];
@@ -240,34 +239,22 @@ impl Controller {
             self.play_vault_unit(node[i], Vec3::ONE, 0.0);
         } else {
             self.cliff.rate = rate;
+            let fade = sc::hop_blend(first, unit, old) * FRAMES_PER_SECOND;
             if let Some(u) = self.lib.map.get(unit).cloned() {
-                self.play_motion(&u.motion, false, fade, u.start_frame.unwrap_or(0.0), Vec3::new(scale, yscale, scale));
+                if self.play_motion(&u.motion, false, fade, u.start_frame.unwrap_or(0.0), Vec3::new(scale, yscale, scale)) {
+                    self.unit_id = Some(unit);
+                }
             }
         }
         self.vault.collide = false;
     }
 
     /// `HighOverJumpStatePl0010_enter` (`0x00BAB090`) /
-    /// `AnywayHighJumpStatePl0010_enter` (`0x00BA8CD0`): `0xB3`, the
-    /// collision off, the parkour turn; the speed scale `+0x58` 0.8 (its
-    /// init `0x00B81620`, `DAT_0163BAD8`), 0.5 with the wall ahead nearer
-    /// than 1 m; the launch peaking (the record's height, at most 3 m) +
-    /// the radius up after the record's distance (the anyway jump: 3 m and
-    /// 3 m) under the proxy's gravity (free run: the world's × 5).
+    /// `AnywayHighJumpStatePl0010_enter` (`0x00BA8CD0`), run in the exe's form
+    /// (`raiden_high_jump::enter` through `high_jump_wire`).
     pub(super) fn start_high_jump(&mut self, anyway: bool) {
         self.set(Act::HighJump { anyway });
-        // (The anyway jump takes the wall's height only for the `_hvk_4m`
-        // bodies of phase 0x710, `+0x490`: not R-00.)
-        let (dist, h) = if anyway {
-            (3.0, 3.0)
-        } else {
-            (self.analysis.high.dist, self.analysis.high.height.min(3.0))
-        };
-        let (angle, speed) = ballistic_launch(dist, h + freerun::RADIUS, physics::FREERUN_GRAVITY);
-        let near = self.analysis.wall.valid && self.analysis.wall.dist < 1.0;
-        self.high = HighJumpWork { angle, speed, scale: if near { 0.5 } else { 0.8 }, ..Default::default() };
-        self.vault.collide = false;
-        self.play_id(HIGH_JUMP_UNITS[0], 3.0);
+        self.high_jump_enter(anyway);
     }
 
     /// `ShortCliffOverJumpStatePl0010_enter` (`0x00BB14D0`) /
@@ -290,7 +277,7 @@ impl Controller {
             self.root_off = self.analysis.edge.is_some_and(|d| d <= 0.0);
         } else {
             let rec = self.analysis.short_cliff;
-            self.play_cliff_hop(rec, true, 0.0);
+            self.play_cliff_hop(rec, true);
             self.cliff.second = true;
         }
     }
