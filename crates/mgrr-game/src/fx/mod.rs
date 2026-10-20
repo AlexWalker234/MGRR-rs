@@ -785,8 +785,13 @@ impl Effects {
     /// started.
     pub fn attr_effect(&mut self, call: u32, attr: Option<u32>, object: &str, transform: Mat4) -> bool {
         let Some(attrs) = self.attrs.clone() else { return false };
+        // `0x009E5FD0` finds the call, runs its `FrameCallBan` (an accepted
+        // request resets the timer) and only then looks for the entry.
+        if !attrs.calls.contains_key(&call) || !self.attr_call_allowed(call) {
+            return false;
+        }
         let Some(e) = attrs.entry(call, attr, object) else { return false };
-        if e.data.is_empty() || !self.attr_call_allowed(call) {
+        if e.data.is_empty() {
             return false;
         }
         let Some(p) = (if e.data == "core" { Some(mgrr_fx::CORE_PACK) } else { self.lib.packs.iter().position(|p| p.name.contains(&e.data)) }) else { return false };

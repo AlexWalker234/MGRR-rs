@@ -1124,7 +1124,7 @@
 0x008D90B0	replaced	Engine: Math and containers
 0x008D93A0	documented	Engine: Loaders and resources
 0x008D9490	replaced	Engine: Math and containers
-0x008DCE10	partial	Engine: Effect controller / effect start-stop
+0x008DCE10	partial	Engine: scene setup effect part (Effects::scene_setup_effects); missing: 0x00D89E60, 0x00A00A60, 0x00C1BD10 vcalls, objects 0xF0033..36 +0x364 bit 1, +0x304 calls
 0x008E0A30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AA0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -2484,10 +2484,10 @@
 0x009D4730	translated	Engine: Effect controller / effect start-stop
 0x009D4750	translated	Engine: Effect controller / effect start-stop
 0x009D4780	translated	Engine: Effect controller / effect start-stop
-0x009D5B00	partial	Engine: effect object enable test (AR bits ported: esp::ar_hides)
-0x009D5EA0	partial	Engine: Effect controller / effect start-stop
-0x009D5F00	partial	Engine: Effect controller / effect start-stop
-0x009D5F80	partial	Engine: Effect controller / effect start-stop
+0x009D5B00	partial	Engine: effect enable test (mgrr_fx::esp_enable::enable_test full port); missing: sim::step feeds only AR, pause test 0x009D58F0 unported
+0x009D5EA0	partial	Engine: effect frame hooks (fx::frame, pure ports); missing: callees 0x00F80F10, pool vtable +0x10, 0x00EC8050, 0x00F40EF0/0x00F40F60/0x00F40F20, 0x00EC6FF0 not wired
+0x009D5F00	partial	Engine: effect frame hooks (fx::frame, pure ports); missing: callees 0x00F80F10, pool vtable +0x10, 0x00EC8050, 0x00F40EF0/0x00F40F60/0x00F40F20, 0x00EC6FF0 not wired
+0x009D5F80	partial	Engine: effect frame hooks (fx::frame, pure ports); missing: callees 0x00F80F10, pool vtable +0x10, 0x00EC8050, 0x00F40EF0/0x00F40F60/0x00F40F20, 0x00EC6FF0 not wired
 0x009D6140	translated	Engine: EspControllerBullet dtor (fx::frame::bullet_delete over esp_controller::hitstrip_dtor)
 0x009DBCF0	translated	Engine: Hit / attack volumes and collision queries
 0x009DBD40	translated	Engine: Hit / attack volumes and collision queries
@@ -2498,12 +2498,12 @@
 0x009E02A0	translated	Engine: Effect controller / effect start-stop
 0x009E5D90	partial	attr effect matrix: hit frame + position, scale 1 (enemy/gun.rs hit_matrix; record frame inferred)
 0x009E5E80	partial	Engine: Hit / attack volumes and collision queries
-0x009E5FD0	partial	Effects: EffectAttr requests (FrameCallBan, call entry)
+0x009E5FD0	partial	Effects: EffectAttr call lookup + FrameCallBan (ban before entry lookup, fx::Effects::attr_effect); missing: fallbacks 0x009DC560 / 0x009E5E80 not compared
 0x009E7B70	replaced	Engine: Math and containers
 0x009E85D0	translated	Engine: Effect controller / effect start-stop
-0x009EC4B0	partial	Effects: EffectAttr requests (FrameCallBan, call entry)
+0x009EC4B0	partial	Effects: EffectAttr request; missing: +0x44 from player +0x4BC, attr 0x13 override (0x009F9350/93B0 + DAT_01BEA060&0x40), entry +0x14 threshold vs +0x40, once-latch DAT_01B78850 for call DAT_0188F5E0
 0x009EC6B0	translated	Engine: Hit / attack volumes and collision queries
-0x009F26B0	partial	Effects: EffectAttr requests (FrameCallBan, call entry)
+0x009F26B0	partial	Effects: EffectAttr request (cut faces); missing: +0x44/+0x3C defaults, attr 0x13 override, call-0 object dedupe list 0x01B7A974 + latch DAT_01B78850, threshold +0x14
 0x009F79C0	translated	Engine: Object base
 0x009F7A90	documented	Engine: Object base
 0x009F7B80	documented	Engine: Object base
