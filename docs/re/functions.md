@@ -4711,15 +4711,15 @@ Havok internals `replaced` (the port uses Rapier).
 
 | Address | Status | What it does |
 |---|---|---|
-| `0x009CE370` | documented | empty |
-| `0x009CE380` | documented | empty |
-| `0x009CE390` | documented | empty |
-| `0x009CE4A0` | documented | copy the current light area's colours (three 0x18-byte sets) into the effect light work |
-| `0x009CF0E0` | documented | the effect manager getter (its result is the `this` of `0x00F430B0` in `0x00DFFCD0` / `0x00DFFD60`; the earlier "empty" note was wrong) |
-| `0x009CF0F0` | documented | effect system per-frame hook (`0x00F40EA0` when active) |
-| `0x009CF300` | documented | `EspControllerBullet` destructor body |
-| `0x009D18A0` | documented | effect controller `+0x44` = value (~12 callers) |
-| `0x009D18F0` | documented | effect controller flag bit set / clear (bitset `+0x30`) |
+| `0x009CE370` | translated (`game_sys2.rs`) | empty |
+| `0x009CE380` | translated (`game_sys2.rs`) | empty |
+| `0x009CE390` | translated (`game_sys2.rs`) | empty |
+| `0x009CE4A0` | translated (`game_sys2.rs`) | copy the current light area's colours (three 0x18-byte sets) into the effect light work |
+| `0x009CF0E0` | translated (`game_sys2.rs`) | the effect manager getter (its result is the `this` of `0x00F430B0` in `0x00DFFCD0` / `0x00DFFD60`; the earlier "empty" note was wrong) |
+| `0x009CF0F0` | translated (`game_sys2.rs`) | effect system per-frame hook (`0x00F40EA0` when active) |
+| `0x009CF300` | replaced | `EspControllerBullet` destructor body |
+| `0x009D18A0` | translated (`game_sys2.rs`) | effect controller `+0x44` = value (~12 callers) |
+| `0x009D18F0` | translated (`game_sys2.rs`) | effect controller flag bit set / clear (bitset `+0x30`) |
 | `0x009D4730` | documented | `cEspControler` +4: stop all and release |
 | `0x009D4750` | translated | `cEspControler` +8: flag → stop every (`0x00EAA750`) else stop all but 0x8000 (`0x00EAA6E0`); `Effects::controller_stop` |
 | `0x009D4780` | translated | `cEspControler` +0xC: `+0x68` = 0; Port: `fx::frame::EspControlerWords::clear_68` |
@@ -4743,22 +4743,22 @@ Havok internals `replaced` (the port uses Rapier).
 
 | Address | Status | What it does |
 |---|---|---|
-| `0x009C9410` | documented | empty |
+| `0x009C9410` | translated (`game_sys2.rs`) | empty |
 | `0x009C9490` | documented | BGM director: post `bgm_p%03x_statusSB_stealth` once when the director is in state 7 |
 | `0x009C94E0` | documented | BGM director: post `bgm_p%03x_statusSB_battle` once when in state 7 |
-| `0x009CA1B0` | documented | SE table lookup for a collision pair: by the object id / material, the object class groups (stage / enemy / weapon tables), id 0x700000 the stage; the matching or a default record |
-| `0x009CAB20` | documented | collision SE rule: first record whose masked id / material / attribute match |
-| `0x009CABD0` | documented | collision SE rule (second table): masked id / attribute match |
-| `0x009CAE00` | documented | collision SE request reset |
-| `0x009CB4F0` | documented | play the collision SE for a contact (rule found for the phase's material set; DLC alternate id; position, warning when the event fails) |
+| `0x009CA1B0` | translated (`collision_se.rs`) | SE table lookup for a collision pair: by the object id / material, the object class groups (stage / enemy / weapon tables), id 0x700000 the stage; the matching or a default record |
+| `0x009CAB20` | translated (`collision_se.rs`) | collision SE rule: first record whose masked id / material / attribute match |
+| `0x009CABD0` | translated (`collision_se.rs`) | collision SE rule (second table): masked id / attribute match |
+| `0x009CAE00` | translated (`collision_se.rs`) | collision SE request reset |
+| `0x009CB4F0` | translated (`collision_se.rs`) | play the collision SE for a contact (rule found for the phase's material set; DLC alternate id; position, warning when the event fails) |
 | `0x009CB5A0` | documented | set the BGM volume option: Wwise bus volume and the movie volume from the dB table `DAT_0188F4E8` (−96.3 below 0) |
 | `0x009CB610` | documented | set the SE volume option (same table) |
 | `0x009CB680` | documented | set the voice volume option (same table, movie voice) |
-| `0x009CB9F0` | documented | footstep SE id by object, attribute and material (`SeFootstep` tables) |
-| `0x009CBA50` | documented | collision SE id by the two objects' classes, with a 0x200-entry cooldown table (one sound per pair; flags: needs a hit, not the same class) |
-| `0x009CC2E0` | documented | collision sound between two contact bodies: each side's SE (`0x009CBA50`) posted at its object |
-| `0x009CC420` | documented | collision sound (thunk; caller the contact listener `0x0092F1C0`) |
-| `0x009D1F40` | documented | hit sound request from a hit record (attacker / target / attribute / position or bone) (`0x009CB4F0`) |
+| `0x009CB9F0` | translated (`collision_se.rs`) | footstep SE id by object, attribute and material (`SeFootstep` tables) |
+| `0x009CBA50` | translated (`collision_se.rs`) | collision SE id by the two objects' classes, with a 0x200-entry cooldown table (one sound per pair; flags: needs a hit, not the same class) |
+| `0x009CC2E0` | translated (`collision_se.rs`) | collision sound between two contact bodies: each side's SE (`0x009CBA50`) posted at its object |
+| `0x009CC420` | translated (`collision_se.rs`) | collision sound (thunk; caller the contact listener `0x0092F1C0`) |
+| `0x009D1F40` | translated (`collision_se.rs`) | hit sound request from a hit record (attacker / target / attribute / position or bone) (`0x009CB4F0`) |
 | `0x00DECB40` | replaced | sound manager settings defaults (0x40 / 0x80 / 0x100 / 0x200 counts, 0x20000 bytes) |
 | `0x00DECB90` | replaced | empty |
 | `0x00DECCA0` | replaced | Wwise id of a string (FNV-1 of the lowercase name, `AK::SoundEngine::GetIDFromString`) |
@@ -4860,7 +4860,7 @@ Havok internals `replaced` (the port uses Rapier).
 
 | Address | Status | What it does |
 |---|---|---|
-| `0x009CA8A0` | documented | attack table lookup and apply (vfuncs +0x9C / +0xE8) |
+| `0x009CA8A0` | translated (`collision_se.rs`) | attack table lookup and apply (vfuncs +0x9C / +0xE8) |
 | `0x009D1E40` | documented | object ids with no hit sound (0xD000F, 0xD0080, 0xD0084/5, 0xD00CD, 0xD00ED, 0xD0171, 0xD017B, 0xD01F1/2, 0xD0226, 0xD0315/6, 0xD0504, 0xD00E6/7, 0xD00EE, 0xE0084..0xE0086) |
 | `0x009DBCF0` | documented | hit record reset (~70 callers) |
 | `0x009DBD40` | documented | hit record: target class `+0x44` and room `+0x20` from an object |
@@ -4905,7 +4905,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x008E26E0` | documented | `CharacterControl`: set the layer group (`+0x100`, high word of the filter), recursively (~32 callers) |
 | `0x008E2760` | documented | `CharacterControl`: `+0x10` = 2 when `+0x16C` bit 3 |
 | `0x008E28A0` | replaced | default `hkpCharacterProxyCinfo` value at `+0x5C` (keep distance 0.05) |
-| `0x008E29C0` | documented | set a stored vector `+0x70` on the proxy's data |
+| `0x008E29C0` | translated (`char_control_queries.rs`) | set a stored vector `+0x70` on the proxy's data |
 | `0x008E29F0` | documented | `CharacterControl`: `+0x16C` bit 0 |
 | `0x008E2FE0` | replaced | `hkpCharacterRigidBodyCinfo` defaults: mass 100, max force 1000, max slope 60°, friction 0, up (0, 1, 0), max linear velocity 20, allowed penetration −0.1 / 10, 0.5, 0.1, quality 0xA0FF0000 |
 | `0x008E3C10` | documented | `CharacterControl` clear (~317 callers): flag bit 0, release the ray, filter to layer 0x1F, zero velocity, `+0x10C` / `+0x120` / `+0x124` = 0, recursively |
@@ -4932,54 +4932,54 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x008E90C0` | documented | create the rigid-body character form: `hkpCharacterRigidBodyCinfo` defaults (`0x008E2FE0`) with up = −gravity, max slope 70° (1.2217), 0.02, the shape's `+0x10` = 0.2; `CharacterRigidBody` + listener; filter word / owner set |
 | `0x008EA0B0` | documented | `ContactPointCollector`: stop collecting at 32 points |
 | `0x008EA110` | replaced | `ContactPointCollector` destructor (Havok collector) |
-| `0x008EAC10` | documented | "CharacterControl::checkClosestPoints" / "checkSafeSpace": a temporary phantom of the proxy shape at a position (optionally lowered by the keep distance); every closest point pushes the position out along its normal by its distance; the pushed position out; 1 when any contact |
-| `0x008EAF70` | documented | "CharacterControl::checkLinearCast": cast the proxy shape from its position to a target (`0x009062F0`); the first hit's fraction gives the reachable object position (`0x008E4020`); 0 and the full target when clear (~26 callers) |
-| `0x008EB9C0` | documented | `CharacterControl`: create its point collectors (two `CharacterControlPointCollector`, one `ContactPointCollector`) |
+| `0x008EAC10` | translated (`char_control_queries.rs`) | "CharacterControl::checkClosestPoints" / "checkSafeSpace": a temporary phantom of the proxy shape at a position (optionally lowered by the keep distance); every closest point pushes the position out along its normal by its distance; the pushed position out; 1 when any contact |
+| `0x008EAF70` | translated (`char_control_queries.rs`) | "CharacterControl::checkLinearCast": cast the proxy shape from its position to a target (`0x009062F0`); the first hit's fraction gives the reachable object position (`0x008E4020`); 0 and the full target when clear (~26 callers) |
+| `0x008EB9C0` | translated (`char_control_queries.rs`) | `CharacterControl`: create its point collectors (two `CharacterControlPointCollector`, one `ContactPointCollector`) |
 | `0x008EBAF0` | replaced | `CharacterControlPointCollector` destructor |
-| `0x008EBCD0` | documented | `CharacterControl` create: layer `+0x110` / group `+0x100`, phantom proxy (`0x008E8420`) or rigid-body form (`0x008E90C0`, flag 4 of `+0x16C`); owner `+0xF0`; gravity `+0xF4` = world gravity y × 5; velocity pointer `+0xD0` → `+0xC0`; up (0, 1, 0) `+0x140`; position `+0xA0` and proxy position `+0x90`; collectors; optional registration in the controller list `DAT_01B35D9C` (flag 2) |
-| `0x008EC660` | documented | create an object's `CharacterControl` at its position with its room (`0x008EBEC0`; ~60 callers) |
-| `0x008ED304` | documented | any collidable in a list (vfunc +0xC / +0x14) that is a phantom (`0x00916340`) → out flag |
-| `0x008ED474` | documented | bodies of a collection whose name matches: enable / disable each (`0x00916370` / `0x0091A8B0`), optionally the first only; returns the count |
-| `0x008ED654` | documented | bodies whose name matches: all active (`0x009163A0`), or the first |
-| `0x008F01E0` | documented | `RigidBodyCollision`: set every body to collision layer 0x1F (`0x00915C00`) |
-| `0x008F03A0` | documented | `RigidBodyCollision`: set / clear attribute word 10 bits on every body (~25 callers) |
-| `0x008F0450` | documented | `RigidBodyCollision`: set / clear attribute word 10 bits on the bodies with a name |
-| `0x008F0EA0` | documented | world step helper (`0x00904650` on the physics world `DAT_01885D20`) |
-| `0x008F0F00` | documented | world: optional `0x00904680`, then `0x00904370` |
-| `0x008F0FA0` | documented | `RigidBodyCollision`: the `_param.bxm` filter bits onto each body (`0x0091D410`) |
-| `0x008F1040` | documented | `RigidBodyCollision`: `0x00917F30` on each body |
-| `0x008F12D0` | documented | `RigidBodyCollision`: `0x0091D480` on each body |
-| `0x008F1600` | documented | `RigidBodyCollision`: OR collision attribute bits on each body (`0x00917BD0`; ~75 callers) |
-| `0x008F18C0` | documented | `RigidBodyCollision`: clear collision attribute bits on each body (`0x00917CF0`; ~38 callers) |
-| `0x008F1F80` | documented | `RigidBodyCollision`: remove its physics system from the world (`HkRemovePhysicsSystem` command), `+0x14` = 0 (~67 callers) |
-| `0x008F2390` | documented | set a body's motion: 0 dynamic (motion type 1; its bone flag 4), 1 keyframed (4; bone flag cleared), 2 type 3, else 5 (fixed); the bone from the body's word `+0x40` (−1 = the object) |
-| `0x008F2440` | documented | motion type on the bodies with an id (optionally the first only) |
-| `0x008F2520` | documented | motion type on the bodies with a name (not `DAT_016416FA`) |
-| `0x008F2630` | documented | `RigidBodyCollision`: flag every body's bone 0x100 and remove the constraints of one body |
-| `0x008F2A60` | documented | make a body dynamic (bone flag 4) |
-| `0x008F2B00` | documented | bodies with an id → dynamic |
-| `0x008F2B20` | documented | bodies with a name → dynamic |
-| `0x008F2CD0` | documented | `RigidBodyCollision`: every body quality type 4 (attribute word 0xE = 4); with the flag: friction 1, restitution 1, max linear 200, max angular 160 (~76 callers) |
-| `0x008F2EA0` | documented | `RigidBodyCollision`: every body quality type 5 |
-| `0x008F3030` | documented | make a body keyframed (bone flag 4 cleared) |
-| `0x008F30E0` | documented | bodies with an id → keyframed |
+| `0x008EBCD0` | translated (`char_control_queries.rs`) | `CharacterControl` create: layer `+0x110` / group `+0x100`, phantom proxy (`0x008E8420`) or rigid-body form (`0x008E90C0`, flag 4 of `+0x16C`); owner `+0xF0`; gravity `+0xF4` = world gravity y × 5; velocity pointer `+0xD0` → `+0xC0`; up (0, 1, 0) `+0x140`; position `+0xA0` and proxy position `+0x90`; collectors; optional registration in the controller list `DAT_01B35D9C` (flag 2) |
+| `0x008EC660` | translated (`char_control_queries.rs`) | create an object's `CharacterControl` at its position with its room (`0x008EBEC0`; ~60 callers) |
+| `0x008ED304` | translated (`rigid_body_collision.rs`) | any collidable in a list (vfunc +0xC / +0x14) that is a phantom (`0x00916340`) → out flag |
+| `0x008ED474` | translated (`rigid_body_collision.rs`) | bodies of a collection whose name matches: enable / disable each (`0x00916370` / `0x0091A8B0`), optionally the first only; returns the count |
+| `0x008ED654` | translated (`rigid_body_collision.rs`) | bodies whose name matches: all active (`0x009163A0`), or the first |
+| `0x008F01E0` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: set every body to collision layer 0x1F (`0x00915C00`) |
+| `0x008F03A0` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: set / clear attribute word 10 bits on every body (~25 callers) |
+| `0x008F0450` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: set / clear attribute word 10 bits on the bodies with a name |
+| `0x008F0EA0` | replaced | world step helper (`0x00904650` on the physics world `DAT_01885D20`) |
+| `0x008F0F00` | replaced | world: optional `0x00904680`, then `0x00904370` |
+| `0x008F0FA0` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: the `_param.bxm` filter bits onto each body (`0x0091D410`) |
+| `0x008F1040` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: `0x00917F30` on each body |
+| `0x008F12D0` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: `0x0091D480` on each body |
+| `0x008F1600` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: OR collision attribute bits on each body (`0x00917BD0`; ~75 callers) |
+| `0x008F18C0` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: clear collision attribute bits on each body (`0x00917CF0`; ~38 callers) |
+| `0x008F1F80` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: remove its physics system from the world (`HkRemovePhysicsSystem` command), `+0x14` = 0 (~67 callers) |
+| `0x008F2390` | translated (`rigid_body_collision.rs`) | set a body's motion: 0 dynamic (motion type 1; its bone flag 4), 1 keyframed (4; bone flag cleared), 2 type 3, else 5 (fixed); the bone from the body's word `+0x40` (−1 = the object) |
+| `0x008F2440` | translated (`rigid_body_collision.rs`) | motion type on the bodies with an id (optionally the first only) |
+| `0x008F2520` | translated (`rigid_body_collision.rs`) | motion type on the bodies with a name (not `DAT_016416FA`) |
+| `0x008F2630` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: flag every body's bone 0x100 and remove the constraints of one body |
+| `0x008F2A60` | translated (`rigid_body_collision.rs`) | make a body dynamic (bone flag 4) |
+| `0x008F2B00` | translated (`rigid_body_collision.rs`) | bodies with an id → dynamic |
+| `0x008F2B20` | translated (`rigid_body_collision.rs`) | bodies with a name → dynamic |
+| `0x008F2CD0` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: every body quality type 4 (attribute word 0xE = 4); with the flag: friction 1, restitution 1, max linear 200, max angular 160 (~76 callers) |
+| `0x008F2EA0` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: every body quality type 5 |
+| `0x008F3030` | translated (`rigid_body_collision.rs`) | make a body keyframed (bone flag 4 cleared) |
+| `0x008F30E0` | translated (`rigid_body_collision.rs`) | bodies with an id → keyframed |
 | `0x008F32A0` | translated (`collision_layers::stage_body_layer`; the player proxy's sweeps and contacts skip bodies whose layer the group filter keeps apart from layer 6, so `FlagValue` 0x20000/0x40000/0x400000/0x800/0x2000000 (0x1B), 0x4000 (0x16) and 0x200 (2) bodies don't block Raiden; rays still see them) | body collision layer by its material: 1, or 0xB for some shapes; the material's layer (`0x008FD4D0`); `buran_wall` bodies → layer 0x1F and attribute bit 31; the layer group from the object |
-| `0x008F33D0` | documented | "applyTransformFromObject": a body's transform from its bone (or the object; Euler order 5) (`0x00918520`) |
-| `0x008F3840` | documented | "setAllTransform" for bodies driving bones: the bone's matrix from the body (`+0x120` rotation), bone flags 4 / 2; the object's root scaled by `+0x70` |
-| `0x008F3970` | documented | `RigidBodyCollision`: motion type on every body |
-| `0x008F3C70` | documented | `RigidBodyCollision`: all bodies dynamic |
-| `0x008F3C80` | documented | `RigidBodyCollision`: all bodies keyframed |
-| `0x008F3CB0` | documented | `RigidBodyCollision`: all bodies placed from their bones (~90 callers) |
-| `0x008F40F0` | documented | `RigidBodyCollision`: sync bodies and bones both ways by each body's flag `+0xE8` (~31 callers) |
-| `0x008F4670` | documented | `RigidBodyCollision` constructor (~81 callers) |
-| `0x008F46D0` | documented | `RigidBodyCollision` destructor body |
+| `0x008F33D0` | translated (`rigid_body_collision.rs`) | "applyTransformFromObject": a body's transform from its bone (or the object; Euler order 5) (`0x00918520`) |
+| `0x008F3840` | translated (`rigid_body_collision.rs`) | "setAllTransform" for bodies driving bones: the bone's matrix from the body (`+0x120` rotation), bone flags 4 / 2; the object's root scaled by `+0x70` |
+| `0x008F3970` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: motion type on every body |
+| `0x008F3C70` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: all bodies dynamic |
+| `0x008F3C80` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: all bodies keyframed |
+| `0x008F3CB0` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: all bodies placed from their bones (~90 callers) |
+| `0x008F40F0` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision`: sync bodies and bones both ways by each body's flag `+0xE8` (~31 callers) |
+| `0x008F4670` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision` constructor (~81 callers) |
+| `0x008F46D0` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision` destructor body |
 | `0x008F4760` | documented | `RigidBodyCollision` add an object's body (caller `0x008F6410`): attribute words (4 = 1, 0xE = quality `+0xE8`, three shape values `+0x8C..+0x94`, bit 0x200000 of 0xC), its material / layer (`0x008F92A0`, `0x008F8C50`, `0x008F32A0`), scaled by the object's scale `+0x70` (`0x00927840`), its bone id (vfunc +0x20) in word 0x10, word 0x20 a material id; placed at the bone (rotation as a quaternion, the offset scaled about the object's position); added with 1.5 (`0x01271CB0`) |
 | `0x008F4FE0` | documented | `RigidBodyCollision` add a body without a bone (word 0x10 = −1): same attributes, placed at the object's position / rotation (Z·Y·X) |
 | `0x008F5990` | documented | `RigidBodyCollision` keyframed step (~14 callers): for each body the target transform from its bone (or the object; bones 0xFFF skipped) over the frame time (dt × 1/60, `0x008FA810`), then applies the computed linear / angular velocities (vfuncs +0x40 / +0x44) |
 | `0x008F5CD0` | documented | place one body at its bone (or the object), as a quaternion (`0x00918520`) |
 | `0x008F6410` | documented | `RigidBodyCollision` create from an `_col.hkx` resource (~81 callers): load the physics data (vfunc +0x18), the owner `+0x34`; each body: its attribute block (`0x008F8AC0`, every word reset), a body record; bone-driven (`+0x30` = 0, `0x008F4760`) or object-bound (1 / −1 for bone 0xFFF, `0x008F4FE0`, warning for unknown ids); place from the bones; vfunc +0x88 unless the object id is in `0x009F9320`; world refresh |
-| `0x008F71E0` | documented | "mappingHk2Parts": bones follow their bodies (the object root from bodies with id −1; bones 0xFFF skipped; warning when a bone is missing); bodies flagged in word 2 bit 0 are placed from the bone instead |
-| `0x008F7700` | documented | `RigidBodyCollision` bodies → bones by mode `+0x30`: 0 all (`0x008F71E0`), 1 the first body only ("mappingHk2PartsNullOnly") (~15 callers) |
+| `0x008F71E0` | translated (`rigid_body_collision.rs`) | "mappingHk2Parts": bones follow their bodies (the object root from bodies with id −1; bones 0xFFF skipped; warning when a bone is missing); bodies flagged in word 2 bit 0 are placed from the bone instead |
+| `0x008F7700` | translated (`rigid_body_collision.rs`) | `RigidBodyCollision` bodies → bones by mode `+0x30`: 0 all (`0x008F71E0`), 1 the first body only ("mappingHk2PartsNullOnly") (~15 callers) |
 | `0x008F7780` | documented | the owner process of a collidable (`0x008F7F80`) (~140 callers) |
 | `0x008F7F00` | documented | set a collidable's owner handle (attribute block `+0xAC`) |
 | `0x008F7F80` | documented | a collidable's owner handle, resolved |
@@ -5013,20 +5013,20 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00983FD0` | documented | unregister a callback node by owner (list `+0x11C`, lock `+0x118`) |
 | `0x009841C0` | documented | unregister a callback node by owner (list `+0x19C`, lock `+0x198`) |
 | `0x00987DD0` | documented | post a message to an object's queue (free node, warning when the pool is empty) |
-| `0x009880B0` | documented | stage navigation object: the model's `nr_navi_obj` mesh (hidden, flag 0x10, its batches flagged 0x80000) queued as a navigation mesh source (max 128; warning when full) (caller `BehaviorBgBase` init `0x00AA94C0`) |
-| `0x009C3BA0` | documented | empty |
+| `0x009880B0` | translated (`game_sys2.rs`) | stage navigation object: the model's `nr_navi_obj` mesh (hidden, flag 0x10, its batches flagged 0x80000) queued as a navigation mesh source (max 128; warning when full) (caller `BehaviorBgBase` init `0x00AA94C0`) |
+| `0x009C3BA0` | translated (`game_sys2.rs`) | empty |
 | `0x009C3E30` | documented | save work: clear a section (0 story / stats, 1 / 2 the two extra blocks), common fields reset |
 | `0x009C4020` | documented | save work: clear the counters `+0x9CC..+0xA68` |
 | `0x009C4120` | documented | save work: clear the possession block by part (0 all, 1 / 2 the sub-ranges from `0x0094A8E0`) with slot ids −1 |
-| `0x009C42F0` | documented | default PC key config: W S A D, Tab, Space, mouse 1 / 2, 0x9F / 0x9B, F R E C Q, 1 2 3, 0x91, mouse 4, X Z, mouse 1 |
+| `0x009C42F0` | translated (`game_sys2.rs`) | default PC key config: W S A D, Tab, Space, mouse 1 / 2, 0x9F / 0x9B, F R E C Q, 1 2 3, 0x91, mouse 4, X Z, mouse 1 |
 | `0x009C44E0` | documented | copy a save block out by kind (0 profile / name, 1 0x30 bytes, 2 0x1800, 3 0x3D0) |
 | `0x009C4980` | documented | copy a save work by section mask (1 all but options, 4 stats with the play-time sum capped at 9 999 999, 5 story + stats, 6 options, 7 story) |
-| `0x009C4B00` | documented | set the current mission result kind `DAT_01B762B8` |
-| `0x009C4B40` | documented | difficulty of a phase: 0xE02 → 3, 0xE03 → 4, 0xE40 → 1; the 0xC71..0xC75 / 0xD71..0xD75 VR phases follow difficulty 3 / 4; 0xC75 → 0; DLC / VR checks (`0x00A4A3D0` / `0x00A4A320` / `0x00A4A350`) → 1 / 2; else the chosen difficulty `DAT_01B76230` |
-| `0x009C4BF0` | documented | difficulty of the current phase (~60 callers) |
+| `0x009C4B00` | translated (`game_sys2.rs`) | set the current mission result kind `DAT_01B762B8` |
+| `0x009C4B40` | translated (`game_sys2.rs`) | difficulty of a phase: 0xE02 → 3, 0xE03 → 4, 0xE40 → 1; the 0xC71..0xC75 / 0xD71..0xD75 VR phases follow difficulty 3 / 4; 0xC75 → 0; DLC / VR checks (`0x00A4A3D0` / `0x00A4A320` / `0x00A4A350`) → 1 / 2; else the chosen difficulty `DAT_01B76230` |
+| `0x009C4BF0` | translated (`game_sys2.rs`) | difficulty of the current phase (~60 callers) |
 | `0x009C5300` | documented | scale a colour by the brightness option (`DAT_01B6EFC0` × 0.2) |
-| `0x009C5530` | documented | story chapter of a save: phase 0xCxx → 8, 0xDxx → 9, else the high nibble of the checkpoint phase (`+0x7490`) 0..7, 0xA00 → 0 |
-| `0x009C5600` | documented | Easy assist flag `DAT_01B76234` when the current phase uses the chosen difficulty |
+| `0x009C5530` | translated (`game_sys2.rs`) | story chapter of a save: phase 0xCxx → 8, 0xDxx → 9, else the high nibble of the checkpoint phase (`+0x7490`) 0..7, 0xA00 → 0 |
+| `0x009C5600` | translated (`game_sys2.rs`) | Easy assist flag `DAT_01B76234` when the current phase uses the chosen difficulty |
 | `0x009C56D0` | documented | save summary: chapter, play time in seconds, counts of collected items (> 2) in two groups, `+0x7250` |
 | `0x009C66E0` | documented | options defaults: volumes 10 / 10 / 10, 5 / 5, display mode, the key config |
 | `0x009C6770` | documented | apply options: the player's camera settings, flags 0x800000 / 0x400000 of `DAT_01BEA094`, BGM / SE / voice volumes (×0.1) |
@@ -5045,9 +5045,9 @@ Havok internals `replaced` (the port uses Rapier).
 
 | Address | Status | What it does |
 |---|---|---|
-| `0x0099A2E0` | documented | `DAT_01B3922C` set (a game mode flag read by the player / pause code) |
-| `0x009CD310` | documented | bit of the flag set `DAT_01BEA080` |
-| `0x009CEF70` | documented | bit of the flag set `DAT_01BEA09C` |
+| `0x0099A2E0` | translated (`game_sys2.rs`) | `DAT_01B3922C` set (a game mode flag read by the player / pause code) |
+| `0x009CD310` | translated (`game_sys2.rs`) | bit of the flag set `DAT_01BEA080` |
+| `0x009CEF70` | translated (`game_sys2.rs`) | bit of the flag set `DAT_01BEA09C` |
 
 ### Items and possessions
 
@@ -5422,21 +5422,21 @@ Havok internals `replaced` (the port uses Rapier).
 
 | Address | Status | What it does |
 |---|---|---|
-| `0x009827A0` | documented | mouse hit test against a UI rectangle (`+0x18..+0x24`, when `+8` bit 0) |
-| `0x00982AB0` | documented | mouse button state of a UI hit area: hover → press (left 1 / right 3) → held 2 / 4, released |
-| `0x00982BF0` | documented | mouse drag direction of a UI hit area (beyond a threshold: 3 / 4 horizontal, 1 / 2 vertical) |
-| `0x00982F00` | documented | UI hit area by id → its state |
-| `0x009832C0` | documented | UI mouse input per frame: cursor history, each hit area's state and drag (threshold 5 % of its size, at least 2 px), pressed ids into a list; the free drag beyond 50 px |
-| `0x00984620` | documented | any of four UI works active (`+0x1C..+0x28`) |
-| `0x00984650` | documented | UI slot value n (`+0x68`) |
-| `0x00984670` | documented | UI slot n clear |
-| `0x009846C0` | documented | UI works update (`0x00CB68B0`, `0x00CB6470`, `0x00CB6D30`) |
-| `0x00984A00` | documented | UI work `+0x24` update (`0x00CB5F10`) |
-| `0x00989190` | documented | empty UI frame virtual (+0xC of ~110 menu classes) |
-| `0x009891A0` | documented | empty UI frame virtual (+0x10) |
-| `0x009891B0` | documented | empty UI frame virtual (+0x18) |
-| `0x0098E6D0` | documented | empty menu-parts virtual (+8) |
-| `0x0098E6E0` | documented | empty menu-parts virtual (+0x14) |
+| `0x009827A0` | translated (`ui/mouse_areas.rs`) | mouse hit test against a UI rectangle (`+0x18..+0x24`, when `+8` bit 0) |
+| `0x00982AB0` | translated (`ui/mouse_areas.rs`) | mouse button state of a UI hit area: hover → press (left 1 / right 3) → held 2 / 4, released |
+| `0x00982BF0` | translated (`ui/mouse_areas.rs`) | mouse drag direction of a UI hit area (beyond a threshold: 3 / 4 horizontal, 1 / 2 vertical) |
+| `0x00982F00` | translated (`ui/mouse_areas.rs`) | UI hit area by id → its state |
+| `0x009832C0` | translated (`ui/mouse_areas.rs`) | UI mouse input per frame: cursor history, each hit area's state and drag (threshold 5 % of its size, at least 2 px), pressed ids into a list; the free drag beyond 50 px |
+| `0x00984620` | translated (`ui/mouse_areas.rs`) | any of four UI works active (`+0x1C..+0x28`) |
+| `0x00984650` | translated (`ui/mouse_areas.rs`) | UI slot value n (`+0x68`) |
+| `0x00984670` | translated (`ui/mouse_areas.rs`) | UI slot n clear |
+| `0x009846C0` | translated (`ui/mouse_areas.rs`) | UI works update (`0x00CB68B0`, `0x00CB6470`, `0x00CB6D30`) |
+| `0x00984A00` | translated (`ui/mouse_areas.rs`) | UI work `+0x24` update (`0x00CB5F10`) |
+| `0x00989190` | translated (`ui/mouse_areas.rs`) | empty UI frame virtual (+0xC of ~110 menu classes) |
+| `0x009891A0` | translated (`ui/mouse_areas.rs`) | empty UI frame virtual (+0x10) |
+| `0x009891B0` | translated (`ui/mouse_areas.rs`) | empty UI frame virtual (+0x18) |
+| `0x0098E6D0` | translated (`ui/mouse_areas.rs`) | empty menu-parts virtual (+8) |
+| `0x0098E6E0` | translated (`ui/mouse_areas.rs`) | empty menu-parts virtual (+0x14) |
 
 ### `ModelCutCtrl` / `CutModel` / `CutParts`
 
@@ -5465,7 +5465,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009821A0` | replaced | Steam step 0: create the achievements object (60 achievements) |
 | `0x00982200` | replaced | Steam shutdown (unregister callbacks) |
 | `0x00982280` | replaced | Steam per-frame: create → request stats → run callbacks |
-| `0x009826D0` | replaced | empty |
+| `0x009826D0` | translated (`game_sys2.rs`) | getter of `DAT_01B37918` (startup: the Steam layer is up; the earlier "empty" note was wrong) |
 | `0x0099A390` | documented | vsprintf into 0x20 bytes |
 | `0x0099A460` | documented | vsprintf into 0x10 bytes (motion names; ~24 callers) |
 | `0x009C5F50` | replaced | create a directory path recursively |
@@ -6084,3 +6084,47 @@ small object functions" (descriptions in `docs/re/r00_level.md`):
   (`Vec::remove`); `middleware`: the two null-checked sound forwarders.
 - Not wired: the port has no objects running these QTE event classes or the partner
   soldier yet; the helpers are pure ports with host traits.
+
+### Batch 13: game system 2 / main loop / object handle rows
+
+| Address | Status | What |
+|---|---|---|
+| `0x00A4D610` | translated (`main_loop_flags.rs`) | run `0x00A4C980` when the word's 0xF00 bits are set |
+| `0x00A4D630` | translated (`main_loop_flags.rs`) | effect system active: 0 while `0x00C1D6D0`, else bit 1 of `+8` |
+| `0x00A4F560` | translated (`main_loop_flags.rs`) | game update step: job lists (pause bit 0x2000 of `DAT_01BEA064` around them), pause enter / tick steps, `DAT_01BEA060` 0x8000 follows 0x4000 (`0x00A21750` on set) |
+| `0x00A50660` | translated (`main_loop_flags.rs`) | render prep: `0x00A4B080` (no `0x00C1D6D0`, `DAT_01BE8E48` bit 1) or `0x00A0DA20` + `0x00A15E90(5, 0)`; `+0x8C` → `0x00A4ED40`, `+0x90` → `0x00CF72D0` |
+| `0x00A52510` | partial (`main_loop_flags.rs`) | main loop: frame-time measure unless paused, post-chain hold (`DAT_01BEA084 & 0x200000` or paused), update / render passes, exit checks |
+| `0x00A52AD0` | replaced | main cleanup ("--- MAIN CLEANUP END ---"): engine and middleware teardown in order |
+| `0x00A52F10` | partial (`main_loop_flags.rs`) | startup: data root `<exe dir>GameData\`, Steam / archives / jobs (`MainJob0` CPUs 0 2 3 5 1, `MainUpdate` 0 1), render mode from `DAT_01B6EFCC` (0→0, 1→2, 3→8, else 4), heaps 0x280000 / 0x34A000 / 0x20B000, `GameTask` |
+| `0x00A53360` | replaced | program entry: startup, loop, cleanup, `0x00A4A570`, exit |
+| `0x00A54A60` | translated (`enemy/bezier_path.rs`) | Bezier path done: count > 0 and (count − 1) / 3 ≤ (int) t |
+| `0x00A5C570` | translated (`obj_list.rs`) | record queue (5 × 0x30, `DAT_01B77CF0`) by key: overwrite, first free, or warning; with `DAT_01BEA060 & 0x40` straight to `0x0095F000` |
+| `0x00A5DC60` | translated (`enemy/bezier_path.rs`) | Bezier path: free the point and segment arrays, loaded = 0 |
+| `0x00A5DCC0` | translated (`enemy/bezier_path.rs`) | Bezier path load from XML: points, one 0x20-byte segment per three points (first index, bounding box, length `0x00A57720(0, 1, 0.1)`), `PARENTINFO` (`ParentId`, `PartsNo`, `HashNo` → parent object `0x00A18D70`) |
+| `0x00A603A0` | translated (`enemy/bezier_path.rs`) | Bezier path constructor (parts number −1) |
+| `0x00A60400` | translated (`enemy/bezier_path.rs`) | Bezier path destructor (arrays, then the `cXmlBinary`) |
+| `0x00A6DD90` | translated (`game_sys2.rs`) | getter of `DAT_01BE9A30` |
+| `0x00A7C740` | translated (`obj_list.rs`) | motion owner `+0xE0` = v when different |
+| `0x00A7C7F0` | translated (`obj_list.rs`) | object handle (`+0x2C`) |
+| `0x00A7C800` | translated (`obj_list.rs`) | object work (`+0x3C`) |
+| `0x00A7C810` | translated (`obj_list.rs`) | create the motion owner (0x344 bytes, `0x00E35080`) at `+0x40`; existing → warning |
+| `0x00A7C890` | translated (`obj_list.rs`) | motion owner (`+0x40`) |
+| `0x00A7C8A0` | translated (`obj_list.rs`) | behaviour (`+0x48`) |
+| `0x00A7C8B0` | translated (`obj_list.rs`) | position (work `+0x50`, or zero `DAT_01BE9A50`) |
+| `0x00A7C8D0` | translated (`obj_list.rs`) | rotation (work `+0x90`, or zero) |
+| `0x00A7C8F0` | translated (`obj_list.rs`) | scale (work `+0x70`, or zero) |
+| `0x00A7C910` | translated (`obj_list.rs`) | returns `this` |
+| `0x00A7CA20` | translated (`obj_list.rs`) | `this + 0x38` |
+| `0x00A7CA30` | translated (`obj_list.rs`) | `this + 0xE0` |
+| `0x00A7CE60` | translated (`obj_list.rs`) | destroy the motion owner (`0x00E35190`) |
+| `0x00A7CE90` | translated (`obj_list.rs`) | set position |
+| `0x00A7CEC0` | translated (`obj_list.rs`) | add to position |
+| `0x00A7CF00` | translated (`obj_list.rs`) | set rotation `+0x90` |
+| `0x00A7CF90` | translated (`obj_list.rs`) | set scale; motion owner `+0xE0` follows x |
+| `0x00A7D000` | translated (`obj_list.rs`) | register an object (not `+0x54`): every `em`, `db`f000, listed `bm` / `bh` / `ba` / `wp` serials; once each, `0x00D89E60(0xD)` |
+| `0x00A7F2B0` | translated (`obj_list.rs`) | free the object list manager `DAT_01BE9A70` |
+| `0x00A7F3B0` | translated (`obj_list.rs`) | push an object request (full → warning, 0) |
+| `0x00A7F440` | translated (`obj_list.rs`) | visit the objects with an id (`+0x24`) |
+| `0x00A7F600` | translated (`obj_list.rs`) | first object with an id |
+| `0x00A7F660` | translated (`obj_list.rs`) | first object with an id within a range |
+| `0x00A7F7B0` | translated (`obj_list.rs`) | nearest object with an id (< 10000) |

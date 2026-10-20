@@ -21,14 +21,21 @@ impl Default for CollisionUserData {
     }
 }
 
+/// Dirty bit for a word index: the exe's slot `n` lives in word `n + 2` and
+/// marks bit `n` of word 0 (slots 0..0x1F) or of word 1 (0x20..0x3F)
+/// (`0x00915C00` / `0x00915930` / `0x009158D0`). Returns (dirty word, bit).
+fn dirty_bit_at(word: usize) -> (usize, u32) {
+    match word.checked_sub(2) {
+        Some(n) if n < 0x20 => (0, 1 << n),
+        Some(n) if n < 0x40 => (1, 1 << (n - 0x20)),
+        _ => (0, 0),
+    }
+}
+
 /// Dirty bit in word 0 for a slot index (the slots the exe writes).
 fn dirty_bit(slot: usize) -> u32 {
-    match slot {
-        2 => 1,
-        3 => 2,
-        4 => 4,
-        5 => 8,
-        0xC => 0x400,
+    match dirty_bit_at(slot) {
+        (0, b) => b,
         _ => 0,
     }
 }
@@ -36,7 +43,7 @@ fn dirty_bit(slot: usize) -> u32 {
 impl CollisionUserData {
     /// Set (`on`) or clear `mask` in a slot and mark the slot dirty.
     pub fn set_bits(&mut self, slot: usize, mask: u32, on: bool) {
-        self.words[0] |= dirty_bit(slot);
+        self.mark(slot);
         if on {
             self.words[slot] |= mask;
         } else {
@@ -46,8 +53,14 @@ impl CollisionUserData {
 
     /// Overwrite a slot and mark it dirty.
     pub fn set_word(&mut self, slot: usize, v: u32) {
-        self.words[0] |= dirty_bit(slot);
+        self.mark(slot);
         self.words[slot] = v;
+    }
+
+    /// Mark a word dirty in word 0 or word 1.
+    pub fn mark(&mut self, slot: usize) {
+        let (w, b) = dirty_bit_at(slot);
+        self.words[w] |= b;
     }
 }
 

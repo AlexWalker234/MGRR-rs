@@ -205,6 +205,105 @@ pub fn sam_arc(a: Vec3, b: Vec3, max: f32, min: f32) -> [Vec3; 7] {
     [a, p1, p2, top, p4, p5, b]
 }
 
+/// A segment record of a loaded path (0x20 bytes): its first point index,
+/// bounding box over its four points and its length.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PathSegment {
+    pub first: u16,
+    pub min: Vec3,
+    pub max: Vec3,
+    pub length: f32,
+}
+
+/// The `PARENTINFO` node of a path file.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PathParentInfo {
+    pub parent_id: Option<u32>,
+    pub parts_no: Option<i32>,
+    pub hash_no: Option<u32>,
+}
+
+/// A path loaded from its XML (`cXmlBinary` at `+8`): the point count
+/// (`+0`), the points (`+0x3C`, capacity `+0x40`, count `+0x44`), the
+/// segments (`+0x50`), the parent parts number (`+0x34`, -1 default) and
+/// the parent object's handle.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PathFile {
+    pub count: i16,
+    pub capacity: i32,
+    pub stored_count: i32,
+    pub points: Vec<Vec3>,
+    pub segments: Vec<PathSegment>,
+    pub parts_no: i32,
+    pub parent: Option<u32>,
+    pub loaded: bool,
+    pub log: Vec<String>,
+}
+
+impl PathFile {
+    /// Original: 0x00A603A0 (constructor: empty arrays, parts number -1).
+    pub fn new(capacity: i32) -> Self {
+        PathFile { capacity, parts_no: -1, ..Default::default() }
+    }
+
+    /// Original: 0x00A5DCC0 (load the path from its XML): the point list
+    /// (count kept even when over capacity, with a warning), one segment per
+    /// three points with its bounding box and length `0x00A57720(0, 1,
+    /// 0.1)`, then `PARENTINFO`: `PartsNo`, and with a `ParentId` and a
+    /// `HashNo` the object `0x00A18D70(hash, parent)` becomes the parent
+    /// (`find`). The XML parsing itself is the reader's (`cXml` vfuncs).
+    pub fn load(&mut self, points: &[Vec3], parent: PathParentInfo, find: impl FnOnce(u32, u32) -> Option<u32>) {
+        self.loaded = true;
+        let n = points.len() as i32;
+        self.count = n as i16;
+        if self.capacity < n {
+            self.log.push("path points over capacity".into());
+        } else if n != self.stored_count {
+            self.stored_count = n;
+        }
+        self.points = points.to_vec();
+        let segs = (n - 1).max(0) / 3;
+        self.segments.clear();
+        for s in 0..segs as usize {
+            let c = [points[s * 3], points[s * 3 + 1], points[s * 3 + 2], points[s * 3 + 3]];
+            let (mut min, mut max) = (c[0], c[0]);
+            for p in &c[1..] {
+                min = min.min(*p);
+                max = max.max(*p);
+            }
+            self.segments.push(PathSegment { first: (s * 3) as u16, min, max, length: seg_length(&c, 0.0, 1.0, 0.1) });
+        }
+        self.parts_no = parent.parts_no.unwrap_or(-1);
+        if let (Some(pid), Some(hash)) = (parent.parent_id, parent.hash_no) {
+            if pid != u32::MAX && hash != 0 {
+                self.parent = find(hash, pid);
+            }
+        }
+    }
+
+    /// Original: 0x00A5DC60 (free both arrays when loaded; loaded = 0).
+    pub fn clear(&mut self) {
+        if self.loaded {
+            self.points.clear();
+            self.segments.clear();
+        }
+        self.loaded = false;
+    }
+
+    /// Original: 0x00A60400 (destructor: the arrays freed, then the XML).
+    pub fn destroy(&mut self) {
+        self.clear();
+        self.points = Vec::new();
+        self.segments = Vec::new();
+    }
+
+    /// Original: 0x00A54A60 (the path is done: a positive point count and
+    /// the segment part of `t` (truncated) at or past the last segment).
+    pub fn at_end(&self, t: f32) -> bool {
+        self.count > 0 && (self.count as i32 - 1) / 3 <= t as i32
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -230,6 +329,22 @@ mod tests {
         assert!((q.x - 4.0).abs() < 0.2 && t > 1.0 && t < 2.0, "{q} {t}");
         let (q, _) = p.point_at(100.0, 0.0);
         assert_eq!(q, Vec3::new(6.0, 0.0, 0.0));
+    }
+
+    #[test]
+    fn path_file_segments() {
+        let pts: Vec<Vec3> = (0..7).map(|i| Vec3::new(i as f32, (i % 2) as f32, 0.0)).collect();
+        let mut f = PathFile::new(16);
+        f.load(&pts, PathParentInfo { parent_id: Some(3), parts_no: Some(2), hash_no: Some(9) }, |h, p| Some(h + p));
+        assert_eq!(f.segments.len(), 2);
+        assert_eq!(f.segments[1].first, 3);
+        assert_eq!(f.segments[0].max, Vec3::new(3.0, 1.0, 0.0));
+        assert_eq!(f.parent, Some(12));
+        assert_eq!(f.parts_no, 2);
+        assert!(!f.at_end(1.5));
+        assert!(f.at_end(2.0));
+        f.clear();
+        assert!(f.points.is_empty());
     }
 
     #[test]

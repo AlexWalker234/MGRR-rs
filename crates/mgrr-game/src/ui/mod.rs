@@ -11,6 +11,7 @@ pub mod boss;
 pub mod combat;
 pub mod enemy_target;
 pub mod hit_area;
+pub mod mouse_areas;
 pub mod hud_state;
 pub mod prim_work;
 pub mod menus;
