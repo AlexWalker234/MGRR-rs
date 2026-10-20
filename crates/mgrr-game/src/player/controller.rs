@@ -79,6 +79,8 @@ pub mod blade_work;
 mod raiden_msgs;
 mod raiden_stance;
 pub mod blade_resets;
+pub mod blade_in_out;
+mod air_request;
 pub mod blade_exits;
 pub use datsu_chain::{CHAIN_BELOW, CHAIN_RADIUS};
 

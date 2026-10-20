@@ -130,6 +130,9 @@ pub struct WorkBlock {
     /// 0xFB, 0xFC.
     pub w0fb: u32,
     pub w0fc: u32,
+    /// 0xBC (`+0x2F0`): the Blade Mode hold flag `0x00B8A040` / `0x00B8A140`
+    /// raise and `0x00B89E20` / `0x00B89F80` drop once LT is let go.
+    pub w0bc: u32,
     /// 0x102, 0x103.
     pub w102: i32,
     pub w103: i32,
@@ -151,6 +154,7 @@ impl Default for WorkBlock {
             w062: 0,
             w0fb: 0,
             w0fc: 0,
+            w0bc: 0,
             w102: 0,
             w103: 0,
             pairs: [QuatPair { a: [0.0; 4], b: [0.0; 4] }; 3],

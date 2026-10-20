@@ -31,6 +31,7 @@ pub mod et000d;
 pub mod event_aim;
 pub mod freerun;
 pub mod gates_b86;
+pub mod raiden_calls;
 pub mod knock_air;
 pub mod foot_fx;
 pub mod fx;
