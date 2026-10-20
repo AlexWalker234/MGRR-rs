@@ -366,6 +366,42 @@ the velocity passes cost GPU time and change no pixel. **Not ported.** The radia
 in R-00 are effect objects (`EspShaderScreenBlur` / `EspShaderBlurMask`, `esp09`, ported in
 `mgrr_fx::esp_screen`).
 
+**Checked 2026-10-20 (batch 14)** against the `K:` dumps of `0x00A2EBE0`, `0x00A2EC40`,
+`0x00A2F820`, `0x00A208E0`, `0x00A22620` (`0x00A20440` / `0x00A2F0C0` are not Ghidra
+functions; their slots are read from `0x00A30B00`). Added to `render/motion_blur.rs`: the
+direction quad is drawn (`0x00F9DFB0(5)`) only when `DAT_01BE5550 != 0` or bit `0x40000000`
+(its constants are uploaded either way); before it and before the blur quads the states are
+`0x00F9D8F0(0)`, colour blend (SRCALPHA, INVSRCALPHA, ADD), `0x00F9D760(0)`, `0x00F9DB30(0)`,
+sampler states `DAT_01EDD1D8` / `DAT_01EDD200`, declaration `PTR_018DA4D8`; a target bind
+falls back to the set `DAT_01BE1E70` (`0x00A28210`) when `DAT_01BEA084 & 0x100`, `0x00F99190()`
+is 0 and the target is null; the last blur pass binds `+0x50` through `0x00A28210`. Still not
+drawn on the GPU (output only reaches effect texture 0xFD, unused in R-00), so the rows stay
+`partial`.
+
+### UI prim draw states `0x00CCBA80` (2026-10-20)
+
+Ported as `ui::ui_ctrl::prim_states` (the colour blend now drives `ui/render.rs`'s pipelines):
+* mask mode `+0x78`: 1..5 use target `DAT_01B83BDC`, 6..10 `DAT_01BE0BB0` (bound when not the
+  current one, and not when `+0x11C` = 3 or `+0x110` / `+0x114` = 1; `+0x11C` also picks the
+  projection when it changed: `+0x118` set → `DAT_01DC2C40`, 2/3 → `DAT_01F6C7A8`, 1 →
+  `DAT_01DC2B80`, else `DAT_01DC2C80`, through `0x00FA1ED0`); 1/6 clear it to `0xFFFFFF`,
+  3/8 to `0xFFFFFFFF` (depth 1) and draw nothing; 5/10 pass the target's texture to the
+  setup instead of the white texture `0x5864A24F`; 0xB = scissor `DAT_01DC2CF0..CFC`.
+* masks 2/7: `0x00F9DA90(0)`, colour and alpha (SRCALPHA, INVSRCALPHA, ADD); masks 4/9: alpha
+  (SRCALPHA, ONE, REVSUBTRACT). Otherwise by blend `+0x70`: 0 alpha, 1 (SRCALPHA, ONE, ADD),
+  2 (SRCALPHA, ONE, REVSUBTRACT) (both with `0x00F9DB30(0)`), −1 (ONE, ZERO, ADD), 3..6 alpha
+  plus the shader override (3 → 1, 4 → 2 unless mode 6/8, 5 → 3, 6 → 4); alpha (ONE, ZERO)
+  with ADD when the target is `+0xD4`, else MAX. The port's canvas keeps destination alpha
+  (DEVIATION), so only the colour blend reaches wgpu.
+* shader sets by mode: `DAT_01DC2060`, `2100`, `22E0`, `21A0`, `2240`, `259C`, `266C`, `273C`,
+  `27E8`, `2894`. Modes 1/3/4 bind the `DAT_01B83BD8` target's texture; which `.pso` each
+  set holds (beyond 0 base, 5 grid, 7 light) is not traced.
+* The colour constant's screen colour `DAT_01DC2050..5C` is `+0x40` of the UI manager object
+  at `0x01DC2010` (`+0x10` fade, `+0x20` override, `+0x30` tint): no instruction in the image
+  writes those addresses directly (365 `MOV ECX, 0x1DC2010` sites; destructor `0x00D29160`
+  via `0x015F0560`); the object-relative writer is not found, so the port uses the vertex
+  colour (screen colour 1).
+
 **SSAO / HDAO / outlines (for a later group).**
 * SSAO: `FilterShaderSSAO` / `SSAO2` / `SSAOGradation` / `SSAOGauss` objects `0x01F8BBE8`,
   `0x01F8BC38`, `0x01F6A044`, `0x01F6A684` (+ `0x01F69A04`, `0x00FBDD00`) are built in

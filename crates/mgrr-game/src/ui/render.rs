@@ -190,6 +190,39 @@ pub struct UiPipeline {
     shaders: Option<[Handle<Shader>; 3]>,
 }
 
+/// The `cUIPrimWork+0x70` value of a port blend (`None`: movie frames).
+fn prim_blend_uid(b: UiBlend) -> Option<i32> {
+    match b {
+        UiBlend::Alpha => Some(0),
+        UiBlend::Additive => Some(1),
+        UiBlend::Subtract => Some(2),
+        UiBlend::Opaque => Some(-1),
+        UiBlend::Premultiplied => None,
+    }
+}
+
+/// D3DBLEND value (as `0x00F9D970` takes it) → wgpu.
+fn d3d_factor(v: u32) -> BlendFactor {
+    use super::ui_ctrl::d3d_blend::*;
+    match v {
+        ZERO => BlendFactor::Zero,
+        ONE => BlendFactor::One,
+        SRC_ALPHA => BlendFactor::SrcAlpha,
+        INV_SRC_ALPHA => BlendFactor::OneMinusSrcAlpha,
+        _ => BlendFactor::One,
+    }
+}
+
+/// D3DBLENDOP value → wgpu.
+fn d3d_op(v: u32) -> BlendOperation {
+    use super::ui_ctrl::d3d_blend::*;
+    match v {
+        OP_REV_SUBTRACT => BlendOperation::ReverseSubtract,
+        OP_MAX => BlendOperation::Max,
+        _ => BlendOperation::Add,
+    }
+}
+
 impl SpecializedRenderPipeline for UiPipeline {
     type Key = (UiBlend, UiProgram);
 
@@ -199,12 +232,14 @@ impl SpecializedRenderPipeline for UiPipeline {
         let colour = |src, dst, operation| BlendState { color: BlendComponent { src_factor: src, dst_factor: dst, operation }, alpha: keep_alpha };
         use BlendFactor as F;
         use BlendOperation as O;
-        let state = match blend {
-            UiBlend::Alpha => colour(F::SrcAlpha, F::OneMinusSrcAlpha, O::Add),
-            UiBlend::Additive => colour(F::SrcAlpha, F::One, O::Add),
-            UiBlend::Subtract => colour(F::SrcAlpha, F::One, O::ReverseSubtract),
-            UiBlend::Premultiplied => colour(F::One, F::OneMinusSrcAlpha, O::Add),
-            UiBlend::Opaque => colour(F::One, F::Zero, O::Add),
+        // The exe's colour blend for the prim's `+0x70` (`0x00CCBA80`).
+        let state = match prim_blend_uid(blend) {
+            Some(uid) => {
+                let (src, dst, op) = super::ui_ctrl::prim_states(0, uid, 0, true).colour;
+                colour(d3d_factor(src), d3d_factor(dst), d3d_op(op))
+            }
+            // Decoded movies (premultiplied): not a prim blend.
+            None => colour(F::One, F::OneMinusSrcAlpha, O::Add),
         };
         let (shader, vs, fs) = match &self.shaders {
             Some(s) => (s[program_index(program)].clone(), "vertex", "fragment"),

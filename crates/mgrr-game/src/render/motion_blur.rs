@@ -186,6 +186,35 @@ pub fn a208e0_needs_fb1610(dat_018a0570: u32) -> bool {
     dat_018a0570 == 0
 }
 
+/// Original: 0x00A2EC40 states set before the direction quad and again
+/// before the blur quads: 0x00F9D8F0(0), colour blend (SRCALPHA,
+/// INVSRCALPHA, ADD) through 0x00F9D970(5, 6, 1), 0x00F9D760(0),
+/// 0x00F9DB30(0); samplers 0 / 1 take the states `DAT_01EDD1D8` /
+/// `DAT_01EDD200`, the quad's declaration is `PTR_018DA4D8` and each quad
+/// is 0x00F9DFB0(5).
+pub const BLUR_QUAD_BLEND: (u32, u32, u32) = (5, 6, 1);
+pub const BLUR_QUAD_STATES: [(u32, u32); 3] = [(0xF9D8F0, 0), (0xF9D760, 0), (0xF9DB30, 0)];
+pub const BLUR_SAMPLER_STATES: [u32; 2] = [0x01ED_D1D8, 0x01ED_D200];
+
+/// Original: 0x00A2EC40: the `DirectionVelocityMap` quad itself is drawn
+/// only when `DAT_01BE5550 != 0` (no writer in the image) or `DAT_01BEA084`
+/// has bit 0x40000000 (the option); its constants are set either way.
+pub fn direction_quad_drawn(dat_01be5550: u32, flags_084: u32) -> bool {
+    dat_01be5550 != 0 || flags_084 & FLAG_OBJECT_VELOCITY != 0
+}
+
+/// `DAT_01BEA084` bit that lets a null target fall back to the target set
+/// `DAT_01BE1E70` (0x00A28210) instead of 0x00FA66D0.
+pub const FLAG_TARGET_FALLBACK: u32 = 0x100;
+
+/// Original: 0x00A2EC40 target bind: 0x00FA66D0(target) unless bit 0x100
+/// is set, 0x00F99190() returns 0 and the target is null; then the set
+/// `DAT_01BE1E70` is bound through 0x00A28210. The last pass (into
+/// `+0x50`) always binds through 0x00A28210.
+pub fn uses_fallback_set(flags_084: u32, f99190: bool, target_null: bool) -> bool {
+    flags_084 & FLAG_TARGET_FALLBACK != 0 && !f99190 && target_null
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -216,5 +245,16 @@ mod tests {
     fn vec_rate_off_and_identity() {
         assert_eq!(vec_rate([1.0, 2.0, 3.0], false, 0.3, 0.2), [0.0; 3]);
         assert_eq!(vec_rate([1.0, 2.0, 3.0], true, 0.0, 0.0), [1.0, 2.0, 3.0]);
+    }
+
+    #[test]
+    fn direction_gate_and_fallback() {
+        assert!(!direction_quad_drawn(0, 0));
+        assert!(direction_quad_drawn(0, FLAG_OBJECT_VELOCITY));
+        assert!(direction_quad_drawn(1, 0));
+        assert!(uses_fallback_set(FLAG_TARGET_FALLBACK, false, true));
+        assert!(!uses_fallback_set(FLAG_TARGET_FALLBACK, true, true));
+        assert!(!uses_fallback_set(0, false, true));
+        assert_eq!(BLUR_QUAD_BLEND, (5, 6, 1));
     }
 }

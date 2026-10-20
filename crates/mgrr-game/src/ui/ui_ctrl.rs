@@ -488,11 +488,13 @@ pub struct PrimShaderIn {
     pub scroll: [f32; 2],
 }
 
-/// The ten shader setups of the prim draw. Modes 1..3 upload white, the
-/// others the prim colour; all but mode 9 take the screen colour
-/// (`shader_colour`); mode 9 (grid, textures `0x484B51B5` / `0x3F4C6123`,
-/// default 8 × 8) multiplies by the fade colour `DAT_01DC2020..2C` instead
-/// unless `DAT_01BEA060` bit 7.
+/// The ten shader setups of the prim draw. Modes 1, 3 and 4 upload white
+/// (and bind the `DAT_01B83BD8` target's texture, `0x00EB9070` +
+/// `0x00FA0740(0)`), the others the prim colour; every mode takes the
+/// screen colour (`shader_colour`, skipped for blend 2); mode 9 (grid,
+/// textures `0x484B51B5` / `0x3F4C6123`, default 8 × 8) then also
+/// multiplies by the fade colour `DAT_01DC2020..2C` unless `DAT_01BEA060`
+/// bit 7 — for every blend, subtractive included (checked 2026-10-20).
 /// Original: 0x00CCACA0 (mode 0)
 /// Original: 0x00CCADE0 (mode 1)
 /// Original: 0x00CCAF10 (mode 3)
@@ -507,11 +509,8 @@ pub fn shader_setup(mode: u32, p: &PrimShaderIn, screen: [f32; 4], fade: [f32; 4
     let base = if matches!(mode, 1 | 3 | 4) { [1.0; 4] } else { p.colour };
     let uv = (mode >= 5).then(|| [p.uv_size[0] / p.tex_size[0], p.uv_size[1] / p.tex_size[1]]);
     if mode == 9 {
-        let colour = if p.blend != 2 && !fade_off {
-            [base[0] * fade[0], base[1] * fade[1], base[2] * fade[2], base[3] * fade[3]]
-        } else {
-            base
-        };
+        let c = shader_colour(base, p.blend, screen);
+        let colour = if fade_off { c } else { [c[0] * fade[0], c[1] * fade[1], c[2] * fade[2], c[3] * fade[3]] };
         let g = grid_tex.unwrap_or([8.0, 8.0]);
         return ShaderSetup { colour, uv_scale: uv, grid: Some(([screen_px[0] / g[0], screen_px[1] / g[1]], p.scroll)), uses_target: false };
     }
@@ -530,6 +529,104 @@ pub fn draw_shader_mode(mode: u32, blend: i32) -> u32 {
         5 => 3,
         6 => 4,
         _ => mode,
+    }
+}
+
+/// The shader-set object each draw mode's setup activates (`0x00F990E0`),
+/// by mode: `DAT_01DC2060`, `2100`, `22E0`, `21A0`, `2240`, `259C`, `266C`,
+/// `273C`, `27E8`, `2894`.
+pub const PRIM_SHADER_SETS: [u32; 10] =
+    [0x01DC_2060, 0x01DC_2100, 0x01DC_22E0, 0x01DC_21A0, 0x01DC_2240, 0x01DC_259C, 0x01DC_266C, 0x01DC_273C, 0x01DC_27E8, 0x01DC_2894];
+
+/// D3D9 blend factors / ops as `0x00F9D970` / `0x00F9DA00` take them.
+pub mod d3d_blend {
+    pub const ZERO: u32 = 1;
+    pub const ONE: u32 = 2;
+    pub const SRC_ALPHA: u32 = 5;
+    pub const INV_SRC_ALPHA: u32 = 6;
+    pub const OP_ADD: u32 = 1;
+    pub const OP_REV_SUBTRACT: u32 = 3;
+    pub const OP_MAX: u32 = 5;
+}
+
+/// The render target a prim's mask mode (`+0x78`) draws into or samples.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MaskTarget {
+    /// Modes 0 and 0xB: the current target.
+    None,
+    /// Modes 1..5: `DAT_01B83BDC`.
+    Scene,
+    /// Modes 6..10: the UI mask target `DAT_01BE0BB0`.
+    Ui,
+}
+
+/// The blend / state decisions of `0x00CCBA80` for one prim.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PrimStates {
+    /// Colour (src, dst, op) through `0x00F9D970`.
+    pub colour: (u32, u32, u32),
+    /// Alpha (src, dst, op) through `0x00F9DA00`.
+    pub alpha: (u32, u32, u32),
+    /// The shader set that runs (`None`: mask modes 1/3/6/8 only clear).
+    pub shader_mode: Option<u32>,
+    /// The target bound before the draw (when not already bound).
+    pub target: MaskTarget,
+    /// Modes 1/3/6/8 clear that target: colour `0xFFFFFF` (1, 6) or
+    /// `0xFFFFFFFF` (3, 8), depth 1.0.
+    pub clear: Option<u32>,
+    /// Modes 5 / 10: the mask target's texture is passed to the setup
+    /// instead of the white texture `0x5864A24F`.
+    pub samples_mask: bool,
+    /// `0x00F9DA90(0)` for mask modes 1..4 and 6..9 (restored to 1 after).
+    pub state_da90_off: bool,
+    /// `0x00F9DB30(0)` for blends 1 and 2 (restored to 1 after).
+    pub state_db30_off: bool,
+    /// Mode 0xB: the scissor rectangle `DAT_01DC2CF0..CFC` (rounded).
+    pub scissor: bool,
+}
+
+/// Original: 0x00CCBA80 (cUIPrimWork draw: the target, blend and shader
+/// choice). `mask` is `+0x78`, `blend` `+0x70`, `mode` `+0x0C`,
+/// `target_is_d4`: the chosen mask target equals `+0xD4` (picks the alpha
+/// op ADD over MAX). DEVIATION: the port draws into a gamma-space canvas
+/// that keeps the destination alpha, so only `colour` reaches wgpu.
+pub fn prim_states(mask: u32, blend: i32, mode: u32, target_is_d4: bool) -> PrimStates {
+    use d3d_blend::*;
+    let target = match mask {
+        1..=5 => MaskTarget::Scene,
+        6..=10 => MaskTarget::Ui,
+        _ => MaskTarget::None,
+    };
+    let clear = match mask {
+        1 | 6 => Some(0x00FF_FFFF),
+        3 | 8 => Some(0xFFFF_FFFF),
+        _ => None,
+    };
+    let alpha_blend = (SRC_ALPHA, INV_SRC_ALPHA, OP_ADD);
+    let (colour, alpha, shader, db30) = match mask {
+        2 | 7 => (alpha_blend, alpha_blend, mode, false),
+        4 | 9 => (alpha_blend, (SRC_ALPHA, ONE, OP_REV_SUBTRACT), mode, false),
+        _ => {
+            let colour = match blend {
+                1 => (SRC_ALPHA, ONE, OP_ADD),
+                2 => (SRC_ALPHA, ONE, OP_REV_SUBTRACT),
+                -1 => (ONE, ZERO, OP_ADD),
+                _ => alpha_blend,
+            };
+            let op = if target_is_d4 { OP_ADD } else { OP_MAX };
+            (colour, (ONE, ZERO, op), draw_shader_mode(mode, blend), matches!(blend, 1 | 2))
+        }
+    };
+    PrimStates {
+        colour,
+        alpha,
+        shader_mode: (!matches!(mask, 1 | 3 | 6 | 8)).then_some(shader),
+        target,
+        clear,
+        samples_mask: matches!(mask, 5 | 10),
+        state_da90_off: matches!(mask, 1..=4 | 6..=9),
+        state_db30_off: db30,
+        scissor: mask == 0xB,
     }
 }
 
@@ -655,9 +752,31 @@ mod tests {
         assert_eq!(s.colour, [0.25; 4]);
         assert_eq!(shader_setup(1, &p, [0.5; 4], [1.0; 4], false, [1280.0, 720.0], None).colour, [0.5; 4]);
         let g = shader_setup(9, &p, [0.5; 4], [0.5; 4], false, [1280.0, 720.0], None);
-        assert_eq!(g.colour, [0.25; 4]);
+        // Screen colour, then the fade colour: 0.5 × 0.5 × 0.5.
+        assert_eq!(g.colour, [0.125; 4]);
+        let sub = PrimShaderIn { blend: 2, ..p };
+        assert_eq!(shader_setup(9, &sub, [0.5; 4], [0.5; 4], false, [1280.0, 720.0], None).colour, [0.25; 4]);
+        assert_eq!(shader_setup(9, &sub, [0.5; 4], [0.5; 4], true, [1280.0, 720.0], None).colour, [0.5; 4]);
         assert_eq!(g.grid.unwrap().0, [160.0, 90.0]);
         assert_eq!(g.uv_scale, Some([0.5, 0.25]));
         assert_eq!(radar_base_load(true).layer, 4);
+    }
+
+    #[test]
+    fn prim_draw_states() {
+        use d3d_blend::*;
+        let s = prim_states(0, 1, 0, true);
+        assert_eq!((s.colour, s.alpha, s.shader_mode, s.state_db30_off), ((SRC_ALPHA, ONE, OP_ADD), (ONE, ZERO, OP_ADD), Some(0), true));
+        assert_eq!(prim_states(0, 2, 0, false).colour, (SRC_ALPHA, ONE, OP_REV_SUBTRACT));
+        assert_eq!(prim_states(0, 2, 0, false).alpha.2, OP_MAX);
+        assert_eq!(prim_states(0, -1, 0, true).colour, (ONE, ZERO, OP_ADD));
+        assert_eq!(prim_states(0, 5, 0, true).shader_mode, Some(3));
+        // Mask modes 2/7/4/9 keep the prim's own shader.
+        assert_eq!(prim_states(7, 5, 0, true).shader_mode, Some(0));
+        assert_eq!(prim_states(9, 0, 0, true).alpha, (SRC_ALPHA, ONE, OP_REV_SUBTRACT));
+        let c = prim_states(3, 0, 0, true);
+        assert_eq!((c.shader_mode, c.clear, c.target), (None, Some(0xFFFF_FFFF), MaskTarget::Scene));
+        assert!(prim_states(10, 0, 0, true).samples_mask && prim_states(0xB, 0, 0, true).scissor);
+        assert_eq!(PRIM_SHADER_SETS[9], 0x01DC_2894);
     }
 }
