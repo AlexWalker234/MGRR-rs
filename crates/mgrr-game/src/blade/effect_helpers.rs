@@ -34,7 +34,7 @@ pub enum BladeEffectPlace {
 
 /// The place of the started effect: with `alt` (`0x00D467A0`) at the player,
 /// else at the object. Both follow `0x004039A0(id, self)` and
-/// `0x00E020F0(*(0x00A7C8A0() + 0x4F0))` (not resolved).
+/// `0x00E020F0` ([`blade_effect_owner`]).
 ///
 /// Original: 0x005D7710 (blade effect: placement)
 pub fn blade_effect_place(alt: bool) -> BladeEffectPlace {
@@ -45,6 +45,19 @@ pub fn blade_effect_place(alt: bool) -> BladeEffectPlace {
     }
 }
 
+/// The started effect's owner list (`0x00E020F0`, `fx::request`
+/// `OwnerEntries::set_owner`): one whole-model entry owned by the object
+/// itself. The listing passes `*(0x00A7C8A0(self +0x4F0) + 0x4F0)`: the
+/// object resolved from its own process handle, then that object's handle,
+/// i.e. `self_handle`.
+///
+/// Original: 0x005D7710 (blade effect: owner), 0x00E020F0
+pub fn blade_effect_owner(self_handle: u32) -> crate::fx::request::OwnerEntries {
+    let mut o = crate::fx::request::OwnerEntries::default();
+    o.set_owner(self_handle);
+    o
+}
+
 /// The `+0x870` latch.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct BladeEffect {
@@ -53,9 +66,10 @@ pub struct BladeEffect {
 
 impl BladeEffect {
     /// Start the slash effect: when latched only the latch is kept;
-    /// otherwise the id to play (if any) and the latch is set. The exe's
-    /// two vfunc reads (`+0x6C`, `+0x88`) and the play (`0x004039A0`) are
-    /// the caller's.
+    /// otherwise the id to play (if any) and the latch is set. Before it the
+    /// exe sets the object's position / rotation (vtable `+0x6C` / `+0x88`,
+    /// the caller's arguments) and refreshes its matrix (`0x00A17A40`);
+    /// the play (`0x004039A0`) is the caller's.
     ///
     /// Original: 0x005D7710 (blade effect: start)
     pub fn start(&mut self, kind: u32, alt: bool) -> Option<u32> {
@@ -83,6 +97,14 @@ impl BladeEffect {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn owner_is_the_object() {
+        let o = blade_effect_owner(0x1234);
+        assert_eq!(o.count, 1);
+        assert_eq!(o.entries[0].owner, 0x1234);
+        assert_eq!(o.entries[0].bone, 0xFFFF_FFFF);
+    }
 
     #[test]
     fn kind_ids() {

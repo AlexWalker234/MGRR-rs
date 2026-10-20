@@ -151,6 +151,11 @@ pub struct Spine {
     pub body: Option<rapier3d::prelude::RigidBodyHandle>,
     /// Where it was dropped (`+0x950`, the settle test of `0x00AE1C40`).
     pub drop_from: Vec3,
+    /// The `BehaviorDatsu` fields the ported updates drive
+    /// (`blade::datsu_live`).
+    pub gut: crate::blade::datsu_gut_ops::GutObj,
+    /// Slot 0's playback rate (`0x00A96030`), as the updates last set it.
+    pub motion_rate: f32,
 }
 
 #[cfg(test)]

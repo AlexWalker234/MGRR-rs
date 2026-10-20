@@ -481,6 +481,7 @@ pub fn player_tick(
     mut events: ResMut<PlayerEvents>,
     mut entered: ResMut<crate::blade::CutEntered>,
     mut ar: Local<controller::ar_mode::ArToggle>,
+    (loadout, stage): (Option<Res<PlayerLoadout>>, Option<Res<crate::stage::StageInfo>>),
 ) {
     let Ok((e, mut c, mut a, mut t)) = q.single_mut() else { return };
     // The game work's AR toggle (`0x00C2C1B0`, from its frame `0x00C2C580`)
@@ -513,15 +514,17 @@ pub fn player_tick(
     events.fx_stops = std::mem::take(&mut out.fx_stops);
     events.blade_slash = out.blade_slash;
     // `Et0006`'s own update (`0x005CA350`) after Raiden's: the player
-    // object is Raiden (his world matrix); R-00's phase is 0xA00 and the
-    // costume word `DAT_01BEA024` is not modelled (the default costume), so
-    // mode 0 is `0xF0`.
+    // object is Raiden (his world matrix). Mode 0's EST by the costume word
+    // `DAT_01BEA024` (the loadout's costume: R-00's 14 → `0xF9`) and the
+    // phase (`et0006::mode0_alt`).
     // The stroke branch: `DAT_01D618D4` (`ZangekiCut` running: set by its
     // enter `0x00BE1500`, cleared by its exit `0x00BB2BC0`) with context
     // `+0x568` (the last free cut was a stroke, `0x00B8BC70`).
     let stroke_cut = c.blade.as_ref().is_some_and(|b| b.last_stroke && matches!(b.phase, blade::Phase::Slash { kind: blade::SlashKind::Cut, .. }));
     let player_m = Mat4::from_rotation_translation(c.body_rotation(), c.body.pos);
-    events.et0006 = c.et0006.update(Some(player_m), false, stroke_cut, false);
+    let phase = stage.as_ref().and_then(|s| s.desc.phase.as_deref()).and_then(costume::phase_number).unwrap_or(0);
+    let alt_est = et0006::mode0_alt(loadout.as_ref().map_or(0, |l| l.0.costume as u32), phase);
+    events.et0006 = c.et0006.update(Some(player_m), alt_est, stroke_cut, matches!(phase & 0xF00, 0xD00));
     cuts.0.extend(out.cuts.iter().copied());
     *time_scale = crate::blade::TimeScale { world: c.slow.world_rate(), player: c.slow.player_rate() };
     // Hit-stop holds the world with Raiden.

@@ -1078,7 +1078,10 @@ pub fn resolve(
                         let cut = soldier_cut(&enemy, &brain, anim, root, cmd, &info);
                         // The cut entry (`0x00B35B80`): refused → the
                         // ordinary blow (`0x00B53330` → `0x00B4DDD0`).
-                        let gate = crate::blade::cut_gate::soldier(&cut_request(cut.is_some()), crate::blade::cut_gate::SOLDIER_CUT_MODE, blade_slow, crate::blade::cut_gate::SOLDIER_FORCED_CUT);
+                        // `0x00AC8CD0`: the permission (`enemy.cut_permit`,
+                        // `SetType` 0x14 cut off) before the box test.
+                        let reaches = crate::enemy::cut_permit::enemy_cut_test(enemy.cut_permit.as_ref(), true, || cut.is_some());
+                        let gate = crate::blade::cut_gate::soldier(&cut_request(reaches), crate::blade::cut_gate::SOLDIER_CUT_MODE, blade_slow, crate::blade::cut_gate::SOLDIER_FORCED_CUT);
                         if gate == crate::blade::cut_gate::CutGate::Blow {
                             let reply = brain.raiden_hit(&cutter_hit, dir, false, crate::enemy::CHEST_BONE, blow_energy);
                             queue.post("core_se_slash_body", enemy.object, now);
@@ -1145,7 +1148,9 @@ pub fn resolve(
                         // The cut entry (`0x00B6C7B0`): refused → the
                         // ordinary blow (`0x00B6BE30`).
                         let armour_off = brain.gekko().is_some_and(|g| g.armour.iter().any(|&b| b));
-                        let gate = crate::blade::cut_gate::gekko(&cut_request(body_hit || r_low || l_low), armour_off, slow_running);
+                        // `0x00AC8CD0`: the permission (`enemy.cut_permit`) before the box test.
+                        let reaches = crate::enemy::cut_permit::enemy_cut_test(enemy.cut_permit.as_ref(), true, || body_hit || r_low || l_low);
+                        let gate = crate::blade::cut_gate::gekko(&cut_request(reaches), armour_off, slow_running);
                         if gate == crate::blade::cut_gate::CutGate::Blow {
                             if !(body_hit || r_low || l_low) {
                                 continue;
@@ -1557,7 +1562,7 @@ fn spawn_gut(commands: &mut Commands, g: &crate::enemy::GutModel, start: Mat4, f
     }
     let center = start.transform_point3(gut_center(&animator));
     let object = if g.model.name.contains("0520") { 0x40520 } else { 0x40501 };
-    commands.entity(root).insert((cut::Spine { position: center, state: 0, timer: GUT_APPEAR_FRAMES, grabbed: false, follow, fall: 0.0, anim, object, fx_on: false, body: None, drop_from: Vec3::ZERO }, animator));
+    commands.entity(root).insert((cut::Spine { position: center, state: 0, timer: GUT_APPEAR_FRAMES, grabbed: false, follow, fall: 0.0, anim, object, fx_on: false, body: None, drop_from: Vec3::ZERO, gut: crate::blade::datsu_live::gut_new(object), motion_rate: GUT_APPEAR_RATE }, animator));
     root
 }
 
@@ -1598,16 +1603,20 @@ fn spine_pose(
     };
     let datsu_able = matches!(act, Some(Act::Blade | Act::Zandatsu));
     for (e, mut s, mut t, mut a) in &mut spines {
-        // Motion: `0001` at 2× until its end, then the held one (loops).
+        // Motion: the update by kind and the follow (`0x00AE8B50` mode 0,
+        // `blade::datsu_live`): kind 0 cuts to `0001` at 2.0, then `0002`
+        // at the world rate; kind 3 `0001` at 2 / world, then `0000`. The
+        // motion stops once dropped (`0x00AE1C40` state 2, as before).
         let s = &mut *s;
-        if s.anim.current_motion() == Some(0) {
-            s.anim.update(dt * GUT_APPEAR_RATE * rate);
-            if s.anim.current_frame() >= s.anim.motions[0].loop_frames() {
-                s.anim.play(1, true, 0.0);
-            }
-        } else if s.body.is_none() {
-            s.anim.update(dt * rate);
+        let tick = crate::blade::datsu_live::gut_tick(&mut s.gut, s.state, &mut s.anim, rate);
+        if let Some(r) = tick.rate {
+            s.motion_rate = r;
         }
+        if s.body.is_none() {
+            s.anim.update(dt * s.motion_rate);
+        }
+        // The follow rides the cut half only while not held (`0x00AE4000`).
+        let ride = tick.ride;
         let skeleton = a.skeleton.clone();
         s.anim.pose(&skeleton, &mut a.pose);
         a.set_pose();
@@ -1617,6 +1626,12 @@ fn spine_pose(
         // Grabbed (the Zandatsu): in Raiden's right hand.
         if let Some(h) = hand.filter(|_| s.grabbed || s.state <= 1) {
             if s.grabbed || s.position.distance(h.w_axis.truncate()) <= ZANDATSU_REACH {
+                if !s.grabbed {
+                    // The take (`0x00AE45B0`): rate 1.0, held.
+                    if let Some(r) = crate::blade::datsu_live::gut_taken(&mut s.gut, &mut s.anim, rate).rate {
+                        s.motion_rate = r;
+                    }
+                }
                 s.grabbed = true;
                 let (_, hrot, hpos) = h.to_scale_rotation_translation();
                 t.rotation = hrot;
@@ -1634,14 +1649,15 @@ fn spine_pose(
                             s.state = 1;
                         }
                     }
-                    let piece = s.follow.and_then(|(p, off)| pieces.get(p).ok().map(|pt| pt.to_matrix() * off));
+                    let piece = s.follow.filter(|_| ride).and_then(|(p, off)| pieces.get(p).ok().map(|pt| pt.to_matrix() * off));
                     match piece {
                         Some(m) => {
                             let (_, r, p) = m.to_scale_rotation_translation();
                             t.rotation = r;
                             t.translation = p;
                         }
-                        None => s.follow = None,
+                        None if ride => s.follow = None,
+                        None => {}
                     }
                     // `0x00AE1C40` state 1: Raiden out of the Zandatsu-able
                     // states (or the piece gone) → the gut drops.
