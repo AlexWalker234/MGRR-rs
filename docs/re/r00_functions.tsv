@@ -3583,29 +3583,29 @@
 0x00A98E70	translated	Blade engine: Object base
 0x00A98EA0	translated	Blade engine: Object base
 0x00A98EE0	translated	Blade engine: Object base
-0x00A98F50	documented	Blade engine: Object base
-0x00A99040	documented	Blade engine: Object base
-0x00A990D0	documented	Blade engine: Object base
+0x00A98F50	translated	Blade engine: Object base
+0x00A99040	translated	Blade engine: Object base
+0x00A990D0	translated	Blade engine: Object base
 0x00A99170	translated	Blade engine: Object base
 0x00A99210	translated	Blade engine: Object base
-0x00A99270	documented	Blade engine: Object base
-0x00A99280	documented	Blade engine: Object base
-0x00A993C0	documented	Blade engine: Object base
-0x00A99500	documented	Blade engine: Object base
-0x00A99600	documented	Blade engine: Object base
-0x00A99640	documented	Blade engine: Object base
-0x00A999C0	documented	Blade engine: Object base
-0x00A99CA0	documented	Blade engine: Object base
-0x00A99D80	documented	Blade engine: Object base
-0x00A99DA0	documented	Blade engine: Object base
-0x00A99DC0	documented	Blade engine: Object base
+0x00A99270	translated	Blade engine: Object base
+0x00A99280	partial	Blade engine: Object base (partial: volume creation from the proxy body (0x00D7E080 path) not modelled, descriptor only)
+0x00A993C0	translated	Blade engine: Object base
+0x00A99500	translated	Blade engine: Object base
+0x00A99600	translated	Blade engine: Object base
+0x00A99640	partial	Blade engine: Object base (partial: second loop's object pointer is stack-mangled (unaff_EDI); choice + output ported)
+0x00A999C0	translated	Blade engine: Object base
+0x00A99CA0	translated	Blade engine: Object base
+0x00A99D80	translated	Blade engine: Object base
+0x00A99DA0	translated	Blade engine: Object base
+0x00A99DC0	partial	Blade engine: Object base (partial: meaning of the body descriptor words (0x0118F7B0 layout))
 0x00A9BBC0	not R-00	Blade engine: Object base
 0x00A9BBF0	replaced	Rust std collections / allocators
 0x00A9BC30	replaced	Rust std collections / allocators
 0x00A9BCF0	replaced	Rust std collections / allocators
 0x00A9BD30	replaced	Rust std collections / allocators
-0x00A9BE00	documented	Blade engine: Object base
-0x00A9C0B0	documented	Blade engine: Object base
+0x00A9BE00	translated	Blade engine: Object base
+0x00A9C0B0	translated	Blade engine: Object base
 0x00A9C200	documented	Blade engine: Object base
 0x00A9C270	documented	Blade engine: Object base
 0x00A9CBA0	documented	Blade engine: Object base

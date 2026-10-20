@@ -59,6 +59,7 @@ pub mod obj_base_a9;
 pub mod obj_base_a9b;
 pub mod obj_base_a9c;
 pub mod obj_base_a9d;
+pub mod obj_base_a9e;
 pub mod obj_base_ac;
 pub mod obj_base_ac2;
 pub mod obj_base_aa;

@@ -2631,25 +2631,25 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A98E70` | translated | `BehaviorBgBase` +0x28: `+0x4E0` = arg, proxy vfunc +0x124 |
 | `0x00A98EA0` | translated | `BehaviorBgBase` +0x3C set room: base, body transform, proxy |
 | `0x00A98EE0` | translated | `BehaviorBgBase` +0x2C break: the item drop (`0x00957480`) and the model work's collision flags `+0x2C` / `+0x30` and `+0x9C` / `+0x98` |
-| `0x00A98F50` | documented | `BehaviorBgBase` collision: `_col.hkx` → a character proxy (`0x008F4670`, `0x008F6410`), static or keyframed with flag 0x200000 for fixed objects, its mass `+0x7C0` |
-| `0x00A99040` | documented | `BehaviorBgBase` +0x4C update: hit-stop timers, the delete countdown `+0x8B4` (deleted at 0), `+0x818` = 1 when shown with `+0x9F4` |
-| `0x00A990D0` | documented | `BehaviorBgBase` +0x30: model work room; unless the player is busy (`0x00B8C050`), the radar / map marker (`0x00C206D0` vfunc +4, kind 5) |
+| `0x00A98F50` | translated | `BehaviorBgBase` collision: `_col.hkx` → a character proxy (`0x008F4670`, `0x008F6410`), static or keyframed with flag 0x200000 for fixed objects, its mass `+0x7C0` |
+| `0x00A99040` | translated | `BehaviorBgBase` +0x4C update: hit-stop timers, the delete countdown `+0x8B4` (deleted at 0), `+0x818` = 1 when shown with `+0x9F4` |
+| `0x00A990D0` | translated | `BehaviorBgBase` +0x30: model work room; unless the player is busy (`0x00B8C050`), the radar / map marker (`0x00C206D0` vfunc +4, kind 5) |
 | `0x00A99170` | documented | `BehaviorBgBase` +0x1C show: flag, physics on, proxy refresh |
 | `0x00A99210` | documented | `BehaviorBgBase` +0x20 hide |
-| `0x00A99270` | documented | `BehaviorBgBase` +0x168: `+0x8A4` = 1, then ride (`0x00A96C90`) |
-| `0x00A99280` | documented | `BehaviorBgBase` effect-attr volume from the proxy's first body (id 0x18A, 50, flags 7) |
-| `0x00A993C0` | documented | proxy bodies: keyframed (`0x008F3030`) for filter bits 0x60000, else dynamic (`0x008F2A60`) when `+0x658` |
-| `0x00A99500` | documented | RTTI test for class `0x01BE9C34` on a handle |
-| `0x00A99600` | documented | `BehaviorBgBase` +0x30C: copy the handle and room |
-| `0x00A99640` | documented | `BehaviorBgBase` +0x1B8 piece classes after a cut: without a source → every piece 0x42000; else per piece the class vfuncs +0x314 / +0x310 fill 0x24-byte records; the piece keeping the most of the source's DRInfo bits (or the lowest order) stays the source class (`+0x4B4`, flag 1), the others become cut models; none kept → the source is deleted |
-| `0x00A999C0` | documented | `BehaviorWeapon` +0x40 init: `_col.hkx` proxy (layers 1 / 2 / 0x20 off) unless id 100; weapon SE states (`core_se_set_state_wep2_wp2000`.., `wep3_wp1000`.. for ids 0x31000..0x32040) |
-| `0x00A99CA0` | documented | `BehaviorWeapon` +0xD8: physics on (proxy dynamic) or off |
-| `0x00A99D80` | documented | `BehaviorWeapon` +0x20 hide |
-| `0x00A99DA0` | documented | `BehaviorWeapon` +0x1C show |
-| `0x00A99DC0` | documented | weapon drop body (caller `0x00AA1D30`): once: a rigid body (friction 0.4 / 0.4, restitution 0.8, damping 20 / 120 inferred field meaning) at the weapon with the given velocity / angular velocity, layers 1 / 2 off |
+| `0x00A99270` | translated | `BehaviorBgBase` +0x168: `+0x8A4` = 1, then ride (`0x00A96C90`) |
+| `0x00A99280` | partial | `BehaviorBgBase` effect-attr volume from the proxy's first body (id 0x18A, 50, flags 7) (missing: volume creation from the proxy body (0x00D7E080 path) not modelled, descriptor only) |
+| `0x00A993C0` | translated | proxy bodies: keyframed (`0x008F3030`) for filter bits 0x60000, else dynamic (`0x008F2A60`) when `+0x658` |
+| `0x00A99500` | translated | RTTI test for class `0x01BE9C34` on a handle |
+| `0x00A99600` | translated | `BehaviorBgBase` +0x30C: copy the handle and room |
+| `0x00A99640` | partial | `BehaviorBgBase` +0x1B8 piece classes after a cut: without a source → every piece 0x42000; else per piece the class vfuncs +0x314 / +0x310 fill 0x24-byte records; the piece keeping the most of the source's DRInfo bits (or the lowest order) stays the source class (`+0x4B4`, flag 1), the others become cut models; none kept → the source is deleted (missing: second loop's object pointer is stack-mangled (unaff_EDI); choice + output ported) |
+| `0x00A999C0` | translated | `BehaviorWeapon` +0x40 init: `_col.hkx` proxy (layers 1 / 2 / 0x20 off) unless id 100; weapon SE states (`core_se_set_state_wep2_wp2000`.., `wep3_wp1000`.. for ids 0x31000..0x32040) |
+| `0x00A99CA0` | translated | `BehaviorWeapon` +0xD8: physics on (proxy dynamic) or off |
+| `0x00A99D80` | translated | `BehaviorWeapon` +0x20 hide |
+| `0x00A99DA0` | translated | `BehaviorWeapon` +0x1C show |
+| `0x00A99DC0` | partial | weapon drop body (caller `0x00AA1D30`): once: a rigid body (friction 0.4 / 0.4, restitution 0.8, damping 20 / 120 inferred field meaning) at the weapon with the given velocity / angular velocity, layers 1 / 2 off (missing: meaning of the body descriptor words (0x0118F7B0 layout)) |
 | `0x00A9BBC0` | not R-00 | `BulletBaseDLC` +0x304: kind 0x11 → action 2 (DLC class) |
-| `0x00A9BE00` | documented | erase a 0x1C-byte entry from an array |
-| `0x00A9C0B0` | documented | copy a 0x34-byte record |
+| `0x00A9BE00` | translated | erase a 0x1C-byte entry from an array |
+| `0x00A9C0B0` | translated | copy a 0x34-byte record |
 | `0x00A9C200` | documented | return a 0x14-byte record to its pool |
 | `0x00A9C270` | documented | rebuild a pointer array from a range |
 | `0x00A9CBA0` | documented | attach record by id: set two words `+0xC` / `+0x10` |
