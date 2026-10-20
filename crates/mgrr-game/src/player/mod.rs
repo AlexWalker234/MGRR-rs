@@ -83,6 +83,8 @@ pub mod raiden_state_factory;
 pub mod state_slots_b;
 pub mod zangeki_bbc;
 pub mod sai_update;
+pub mod sai_weapon;
+pub mod overcome_bridge;
 pub mod qte_start;
 pub mod zangeki_cut_execute;
 pub mod zangeki_context;
@@ -173,7 +175,7 @@ pub fn loadout_for(stage: &StageInfo, cli: &crate::cli::Cli) -> Loadout {
     let phase = stage.desc.phase.as_deref().and_then(costume::phase_number).unwrap_or(0);
     let mut l = Loadout::for_phase(phase, &SaveLoadout::default());
     if let Some(c) = cli.costume {
-        l = Loadout::with_costume(l.category, c.min(costume::COSTUMES.len() - 1), l.wig.max(0), l.blade);
+        l = Loadout { wep2: l.wep2, wep3: l.wep3, ..Loadout::with_costume(l.category, c.min(costume::COSTUMES.len() - 1), l.wig.max(0), l.blade) };
     }
     l
 }
@@ -225,6 +227,9 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
         c.energy_params = energy_params;
         // `DAT_01BEA090` bit 31 (player category 1) for the motions.
         c.prologue = loadout.category == 1;
+        // Weapon slot 2 (`0x00C245E0` channel 0) is loaded with the stage, then
+        // Raiden's slot 246 (`0x00B948D0`) builds the Sai at his sheath bone.
+        c.sai = self::sai_weapon::spawn_subwep1(loadout.wep2_id(), c.work.sub_bone);
         info!("blade mode: {} rules, params {params:?}", if prologue { "prologue" } else { "fuel cell" });
         (Animator::controlled(Skeleton::from_wmb(&wmb)), Some(c))
     } else {

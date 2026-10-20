@@ -2440,7 +2440,7 @@
 0x009C7B50	partial	Engine: Game system (save_work.rs; missing the zeroed save globals DAT_01B54280.. / DAT_01B5D1D0..)
 0x009C7C00	translated	Engine: Game system (save_work.rs)
 0x009C7C20	translated	Engine: Game system (save_work.rs)
-0x009C7E10	partial	raiden: loadout by category (blade / sub-weapon slots; R-00 category 1: blade 9, both slots 0)
+0x009C7E10	translated	Raiden: Sai create / ctor / slot-2 equip (player/sai_weapon.rs, mgrr-stage costume.rs weapon_slots; b14)
 0x009C8150	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C8280	translated	Engine: Game system (save_work.rs)
 0x009C8520	translated	Engine: Game system (save_work.rs)
@@ -5262,7 +5262,7 @@
 0x00B81EF0	translated	Raiden: state slot 6 (base only)
 0x00B81F00	translated	Raiden: state slot 9 (base only)
 0x00B81F40	translated	Raiden: state type id
-0x00B81F60	translated	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
+0x00B81F60	translated	Raiden: OvercomeBridge state object (player/overcome_bridge.rs; b14)
 0x00B81FA0	translated	Raiden: state slot 6 (base only)
 0x00B81FB0	translated	Raiden: state slot 9 (base only)
 0x00B81FD0	replaced	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
@@ -5773,7 +5773,7 @@
 0x00B94640	partial	Raiden take damage: player/raiden_pad.rs RaidenWork::take_damage from the hit path (controller/reactions.rs via pad_work.rs); missing: vtable +0x3B4 rate (1.0), auto-item test 0x00C13920/0x23A6F56D, event 199
 0x00B94770	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B94790	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
-0x00B948D0	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
+0x00B948D0	partial	Raiden: sub-weapon 1 spawn (player/sai_weapon.rs spawn_subwep1, live via Controller::sai: the Sai only; plain cPl0000Weapon ids not modeled; raiden_pad.rs host form)
 0x00B949B0	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
 0x00B94B00	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B94C10	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -5894,7 +5894,7 @@
 0x00BAEC70	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAED20	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAF6A0	translated	Raiden: repeated small functions (functions.md raiden pass)
-0x00BAF730	partial	Raiden: OvercomeBridge execute (parkour_narrow.rs; push = the 0x00A581B0 path point, fixed b13); not live: no Overcome state / bridge path in the controller
+0x00BAF730	partial	Raiden: OvercomeBridge (player/overcome_bridge.rs state object: path 0x00A5E090 / 0x00A581B0 / 0x00A54A60 owned; not live: no requester of state 0x1D found in the exe; engine blocks reported)
 0x00BAF9C0	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAFC00	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BAFCD0	translated	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
@@ -6125,7 +6125,7 @@
 0x00BCB030	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00BCB0F0	translated	MiddleOverJump end
 0x00BCB190	translated	Raiden: parkour post-executes (functions.md raiden pass)
-0x00BCB5B0	partial	Raiden: OvercomeBridge post (parkour_posts.rs pure port); not live: no OvercomeBridge state / bridge path in the controller; engine blocks (bridge swap, BridgeRun set-up, landed set-up) reported only
+0x00BCB5B0	partial	Raiden: OvercomeBridge (player/overcome_bridge.rs state object: path 0x00A5E090 / 0x00A581B0 / 0x00A54A60 owned; not live: no requester of state 0x1D found in the exe; engine blocks reported)
 0x00BCC000	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCC150	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCC1F0	translated	Raiden: parkour post-executes (functions.md raiden pass)

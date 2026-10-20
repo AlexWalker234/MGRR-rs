@@ -43,6 +43,11 @@ impl Controller {
         }
         // The damage handler's per-frame window (`+0x2848`).
         self.damage.tick();
+        // The Sai's own update (`0x00BEC5A0`); its action handlers are host
+        // calls the port has no flight / carry objects for yet.
+        if let Some(s) = self.sai.as_mut() {
+            let _ = s.tick(dt * FRAMES_PER_SECOND);
+        }
         let mut out = TickOut::default();
         // The exe pad update `0x00B93790`, then `0x00B93700` (`player::raiden_pad`).
         self.pad_work_tick(pad, cam_yaw, dt * FRAMES_PER_SECOND);

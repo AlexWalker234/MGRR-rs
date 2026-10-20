@@ -6203,3 +6203,33 @@ Ported from the `b13_ui` group (117 rows; 65 translated, 16 partial, 22 replaced
   `0x00D7AD60` (TSV notes say what is missing).
 - Batch 13 (engine3): ported to `mgrr-stage/src/light_pool.rs`: `0x00A2D8E0` reset, `0x00A2D9A0` pool copy (all but `+0x80` / `+0xAC`), `0x00A36040` room-light record copy (all but `+0x00` / `+0x64`), `0x00A36510` alloc, `0x00A380B0` fill, `0x00A381F0` object light set, `0x00A4C6C0` (returns 4) -> translated; `0x00A40C60` partial (the bone attach transform is a closure); `0x00A2D800` is `cobject_dtor`. `0x00A35200` stays `documented`. `0x009F8C60` (`cobj_e3.rs`): `atan2(dx, dz)` between the point and `+0x50`, both through the `+0xF0` matrix (rotation + row-3 translation).
 - `0x00A424B0` vs `light.rs` `set_work` (checked field by field, not changed): the exe clears `+0x5BFA4`; with a previous target it copies that Work's `+0xC` and `+0x228..+0x264` into the new Work when arg 4 is set (the blend frames are used whenever there is a previous target); the immediate path sets the counter `+0x5BFA0` to 1.0 (the port uses 0.0); the blend path has no `c <= 0` shortcut (it always runs `0x00A389E0`), then `+0xBF0` takes the new Work's `+0xBE0` when they differ and the Work's pair `+0x228 + i*8` differs from the manager's `+0x238 + i*8`; arg 4 = 0 ends with `0x00A1FCC0`. The Work model in `gad.rs` has no `+0x228` block yet.
+
+### Sai spawn / equip, OvercomeBridge state (batch 14, raiden 1)
+
+- Equip: `0x009C7E10` output `[1]` is weapon slot 2 (the saved custom weapon `0x01B7588C`;
+  category 1 → 0, 4 / 5 / 7 → 5, 8 / 9 → 0), `[2]` slot 3 (`0x01B75890`, the DLC saves
+  `0x01B75990` / `0x01B759A4` while a DLC character runs; categories 1 / 4..7 → 0);
+  `0x00C23E90` stores them in `0x01BE9FD8` / `0x01BE9FEC` (bit 31 for categories 8 / 9).
+  `0x00C245E0` channel 0 loads `0x018A99F0[index]` (index × 4 added in 32 bits, so bit 31
+  drops out): `wp10f0`, `wp2010`, `wp2000`, **`wp2030` = the Sai**, `wp2020`, `wp2040`.
+  R-00 (category 1) loads `wp10f0`: the Sai never appears in the prologue.
+- Create: the object factory rows at `0x018A33D0..` are `{id, create, 4, class name}`;
+  `0x32030` → `0x00ABDA40` "cPl0000SaiWeapon" (not a Ghidra function: found by a byte scan for
+  `JMP 0x00AAF280`): allocates 0xDE0 bytes aligned 0x20 (`0x00DD29B0(0xDE0, 0x20, 0, 0)`),
+  zeroes them, tail-jumps to the constructor `0x00AAF280`. `0x310B0`,
+  `0x310C0`, `0x32000`, `0x32010`, `0x32020`, `0x32040` use `0x00AAAA30` "cPl0000Weapon".
+  `0x00AAF310` (slot 2) returns the class id `DAT_01BE9DD0`, registered under
+  `cPl0000Weapon` (`DAT_01BE9DBC`) by `0x014B0960`; `0x00D5A6xx` casts Raiden's attached
+  object (`0x00B7D0C0`) to it.
+- Spawn: `0x00B948D0` takes slot 2's id only once its load is settled (`0x01BE9FDC` = 0 and
+  next = current), else −1, creates "Pl0010_SUBWEP1" from it (`0x00A82090`), attaches it
+  at slot 5 to bone `+0x1424`, calls its vtable `+0x20` and sets its `+0x518` = Raiden.
+  Port: `player/sai_weapon.rs` (`spawn_subwep1`, `Controller::sai`, ticked through
+  `0x00BEC5A0` each frame). The action handlers (`0x00BDC120` / `0x00BDC370` / `0x00B90050`
+  / `0x00BA5E90`) are still host calls.
+- OvercomeBridge (state 0x1D): `player/overcome_bridge.rs` holds the node and its path
+  (enter builds it with `0x00A5E090`, execute / landed post follow it 0.3 m with
+  `0x00A581B0`, `0x00A54A60` is the end test, exit frees it). No requester found: no
+  `PUSH 0x1D` before a `0x00D82510` call and no `+0x24` store of 0x1D in the exe's Raiden
+  code (the `PUSH 0x1d` sites in `0x00B7..0x00C3` are event / unit ids); `0x004056B0`
+  ("_bridge_start", Ba0105) does not request it. Not live.

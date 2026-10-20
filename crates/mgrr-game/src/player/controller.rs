@@ -597,6 +597,9 @@ pub struct Controller {
     pub vault_message: Option<usize>,
     /// `et000d_6062.mot` (event 9), loaded from the install.
     pub et000d_vault: Option<std::sync::Arc<super::et000d::EtMotion>>,
+    /// The Sai (`wp2030`) when the loadout's custom weapon is it
+    /// (`0x00B948D0` at spawn; `0x00BEC5A0` each frame).
+    pub sai: Option<super::sai_weapon::SaiWeapon>,
     /// Raiden's Blade Mode effect object (his `+0x4BC`, `player::et0006`).
     pub et0006: super::et0006::Et0006,
     /// The Zangeki state context's fields (`player::blade_states`).
