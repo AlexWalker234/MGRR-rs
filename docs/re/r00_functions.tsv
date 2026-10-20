@@ -947,7 +947,7 @@
 0x00711D10	not R-00	class not created in R-00 (other chapters / DLC)
 0x00808650	documented	Engine: Blend nodes
 0x00808850	documented	Engine: Other functions in these ranges
-0x00808870	documented	Engine: Other functions in these ranges
+0x00808870	replaced	Engine: Other functions in these ranges (SignalContext deleting dtor: C++ plumbing)
 0x0085BF90	documented	Engine: Game system
 0x0085C0E0	translated	raiden: Blade Mode energy state / total
 0x0085C1B0	documented	Engine: Game system
@@ -984,9 +984,9 @@
 0x00860820	replaced	Rust std collections / allocators
 0x00860830	replaced	Rust std collections / allocators
 0x008609B0	replaced	Engine: Math and containers
-0x00860A80	documented	Engine: Game system
-0x00860B50	documented	Engine: Game system
-0x00860B80	documented	Engine: Game system
+0x00860A80	replaced	Engine: Game system (RTTI dynamic cast to a fixed type: typed in the port)
+0x00860B50	replaced	Engine: Game system (RTTI dynamic cast to a fixed type: typed in the port)
+0x00860B80	replaced	Engine: Game system (RTTI dynamic cast to a fixed type: typed in the port)
 0x00860C00	replaced	Engine: Math and containers
 0x00860DE0	translated	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00860E40	translated	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
@@ -2891,7 +2891,7 @@
 0x00A1F630	translated	Blade engine: Object base
 0x00A1FCC0	translated	Blade engine: light table (hw_boot.rs)
 0x00A1FFE0	translated	Blade engine: light table (hw_boot.rs)
-0x00A200A0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A200A0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
 0x00A201F0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A202B0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A20440	partial	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
@@ -2919,8 +2919,8 @@
 0x00A28820	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A28830	partial	Graphics: frame setup; the DAT_01F6C938 noise time part ported (render::filter::noise_time); rest not
 0x00A289A0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A28B40	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A28B50	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A28B40	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
+0x00A28B50	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
 0x00A28BD0	translated	event light block blend (not the filter)
 0x00A28C40	translated	event light block blend (not the filter)
 0x00A28D40	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -2929,12 +2929,12 @@
 0x00A2A030	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A2A170	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A2B3A0	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A2D740	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2D740	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
 0x00A2D7F0	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A2D800	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2D800	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) (cObject deleting dtor)
 0x00A2D8E0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A2D9A0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A2DC20	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2DC20	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
 0x00A2DEE0	translated	
 0x00A2E730	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A2EAF0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -2956,12 +2956,12 @@
 0x00A30BE0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A30E20	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A33150	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A331D0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A33220	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A33270	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A332C0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A33310	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A33360	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A331D0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
+0x00A33220	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
+0x00A33270	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
+0x00A332C0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
+0x00A33310	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
+0x00A33360	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
 0x00A33CF0	translated	
 0x00A341D0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A35200	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -2971,8 +2971,8 @@
 0x00A380B0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A381F0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A382A0	partial	
-0x00A389E0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A391A0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A389E0	partial	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [mgrr-stage light.rs set_work / step_blend; missing: field-by-field check vs exe, A424B0 copy of +0xC / +0x228..+0x264 from the old Work, +0xBF0 shadow index update]
+0x00A391A0	partial	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [mgrr-stage light.rs set_work / step_blend; missing: field-by-field check vs exe, A424B0 copy of +0xC / +0x228..+0x264 from the old Work, +0xBF0 shadow index update]
 0x00A3A790	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A3AB10	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A3AEC0	partial	
@@ -2982,41 +2982,41 @@
 0x00A3E5B0	replaced	port renderer / engine (wgpu, Bevy)
 0x00A40C60	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A40E10	translated	
-0x00A424B0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A424B0	partial	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [mgrr-stage light.rs set_work / step_blend; missing: field-by-field check vs exe, A424B0 copy of +0xC / +0x228..+0x264 from the old Work, +0xBF0 shadow index update]
 0x00A43E40	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A45590	partial	
 0x00A45A50	translated	
 0x00A46E50	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A475D0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A497E0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A49D40	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A497E0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
+0x00A49D40	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
 0x00A4A2D0	translated	Effects: 3-byte stub XOR EAX,EAX;RET (L: listing) -> 0: EffectAttr remap 0x01B7A938 never runs on PC (fx::attr_request::stage_remap_on)
-0x00A4A320	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A4A350	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A4A3D0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A4A4E0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4A320	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
+0x00A4A350	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
+0x00A4A3D0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
+0x00A4A4E0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
 0x00A4A570	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A4A6B0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A4A6D0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A4AE60	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4A6B0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
+0x00A4A6D0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
+0x00A4AE60	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
 0x00A4AED0	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4AF30	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4AF90	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4B080	translated	
-0x00A4B150	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4B150	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
 0x00A4B430	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4B460	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4B480	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4B4B0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4B560	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4B740	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A4BF60	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4BF60	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
 0x00A4C6C0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4C6D0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4C6E0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4C720	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A4C810	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A4C980	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4C810	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
+0x00A4C980	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
 0x00A4D610	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (main_loop_flags.rs)
 0x00A4D630	translated	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0) (main_loop_flags.rs)
 0x00A4DBA0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)

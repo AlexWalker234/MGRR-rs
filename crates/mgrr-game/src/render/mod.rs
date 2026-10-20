@@ -26,6 +26,7 @@ pub mod fade;
 pub mod filter;
 pub mod filter_pass;
 pub mod glare;
+pub mod gfx_sys;
 pub mod fx_models;
 pub mod lights;
 pub mod material;

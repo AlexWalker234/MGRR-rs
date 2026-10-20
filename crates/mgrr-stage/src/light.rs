@@ -233,6 +233,53 @@ impl LightState {
     }
 }
 
+/// Original: 0x00A331D0, 0x00A33220, 0x00A33270, 0x00A332C0, 0x00A33310
+/// (the manager's five keyed lists: Works `+0xF0`, `+0x10C`, `+0x128`,
+/// `+0x144`, `+0x160`): the entry with both keys, else the last entry with
+/// the first key and a second key of 0; `None` stands for the list's
+/// built-in default record (`+0x200`, `+0x2000`, `+0x2A20`, `+0x2AA4`,
+/// `+0x2AF0`).
+pub fn find_keyed(items: impl Iterator<Item = (i32, i32)>, a: i32, b: i32) -> Option<usize> {
+    let mut fallback = None;
+    for (i, (ka, kb)) in items.enumerate() {
+        if ka == a {
+            if kb == b {
+                return Some(i);
+            }
+            if kb == 0 {
+                fallback = Some(i);
+            }
+        }
+    }
+    fallback
+}
+
+/// One area record `0x00A33360` walks (`+0xD4` list): `+0x28` flags,
+/// `+0x2C` kind, `+0x10` / `+0x18` the Work No / room, `+0x50` up to 32
+/// shapes.
+pub struct SetArea<'a> {
+    pub w28: u32,
+    pub w2c: i32,
+    pub filter: Vec4,
+    pub prims: &'a [AreaPrim],
+}
+
+/// Original: 0x00A33360 (light set at a position): the first area (kind
+/// not 1; with `any` false also no flag in the top byte of `+0x28`) with a
+/// shape containing `pos` gives `round(room) << 8 + round(No)`; else the
+/// default room `+0x35E4` << 8.
+pub fn pick_light_set<'a>(areas: impl Iterator<Item = SetArea<'a>>, pos: Vec3, any: bool, default_room: i32) -> i32 {
+    for a in areas {
+        if (!any && a.w28 & 0xFF00_0000 != 0) || a.w2c == 1 {
+            continue;
+        }
+        if a.prims.iter().take(32).any(|p| p.contains(pos)) {
+            return ((a.filter.z.round_ties_even() as i32) << 8) + a.filter.x.round_ties_even() as i32;
+        }
+    }
+    default_room << 8
+}
+
 // ------------------------------------------------------------ the manager
 
 /// A GAD Work registered with the manager (`+0xF0` list: room id, No).
@@ -529,20 +576,17 @@ impl LightManager {
         LightManager { works, areas, common_room, ..Default::default() }
     }
 
-    /// `0x00A331D0`: the Work (room, No), else the room's Work 0.
+    /// Original: 0x00A331D0 (the Work (room, No), else the room's last Work
+    /// 0; `None` = the manager's built-in default Work `+0x200`).
     pub fn find_work(&self, room: i32, no: u32) -> Option<usize> {
-        let mut fallback = None;
-        for (i, w) in self.works.iter().enumerate() {
-            if w.room == room {
-                if w.work.no == no {
-                    return Some(i);
-                }
-                if w.work.no == 0 && fallback.is_none() {
-                    fallback = Some(i);
-                }
-            }
-        }
-        fallback
+        find_keyed(self.works.iter().map(|w| (w.room, w.work.no as i32)), room, no as i32)
+    }
+
+    /// Original: 0x00A2D740 (release the pool lights whose flags share a
+    /// bit with `mask`: bit 0 cleared, i.e. the slot freed). The exe holds
+    /// the pool's critical section when threaded.
+    pub fn release_lights(&mut self, mask: u32) {
+        self.pool.retain(|l| !(l.flags & 1 != 0 && l.flags & mask != 0));
     }
 
     /// `0x00A45590` (game mode): the lighting area the player stands in picks
@@ -562,7 +606,7 @@ impl LightManager {
         (self.find_work(self.common_room, 0), DEFAULT_BLEND_FRAMES)
     }
 
-    /// `0x00A424B0` (+ `0x00A389E0`): starts blending towards Work `w` over
+    /// Original: 0x00A424B0 (+ 0x00A389E0): starts blending towards Work `w` over
     /// `frames`; the first Work (or 0 frames) is copied at once.
     pub fn set_work(&mut self, w: usize, frames: f32) {
         if self.target == Some(w) {
@@ -603,7 +647,7 @@ impl LightManager {
         self.pool.extend(lights);
     }
 
-    /// `0x00A391A0`: one frame of the blend.
+    /// Original: 0x00A391A0 (one frame of the blend).
     pub fn step_blend(&mut self) {
         if self.counter <= 0.0 {
             return;
