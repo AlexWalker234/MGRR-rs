@@ -185,6 +185,46 @@ pub fn glow_rgba(argb: u32) -> [f32; 4] {
     ]
 }
 
+/// One 0x70-byte model mesh as the glow pass sees it: its name (`+0x60`
+/// → `+0x40`), the colour words `+0x10..+0x1C` (r, g, b, a) and the flag
+/// word `+0x38`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GlowMesh {
+    pub name: String,
+    pub colour: [f32; 4],
+    pub flags_38: u32,
+}
+
+/// Mesh names that get flag bit 0 of `+0x38` while `+0x884` is 0
+/// (exact match; `DAT_0169F640` "naizou_dai" and "blue_dai").
+pub const GLOW_FLAG_MESHES: [&str; 2] = ["naizou_dai", "blue_dai"];
+
+/// The whole glow pass: steps the timer `+0x880`, picks the colour from
+/// `+0x87C`, writes it to every mesh whose name contains one of
+/// [`glow_meshes`] (by kind `+0x870`, one pass per name in table order),
+/// and, while `f884` is 0, sets bit 0 of `+0x38` on meshes named exactly
+/// [`GLOW_FLAG_MESHES`]. Returns the ARGB colour used.
+///
+/// Original: 0x00AC6A70
+pub fn glow_apply(timer: &mut f32, dt: f32, colour: i32, kind: i32, f884: i32, meshes: &mut [GlowMesh]) -> u32 {
+    *timer = glow_timer_step(*timer, dt);
+    let argb = glow_colour(colour, *timer);
+    let rgba = glow_rgba(argb);
+    for name in glow_meshes(kind) {
+        for m in meshes.iter_mut().filter(|m| m.name.contains(name)) {
+            m.colour = rgba;
+        }
+    }
+    if f884 == 0 {
+        for name in GLOW_FLAG_MESHES {
+            for m in meshes.iter_mut().filter(|m| m.name == name) {
+                m.flags_38 |= 1;
+            }
+        }
+    }
+    argb
+}
+
 /// Update handlers of `BehaviorDatsu` by kind.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UpdateFn {
@@ -224,6 +264,24 @@ pub fn delete_fn_addr(kind: i32) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn glow_pass_tints_and_flags() {
+        let mk = |n: &str| GlowMesh { name: n.into(), colour: [0.0; 4], flags_38: 0 };
+        let mut ms = vec![mk("blue_dai"), mk("x_blue_tyu"), mk("naizou_dai"), mk("light_mesh"), mk("blue_dai2")];
+        let mut t = 29.5;
+        let c = glow_apply(&mut t, 1.0, 1, 0, 0, &mut ms);
+        assert_eq!((t, c), (0.0, 0xFFFF_0000));
+        assert_eq!(ms[0].colour, [1.0, 0.0, 0.0, 1.0]);
+        assert_eq!(ms[1].colour, [1.0, 0.0, 0.0, 1.0]);
+        assert_eq!(ms[3].colour, [0.0; 4]);
+        assert_eq!(ms[4].colour, [1.0, 0.0, 0.0, 1.0]);
+        assert_eq!([ms[0].flags_38, ms[2].flags_38, ms[4].flags_38], [1, 1, 0]);
+        let mut ms = vec![mk("light_mesh"), mk("blue_dai")];
+        glow_apply(&mut t, 1.0, 3, 3, 1, &mut ms);
+        assert_eq!(ms[0].colour, [1.0; 4]);
+        assert_eq!((ms[1].colour, ms[1].flags_38), ([0.0; 4], 0));
+    }
 
     #[test]
     fn k0_rise_flow() {

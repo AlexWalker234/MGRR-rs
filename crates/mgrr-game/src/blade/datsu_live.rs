@@ -53,6 +53,8 @@ pub struct GutTick {
     pub visible: Option<bool>,
     /// The follow asked to ride the cut half (`0x00AE11F0`).
     pub ride: bool,
+    /// The glow colour (ARGB) of `0x00AC6A70` this tick.
+    pub glow: Option<u32>,
 }
 
 fn index_of(name: &str) -> usize {
@@ -128,6 +130,12 @@ pub fn gut_tick(g: &mut GutObj, step: u8, m: &mut dyn GutMotion, world: f32) -> 
                 3 => gut_update_k3(g, &mut call),
                 _ => {}
             },
+            // The glow pass (`0x00AC6A70`); the per-mesh tint goes to the
+            // caller's meshes through `glow_apply`, here only the timer and
+            // the colour.
+            DispatchCall::Glow => {
+                out.glow = Some(crate::blade::datsu_gut::glow_apply(&mut g.glow_timer, world, g.colour, g.kind, g.f884, &mut []));
+            }
             DispatchCall::Follow => gut_follow(g, &|| [[0.0; 4]; 4], &mut call),
             _ => {}
         }

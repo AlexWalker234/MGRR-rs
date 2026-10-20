@@ -2786,7 +2786,7 @@
 0x00A14A50	translated	Blade engine: Model drawing helpers
 0x00A14B80	translated	Blade engine: Model drawing helpers
 0x00A14D00	translated	Blade engine: Model drawing helpers
-0x00A15310	partial	Blade engine: Model drawing helpers
+0x00A15310	partial	Blade engine: Model drawing helpers (bone world matrix rebuild: model_draw/helpers.rs + cloth_live.rs copies; bone flag +0xA2 dirty path not re-checked in batch 14)
 0x00A15760	translated	Blade engine: Model drawing helpers
 0x00A158B0	translated	Blade engine: Model drawing helpers
 0x00A159C0	translated	Blade engine: Model drawing helpers
@@ -2855,9 +2855,9 @@
 0x00A1BD20	replaced	Blade Mode mesh cutting (mgrr-cut)
 0x00A1BD80	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1BDD0	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
-0x00A1BEF0	partial	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1BEF0	translated	Blade engine: ModelCutCtrl / CutModel / CutParts (mgrr_cut::ctrl; 0x00A1A330 cut-group work is 'replaced' by CutData::cap_groups)
 0x00A1BF60	translated	Blade engine: ModelCutCtrl / CutModel / CutParts
-0x00A1C110	partial	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1C110	translated	Blade engine: ModelCutCtrl / CutModel / CutParts (mgrr_cut::ctrl; 0x00A1A330 cut-group work is 'replaced' by CutData::cap_groups)
 0x00A1C2F0	translated	Blade engine: ModelCutCtrl prepare (mgrr-cut ctrl::prepare_cut)
 0x00A1C430	translated	Blade Mode cutter / debris: cutter / cut request (CutCommand::cutter, in_cutter_boxes)
 0x00A1C5B0	translated	Blade Mode cutter / debris: cut-face effects (call 0x100, EffectAttr)
@@ -3253,7 +3253,7 @@
 0x00A89310	replaced	Blade engine: Physics wrappers
 0x00A89390	replaced	Blade engine: Physics wrappers
 0x00A89440	translated	raiden: engine ray cast (closest / all hits, BehaviorUtility::checkRay)
-0x00A89480	partial	Blade engine: Enemy caution / lock-on helpers
+0x00A89480	translated	Blade engine: Enemy caution / lock-on helpers (caution.rs init; owner handle + 0x00C54F40 registration are the caller's)
 0x00A89560	partial	enemy search
 0x00A89F40	translated	Blade engine: Enemy caution / lock-on helpers
 0x00A89FA0	replaced	Rust std collections / allocators
@@ -3403,7 +3403,7 @@
 0x00A8F420	translated	Blade engine: Object base
 0x00A8F590	translated	Blade engine: Object base
 0x00A8F620	translated	Blade engine: Object base
-0x00A8F690	partial	Blade engine: Object base
+0x00A8F690	translated	Blade engine: Object base (obj_base_aa::physics_switch / physics_post_update; newtower.rs keeps its own inferred body follow)
 0x00A8F710	translated	Blade engine: Object base
 0x00A8F760	translated	Blade engine: Object base
 0x00A8F770	translated	Blade engine: Object base
@@ -3575,7 +3575,7 @@
 0x00A98280	translated	Blade engine: Object base
 0x00A982F0	translated	Blade engine: Object base
 0x00A98340	partial	Blade engine: Object base (partial: +0x6DC value (uninitialised stack word in the decompile))
-0x00A984B0	partial	Blade engine: Object base
+0x00A984B0	translated	Blade engine: Object base (obj_base_a9::turn)
 0x00A98630	translated	Blade engine: Object base
 0x00A98940	translated	Blade engine: Object base
 0x00A98E10	translated	Blade engine: Object base
@@ -3658,7 +3658,7 @@
 0x00AA12A0	translated	Blade engine: Object base
 0x00AA12D0	translated	Blade engine: Object base
 0x00AA14B0	translated	Blade engine: Object base
-0x00AA15C0	partial	Blade engine: Object base
+0x00AA15C0	translated	Blade engine: Object base (obj_base_aa::physics_switch / physics_post_update; newtower.rs keeps its own inferred body follow)
 0x00AA1660	translated	Blade engine: Object base
 0x00AA16C0	translated	Blade engine: Object base
 0x00AA16F0	translated	Blade engine: Object base
@@ -3709,8 +3709,8 @@
 0x00AA5900	replaced	Rust std collections / allocators
 0x00AA5A50	replaced	Rust std collections / allocators
 0x00AA5A60	replaced	Rust std collections / allocators
-0x00AA5A70	partial	Blade engine: Object base
-0x00AA5B30	partial	Blade engine: Object base
+0x00AA5A70	translated	Blade engine: Object base (obj_base_aa.rs, checked 2026-10-20)
+0x00AA5B30	translated	Blade engine: Object base (obj_base_aa.rs, checked 2026-10-20)
 0x00AA5C30	replaced	Rust std collections / allocators
 0x00AA5C70	replaced	Rust std collections / allocators
 0x00AA5D20	replaced	Rust std collections / allocators
@@ -3723,8 +3723,8 @@
 0x00AA68F0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AA6BD0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AA7000	translated	Blade engine: Object base
-0x00AA7180	partial	Blade engine: Object base
-0x00AA78A0	partial	Blade engine: Object base
+0x00AA7180	translated	Blade engine: Object base (dtor / scalar-deleting wrappers, obj_base_aa.rs; Rust Drop has no live caller)
+0x00AA78A0	translated	Blade engine: Object base (dtor / scalar-deleting wrappers, obj_base_aa.rs; Rust Drop has no live caller)
 0x00AA8F60	translated	Blade engine: Object base
 0x00AA9010	translated	Blade engine: Object base
 0x00AA9080	translated	Blade engine: Object base
@@ -3786,18 +3786,18 @@
 0x00AB5FF0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00AB6000	not R-00	class not created in R-00 (other chapters / DLC)
 0x00AB61B0	not R-00	Blade engine: Object base
-0x00AB66E0	partial	Blade engine: Object base
+0x00AB66E0	translated	Blade engine: Object base (dtor / scalar-deleting wrappers, obj_base_aa.rs; Rust Drop has no live caller)
 0x00AB6820	replaced	trivial destructor (engine glue: the port has no vtable slot for it)
-0x00AB6990	partial	Blade engine: Object base
+0x00AB6990	translated	Blade engine: Object base (dtor / scalar-deleting wrappers, obj_base_aa.rs; Rust Drop has no live caller)
 0x00AB6BE0	translated	Blade engine: Object base
 0x00AB6CC0	replaced	trivial destructor (engine glue: the port has no vtable slot for it)
-0x00AB74E0	partial	Blade engine: Object base
-0x00AB7570	partial	Blade engine: Object base
+0x00AB74E0	translated	Blade engine: Object base (dtor / scalar-deleting wrappers, obj_base_aa.rs; Rust Drop has no live caller)
+0x00AB7570	translated	Blade engine: Object base (dtor / scalar-deleting wrappers, obj_base_aa.rs; Rust Drop has no live caller)
 0x00AB7970	translated	Blade engine: Object base
 0x00AB7BA0	translated	Blade engine: Object base
 0x00AB7C10	translated	Blade engine: Object base
 0x00AB7C80	translated	Blade engine: Object base
-0x00AB7CF0	partial	Blade engine: Object base
+0x00AB7CF0	translated	Blade engine: Object base (dtor / scalar-deleting wrappers, obj_base_aa.rs; Rust Drop has no live caller)
 0x00AB7D10	translated	Blade engine: Object base
 0x00AB7D80	translated	Blade engine: Object base
 0x00AB84C0	replaced	Blade engine: Enemy debris (engine glue: vtable thunk / class info / RTTI / destructor / cleanup; Rust drop)
@@ -3853,7 +3853,7 @@
 0x00AC4140	translated	Blade engine: Object base
 0x00AC4160	translated	Blade engine: Object base
 0x00AC4190	translated	Blade engine: Object base
-0x00AC41B0	partial	Blade engine: Object base
+0x00AC41B0	partial	Blade engine: Object base (no single port: the vertical step's constants are used by em0010 hang.rs / knockback.rs; not re-checked in batch 14)
 0x00AC4490	translated	Blade engine: Object base
 0x00AC45B0	translated	Blade engine: Object base
 0x00AC46D0	translated	Blade engine: Object base
@@ -3884,15 +3884,15 @@
 0x00AC57B0	translated	Blade engine: Object base
 0x00AC5880	translated	Blade engine: Object base
 0x00AC58F0	translated	Blade engine: Object base
-0x00AC59C0	partial	Blade engine: Object base
+0x00AC59C0	translated	Blade engine: Object base (obj_base_ac.rs)
 0x00AC59F0	translated	Blade engine: Object base
 0x00AC5AA0	translated	Blade engine: Object base
-0x00AC5BA0	partial	Blade engine: Object base
+0x00AC5BA0	translated	Blade engine: Object base (obj_base_ac.rs)
 0x00AC5C10	translated	Blade engine: Object base
 0x00AC5C40	translated	Blade engine: Object base
 0x00AC5C60	translated	Blade engine: Object base
 0x00AC5CE0	translated	Blade engine: Object base
-0x00AC5D00	partial	Blade engine: Items
+0x00AC5D00	translated	Blade engine: Items (item_manager::death_drop)
 0x00AC5E20	translated	Blade engine: Object base
 0x00AC5EA0	translated	Blade engine: Object base
 0x00AC66D0	translated	Blade engine: Object base
@@ -3900,7 +3900,7 @@
 0x00AC67C0	translated	Blade engine: DatsuSetTable
 0x00AC68A0	translated	Blade engine: DatsuSetTable
 0x00AC6980	translated	Blade engine: DatsuSetTable
-0x00AC6A70	partial	Blade engine: DatsuSetTable
+0x00AC6A70	translated	Blade engine: DatsuSetTable (datsu_gut::glow_apply; live: datsu_live::gut_tick steps +0x880 and reports the colour; the spine renderer does not apply per-mesh tints yet)
 0x00AC6F30	translated	Blade engine: Object base
 0x00AC6FC0	translated	Blade engine: Object base
 0x00AC7060	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
@@ -3943,7 +3943,7 @@
 0x00AC8BE0	translated	Blade engine: Object base
 0x00AC8C70	translated	Blade engine: Object base
 0x00AC8CD0	translated	Enemy cutting: cut permission (mgrr_cut::permit::cut_test; enemy/cut_permit.rs enemy_cut_test routes combat's soldier/Gekko cut entries; inferred: Pl001c record selector +0xEC=0 / cutter +0xF0, model data +0xD4 writer untraced)
-0x00AC8D00	partial	Blade engine: Object base
+0x00AC8D00	translated	Blade engine: Object base (obj_base_ac.rs)
 0x00AC8D40	translated	Blade engine: Object base
 0x00AC8D80	translated	Blade engine: Object base
 0x00AC8DD0	translated	Blade engine: Object base
@@ -4004,42 +4004,42 @@
 0x00ACD060	translated	Blade engine: Object base
 0x00ACD0D0	translated	Blade engine: Object base
 0x00ACD520	translated	Blade engine: Object base
-0x00ACDC90	partial	Blade engine: Object base
-0x00ACDEA0	partial	Blade engine: Object base
+0x00ACDC90	translated	Blade engine: Object base (obj_base_ac2.rs; checked against the exe 2026-10-20; BehaviorEmBase / BulletBase not instantiated live)
+0x00ACDEA0	translated	Blade engine: Object base (obj_base_ac2.rs; checked against the exe 2026-10-20; BehaviorEmBase / BulletBase not instantiated live)
 0x00ACDF10	partial	Blade engine: DatsuSetTable
 0x00ACE260	translated	Blade engine: DatsuSetTable
 0x00ACE2A0	translated	Blade engine: DatsuSetTable
-0x00ACE300	partial	Blade engine: Object base
-0x00ACE350	partial	Blade engine: Object base
-0x00ACE3A0	partial	Blade engine: Object base
-0x00ACE3F0	partial	Blade engine: Object base
+0x00ACE300	translated	Blade engine: Object base (delete once, obj_base_ac2::delete_once; datsu_gut::delete_fn_addr picks the copy)
+0x00ACE350	translated	Blade engine: Object base (delete once, obj_base_ac2::delete_once; datsu_gut::delete_fn_addr picks the copy)
+0x00ACE3A0	translated	Blade engine: Object base (delete once, obj_base_ac2::delete_once; datsu_gut::delete_fn_addr picks the copy)
+0x00ACE3F0	translated	Blade engine: Object base (delete once, obj_base_ac2::delete_once; datsu_gut::delete_fn_addr picks the copy)
 0x00ACE440	translated	Blade engine: DatsuSetTable
 0x00ACE4A0	translated	Blade engine: DatsuSetTable
-0x00ACE6C0	partial	Blade engine: Object base
-0x00ACE700	partial	Blade engine: Object base
+0x00ACE6C0	translated	Blade engine: Object base (obj_base_ac2.rs; checked against the exe 2026-10-20; BehaviorEmBase / BulletBase not instantiated live)
+0x00ACE700	translated	Blade engine: Object base (obj_base_ac2.rs; checked against the exe 2026-10-20; BehaviorEmBase / BulletBase not instantiated live)
 0x00ACE740	partial	Blade engine: Object base; open: process-id moves, vfunc +0x1D8/+0x1D4, flag-31 detach, +0xAB0 copy and vfunc +0x334 left to the host; hidden source arg
-0x00ACEB90	partial	Blade engine: Debris manager: BehaviorEmBase debris child init (owner +0x51C/+0x83C, 0x00942E00 add, +0xBFC/+0xC00/+0xC04 copy, 0x0093E3F0); not ported: the port's slots hold no BehaviorEmBase (caller of vfunc +0x334 not traced), so class_objects_of / handles_of have no caller
-0x00ACEC90	partial	Blade engine: Object base
-0x00ACED80	partial	Blade engine: Object base
+0x00ACEB90	translated	Blade engine: Debris manager: EmBase::debris_child_init (obj_base_ac2.rs); no live caller (vfunc +0x334 caller not traced; port's slots hold no BehaviorEmBase)
+0x00ACEC90	translated	Blade engine: Object base (obj_base_ac2.rs; checked against the exe 2026-10-20; BehaviorEmBase / BulletBase not instantiated live)
+0x00ACED80	translated	Blade engine: Object base (obj_base_ac2.rs; checked against the exe 2026-10-20; BehaviorEmBase / BulletBase not instantiated live)
 0x00ACEE90	translated	Blade engine: Object base
-0x00ACF0B0	partial	Blade engine: Object base
-0x00ACF150	partial	Blade engine: Object base
-0x00ACF190	partial	Blade engine: Object base
+0x00ACF0B0	translated	Blade engine: Object base (obj_base_ac2.rs; checked against the exe 2026-10-20; BehaviorEmBase / BulletBase not instantiated live)
+0x00ACF150	translated	Blade engine: Object base (obj_base_ac2.rs; checked against the exe 2026-10-20; BehaviorEmBase / BulletBase not instantiated live)
+0x00ACF190	translated	Blade engine: Object base (obj_base_ac2.rs; checked against the exe 2026-10-20; BehaviorEmBase / BulletBase not instantiated live)
 0x00ACF1D0	partial	Enemy cutting: pieces -> main piece (cutinfo::main_piece_with / piece_outputs, +0x20 quirk ported); missing: +0x20 writer (class vfunc +0x33C/+0x338), not wired to owner lookups
-0x00ACF600	partial	Blade engine: Object base
+0x00ACF600	translated	Blade engine: Object base (obj_base_ac2.rs; checked against the exe 2026-10-20; BehaviorEmBase / BulletBase not instantiated live)
 0x00ACF6E0	partial	items (enemy drops)
 0x00ACF8B0	partial	
-0x00ACFB40	partial	Blade engine: Object base
-0x00ACFCB0	partial	Blade engine: Object base
+0x00ACFB40	translated	Blade engine: Object base (obj_base_ac2.rs; checked against the exe 2026-10-20; BehaviorEmBase / BulletBase not instantiated live)
+0x00ACFCB0	translated	Blade engine: Object base (obj_base_ac2.rs; checked against the exe 2026-10-20; BehaviorEmBase / BulletBase not instantiated live)
 0x00ACFE20	translated	Blade engine: Object base
 0x00AD0020	translated	Blade engine: Object base
 0x00AD00B0	partial	
-0x00AD09E0	partial	Blade engine: Object base
+0x00AD09E0	translated	Blade engine: Object base (obj_base_ac2::spawn_bullet / laser_bullet_update; boss/laser.rs drives RAY's laser itself)
 0x00AD0A90	translated	Blade engine: Object base
 0x00AD0B70	partial	Blade engine: Object base; open: kind 0x1E ray branch: +0x1050 store word order unverified (Ghidra shows it shifted by one word)
 0x00AD0F70	partial	Blade engine: Object base; open: cruise homing test word (local target z) and its angle inferred
 0x00AD15E0	translated	Blade engine: Object base
-0x00AD1950	partial	Blade engine: Object base
+0x00AD1950	translated	Blade engine: Object base (obj_base_ac2::spawn_bullet / laser_bullet_update; boss/laser.rs drives RAY's laser itself)
 0x00AD1980	partial	
 0x00AD1AD0	translated	Blade engine: Object base
 0x00AD1C80	translated	Blade engine: Object base
@@ -4133,7 +4133,7 @@
 0x00AE4390	translated	Blade engine: DatsuSetTable
 0x00AE4460	translated	BehaviorDatsu update kind 3 (gut_update_k3; live: blade/datsu_live.rs)
 0x00AE45B0	translated	Blade engine: DatsuSetTable
-0x00AE4660	partial	Blade engine: DatsuSetTable (gut attach, datsu_chain.rs)
+0x00AE4660	partial	Blade engine: DatsuSetTable (gut attach): live only as Controller::gut_in_hand + combat.rs hand attach; bone 0x700/0x730 choice, kind 1..3 90-degree turn, rise timer 214 and the _0_0_clp.bxm cloth load not ported (batch 14)
 0x00AE4860	replaced	RAY hands: Em0200RightHand body chains (Havok compound body -> one Rapier hull per group, DEVIATION in boss/hand_break.rs)
 0x00AE4B80	translated	Blade engine: Object base
 0x00AE4E30	translated	Blade engine: DatsuSetTable

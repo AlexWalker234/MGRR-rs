@@ -1172,6 +1172,57 @@ pub fn create_em_body(
     obj
 }
 
+/// Process name the bullet spawn uses (`DAT_016A0274`).
+pub const BULLET_PROCESS_NAME: u32 = 0x016A_0274;
+
+/// Spawn a bullet for `owner` from a description: the process
+/// `0x00A82090(DAT_016A0274, desc +4, record)` with the record's position
+/// words from the description's `+0x120..+0x128` (`create(key)`); its object
+/// (`0x00A7C8A0`) must be a `BehaviorBulletBase` (`bullet`, class
+/// [`BULLET_CLASS_INFO`]); then the bullet's `+0x8E8` = `owner` and
+/// `0x00ACAF30(owner, bone, desc)` (`init`). A process whose object is
+/// missing or of another class is released (`0x00A805F0`, `release`).
+///
+/// Original: 0x00AD09E0
+pub fn spawn_bullet(
+    owner: Handle,
+    desc_key: u32,
+    create: impl FnOnce(u32) -> bool,
+    bullet: impl FnOnce() -> Option<Handle>,
+    mut set_owner_8e8: impl FnMut(Handle, Handle),
+    init: impl FnOnce(Handle),
+    release: impl FnOnce(),
+) -> Handle {
+    if !create(desc_key) {
+        return 0;
+    }
+    match bullet() {
+        Some(obj) if obj != 0 => {
+            set_owner_8e8(obj, owner);
+            init(obj);
+            obj
+        }
+        _ => {
+            release();
+            0
+        }
+    }
+}
+
+/// Bullet kind `0x37` update (the carried laser): on the first frame
+/// (`+0x618` 0) bit 2 of `+0xA2` is set, `+0x618` = 1 and the setup
+/// `0x00ACB780` runs (`setup`); every frame then `0x00ACC6E0` (`tick`).
+///
+/// Original: 0x00AD1950
+pub fn laser_bullet_update(state_618: &mut u32, flags_a2: &mut u16, setup: impl FnOnce(), tick: impl FnOnce()) {
+    if *state_618 == 0 {
+        *flags_a2 |= 4;
+        *state_618 = 1;
+        setup();
+    }
+    tick();
+}
+
 /// Original: 0x00ACDEA0 (the parent as BehaviorEmBase, or 0)
 pub fn parent_em_base(e: &mut impl Ac2Engine) -> Handle {
     let process = e.parent_process();
@@ -1235,6 +1286,11 @@ pub struct EmBase {
     pub word_51c: u32,
     pub process_4f0: Handle,
     pub buffer_67c: Buffer67c,
+    /// Debris owner id (`+0x83C`, copied from `+0x51C`).
+    pub owner_83c: u32,
+    /// Debris kind words taken from the parent `BehaviorEmBase`
+    /// (`+0xBFC`, `+0xC00`, `+0xC04`).
+    pub debris_bfc: [u32; 3],
 }
 
 /// Global pause bit of DAT_01BEA070 tested by 0x00ACED80.
@@ -1293,6 +1349,41 @@ impl EmBase {
             *d80 = 0;
         }
         e.base_cleanup();
+    }
+
+    /// Debris child init (`BehaviorEmBase` vfunc +0x334): the owner pair
+    /// (`0x00A7C7F0` → `0x00A7C960`) and the room (`0x009F8B40` →
+    /// `0x009F8AE0`) through `ops`, the child's `+0x51C` and this object's
+    /// `+0x83C` from `+0x51C`, the debris add `0x00942E00` with `+0xA50`
+    /// (`add`), then the parent `BehaviorEmBase` (`0x00ACDEA0`, looked up
+    /// twice; `parent` gives its `+0xBFC`, `+0xC00`, `+0xC04`): the first two
+    /// words, then the third; `+0xC04` ≠ 0 runs `0x0093E3F0(+0x83C)`
+    /// (`kind_c04`).
+    ///
+    /// Original: 0x00ACEB90
+    pub fn debris_child_init(
+        &mut self,
+        mut ops: impl FnMut(u32),
+        child_51c: &mut u32,
+        mut add: impl FnMut(u32),
+        mut parent: impl FnMut() -> Option<[u32; 3]>,
+        mut kind_c04: impl FnMut(u32),
+    ) {
+        ops(0x00A7_C960);
+        ops(0x009F_8AE0);
+        *child_51c = self.word_51c;
+        self.owner_83c = self.word_51c;
+        add(self.split_a50);
+        if let Some(p) = parent() {
+            self.debris_bfc[0] = p[0];
+            self.debris_bfc[1] = p[1];
+        }
+        if let Some(p) = parent() {
+            self.debris_bfc[2] = p[2];
+        }
+        if self.debris_bfc[2] != 0 {
+            kind_c04(self.owner_83c);
+        }
     }
 
     /// Original: 0x00ACF600 (split into a BehaviorEmBody)
@@ -1612,6 +1703,27 @@ mod tests {
     #[test]
     fn em_update_push_and_body_gone() {
         let mut e = Rec::default();
+        let (mut st, mut fl, mut n) = (0u32, 1u16, 0);
+        laser_bullet_update(&mut st, &mut fl, || n += 10, || {});
+        laser_bullet_update(&mut st, &mut fl, || n += 10, || {});
+        assert_eq!((st, fl, n), (1, 5, 10));
+        let mut own = (0, 0);
+        assert_eq!(spawn_bullet(9, 0x37, |k| k == 0x37, || Some(4), |o, w| own = (o, w), |_| {}, || panic!()), 4);
+        assert_eq!(own, (4, 9));
+        let mut rel = false;
+        assert_eq!(spawn_bullet(9, 0x37, |_| true, || None, |_, _| {}, |_| {}, || rel = true), 0);
+        assert!(rel);
+        let mut d = EmBase { word_51c: 7, split_a50: 1, debris_bfc: [9, 9, 0], ..Default::default() };
+        let mut child = 0;
+        let log = std::cell::RefCell::new(Vec::new());
+        d.debris_child_init(|a| log.borrow_mut().push(a), &mut child, |a| log.borrow_mut().push(0x100 + a), || Some([1, 2, 3]), |o| log.borrow_mut().push(0x200 + o));
+        let log = log.into_inner();
+        assert_eq!((child, d.owner_83c, d.debris_bfc), (7, 7, [1, 2, 3]));
+        assert_eq!(log, [0x00A7_C960, 0x009F_8AE0, 0x101, 0x207]);
+        let mut d = EmBase { debris_bfc: [5, 6, 0], ..Default::default() };
+        let mut hit = false;
+        d.debris_child_init(|_| {}, &mut child, |_| {}, || None, |_| hit = true);
+        assert_eq!((d.debris_bfc, hit), ([5, 6, 0], false));
         let mut m = EmBase { push_980: [2.0, 4.0, 6.0, 0.0], ..Default::default() };
         m.update(&mut e, 0);
         assert_eq!(m.pos_50, [2.0, 4.0, 6.0, 0.0]);

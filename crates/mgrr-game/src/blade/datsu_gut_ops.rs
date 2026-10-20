@@ -35,6 +35,8 @@ pub struct GutObj {
     pub f878: f32,
     /// `+0x87C`: colour.
     pub colour: i32,
+    /// `+0x880`: glow cycle timer (0..30, `0x00AC6A70`).
+    pub glow_timer: f32,
     /// `+0x884`.
     pub f884: i32,
     /// `+0x890..+0x89C`.
@@ -118,6 +120,7 @@ impl Default for GutObj {
             step: 0,
             f878: 0.0,
             colour: 0,
+            glow_timer: 0.0,
             f884: 0,
             quat: [0.0; 4],
             w8a0: 0,
