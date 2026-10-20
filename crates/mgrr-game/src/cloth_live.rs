@@ -18,11 +18,13 @@
 //! part's skinning pose.
 
 use crate::chain_setup::{self, Chain, ChainModel, ChainNode, NodeRef};
-use crate::cloth_bxm::Bxm;
+use crate::cloth_bxm::{self, Bxm};
 use crate::cloth_solve::Bones;
 use crate::cloth_step::{self, StepHost, StepModel};
 use crate::cloth_wind::{self, BoneMatrix, ClothArrays};
-use crate::cloth_work::ClothWork;
+use crate::cloth_wind_drive::{self, WorldWind};
+use crate::cloth_work::{ClothWork, Sphere};
+use crate::enemy::item::Lcg;
 use crate::obj_base_a9g::{self, UpdateHost, UpdateState};
 use bevy::prelude::{Mat4, Vec3};
 use mgrr_anim::{Pose, Skeleton};
@@ -138,6 +140,11 @@ pub struct ClothBones<'a> {
     pub flags: Vec<u16>,
     /// Ground ray for the "et0502_fall" clamp.
     pub collision: Option<&'a crate::collision::CollisionWorld>,
+    /// The game's LCG as the wind driver draws it (copied from / back to
+    /// [`PartCloth::rng`] around a step).
+    pub rng: Lcg,
+    /// The global wind work `DAT_01BE8EA0` (0x009FFDF0).
+    pub world_wind: WorldWind,
 }
 
 impl<'a> ClothBones<'a> {
@@ -151,7 +158,7 @@ impl<'a> ClothBones<'a> {
                 *f |= FLAG_COPIED;
             }
         }
-        ClothBones { skeleton, pose, root, world, flags, collision: None }
+        ClothBones { skeleton, pose, root, world, flags, collision: None, rng: Lcg::default(), world_wind: WorldWind::default() }
     }
 
     /// Bone id → part bone index (0x00A06DE0; 0xFFF and unknown ids none).
@@ -267,15 +274,35 @@ impl StepHost for ClothBones<'_> {
         }
     }
 
-    /// The pre-step of 0x00A01350. Word 0x2ED's world wind (0x009FFDF0)
-    /// and the wind source driver (0x009FBDD0, used by 0x009FF5B0 /
-    /// 0x009FF680 / 0x009FF660) are not ported: those steps are left out
-    /// (word 2 stays 0, so the data winds do not act). The sphere update
-    /// (0x009FBC50) needs `clh` shapes, which Raiden's parts do not have.
-    fn pre(&mut self, cw: &mut ClothWork, _dt: f32) {
+    /// The pre-step of 0x00A01350: with word 0x2ED (`m_bWorldWindEnable`)
+    /// the world wind 0x009FFDF0 (else word 4 = 0); then the local sources'
+    /// step 0x009FF680 when the world wind blows, else the data sources'
+    /// step 0x009FF5B0 (driver 0x009FBDD0 on each source's bone, the owner's
+    /// matrix for a negative id); then the global source 0x009FF660 and
+    /// 0x00A07820. The sphere update (0x009FBC50) runs in the caller
+    /// ([`LateHost::cloth_step`]), which owns the shape records.
+    fn pre(&mut self, cw: &mut ClothWork, dt: f32) {
+        let mut rng = self.rng;
+        let this = &*self;
+        let mut world = false;
         if cw.w[0x2ED] == 0 {
             cw.w[4] = 0;
+        } else {
+            let r = this.root.w_axis;
+            world = cloth_wind_drive::world_wind(cw, Some([r.x, r.y, r.z, r.w]), &this.world_wind, &mut rng);
         }
+        if world {
+            cloth_wind_drive::step_local_winds(cw, dt, &mut rng);
+        } else {
+            let bone_of = |id: i32| this.index(id as u16).map_or(0, |i| BONE_HANDLE | i as u32);
+            let root = to_rows(this.root);
+            cw.step_data_winds(dt, bone_of, |cw, s, b, dt| {
+                let m = if b & BONE_HANDLE != 0 { to_rows(this.world[(b & !BONE_HANDLE) as usize]) } else { root };
+                cloth_wind_drive::drive_source(cw, s, Some(&m), dt, &mut rng);
+            });
+        }
+        cw.step_global_wind(dt, |cw, s, _, dt| cloth_wind_drive::drive_source(cw, s, None, dt, &mut rng));
+        self.rng = rng;
         self.clear_dirty();
     }
 
@@ -305,6 +332,8 @@ impl StepHost for ClothBones<'_> {
 /// Handles the cloth work keeps for its model and owner (nonzero = set).
 const MODEL_HANDLE: u32 = 1;
 const OWNER_HANDLE: u32 = 1;
+/// Bone handles the data wind step hands to the driver (index | this bit).
+const BONE_HANDLE: u32 = 0x1_0000;
 
 /// One object's cloth (`+0x76C` work, `+0x768` enable).
 pub struct PartCloth {
@@ -312,6 +341,12 @@ pub struct PartCloth {
     pub arr: ClothArrays,
     pub chain: Chain,
     pub on: bool,
+    /// DEVIATION: the exe's wind driver draws from the one shared LCG
+    /// (`DAT_01DD0814`); each cloth keeps its own sequence here.
+    pub rng: Lcg,
+    /// The `clh` hit shape records (words 9 / 0xA hold them in `arr`) with
+    /// their spheres, refreshed each step (0x009FBC50).
+    pub ats: Vec<crate::cloth_capsules::ClothAt>,
 }
 
 /// Original: 0x00A92380 (load the `_0_0_*` cloth set): `<name>_0_0_clp.bxm`
@@ -334,11 +369,29 @@ pub fn load_cloth_0(dat: &mgrr_formats::dat::Dat, name: &str, model: &impl Chain
     if let Some(w) = dat.get(&format!("{name}_0_0_clw.bxm")).and_then(BxmTree::parse) {
         chain_setup::load_wind_sources(&mut cw, Some(&w), OWNER_HANDLE);
     }
-    if dat.get(&format!("{name}_0_0_clh.bxm")).is_some() {
-        // The CLOTH_AT_WK element reader (0x009F82E0) is not ported.
-        log(&format!("cloth: {name}_0_0_clh.bxm hit shapes not loaded (0x009F82E0 not ported)"));
+    if let Some(h) = dat.get(&format!("{name}_0_0_clh.bxm")).and_then(BxmTree::parse) {
+        chain_setup::load_hit_shapes(&mut cw, &mut arr, model, Some(&h), OWNER_HANDLE, |x, n| cloth_bxm::read_at(x, n));
     }
-    Some(PartCloth { cw, arr, chain, on: true })
+    let ats = shape_records(&arr);
+    Some(PartCloth { cw, arr, chain, on: true, rng: Lcg::default(), ats })
+}
+
+/// The `clh` shape records 0x00A040E0 left in the sphere array (`+0`
+/// bones, `+4` weight, `+8` radius, `+0x10` / `+0x20` offsets).
+fn shape_records(arr: &ClothArrays) -> Vec<crate::cloth_capsules::ClothAt> {
+    let Some(sp) = arr.spheres.as_ref() else { return Vec::new() };
+    sp.iter()
+        .map(|r| {
+            let b = r[0].to_bits();
+            crate::cloth_capsules::ClothAt {
+                bones: [b as u16, (b >> 16) as u16],
+                weight: r[1],
+                radius: r[2],
+                offsets: [[r[4], r[5], r[6]], [r[8], r[9], r[10]]],
+                sphere: Sphere::default(),
+            }
+        })
+        .collect()
 }
 
 /// The late update's cloth part: [`obj_base_a9g::motion_hook`] with the
@@ -368,7 +421,7 @@ impl UpdateHost for LateHost<'_, '_> {
         true
     }
     fn cloth_step(&mut self, _: u32, dt: f32) {
-        let PartCloth { cw, chain, .. } = &mut *self.cloth;
+        let PartCloth { cw, chain, ats, .. } = &mut *self.cloth;
         let world = to_rows(self.bones.root);
         // 0x00A12210 reads of the step's model: the bones as they stand
         // when the step starts (its writes go through the host).
@@ -378,6 +431,15 @@ impl UpdateHost for LateHost<'_, '_> {
             (id < 0x1000).then(|| skel.index_of(id as i16)).flatten().and_then(|i| snapshot.get(i)).map(|m| to_rows(*m))
         };
         let none = |_: u16| None;
+        // 0x009FBC50: the hit spheres from their bone pairs (word 1 = valid).
+        let mut owner = (cw.w[0xAFC / 4] != 0).then_some(cw.w[0xAFC / 4]);
+        // The radius scale word 0x2C5 as the step sets it first: the model
+        // scale (1), or the length of bone word 0x2E6's Y axis.
+        let scale = bones_ro(cw.w[0x2E6] as u16).map_or(1.0, |m| (m[1][0] * m[1][0] + m[1][1] * m[1][1] + m[1][2] * m[1][2]).sqrt());
+        let ok = crate::cloth_capsules::update_spheres(ats, &mut owner, false, scale, &bones_ro);
+        cw.w[0xAFC / 4] = owner.unwrap_or(0);
+        cw.w[1] = ok as u32;
+        let spheres: Vec<Sphere> = if ok { ats.iter().map(|a| a.sphere).collect() } else { Vec::new() };
         let model = StepModel {
             scale: 1.0,
             flags_4c8: 0,
@@ -387,7 +449,7 @@ impl UpdateHost for LateHost<'_, '_> {
             second_bone: &none,
             ground: None,
             ground_second: None,
-            spheres: &[],
+            spheres: &spheres,
         };
         cloth_step::step(cw, &mut chain.nodes, &model, dt, &mut *self.bones);
     }
@@ -398,14 +460,51 @@ impl UpdateHost for LateHost<'_, '_> {
 /// the attach follow; the result is in `bones.world`.
 pub fn late_update(cloth: &mut PartCloth, bones: &mut ClothBones, time_scale: f32) {
     let s = UpdateState { cloth_768: cloth.on as u32, cloth_76c: 1, ..Default::default() };
+    bones.rng = cloth.rng;
     let mut h = LateHost { cloth, bones, time_scale };
     obj_base_a9g::motion_hook(&s, false, &mut h);
+    h.cloth.rng = h.bones.rng;
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use mgrr_anim::SkeletonBone;
+
+    /// The pre-step drives a data wind source on its bone (or the owner)
+    /// and, with world wind on, the local sources instead.
+    #[test]
+    fn pre_drives_the_wind_sources() {
+        let s = skel();
+        let pose = s.bind_pose();
+        let model: Vec<Mat4> = s.bones.iter().map(|b| Mat4::from_translation(b.bind_world)).collect();
+        let mut b = ClothBones::new(&s, &pose, Mat4::from_translation(Vec3::new(5.0, 0.0, 0.0)), &model, &[]);
+        let mut cw = ClothWork::default();
+        cw.reset(false);
+        let mut r = [0u32; 17];
+        r[0] = 1;
+        r[1] = 0x601;
+        r[5] = 1.0f32.to_bits(); // Offset2 x
+        r[9] = 0.5f32.to_bits(); // Power
+        r[10] = 60.0f32.to_bits(); // Timer
+        cw.setup_data_winds(OWNER_HANDLE, 1, &[r]);
+        b.pre(&mut cw, 1.0);
+        let src = cloth_wind::data_source(0);
+        assert_eq!(cw.w[2], 1);
+        // at bone 0x601 (5, 0.8, 0): position there, blowing +x at power 0.5
+        assert_eq!([f32::from_bits(cw.w[src + 0x14]), f32::from_bits(cw.w[src + 0x15])], [5.0, 0.8]);
+        assert_eq!(f32::from_bits(cw.w[src + 0x18]), 0.5);
+        // an unknown bone stops the step with word 2 at 0
+        cw.w[src + 1] = 0x7FF;
+        b.pre(&mut cw, 1.0);
+        assert_eq!(cw.w[2], 0);
+        // world wind: the local sources take over
+        cw.w[0x2ED] = 1;
+        b.world_wind = WorldWind { mode: 3, power: 1.0, vec: [1.0, 0.0, 0.0, 0.0] };
+        b.pre(&mut cw, 1.0);
+        assert_eq!(cw.w[4], 1);
+        assert_eq!(f32::from_bits(cw.w[cloth_wind::LOCAL_SOURCES[0] + 0x12]), 1.0);
+    }
 
     fn skel() -> Skeleton {
         let b = |id: i16, parent: Option<usize>, y: f32| SkeletonBone { id, parent, bind_local: Vec3::new(0.0, -0.1, 0.0), bind_world: Vec3::new(0.0, y, 0.0) };
@@ -504,7 +603,7 @@ mod tests {
                 }
                 assert!(bones.world.iter().all(|m| m.is_finite()), "{name} step {k}");
             }
-            eprintln!("{name}: {} nodes, first free node {:?}", cloth.chain.nodes.len(), cloth.chain.nodes.last().map(|n| n.pos));
+            eprintln!("{name}: {} nodes, last node {:?}, bone sets {}, winds {} (driven {}, world wind {}, bone {:#x}, power {}), spheres {}", cloth.chain.nodes.len(), cloth.chain.nodes.last().map(|n| n.pos), wmb.bone_sets.len(), cloth.cw.w[0xB], cloth.cw.w[2], cloth.cw.w[0x2ED], cloth.cw.w[0xD], f32::from_bits(cloth.cw.w[0xC + 0x1D]), cloth.ats.len());
         }
     }
 }

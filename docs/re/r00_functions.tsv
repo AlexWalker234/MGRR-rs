@@ -2507,7 +2507,7 @@
 0x009F79C0	translated	Engine: Object base
 0x009F7A90	translated	Engine: Object base (cloth_capsules.rs)
 0x009F7B80	documented	Engine: Object base
-0x009F82E0	documented	Engine: Object base
+0x009F82E0	translated	Engine: Object base (cloth_bxm.rs)
 0x009F8460	translated	Engine: Object base
 0x009F8470	translated	Engine: Object base
 0x009F88E0	translated	Engine: Object base (cobj_e3.rs)
@@ -2571,7 +2571,7 @@
 0x009FB990	translated	Engine: Object base
 0x009FBB20	translated	Engine: Object base
 0x009FBC50	translated	Engine: Object base (cloth_capsules.rs)
-0x009FBDD0	documented	Engine: Object base
+0x009FBDD0	translated	Engine: Object base (cloth_wind_drive.rs)
 0x009FC170	documented	Engine: Object base
 0x009FC5E0	translated	Engine: Object base
 0x009FC640	translated	Engine: Object base
@@ -2605,14 +2605,14 @@
 0x009FF550	translated	Engine: Object base
 0x009FF5B0	translated	Engine: Object base
 0x009FF660	translated	Engine: Object base
-0x009FF680	documented	Engine: Object base
+0x009FF680	translated	Engine: Object base (cloth_wind_drive.rs)
 0x009FF9B0	translated	Engine: Object base
 0x009FFA00	translated	Engine: Object base
 0x009FFA70	translated	Engine: Object base
 0x009FFAE0	translated	Engine: Object base
 0x009FFB90	translated	Engine: Object base
 0x009FFCA0	translated	Engine: Object base
-0x009FFDF0	documented	Engine: Object base
+0x009FFDF0	translated	Engine: Object base (cloth_wind_drive.rs)
 0x00A005F0	translated	Engine: Object base
 0x00A006C0	translated	Engine: Object base
 0x00A00730	translated	Engine: Object base (cobj_e3.rs)

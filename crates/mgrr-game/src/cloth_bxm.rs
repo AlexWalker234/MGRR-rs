@@ -264,6 +264,32 @@ pub fn load_ats<B: Bxm, T>(x: Option<&B>, out: &mut [T], read: impl Fn(&B, i32) 
     load_counted(x, "CLOTH_AT_NUM", "CLOTH_AT_WK_LIST", out, read)
 }
 
+/// Original: 0x009F82E0 (read one CLOTH_AT_WK_LIST element): `p1` / `p2`
+/// bone ids, `weight`, `radius`, `offset1`, `offset2`; missing tags keep
+/// the record's zero.
+pub fn read_at<B: Bxm>(x: &B, node: i32) -> crate::chain_setup::ShapeRec {
+    let mut r = crate::chain_setup::ShapeRec::default();
+    if let Some(n) = field(x, node, "p1") {
+        r.bone_a = x.read_u32(n) as u16;
+    }
+    if let Some(n) = field(x, node, "p2") {
+        r.bone_b = x.read_u32(n) as u16;
+    }
+    if let Some(n) = field(x, node, "weight") {
+        r.w4 = x.read_f32(n).to_bits();
+    }
+    if let Some(n) = field(x, node, "radius") {
+        r.w8 = x.read_f32(n).to_bits();
+    }
+    if let Some(n) = field(x, node, "offset1") {
+        r.v10 = x.read_vec3(n);
+    }
+    if let Some(n) = field(x, node, "offset2") {
+        r.v20 = x.read_vec3(n);
+    }
+    r
+}
+
 /// Original: 0x009FFCA0 (read the CLOTH_WIND_WK_LIST records).
 pub fn load_winds<B: Bxm>(x: Option<&B>, out: &mut [[u32; 17]]) -> u32 {
     load_counted(x, "CLOTH_WIND_NUM", "CLOTH_WIND_WK_LIST", out, |x, n| read_wind(x, n))
@@ -334,5 +360,30 @@ mod tests {
         assert_eq!((n[0].no, n[0].no_up), (0xFFF, 4));
         let mut n2 = [NodeRec::default(); 2];
         assert_eq!(load_nodes(Some(&t), &mut n2), 0);
+    }
+
+    #[test]
+    fn hit_shape_records() {
+        let t = T {
+            kids: vec![
+                (0, "CLOTH_AT_NUM", 1),
+                (0, "CLOTH_AT_WK_LIST", 2),
+                (3, "p1", 4),
+                (3, "p2", 5),
+                (3, "weight", 6),
+                (3, "radius", 7),
+                (3, "offset1", 8),
+                (9, "p1", 10),
+            ],
+            vals: vec![(1, [0.0; 3], 2), (4, [0.0; 3], 0x600), (5, [0.0; 3], 0x601), (6, [0.25; 3], 0), (7, [0.1; 3], 0), (8, [1.0, 2.0, 3.0], 0), (10, [0.0; 3], 0x10)],
+            lists: vec![(2, vec![3, 9])],
+        };
+        assert_eq!(at_num(Some(&t)), 2);
+        let mut r = [crate::chain_setup::ShapeRec::default(); 2];
+        assert_eq!(load_ats(Some(&t), &mut r, |x, n| read_at(x, n)), 2);
+        assert_eq!((r[0].bone_a, r[0].bone_b, f32::from_bits(r[0].w4), f32::from_bits(r[0].w8)), (0x600, 0x601, 0.25, 0.1));
+        assert_eq!((r[0].v10, r[0].v20), ([1.0, 2.0, 3.0], [0.0; 3]));
+        // missing tags keep the zeroed record
+        assert_eq!((r[1].bone_a, r[1].bone_b, r[1].w4), (0x10, 0, 0));
     }
 }

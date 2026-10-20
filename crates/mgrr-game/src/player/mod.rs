@@ -149,6 +149,21 @@ pub struct Sword {
     pub tip: Vec3,
 }
 
+/// The blade object's own bones when its model is skinned (`pl0102`: the
+/// pommel tassel, bones 0xA01..0xA06, moved by its cloth
+/// `pl0102_0_0_clp.bxm` like the parts' cloth moves theirs).
+#[derive(Component)]
+pub struct SwordBones {
+    pub part: AttachedPart,
+    /// Joint entities: the blade's bones, then the object joint.
+    pub joints: Vec<Entity>,
+    /// Blade model-space bone matrices after this tick.
+    pub world: Vec<Mat4>,
+    /// The blade object's world matrix this tick.
+    pub root: Mat4,
+    pub cloth: Option<crate::cloth_live::PartCloth>,
+}
+
 /// The loadout the player was spawned with.
 #[derive(Resource, Debug, Clone, Copy)]
 pub struct PlayerLoadout(pub Loadout);
@@ -345,6 +360,7 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
         let sheath_root = (p.kind == costume::PartKind::Sheath).then(|| p.links.iter().find(|l| l.child == 0).map(|l| l.parent)).flatten();
         parts.0.push(PartState { name, part, joints: pjoints, holder, world: Vec::new(), sheath_root, cloth });
     }
+    let sword_spawn = stage.start_transform() * animator.bone_world(SWORD_BONE).unwrap_or(Mat4::IDENTITY);
     commands.entity(root).insert((animator, AnimClock::default(), crate::anim::MotionSounds { object: PLAYER_OBJECT }, parts));
     if let Some(c) = controller {
         commands.entity(root).insert(c);
@@ -357,11 +373,36 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
         let mut sets: Vec<&TextureSet> = vec![&stex];
         sets.extend(shared_set.iter());
         let name = costume::object_name(loadout.blade_id()).unwrap_or_default();
-        let model = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), &name, &wmb, &sets, false);
+        // The blade is drawn skinned on its own bones when its model has
+        // bone sets (the tassel), like the body parts.
+        let skinned = !wmb.bone_sets.is_empty();
+        let model = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), &name, &wmb, &sets, skinned);
         let sword = commands
             .spawn((Sword { base: Vec3::ZERO, tip: Vec3::ZERO }, Transform::IDENTITY, Visibility::Visible, StageEntity, DespawnOnExit(AppState::InGame), Name::new(format!("sword {name}"))))
             .id();
-        spawn_model_draws(commands, sword, &model, None);
+        if skinned {
+            let mut part = AttachedPart::new(Skeleton::from_wmb(&wmb), &[]);
+            if let Some(m) = default_motion(&files.dat, &name, &part.skeleton) {
+                part.apply_motion(&m, 0.0);
+            }
+            let mut world = Vec::new();
+            part.world_matrices(|_| None, &mut world);
+            // 0x00A92380 on the blade object: its tassel cloth.
+            let cloth = mgrr_formats::dat::Dat::parse(&files.dat).ok().and_then(|dat| {
+                let bones = crate::cloth_live::ClothBones::new(&part.skeleton, &part.pose, sword_spawn, &world, &[]);
+                crate::cloth_live::load_cloth_0(&dat, &name, &bones, |m| warn!("{m}"))
+            });
+            if let Some(c) = &cloth {
+                info!("sword {path}: cloth with {} nodes", c.chain.nodes.len());
+            }
+            let joints: Vec<Entity> =
+                (0..=wmb.bones.len()).map(|_| commands.spawn((GlobalTransform::default(), StageEntity, DespawnOnExit(AppState::InGame))).id()).collect();
+            let skin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(&wmb))), joints: joints.clone() };
+            spawn_model_draws(commands, sword, &model, Some(&skin));
+            commands.entity(sword).insert(SwordBones { part, joints, world, root: sword_spawn, cloth });
+        } else {
+            spawn_model_draws(commands, sword, &model, None);
+        }
     }
     Ok(root)
 }
@@ -503,7 +544,7 @@ impl Plugin for PlayerPlugin {
             .add_systems(FixedUpdate, player_rumble.after(player_tick).in_set(GameSet::Objects).run_if(in_state(AppState::InGame)))
             .add_systems(FixedUpdate, (pose_parts, attach_sword).chain().in_set(GameSet::Motion).after(crate::anim::animate).run_if(in_state(AppState::InGame)))
             .add_systems(OnExit(AppState::InGame), |mut s: ResMut<PlayerStatus>| *s = PlayerStatus::default())
-            .add_systems(PostUpdate, sync_part_joints.after(TransformSystems::Propagate));
+            .add_systems(PostUpdate, (sync_part_joints, sync_sword_joints).after(TransformSystems::Propagate));
     }
 }
 
@@ -656,7 +697,13 @@ pub fn player_tick(
 /// The sword follows bone 0x700 of the posed skeleton while drawn, else the
 /// sheath's bone 0x700 (`docs/re/player.md`), before the effects step
 /// samples the blade for the trail.
-pub fn attach_sword(player: Query<(&Animator, &Transform, Option<&controller::Controller>, &PlayerParts), With<Player>>, mut swords: Query<(&mut Sword, &mut Transform), Without<Player>>) {
+pub fn attach_sword(
+    player: Query<(&Animator, &Transform, Option<&controller::Controller>, &PlayerParts), With<Player>>,
+    mut swords: Query<(&mut Sword, &mut Transform, Option<&mut SwordBones>), Without<Player>>,
+    time: Option<Res<crate::blade::TimeScale>>,
+    collision: Option<Res<crate::collision::CollisionWorld>>,
+) {
+    let time_scale = time.map_or(1.0, |t| t.player);
     let Ok((anim, root, ctl, parts)) = player.single() else { return };
     let root = root.to_matrix();
     let sheathed = ctl.is_some_and(|c| !c.drawn);
@@ -665,10 +712,23 @@ pub fn attach_sword(player: Query<(&Animator, &Transform, Option<&controller::Co
         .flatten();
     let Some(bone) = in_sheath.or_else(|| anim.bone_world(SWORD_BONE)) else { return };
     let m = root * bone;
-    for (mut s, mut t) in &mut swords {
+    for (mut s, mut t, bones) in &mut swords {
         *t = Transform::from_matrix(m);
         s.base = m.transform_point3(BLADE_BASE);
         s.tip = m.transform_point3(BLADE_TIP);
+        // 0x00A9D3E0 on the blade object: its bones on its own pose, then
+        // the tassel's cloth step writes them.
+        if let Some(mut sb) = bones {
+            let SwordBones { part, world, root, cloth, .. } = &mut *sb;
+            part.world_matrices(|_| None, world);
+            if let Some(cloth) = cloth.as_mut() {
+                let mut b = crate::cloth_live::ClothBones::new(&part.skeleton, &part.pose, m, world, &[]);
+                b.collision = collision.as_deref();
+                crate::cloth_live::late_update(cloth, &mut b, time_scale);
+                b.model_space(world);
+            }
+            *root = m;
+        }
     }
 }
 
@@ -709,6 +769,18 @@ fn pose_parts(
                 *t = Transform::from_matrix(p.part.object_matrix(&world, 1));
             }
             p.world = world;
+        }
+    }
+}
+
+/// Blade joints: `GlobalTransform = blade object · blade bone` (the object
+/// joint is the blade object itself).
+fn sync_sword_joints(swords: Query<&SwordBones>, mut joints: Query<&mut GlobalTransform, (Without<SwordBones>, Without<PlayerParts>, Without<Animator>)>) {
+    for sb in &swords {
+        for (i, &e) in sb.joints.iter().enumerate() {
+            let Ok(mut g) = joints.get_mut(e) else { continue };
+            let m = sb.world.get(i).map_or(sb.root, |w| sb.root * *w);
+            *g = GlobalTransform::from(bevy::math::Affine3A::from_mat4(m));
         }
     }
 }
