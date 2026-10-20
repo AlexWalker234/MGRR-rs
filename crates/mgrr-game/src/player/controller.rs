@@ -285,6 +285,12 @@ pub fn foot_lead(skeleton: &mgrr_anim::Skeleton, player: &mut MotionPlayer) -> f
 pub struct CombatIn {
     /// The auto-target / lock-on target (an enemy's feet).
     pub target: Option<Vec3>,
+    /// The attack aim part's world point (`0x00C15010` on the `+0x1370`
+    /// copy): what the attack homing `0x00B8CED0` steers to.
+    pub aim: Option<Vec3>,
+    /// The aim target's motion flag 0x1D is up (its `vtable +0x228`,
+    /// `0x00AC4B90`, answers false): the homing's second part is skipped.
+    pub aim_flag_1d: bool,
     /// The locked target's feet (lock-on on and a part locked).
     pub lock: Option<Vec3>,
     /// The locked target's entity (the object of the lock handle).
@@ -346,6 +352,8 @@ pub const MOVE_TURN_THRESHOLD: f32 = 0.0017453292;
 /// `FlagsTrack` bits the attack handlers test (`0x00A8C760` on `+0x790`):
 /// 5 = home in on the target / stick, 25 = the special window.
 pub const FLAG_HOMING: u32 = 1 << 5;
+/// Motion flag 0x1D (an enemy's `vtable +0x228`, `0x00AC4B90`, tests it).
+pub const FLAG0_1D: u32 = 1 << 0x1D;
 pub const FLAG_SPECIAL: u32 = 1 << 25;
 /// Input buffers (ticks) set on a press (`0x00A9A4C0`: 10).
 pub const BUFFER_TICKS: u32 = 10;

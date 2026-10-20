@@ -25,6 +25,29 @@ fn dot(a: V3, b: V3) -> f32 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
+/// D3DX `Vec3TransformNormal` with a row-major 4×4 (rotation rows only).
+fn transform_normal(v: V3, m: &[f32; 16]) -> V3 {
+    [
+        v[0] * m[0] + v[1] * m[4] + v[2] * m[8],
+        v[0] * m[1] + v[1] * m[5] + v[2] * m[9],
+        v[0] * m[2] + v[1] * m[6] + v[2] * m[10],
+    ]
+}
+
+/// Original: 0x00B81BE0 / 0x00B81DF0 (two identical copies: yaw toward an
+/// offset in a frame) -- `p + o` and `p` both go through `m` (rotation, then
+/// the translation `+0x30..+0x38`), and the result is the rotation
+/// `(0, atan2(dx, dz), 0)` of the step between them, i.e. the heading of `o`
+/// in that frame. The narrow-scaffold states pass Raiden's position, the
+/// side vector and his matrix.
+pub fn yaw_toward_offset(p: V3, o: V3, m: &[f32; 16]) -> V3 {
+    let a = transform_normal(add(p, o), m);
+    let b = transform_normal(p, m);
+    let (ax, az) = (a[0] + m[12], a[2] + m[14]);
+    let (bx, bz) = (b[0] + m[12], b[2] + m[14]);
+    [0.0, (ax - bx).atan2(az - bz), 0.0]
+}
+
 /// The camera-space stick direction the narrow executes test against: left alone
 /// when all zero, normalised when its squared length is positive (or NaN), and
 /// replaced by +Y when the length test fails (the exe logs an error there).
@@ -714,6 +737,24 @@ pub fn overcome_missile_enter(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn yaw_toward_offset_reads_the_frame() {
+        let mut m = [0.0f32; 16];
+        // A frame turned 90° about y (x → -z, z → x) and moved.
+        m[2] = -1.0;
+        m[5] = 1.0;
+        m[8] = 1.0;
+        m[15] = 1.0;
+        m[12] = 5.0;
+        m[14] = -3.0;
+        let r = yaw_toward_offset([1.0, 0.0, 2.0], [0.0, 0.0, 1.0], &m);
+        assert_eq!(r[0], 0.0);
+        assert_eq!(r[2], 0.0);
+        assert!((r[1] - std::f32::consts::FRAC_PI_2).abs() < 1e-6);
+        let r = yaw_toward_offset([0.0; 3], [1.0, 0.0, 0.0], &m);
+        assert!((r[1] - std::f32::consts::PI).abs() < 1e-6);
+    }
 
     fn base() -> NarrowIn {
         NarrowIn {
