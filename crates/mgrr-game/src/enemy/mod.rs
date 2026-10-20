@@ -33,6 +33,7 @@ pub mod gekko_wire;
 pub mod sam_grab;
 pub mod hits;
 pub mod item;
+pub mod kill_reg;
 pub mod item_collect;
 pub mod item_manager;
 pub mod item_object;
@@ -1513,8 +1514,8 @@ pub fn enemy_tick(
                 pos,
             });
         }
-        // The kill registration (vtable, `0x00AC8710`): the game work's
-        // `+0x44` once per enemy.
+        // The kill registration (vtable, `0x00AC8710`, `kill_reg`): the game
+        // work's `+0x44` once per enemy (the set-slot check is not wired).
         if out.retreat {
             work.retreat();
         }

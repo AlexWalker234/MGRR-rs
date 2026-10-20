@@ -2,7 +2,8 @@
 //! groups' state words, the model's cut boxes, the per-mesh work and the
 //! cut work's skeleton (root matrix, bone matrices, per bone set palettes).
 //!
-//! Layout (exe): `+0x14` the model data, `+0x1C` / `+0x24` the cut group
+//! Layout (exe): `+0x00` .. `+0x08` the request gate words
+//! ([`crate::permit`]), `+0x14` the model data, `+0x1C` / `+0x24` the cut group
 //! records (12 bytes: state word, name, two `u16`), `+0x38` / `+0x3C` the
 //! cut boxes, then the cut work: `+0x10` / `+0x18` ids (−1 = none), `+0x28`
 //! cap work, `+0x30` pieces, `+0x40` batch parts, `+0x50` the root matrix,
@@ -58,6 +59,10 @@ impl Default for CutWork {
 /// The model cut control.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ModelCutCtrl {
+    /// `+0x00` .. `+0x08`: the request gate words (cut-off word, allow
+    /// words; [`crate::permit`]). The cut control creation `0x009FD240`
+    /// leaves [`crate::permit::CutPermit::CREATED`].
+    pub permit: crate::permit::CutPermit,
     /// `+0x1C` / `+0x24`.
     pub groups: Vec<GroupRecord>,
     /// `+0x38` / `+0x3C`: one cut box per cut data box (`0x00A1A1F0`).

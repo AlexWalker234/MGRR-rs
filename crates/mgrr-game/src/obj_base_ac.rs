@@ -19,7 +19,9 @@ fn wrap(mut a: f32) -> f32 {
     a
 }
 
-/// Bit 22 of +0x364, set while the +0x370 table head is cleared.
+/// Bit 22 of +0x364, set while the cut control's cut-off word (+0x370 word 0)
+/// is 0; read only by the mesh pass selection `0x00A18040` (cuttable draw
+/// pass), see `mgrr_cut::permit`.
 pub const FLAG_364_TABLE_EMPTY: u32 = 0x40_0000;
 
 /// Word written into each 12-byte record by `0x00AC5CE0`.
@@ -31,12 +33,12 @@ pub struct Rec370 {
     pub word0: u32,
 }
 
-/// The table pointed to by +0x370.
+/// The cut control (`ModelCutCtrl`) pointed to by +0x370 (`mgrr_cut::ctrl`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Table370 {
-    /// +0x00 head word.
+    /// +0x00 the cut-off word (`mgrr_cut::permit::CutPermit::cut_off`).
     pub head: u32,
-    /// +0x04 / +0x08.
+    /// +0x04 / +0x08: the allow words.
     pub a_4: u32,
     pub b_8: u32,
     /// +0x1C records (12 bytes each), +0x24 their count.
@@ -361,7 +363,9 @@ impl ObjAc {
         }
     }
 
-    /// Sets the +0x370 table head; zero also sets bit 22 of +0x364.
+    /// Cut on / off: writes the cut-off word (non-zero refuses unforced
+    /// cuts in `0x00A1B020`); zero also sets bit 22 of +0x364, non-zero
+    /// clears it (formerly noted as shadow on / off).
     /// Original: 0x00AC8E10
     pub fn table_set_head(&mut self, v: u32) {
         if let Some(t) = self.table_370.as_mut() {

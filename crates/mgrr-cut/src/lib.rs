@@ -29,9 +29,12 @@
 //!
 //! Pure Rust, no I/O; `wmb` builds meshes from `mgrr-formats` WMB4 batches.
 
+pub mod box_states;
 pub mod cap;
 pub mod ctrl;
 pub mod cutter;
+pub mod jobs;
+pub mod permit;
 pub mod wmb;
 
 use glam::{Mat4, Vec2, Vec3, Vec4};

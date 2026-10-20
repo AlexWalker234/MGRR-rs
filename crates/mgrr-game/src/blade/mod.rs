@@ -249,7 +249,7 @@ pub fn apply_cuts(
         for inst in cuttables.instances.iter_mut().filter(|i| !i.cut && !i.work.hidden) {
             // `CutZanMode` (`0x00A8F780`): only forced requests cut it; Blade
             // Mode's cutter forces, a sword swing does not (*inferred*).
-            if alive + 2 > MAX_PIECES || (sword && inst.model.param.cut_zan_mode) || !reaches(inst.bounds, &inst.boxes) {
+            if alive + 2 > MAX_PIECES || (sword && inst.model.param.cut_zan_mode) || !inst.permits_cut(!sword) || !reaches(inst.bounds, &inst.boxes) {
                 continue;
             }
             let (scale, rot, pos) = inst.transform.to_scale_rotation_translation();
@@ -457,6 +457,11 @@ fn object_damage(
             .collect();
         inst.work.damage(&body_hits, time.world, rand, &mut events);
         inst.work.update(time.world, rand, &mut events);
+        // `CUTOFF` (`0x0092AEB0`): the cut control's word 0 = 1, so the
+        // permission `0x00A1B020` refuses every later cut of the object.
+        if inst.work.cut_off {
+            inst.permit.cut_off_command();
+        }
         let centre = (inst.bounds.0 + inst.bounds.1) * 0.5;
         let child = |di: usize| children.get(inst.entity).ok().and_then(|c| c.get(di).copied());
         for ev in events {
@@ -675,7 +680,7 @@ fn sword_cuts(
         swing: sweep.normalize(),
         forward: Vec3::new(status.yaw.sin(), 0.0, status.yaw.cos()),
     };
-    let objects = cuttables.is_some_and(|c| c.instances.iter().any(|i| !i.cut && cmd.reaches(i.bounds)));
+    let objects = cuttables.is_some_and(|c| c.instances.iter().any(|i| i.permits_cut(false) && cmd.reaches(i.bounds)));
     let piece = physics.is_some_and(|ph| {
         pieces.iter().any(|p| ph.pose(p.body).is_some_and(|(t, r)| cmd.reaches(world_bounds(p.bounds, Mat4::from_rotation_translation(r, t)))))
     });

@@ -173,11 +173,32 @@ pub struct CuttableInstance {
     /// The cut boxes in the world.
     pub boxes: Vec<mgrr_cut::cutter::Obb>,
     pub cut: bool,
+    /// The cut control's gate words (`+0x370` words 0..2, `mgrr_cut::permit`):
+    /// as `0x009FD240` leaves them; `DRInfo` `CUTOFF` sets the cut-off word.
+    pub permit: mgrr_cut::permit::CutPermit,
     /// The `DRInfo` damage state (`0x0092B680` / `0x0092BCD0`).
     pub work: DamageWork,
     /// Per `DRInfo` level, the draws (children of `entity`) of its
     /// `MeshList` (`0x00928FF0` / `0x00929100` show and hide them).
     pub level_draws: Vec<Vec<usize>>,
+}
+
+impl CuttableInstance {
+    /// May a cut request reach this object at all: stage objects are cut
+    /// through their vtable cut handler (`0x00A8F780` → `0x00A8E5D0` with
+    /// force 0), so the permission `0x00A1B020` is never forced here and the
+    /// cut-off word (`DRInfo` `CUTOFF`) refuses every later cut. The owner /
+    /// cut-job / cutter-id parts are not modelled (*inferred* idle; one cut
+    /// per object is `cut`). `blade_mode`: the request selector (attack
+    /// record `+0xEC`, the field `CutZanMode` reads) is *inferred* set for
+    /// Blade Mode's cutter only.
+    ///
+    /// Original: 0x00A1B020 (via 0x00A1C430)
+    pub fn permits_cut(&self, blade_mode: bool) -> bool {
+        use mgrr_cut::permit::{PermitContext, Selector};
+        let sel = if blade_mode { Selector::B } else { Selector::A };
+        !self.cut && self.permit.permits(&PermitContext::IDLE, sel, -1, false)
+    }
 }
 
 /// Every cuttable object of the stage.
@@ -273,7 +294,7 @@ pub fn load_cuttables(vfs: &mgrr_vfs::Vfs, stage: &StageInfo, hide: &mut Vec<(En
         let bounds = model.mesh.bounds().map(|b| world_bounds(b, inst.transform)).unwrap_or((Vec3::ZERO, Vec3::ZERO));
         let boxes = model.world_boxes(inst.transform);
         let work = DamageWork::new(&model.damage);
-        out.instances.push(CuttableInstance { model, index: index as u32, entity: inst.entity, transform: inst.transform, bounds, boxes, cut: false, work, level_draws });
+        out.instances.push(CuttableInstance { model, index: index as u32, entity: inst.entity, transform: inst.transform, bounds, boxes, cut: false, permit: mgrr_cut::permit::CutPermit::CREATED, work, level_draws });
     }
     info!("cuttable objects: {} of {} placed", out.instances.len(), stage.object_instances.len());
     out
