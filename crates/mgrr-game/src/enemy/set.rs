@@ -19,6 +19,22 @@
 //! the starting routine), `Hp` (−1 = the battle parameters'), `ReflexView*` /
 //! `ScoutView*` (sight: yaw half-angle°, pitch°, distance m).
 //!
+//! The record `0x00CA1790` fills (offsets): `Trans` `+0x1C`, `Rotation`
+//! `+0x40`, `SetType` `+0x44`, `Type` `+0x48`, `SetRtn` `+0x4C`, `SetFlag`
+//! `+0x50`, `PathNo` `+0x58`, `WaypointNo` `+0x5C`, `SetWait` `+0x60`,
+//! `ParentId` `+0x64`, `PartsNo` `+0x68`, `HashNo` `+0x6C`, `Param` `+0x70`,
+//! `BezierNo` `+0x74`, `ItemId` `+0x7C`, `GroupPos` `+0x80`, `InitialRtn`
+//! `+0xD4`, `InitialTime` `+0xD8`, `InitialPos` `+0xDC`, `InitialPosDirY`
+//! `+0xE8`, `ItemAlias` `+0xF4`, `Free0` / drops `+0xF8..+0xFB`, the views
+//! `+0xFC..+0x110`. Defaults the reader writes first: `+0x0C`, `+0x64`,
+//! `+0x68`, `+0x74`, `+0x78`, `+0x7C` = -1, `PathNo` and most others 0;
+//! `WaypointNo` / `SetWait` keep the caller's record (not traced). The
+//! port's `PathNo` default stays -1 (shared with the soldiers' path code;
+//! the reader's 0 is an open item). An enemy keeps the record at
+//! `+0xAB0` (`ItemAlias` → `+0xBA4`, the views → `+0xBAC`), so the Gekko's
+//! placement reads `SetRtn` at `+0xAFC`, `PathNo` `+0xB08`, `WaypointNo`
+//! `+0xB0C`, `BezierNo` `+0xB24`, `InitialRtn` `+0xB84`, `InitialPos` `+0xB8C`.
+//!
 //! The group `Setting Difficulty` is a bit mask of the difficulties a group
 //! appears on: the reader `0x00CA6270` keeps a group only when
 //! `Difficulty & (1 << difficulty)` (the difficulty from `0x00C18770`, 0 Easy
@@ -49,8 +65,13 @@ pub struct SetInfo {
     pub set_flag: u32,
     pub set_rtn: i32,
     pub hp: i32,
+    /// `PathNo` (record `+0x58`, the enemy's `+0xB08`; -1 none).
     pub path_no: i32,
+    /// `BezierNo` (record `+0x74`, the enemy's `+0xB24`; default -1).
+    pub bezier_no: i32,
+    /// `InitialRtn` (record `+0xD4`, the enemy's `+0xB84`).
     pub initial_rtn: i32,
+    /// `InitialPos` (record `+0xDC`, the enemy's `+0xB8C`).
     pub initial_pos: Vec3,
     /// Sight: (yaw half-angle°, pitch°, distance m).
     pub reflex_view: (f32, f32, f32),
@@ -158,6 +179,7 @@ impl EnemySet {
                             set_rtn: num(s, "SetRtn").unwrap_or(0),
                             hp: num(s, "Hp").unwrap_or(-1),
                             path_no: num(s, "PathNo").unwrap_or(-1),
+                            bezier_no: num(s, "BezierNo").unwrap_or(-1),
                             initial_rtn: num(s, "InitialRtn").unwrap_or(0),
                             initial_pos: v3(s.attr("InitialPos")),
                             reflex_view: view("ReflexViewAngY", "ReflexViewAngX", "ReflexViewDist"),

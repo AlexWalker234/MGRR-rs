@@ -699,7 +699,8 @@ impl BehA8 {
         self.pos_40
     }
 
-    /// Original: 0x00A8D280 (+0x760 = the time-group 5 value, `0x00A4AED0(5)`).
+    /// Original: 0x00A8D280 (+0x760 = `0x00A4AED0(5)`: the manager counter `+0xD8`
+    /// before an interlocked add of 5; past 0xFFFFFFFE it restarts at 0x10).
     pub fn read_tg5(&mut self, value: impl FnOnce(u32) -> u32) {
         self.tg5_760 = value(5);
     }

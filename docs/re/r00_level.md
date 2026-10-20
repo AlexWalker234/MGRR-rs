@@ -1345,7 +1345,7 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B62330` | Em0030 exec 0xB0001 | 331 |  | units `0xDF` / `0xD0` / `0xFB` by `+0xDC0`; turning (0.1, 0.01°, 0.5°); legs flagged | partial |
 | `0x00B624E0` | Em0030 exec 0xB0004 | 260 |  | hit-stop 1 / 0x78, then the 0xB0000 death unit | translated |
 | `0x00B62610` | Em0030 vt+0x158 | 108 | Em0030[158] | hit kind 0 unless in 0x30001; 0x32 / 0x2D / 0x31 unless in 0xA0002 / 0xA0000 / 0xA0001 | partial |
-| `0x00B62680` | Em0030 vt+0x15C | 33 | Em0030[15c] | base, collision class 6 | partial |
+| `0x00B62680` | Em0030 vt+0x15C | 33 | Em0030[15c] | base, collision class 6; update group 6 (`0x00A93090(6)`: the `+0x604` group, not a collision class); `probes::vt15c` (no live caller of vt+0x15C) | partial |
 | `0x00B626B0` | Em0030: place a partner on its motion | 140 |  | unless flag 0x1C: yaw and position from the root motion | partial |
 | `0x00B62770` | Em0030: side test for a request | 176 |  | 0x50000 → right side; 0x50002 / 0x50005 → left; 0x5000B by the current action and `+0xDC8` bit 31; 0x30000 / 0x40000 / 0x50001 / 0x50003 / 0x50004 → `+0xDC8` bit 31 | translated |
 | `0x00B62870` | Em0030 vt+0x20: hide | 49 | Em0030[20] | base, voice off | partial |
@@ -1397,8 +1397,8 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B66D30` | Em0030 vt+0x350 | 42 | Em0030[350] | `0x40008` / `0x1000A` likewise | translated (`Gekko::set_wait_alt`; no caller in the rewrite) |
 | `0x00B66D60` | Em0030: path ray `Em0030UsePath` | 274 |  | 0.5 m above both, filter `0x3FF001B` / 0x10, result `+0x182C` | partial |
 | `0x00B671A0` | Em0030: attack line ray `Em0030AttackLine` | 591 |  | reads the last result (blocked by a listed object kind), then casts from 2 m up to Raiden + 1.5 m, radius 0.1 | partial |
-| `0x00B673F0` | Em0030: read a ray result | 58 |  |  | replaced (replaced: reads a ray probe result; the probes are the single `rush_ok` line-of-sight test) |
-| `0x00B67430` | Em0030: space ray `Em0030Space` | 313 |  | from 1.5 m up along a local direction, radius 0.2, result `+0x1808` | partial |
+| `0x00B673F0` | Em0030: read a ray result | 58 |  | ; the slot's finished-work answer (`0x00907640`, 1 = hit): `probes::CastSlot::hit` | translated |
+| `0x00B67430` | Em0030: space ray `Em0030Space` | 313 |  | from 1.5 m up along a local direction, radius 0.2, result `+0x1808`; record: start = position + (0, 1.5, 0), path = offset × rotation `+0x10`, radius 0.2, filter `(group << 16) | 7`, mask `0x3FF001B`, kind 2, slot `+0x1808`: `probes::space_cast` | translated |
 | `0x00B67570` | Em0030 vt+0x360: camera targets | 123 | Em0030[360] | itself (or its link), the link 1 and the ally `0x00AC45B0` | replaced (replaced: camera target list (the Gekko, its link and the ally); the follow camera has no such list) |
 | `0x00B675F0` | Em0030 vt+0x268: messages | 233 | Em0030[268] | 1 / 2 → caution levels 2 / 4 at the point; 9 / 0xF set `+0xBE8`; 0x15 → its set slot | documented |
 | `0x00B67880` | Em0030: Zandatsu target (stun) | 192 |  | alive, not stuck, step > 0, no group event: target 3 / 1.5, 180°, 30°, 0x1003 | partial |
@@ -1424,7 +1424,7 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B69B40` | Em0030 vt+0x104: pre-draw | 634 | Em0030[104] | in event 0x46 placed on Raiden's bone `0xF00` (matrix and angles); four sound slots reset; legs' flags cleared | partial |
 | `0x00B69DC0` | Em0030 vt+0x108: start | 41 | Em0030[108] | `SetWait` and `0x10000` | translated |
 | `0x00B69DF0` | Em0030 vt+0x44: destructor | 346 | Em0030[44] | voice, model, caution member, area link, wire, nine effect slots, rays `+0x17F8..+0x1980`, `0x20030` message | replaced (replaced: destructor (voice, model, effect slots, rays); Rust drops the entity) |
-| `0x00B69F50` | Em0030 vt+0x264: placement | 674 | Em0030[264] | the route (`0x10005` with a route), path `0x10009`, route kinds 1 / 2 → jump entrance `0xC0000` / `0xC0001`; set flag 0x20 → start `0x40006`; caution cones from `SetInfo` (`ReflexView*` / `ScoutView*` in degrees) | partial |
+| `0x00B69F50` | Em0030 vt+0x264: placement | 674 | Em0030[264] | the route (`0x10005` with a route), path `0x10009`, route kinds 1 / 2 → jump entrance `0xC0000` / `0xC0001`; set flag 0x20 → start `0x40006`; caution cones from `SetInfo` (`ReflexView*` / `ScoutView*` in degrees); SetInfo record at `+0xAB0`: `+0xAFC` SetRtn, `+0xB08` PathNo, `+0xB0C` WaypointNo (`0x00AA0920`, not ported), `+0xB24` BezierNo, `+0xB84` InitialRtn, `+0xB8C` InitialPos, `+0xB9C` (record `+0xEC`, the reader's owner word); live in `Gekko::place` | partial |
 | `0x00B6A200` | Em0030: patrol think | 107 |  | stop done → `0x10005`; group event → `0x20000` | documented |
 | `0x00B6A270` | Em0030: notice think | 157 |  | as the soldier's 0xC think (Raiden behind or 12 m: step 4), else route / found | documented |
 | `0x00B6A310` | Em0030: idle think | 86 |  | route → `0x10005`, found → `0x20000` | documented |
@@ -1483,8 +1483,8 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B6F2B0` | Em0030 exec 0xA0005: leg rip | 806 |  | unit `0x19D`; the kill record; flags 0x34 / 0x35 / 0x36 break armour parts with a damage tick; `0x19E` → `0x19F` → `0x80003` | documented |
 | `0x00B6F5F0` | Em0030: create an attachment | 171 |  | an object by name / id, linked to a bone with a part number, its camera id | partial |
 | `0x00B6F6A0` | Em0030: turn toward Raiden | 228 |  | when Raiden is to the side (70..135°) `0x40004` left / right, behind (> 135°) `0x40005` | documented |
-| `0x00B6F890` | Em0030: wall ray `Em0030WallCheck` | 280 |  | 2 m forward from 2 m up, radius 0.1, result `+0x1838` | partial |
-| `0x00B6F9B0` | Em0030: space probes | 659 |  | every 60 frames one of eight `Em0030Space` rays (7 m forward / back / right / left, 2 m diagonals, 10 m up) → free flags `+0x1810..+0x1828` | documented |
+| `0x00B6F890` | Em0030: wall ray `Em0030WallCheck` | 280 |  | 2 m forward from 2 m up, radius 0.1, result `+0x1838`; answer of last frame's cast → `+0x183C`, then a 0.1 m sphere from 2 m up along (0, 0, 2) × rotation, record `+4` = 0x1E, kind 0: `probes::WallCheck` (live; readers `0x00B6F6A0` / `0x00B73040` / `0x00B73910` in the port do not read it yet) | translated |
+| `0x00B6F9B0` | Em0030: space probes | 659 |  | every 60 frames one of eight `Em0030Space` rays (7 m forward / back / right / left, 2 m diagonals, 10 m up) → free flags `+0x1810..+0x1828`; live through `probes::SpaceProbes` (async casts, frame time `+0x910`) | translated |
 | `0x00B6FC90` | Em0030 vt+0x48: per-frame pre-update | 333 | Em0030[48] | timers (`+0x18F0` attack cooldown, `+0xDE8`, the stun meter `+0x1A04`), leg objects updated, the vanish timer, sight from the caution word, the space / path / attack-line / wall rays, the move target, Zandatsu targets, the turn request | partial |
 | `0x00B6FDE0` | Em0030 vt+0x32C: hit intake | 641 | Em0030[32c] | three hit slots read; the frame's top hit (not 0x147); hit side flags (`+0xE68` 0x80000..0x400000: front / back / left / right); blocked hits (`0x00B6C7B0`), else the hit handler (or the held one) | documented |
 | `0x00B70070` | Em0030: create a leg | 216 |  | the leg object (class `0x01BE9D70`) into slot `+0xE54` / `+0xE58` with hit points from battle parameters 0x36 / 0x37 | partial |
@@ -3224,3 +3224,12 @@ The phase triggers' `BattleAreaOn` / `BattleAreaOff` (`cActBattleAreaOn` / `Off`
 - R-00 effect: `ra1a_1_col` `ra1a_barrier_COL.bar_02` (the invisible wall at the high
   broken window over the chase street) and `ra04_2_col` `ra04_bar_ATARI_COL._BA002` start
   off. Port: `CollisionWorld::room_col_toggles` / `toggle_by_name` (collision.rs).
+
+
+### Em0030 async casts, SetInfo record, groups (batch 14)
+
+- `0x0090FB00` queues a sphere-cast work into the caller's slot (record: `+0` slot, `+4` work argument, `+0x10` start, `+0x20` path, `+0x30` radius (> 0 or nothing), `+0x34` filter, `+0x38` mask, `+0x3C` kind, `+0x44` name); the manager's update `0x00907360` runs the works after the game tasks; `0x00907640` answers 1 (and the hit record) when the slot's linear-cast work (kind 4) has a hit. Requests made in the object update are answered on the next frame (`enemy/em0030/probes.rs`).
+- The Gekko's per-frame pre-update `0x00B6FC90` runs the space sweep `0x00B6F9B0` (frame time `+0x910` from `0x00B741F0`) and the wall check `0x00B6F890` every frame; the free flags `+0x1810` / `+0x1820` / `+0x1824` feed the turn think `0x00B737E0`.
+- `0x00CA1790` reads one `SetInfo` into a record (offsets in `enemy/set.rs`); enemies keep it at `+0xAB0`. Its PathNo default is 0 (the port keeps -1; open).
+- `0x00A93090` / `0x00A930C0` change / restore `+0x604`, the per-state update-list bucket (`obj_base_aa::ObjList`), through the queue `0x00A8F590`; the queue's consumer and an object's starting bucket (class id, `0x00A98940`) are not traced. The frame time is the time-group channel (`0x00E087F0`; enemies channel 2 = the world rate) times the object's own factor (hit stop, `0x00E04A00`).
+- `0x00A8D280` stores `0x00A4AED0(5)` at `+0x760`: an interlocked counter (`+0xD8` of the manager, wraps to 0x10 past 0xFFFFFFFE) advanced by 5, not a time-group value.

@@ -4837,7 +4837,7 @@
 0x00B62330	translated	Em0030 (Gekko): legless bodies incl. mirror and the legs' permit / 5 s +0x48 cooldown (0x00C158C0; DAT_01BEA060 bits taken clear)
 0x00B624E0	translated	Em0030 (Gekko): exec_states bodies (no requester in the rewrite yet)
 0x00B62610	partial	Em0030 (Gekko): pure in rules.rs, no caller in the rewrite
-0x00B62680	partial	Em0030 (Gekko): base 0x00A8F030 then 0x00A93090(6); the rewrite has no time groups
+0x00B62680	partial	Em0030 (Gekko): probes::vt15c update group 6 (no live caller; queue consumer not traced)
 0x00B626B0	partial	Em0030 (Gekko): place a partner on the root motion (0x00A8CE90 delta, yaw wrap): not ported, no partner objects
 0x00B62770	translated	Em0030 (Gekko): side test, live in Gekko::request (rules::side_test)
 0x00B62870	partial	Em0030 (Gekko): pause: base 0x00ACE6C0 (Gekko::pause), voice object +0x7B0 vt+0xDC(0) not modelled
@@ -4900,8 +4900,8 @@
 0x00B66D30	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B66D60	partial	Em0030 (Gekko): decisions::PATH_RAY (constants); no async ray system (0x0090F3B0) in the rewrite, result +0x182C never read
 0x00B671A0	partial	Em0030 (Gekko): decisions::ATTACK_LINE / attack_line_clear (pure); no async ray (0x0090FB00), registries 0x009F93B0/0x009F9350 not ported
-0x00B673F0	replaced	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B67430	partial	Em0030 (Gekko): decisions::SPACE_RAY (constants); no async ray; the live rush_ok stays true
+0x00B673F0	translated	Em0030 (Gekko): enemy/em0030/probes.rs async casts
+0x00B67430	translated	Em0030 (Gekko): enemy/em0030/probes.rs async casts
 0x00B67570	replaced	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B675F0	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B67710	partial	items (enemy drops)
@@ -4929,7 +4929,7 @@
 0x00B69B40	partial	Em0030 (Gekko): vt_slots::PRE_DRAW/matrix_angles/LegSlots::pre_draw (pure); event 0x46 placement on bone 0xF00 and sound slots not live
 0x00B69DC0	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B69DF0	replaced	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B69F50	partial	Em0030 (Gekko): vt_slots::placement/sight_cones (pure); SetInfo offsets +0xAFC/+0xB84/+0xB08/+0xB24/+0xB8C not mapped to SetInfo fields
+0x00B69F50	partial	Em0030 (Gekko): vt_slots::placement live in Gekko::place (SetInfo record +0xAB0 mapped); 0x00AA0BA0/0x00AA0920 route setup, group call 0x008E59C0, caution cones not ported
 0x00B6A200	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6A270	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6A310	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
@@ -4982,9 +4982,9 @@
 0x00B6F2B0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B6F5F0	partial	Em0030 (Gekko): exec_bodies::spawn_plan (pure); attachments by name (0x00A82090) are not spawned by the Gekko
 0x00B6F6A0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B6F890	partial	Em0030 (Gekko): exec_bodies::wall_probe (pure); no async ray (0x0090FB00), result +0x1838 never read
-0x00B6F9B0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B6FC90	partial	Em0030 (Gekko): cooldowns, stagger window, goal live; leg object updates, vanish timer, sight from the caution word, ray launches not ported
+0x00B6F890	translated	Em0030 (Gekko): enemy/em0030/probes.rs async casts
+0x00B6F9B0	translated	Em0030 (Gekko): enemy/em0030/probes.rs async casts
+0x00B6FC90	partial	Em0030 (Gekko): cooldowns, stagger window, goal, space sweep + wall check (async casts) live; leg object updates, vanish timer, sight from the caution word not ported
 0x00B6FDE0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B70070	partial	Em0030 (Gekko): exec_bodies::weapon_plan (pure); leg objects are not entities (legs.rs flags only); hp params 0x36/0x37 unused
 0x00B70150	partial	Em0030 (Gekko): exec_bodies::feet (pure); no foot bones / targets in the live Gekko

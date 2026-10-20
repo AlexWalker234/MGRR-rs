@@ -470,6 +470,7 @@ fn parse_spawn(spec: &str, stage: &StageInfo) -> Result<SetInfo> {
         set_rtn: 0,
         hp: -1,
         path_no: -1,
+        bezier_no: -1,
         initial_rtn: 0,
         initial_pos: Vec3::ZERO,
         reflex_view: (60.0, 15.0, 15.0),
@@ -1324,7 +1325,7 @@ pub fn enemy_tick(
             }
         }
         let others: Vec<Vec3> = everyone.iter().filter(|o| o.0 != e).map(|o| o.1).collect();
-        let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, leg_cooldown: cooldown.1, world, time: dt * brain.time_scale(), comrades: &comrades, target_life: status.life, camera_yaw, others: &others, blade_mode: status.blade.is_some(), on_screen: cams.iter().next().is_some_and(|(g, proj)| on_screen(g, proj, pos)) };
+        let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, leg_cooldown: cooldown.1, world, time: time.channel(brain.time_channel()) * brain.time_scale(), comrades: &comrades, target_life: status.life, camera_yaw, others: &others, blade_mode: status.blade.is_some(), on_screen: cams.iter().next().is_some_and(|(g, proj)| on_screen(g, proj, pos)) };
         // The corps' messages (`0x00B403F0`: 1 notice, 2 battle).
         if brain.alive() && enemy.info.corps != usize::MAX {
             for &(_, msg, at) in inbox.iter().filter(|m| m.0 == enemy.info.corps) {

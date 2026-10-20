@@ -217,22 +217,40 @@ pub fn matrix_angles(x: Vec3, y: Vec3, z: Vec3) -> (f32, f32, f32) {
     (pitch, yaw, roll)
 }
 
-/// The `SetInfo` fields placement reads, by their offsets.
+/// The `SetInfo` fields placement reads, by their offsets (the enemy keeps
+/// the `0x00CA1790` record at `+0xAB0`, see `enemy::set`).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct PlaceIn {
-    /// `+0xAFC` (kept in `+0x19E8`) and `+0xB84` (kept in `+0x19EC`).
+    /// `+0xAFC` = `SetRtn` (kept in `+0x19E8`) and `+0xB84` = `InitialRtn`
+    /// (kept in `+0x19EC`).
     pub afc: i32,
     pub b84: i32,
-    /// `+0xB08`: the route (-1 none).
+    /// `+0xB08` = `PathNo`: the route (-1 none).
     pub route: i32,
-    /// `+0xB24`: the path (-1 none).
+    /// `+0xB24` = `BezierNo`: the path (-1 none).
     pub path: i32,
-    /// `+0xB8C`: the route's first point.
+    /// `+0xB8C` = `InitialPos`.
     pub point: Vec3,
     /// `SetFlag` (`+0x4A8`).
     pub set_flag: u32,
     /// `+0x764`: a group member (`0x008E59C0(2)` at a jump entrance).
     pub grouped: bool,
+}
+
+impl PlaceIn {
+    /// The placement fields of a `SetInfo`. `grouped` (`+0x764`) is not a
+    /// `SetInfo` field (its writer is not traced) and stays false.
+    pub fn from_set_info(i: &crate::enemy::set::SetInfo) -> PlaceIn {
+        PlaceIn {
+            afc: i.set_rtn,
+            b84: i.initial_rtn,
+            route: i.path_no,
+            path: i.bezier_no,
+            point: i.initial_pos,
+            set_flag: i.set_flag,
+            grouped: false,
+        }
+    }
 }
 
 /// What placement decides.
@@ -498,5 +516,21 @@ mod tests {
     fn matrix_angles_identity() {
         let (p, y, r) = matrix_angles(Vec3::X, Vec3::Y, Vec3::Z);
         assert!(p.abs() < 1e-6 && y.abs() < 1e-6 && r.abs() < 1e-6);
+    }
+
+    #[test]
+    fn place_in_from_set_info() {
+        let info = crate::enemy::set::SetInfo {
+            corps: 0, group: 0, set_no: 0, id: 0x20030, trans: Vec3::ZERO, rotation: 0.0, set_type: 0, kind: 0, set_flag: 0x20, set_rtn: 1, hp: -1,
+            path_no: 4, bezier_no: -1, initial_rtn: 2, initial_pos: Vec3::new(1.0, 2.0, 3.0), reflex_view: (60.0, 15.0, 15.0), scout_view: (60.0, 20.0, 25.0), item_alias: 0, free0: -1,
+            drop_item_normal: 0, drop_item_stealth: 0, viscera_table_no: 0,
+        };
+        let p = PlaceIn::from_set_info(&info);
+        assert_eq!((p.afc, p.b84, p.route, p.path, p.set_flag, p.grouped), (1, 2, 4, -1, 0x20, false));
+        let o = placement(p);
+        assert_eq!(o.requests, vec![0x10005, 0xC0000]);
+        assert_eq!((o.home, o.queued), (Some(Vec3::new(1.0, 2.0, 3.0)), Some(0x40006)));
+        let ts = crate::blade::TimeScale { world: 0.4, player: 0.8 };
+        assert_eq!((ts.channel(0), ts.channel(1), ts.channel(crate::blade::ENEMY_CHANNEL), ts.channel(3)), (0.4, 0.8, 0.4, 0.4));
     }
 }

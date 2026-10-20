@@ -63,6 +63,7 @@ pub mod gekko_helpers;
 pub mod grab;
 pub mod legs;
 pub mod parry;
+pub mod probes;
 pub mod requests;
 pub mod rules;
 pub mod vt_slots;
@@ -325,6 +326,15 @@ pub struct Gekko {
     /// `+0x18B0`: the home point placement sets from the route's first
     /// point (`vt_slots::placement`; `None` until a route sets it).
     pub home: Option<Vec3>,
+    /// The space probes (`+0x1804..+0x1828`, `probes::SpaceProbes`).
+    pub space: probes::SpaceProbes,
+    /// The wall check (`+0x1838` / `+0x183C`).
+    pub wall: probes::WallCheck,
+    /// The update group `+0x604` / `+0x608` (`0x00A93090`).
+    pub group: probes::UpdateGroup,
+    /// `+0x910`: this frame's time from the Gekko's time group
+    /// (`0x00B741F0`: `0x00E049B0` on `0x00A92FB0`).
+    pub frame_910: f32,
 }
 
 /// What the world gives the tug of war each frame (Raiden's half).
@@ -455,11 +465,35 @@ impl Gekko {
             pair_81c: (0, 0),
             goal: None,
             home: None,
+            space: probes::SpaceProbes::default(),
+            wall: probes::WallCheck::default(),
+            group: probes::UpdateGroup::default(),
+            frame_910: 1.0,
         };
         g.leg_counter_max = super::assets::param_hp(&g.params, 0x15, difficulty);
         g.leg_counter = g.leg_counter_max;
         g.request(action::IDLE, 0);
+        g.place(vt_slots::PlaceIn::from_set_info(info));
         g
+    }
+
+    /// Original: 0x00B69F50 (Em0030 vt+0x264, placement) applied: the home
+    /// point, the requests in order (a body the port lacks falls back to
+    /// the wait, as any unknown action) and the queued startle. The queued
+    /// parameter `+0xE00` is not written here; 0 is passed (the startle
+    /// body `0x00B61190` does not read it). The group call `0x008E59C0(2)`
+    /// is not ported.
+    pub fn place(&mut self, i: vt_slots::PlaceIn) {
+        let o = vt_slots::placement(i);
+        if o.home.is_some() {
+            self.home = o.home;
+        }
+        for a in o.requests {
+            self.request(a, 0);
+        }
+        if let Some(q) = o.queued {
+            self.queued = Some((q, 0));
+        }
     }
 
     pub fn alive(&self) -> bool {
@@ -698,6 +732,10 @@ impl Gekko {
                 self.stagger = 0;
             }
         }
+        // `0x00B741F0`: `+0x910` = the time group's frame time.
+        self.frame_910 = dt;
+        // `0x00B6FC90` → `0x00B6F9B0`: the space probe sweep.
+        self.space.step(self.frame_910, self.body.pos, self.yaw);
         if input.target.present {
             self.face = Some(input.target.pos);
             self.rel_yaw = input.target.rel_yaw;
@@ -713,6 +751,8 @@ impl Gekko {
             self.goal = Some(input.target.pos);
         }
         self.point_reached = self.goal.is_some_and(|g| legs::goal_reached(self.body.pos, g, self.action == action::WALK));
+        // `0x00B6FC90` → `0x00B6F890` (last): the wall check.
+        self.wall.step(self.body.pos, self.yaw);
         if self.alive() {
             self.perceive(input, &mut out);
         }
@@ -735,6 +775,13 @@ impl Gekko {
             out.remove = true;
         }
         out.effects_stop.append(&mut self.est_stops);
+        // The ray-cast manager's pass after the objects (`0x00907360`): the
+        // casts queued this frame are answered for the next one.
+        // DEVIATION: the casts test the port's stage collision only; the
+        // filter `(group << 16) | 7` and mask `0x3FF001B` are not modelled.
+        let cast = |r: &probes::CastReq| input.world.sweep_sphere(r.from, r.radius, r.delta).is_some();
+        self.space.slot.run(cast);
+        self.wall.slot.run(cast);
         out
     }
 
@@ -865,21 +912,21 @@ impl Gekko {
 
     /// The think of `0x40001` (`0x00B737E0`, `gekko_helpers::think`): the
     /// close target queues the attack and moves the turn to step 4.
-    /// inferred: the nearby scan `0x00B72120` is "no other enemy attacking",
-    /// the space probes `+0x1810` / `+0x1820` / `+0x1824` are `rush_ok`;
+    /// inferred: the nearby scan `0x00B72120` is "no other enemy attacking";
     /// the hit reaction `0x00B6F6A0` and `0x00A82E60` are taken as false.
+    /// The space probes `+0x1810` / `+0x1820` / `+0x1824` are the sweep's.
     fn think_turn_queued(&mut self, input: &TickIn) {
         let t = &input.target;
-        let probe = i32::from(self.rush_ok);
+        let (f604, f608, f609) = (i32::from(self.space.f1810()), i32::from(self.space.f1820()), i32::from(self.space.f1824()));
         let o = gekko_helpers::think(gekko_helpers::ThinkIn {
             f187: self.step as i32,
             f2a1: i32::from(t.present),
             scan_ok: !input.other_attacking,
             f2a3: t.dist2,
             f2a8: t.abs_rel_yaw,
-            f604: probe,
-            f608: probe,
-            f609: probe,
+            f604,
+            f608,
+            f609,
             f248: self.timer,
             react: false,
             engine_flag: false,
@@ -1485,6 +1532,10 @@ impl Gekko {
             return false;
         }
         self.invuln = g.invuln;
+        // Kind `0x32`: update group 2 first (`0x00A93090`).
+        if let Some(t) = g.time_group {
+            self.group.change(t as i32);
+        }
         self.tug = None;
         self.request(g.action, 0);
         true

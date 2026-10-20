@@ -4,8 +4,9 @@
 //! [`Gekko::exec_states`] for the actions it does not handle itself.
 //!
 //! Engine calls these bodies make that the rewrite has no counterpart for
-//! yet: `0x00A8D280()` (`+0x760` = the time group 5 value, `0x50006` /
-//! `0x5000B`; the rewrite has no time groups).
+//! yet: `0x00A8D280()` (`0x50006` / `0x5000B`: `+0x760` = a ticket from
+//! the interlocked counter `0x00A4AED0(5)`, not a time group; its reader
+//! is not traced).
 
 use super::{action, Gekko, DEG};
 use crate::enemy::em0010::TickIn;
