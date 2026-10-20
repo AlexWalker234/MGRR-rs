@@ -70,7 +70,7 @@ mod fx41;
 mod setup3;
 mod leap;
 mod attacks;
-mod battle2;
+pub(crate) mod battle2;
 mod finish2;
 mod wallrun;
 
