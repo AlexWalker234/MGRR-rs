@@ -88,8 +88,12 @@ impl Controller {
     /// the unit (`0x00A94CE0(0)`), step 2 plays `0x4B4`; in step 3 the lean
     /// `+0x928` eases (0.3 a frame) to (x − 200) · 0.00125 · −0.4363 (the
     /// body's roll). Every frame the up vector follows the face
-    /// (`0x00B8F840(0.05)`). *Inferred*: the units' own root motion is not
-    /// applied (the state moves Raiden itself).
+    /// (`0x00B8F840(0.05)`) and the integrator moves the vertical speed
+    /// (`tower_integrate`). Both units play at speed 1.2 (`0x00AA4080`'s
+    /// last argument; the tick's motion rate). *Inferred*: the units' own
+    /// root motion is not applied (the state moves Raiden itself).
+    /// Not modeled: step 2's sound-object bits (`+0x118C` → `+0x280`: bit 0
+    /// cleared, bit 2 set; no sound-bit consumer in the port).
     pub(super) fn tower_run(&mut self, pad: &PadState, world: &CollisionWorld, dt: f32) {
         const SCALE: f32 = 1.05; // `DAT_018A80E0`
         let fy = pad.left.y.max(-1000.0);
@@ -110,6 +114,7 @@ impl Controller {
             }
             _ => {}
         }
+        let mut delta = Vec3::ZERO;
         if self.tower.step == 1 || self.tower.step == 3 {
             let last = self.tower.step == 3;
             self.tower_follow_face(world, 0.05, dt);
@@ -133,7 +138,7 @@ impl Controller {
             let frame = Quat::from_rotation_arc(Vec3::Y, self.up);
             let fwd = frame * Quat::from_rotation_y(self.yaw) * Vec3::Z;
             let left = frame * Quat::from_rotation_y(wrap_angle(self.yaw + std::f32::consts::FRAC_PI_2)) * Vec3::Z;
-            self.tower_move(world, fwd * (dt * s) + left * (side * dt));
+            delta = fwd * (dt * s) + left * (side * dt);
             if last {
                 let target = (sx - 200.0) * 0.00125 * -0.436_332_3;
                 self.tower.lean += (target - self.tower.lean) * 0.3;
@@ -142,6 +147,11 @@ impl Controller {
                 self.tower.step = 2;
             }
         }
+        // The integrator `0x00B7ADE0` runs for `0x3A` too (`vtable +0x33C`
+        // is true outside `0xE8` / `0xE9`): the fall `+0x8A8` = 0.3 from
+        // step 0 along the up vector, held on the face by the landing test.
+        delta += self.tower_integrate(world, dt);
+        self.tower_move(world, delta);
         self.root_off = true;
         // The input `0x00B7FD70`: the jump button -> `0x39`, the stick
         // pulled back past 400 -> `0x38` (sub-state 4).

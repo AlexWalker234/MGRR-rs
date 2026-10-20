@@ -216,7 +216,9 @@ impl Controller {
                 // jump input requests 4, the input then changes it to 5)
                 // it is action 5, the same handler with the take-off
                 // `0xCF` (`6025`).
-                let run = matches!(prev, Act::NinjaRun | Act::NinjaStop);
+                // (The short cliff's jump, `0x00BCC5F0` + `0x00C07A90`, is
+                // the same free-run jump.)
+                let run = matches!(prev, Act::NinjaRun | Act::NinjaStop | Act::Cliff { long: false });
                 // The jump input (`0x00B94500`) sets `+0x2C5C` = -1: the
                 // normal rise (the long-fall re-jump overrides it after).
                 self.jump_force = -1.0;

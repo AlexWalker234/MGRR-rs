@@ -6027,3 +6027,27 @@ effect id and `%4` gate are ported; the effect spawn is engine-bound), 0xBDA8A0 
   limit; the end asks FreeFall (off the ground, no ground within `+0x160`), Dash / Idle
   (0x32) and the parkour kind (100, last: it replaces FreeFall). The HighJump and short
   cliff executes end with the foot-effect tail (now in `foot_effects`).
+
+### Tower, short cliff, Sai (b13-raiden-rest)
+
+- Tower run `0x00BA5250`: `0x00AA4080`'s last argument is the playback speed, 1.2 for
+  `0x4B2` / `0x4B4` (the tick's motion rate). The integrator `0x00B7ADE0` runs for `0x3A`
+  as for `0x38` / `0x39` (`vtable +0x33C` true outside `0xE8` / `0xE9`): the fall
+  `+0x8A8` = 0.3 along the up vector, held on the face by the landing test. Step 2 also
+  clears bit 0 and sets bit 2 of `+0x118C → +0x280` (not modeled).
+- Tower brake `0x00BA48C0` step 0: `+0x3EAC` (70°) and `+0x3EB0` (0.8) are written and
+  never read (instruction search over the exe); `+0x13FC` = 1 is read only by the sheath
+  visibility `0x00B8A740` (and set by `0x00B7D090`). The tower jump `0x00BA4EC0` sets none
+  of these.
+- Short cliff: `+0x4170` = 1 from the enter `0x00BB14D0`; the update `0x00BCC5F0` clears
+  it at motion flag 0x1C (`Flag0` bit 28), so the free-run input `0x00C07A90` (it runs
+  under every parkour state) takes a jump press late in the hop (jump 4 → 5). The exit
+  `0x00BB16F0` restores the proxy gravity, clears `+0x4170`, the turn parameters and stops
+  the hop's handle. Ported: `controller/tick.rs` (`CliffWork::lock_4170`). Not resolved:
+  `0x00A96070(hop, 0x4000, 1)` (a motion flag word; meaning of 0x4000 not traced).
+- `GetMoneySlotPl0010` `0x00B79D80` / `0x00B79D90`: both are a bare `ret` (nothing to port).
+- `cPl0000SaiWeapon`: constructor `0x00AAF280` (base `cPl0000Weapon`, fields `+0x8A0`,
+  `+0x8A8`, `+0x8B4` = 0), class info `0x00AAF310` → `DAT_01BE9DD0`; no code xref to the
+  constructor (created through the class-info factory). The port has no sub-weapon
+  equipment or Sai spawn, so `sai_update` (`0x00BEC5A0`) and its handlers
+  (`0x00BA5E90`, `0x00BA65D0`) have no object to tick yet.

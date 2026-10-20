@@ -60,7 +60,7 @@ impl Controller {
     /// the landing test (descending and supported: `+0x8A0`, speed 0), and
     /// the displacement `up · speed · dt` for the proxy. The apex hang
     /// (`+0x3BC8`) is not ported.
-    fn tower_integrate(&mut self, world: &CollisionWorld, dt: f32) -> Vec3 {
+    pub(super) fn tower_integrate(&mut self, world: &CollisionWorld, dt: f32) -> Vec3 {
         let w = &mut self.tower;
         if w.vy <= 0.0 {
             w.vy = (w.vy - w.gravity * dt) * AIR_DAMP.powf(dt);
@@ -116,8 +116,10 @@ impl Controller {
     /// frame toward the stick side. The fall `+0x8A8` is 0.3 (0.0005 falling /
     /// 0.01 otherwise in step 3), the integrator keeps him on the face.
     /// Not ported: the camera values (`0x00A93610`: `+0x590` 0.1, `+0x594`
-    /// 0.5) and the fields `+0x13FC`, `+0x3EA8..+0x3EB0` the step sets (their
-    /// readers were not traced); the roll `+0x98` is left as the run had it.
+    /// 0.5) and `+0x13FC` = 1 (read only by the sheath visibility
+    /// `0x00B8A740`, not live). `+0x3EAC` (70°) and `+0x3EB0` (0.8) have no
+    /// reader in the exe (instruction search, 2026-10-19), `+0x3EA8` = 0 is
+    /// not traced; the roll `+0x98` is left as the run had it.
     pub(super) fn tower_brake(&mut self, pad: &PadState, world: &CollisionWorld, dt: f32) {
         let fy = pad.left.y.max(-1000.0);
         let sx = pad.left.x;
