@@ -804,8 +804,9 @@ impl Controller {
                 }
             }
             Act::WallPop => {
-                // Execute (`0x00BE1450`): velocities 0, the stick yaw (the
-                // turn with the parameters in force is not ported). Post
+                // Execute (`0x00BE1450`): velocities 0, the stick yaw
+                // (`0x00B8AF00` writes only the target `+0x41B4`; the
+                // controller's `target_yaw`), the foot effects (`foot_effects`). Post
                 // (`0x00BCD000`): the unit's end → the end check; past
                 // frame 35 ground within 0.36 m or grounded → Landing (100,
                 // after it).
@@ -840,7 +841,9 @@ impl Controller {
                 let first = if over { WALL_GRAB_UNITS[0] } else { WALL_GRAB_UNITS[1] };
                 let frame = self.player.frame();
                 if self.wall.unit == first || (self.wall.unit == WALL_GRAB_UNITS[2] && frame <= 21.0) {
-                    self.wall.let_go = !moving || self.wall.gap;
+                    // The stick within the walk limit (`+0xD28` ≤ `+0x14C`²).
+                    let walk = k.lower_limit_of_walk;
+                    self.wall.let_go = pad.stick_len2() <= walk * walk || self.wall.gap;
                 }
                 // Post (`0x00BCCEE0` / `0x00BCCDC0`): the first unit's end →
                 // `0xC6` when not let go and `+0x38` (never set: `0xC7` in

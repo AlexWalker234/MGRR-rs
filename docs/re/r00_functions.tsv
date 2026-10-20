@@ -5946,7 +5946,7 @@
 0x00BB27E0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BB2870	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BB2930	translated	Raiden: wall grabs / wall pop (player/controller.rs)
-0x00BB29C0	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
+0x00BB29C0	translated	Raiden: wall pop / grabs (controller/parkour.rs, tick.rs; EST 0x22 at the pop, the grabs' let-go by the walk limit, foot fx via foot_effects; +0x41B4 consumer not traced)
 0x00BB2AB0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BB2B40	translated	Blade Mode
 0x00BB2BC0	translated	Raiden/Zangeki: ZangekiCut exit (Blade Mode helpers: time scales, hit stop, slot listeners, cut-plane globals)
@@ -6140,7 +6140,7 @@
 0x00BCCC40	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BCCDC0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BCCEE0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
-0x00BCD000	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
+0x00BCD000	translated	Raiden: wall pop / grabs (controller/parkour.rs, tick.rs; EST 0x22 at the pop, the grabs' let-go by the walk limit, foot fx via foot_effects; +0x41B4 consumer not traced)
 0x00BCD120	translated	Raiden/Zangeki: ZangekiChance init (zangeki_event_rows::chance_init, BGM wired in enter_blade; kind 2 via blade_states::kind_40c8)
 0x00BCD270	translated	raiden: ZangekiChance enter (Blade Mode slow at once, held timer)
 0x00BCD2C0	partial	Raiden/Zangeki: ZangekiChance exit (event_qte_state::chance_exit; velocity clear wired, +0x4058 no port field)
@@ -6164,7 +6164,7 @@
 0x00BD2F70	partial	Blade Mode: exit_blade (ZangekiCtx::exit incl. b8a1d0 reset_work_fields, DAT_01DC08BC, +0x330=0x26 after an event; ExitPlayerFields; guide plane 85def0 / spine a83990 x3 by dropping Blade); missing: d89e60(0x22/0x15) registry, c2ddc0 on DAT_01D616D0 (no manager access), ctx+0x190 vt+8(10,0,0), DAT_01bea9a0, ripper_exit3 inputs
 0x00BD3340	translated	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BD3610	translated	Raiden: state type id
-0x00BD3620	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
+0x00BD3620	translated	Raiden: wall pop / grabs (controller/parkour.rs, tick.rs; EST 0x22 at the pop, the grabs' let-go by the walk limit, foot fx via foot_effects; +0x41B4 consumer not traced)
 0x00BD3730	translated	parkour foot effects (player/foot_fx.rs; +0x59C/+0x5A0 never set in the exe: inert, wired in controller foot_effects)
 0x00BD37F0	translated	parkour foot effects (player/foot_fx.rs; +0x59C/+0x5A0 never set in the exe: inert, wired in controller foot_effects)
 0x00BD3910	translated	parkour foot effects (player/foot_fx.rs; +0x59C/+0x5A0 never set in the exe: inert, wired in controller foot_effects)
@@ -6240,9 +6240,9 @@
 0x00BE0C60	translated	Raiden: ShortCliffOverJump execute (parkour turn + stick yaw, 0x00BB9020 release, foot fx live)
 0x00BE0D50	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE0E30	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)
-0x00BE11B0	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
-0x00BE1300	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
-0x00BE1450	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
+0x00BE11B0	translated	Raiden: wall pop / grabs (controller/parkour.rs, tick.rs; EST 0x22 at the pop, the grabs' let-go by the walk limit, foot fx via foot_effects; +0x41B4 consumer not traced)
+0x00BE1300	translated	Raiden: wall pop / grabs (controller/parkour.rs, tick.rs; EST 0x22 at the pop, the grabs' let-go by the walk limit, foot fx via foot_effects; +0x41B4 consumer not traced)
+0x00BE1450	translated	Raiden: wall pop / grabs (controller/parkour.rs, tick.rs; EST 0x22 at the pop, the grabs' let-go by the walk limit, foot fx via foot_effects; +0x41B4 consumer not traced)
 0x00BE1500	partial	Blade Mode: Cut enter (start_slash_line + ZangekiCtx::slash_enter: list +0x178 head/drop, +0x5C4, +0x2F8, slots, cut unit -> CutterObject::place_and_play, deflect, 0x00BB9F50 globals + b93000 cut request); missing: Intercept query not served (no lock-on parts), listener objects / event bus (slot handlers documented), +0x178 pushes 0x00BB98C0 from the requesters (the port pushes the request's line)
 0x00BE18E0	partial	Blade Mode: Cut execute (SlashExec window -> 85c270 datsu_in + bbbef0 zandatsu_slow, +0x3E0 first hit -> frame-60 slow/restore b8bd70, late re-arm (+0x5D8=10, bbc0e0 once +0x5CC<0), +0x500 gate + Zandatsu cancel (b8bd70, b7ab80, bbc0e0 0.1), rumble counter (switch [0x1023] unresolved, 0)); missing: bd5700 plane effect (+0x520 never set in R-00), frame windows clearing +0x2F8 (kind 9), c1c880()+0xC second restore, DAT_01BEA090 test (passed 0)
 0x00BE2090	partial	event set-up
