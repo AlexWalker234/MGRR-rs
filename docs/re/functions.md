@@ -2296,7 +2296,7 @@ Havok internals `replaced` (the port uses Rapier).
 
 | Address | Status | What it does |
 |---|---|---|
-| `0x005D8210` | documented | object delete request (thunk of `0x009FDDE0`, ~12 callers): with a process `+0x4F0` → `0x00A805F0`; else once (bit 2 of `+0x4C8`) vfunc +0x20 (hide) and +0x0C (end) |
+| `0x005D8210` | translated (`obj_base_a8.rs`) | object delete request (thunk of `0x009FDDE0`, ~12 callers): with a process `+0x4F0` → `0x00A805F0`; else once (bit 2 of `+0x4C8`) vfunc +0x20 (hide) and +0x0C (end) |
 | `0x005F1330` | documented | vfunc +0x320 with 1/60 (caller `0x00C104B0`) |
 | `0x005F4370` | documented | the object's linked child's behaviour, or 0 (`0x00A81330` → `0x00A7C8A0`) |
 | `0x005F4730` | documented | enemy state `+0x618` is 0x11 or 0x12 |
@@ -2311,9 +2311,9 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x005F5800` | documented | copy of a 0x60-byte handle record (handle refs via `0x00A7C940`) |
 | `0x005F5AC0` | documented | load `<a>_<b>_0_seq.bxm` |
 | `0x005F5B30` | documented | load `<a>_<b>.mot` |
-| `0x005FA060` | documented | `Em0010` scripted step (caller `0x00B5F290`): plays `Em0010_<DAT_0163F42C>` (step 0) or `<DAT_016457D4>` (step 2) with the motions from the player class (`0x01B35420`) when present, else only for language 0x230; then motion at rate 1 until done (`0x00A94CE0`), step back to 0; sets `+0x168C`, `+0xDD8` bit 21 |
-| `0x005FA210` | documented | `Em0010` scripted step: `Em0010_<DAT_016457D4>` once, `0x00B345B0(+0x1748, 2.0)`, then the motion at rate 1 |
-| `0x005FB330` | documented | `Em0010` scripted sequence (caller `0x00B5F290`): steps 0–1 `Em0010_<DAT_01645814>` (the partner object follows the soldier's frame while flag 0x1C is off; `0x00A5C570` once after frame 0x115 when `DAT_01BEA060` bit 6), at the end → action 0xA0020; steps 2–3 `<DAT_0163F42C>` looping with a 1-in-5 chance to go on; steps 4–5 `<DAT_016457D4>`; `+0x824` = 4, `+0x828` = 120 |
+| `0x005FA060` | translated (`obj_base_a8.rs`) | `Em0010` scripted step (caller `0x00B5F290`): plays `Em0010_<DAT_0163F42C>` (step 0) or `<DAT_016457D4>` (step 2) with the motions from the player class (`0x01B35420`) when present, else only for language 0x230; then motion at rate 1 until done (`0x00A94CE0`), step back to 0; sets `+0x168C`, `+0xDD8` bit 21 |
+| `0x005FA210` | translated (`obj_base_a8.rs`) | `Em0010` scripted step: `Em0010_<DAT_016457D4>` once, `0x00B345B0(+0x1748, 2.0)`, then the motion at rate 1 |
+| `0x005FB330` | partial (`obj_base_a8.rs`) | `Em0010` scripted sequence (caller `0x00B5F290`): steps 0–1 `Em0010_<DAT_01645814>` (the partner object follows the soldier's frame while flag 0x1C is off; `0x00A5C570` once after frame 0x115 when `DAT_01BEA060` bit 6), at the end → action 0xA0020; steps 2–3 `<DAT_0163F42C>` looping with a 1-in-5 chance to go on; steps 4–5 `<DAT_016457D4>`; `+0x824` = 4, `+0x828` = 120 |
 | `0x005FF620` | documented | `+0x870` = 0 (callers `0x0064FA80`, `0x007435C0`, `0x00B66A90`) |
 | `0x00A18BE0` | documented | add an object to the work's list `+0xAC` (under the lock) |
 | `0x00A18C30` | documented | remove an object from the list `+0xAC` |
@@ -2322,76 +2322,76 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A1F630` | documented | `cObject` destructor |
 | `0x00A802E0` | documented | handle table: allocate a handle for an object (8-byte slots, generation byte in the high bits, never 0) |
 | `0x00A803A0` | documented | handle table: free a handle (checks index and generation; three warnings) |
-| `0x00A805F0` | documented | process end (~320 callers): once (bit 1 of `+0x28`): the behaviour's vfunc +0xC; the object hidden and ended (vfuncs +0x20 / +0xC); its sound object `+0x40` released; without an object the process is marked done |
+| `0x00A805F0` | translated (`obj_base_a8.rs`) | process end (~320 callers): once (bit 1 of `+0x28`): the behaviour's vfunc +0xC; the object hidden and ended (vfuncs +0x20 / +0xC); its sound object `+0x40` released; without an object the process is marked done |
 | `0x00A80900` | documented | create the handle table (4096 slots) |
-| `0x00A80CF0` | documented | allocate a 12-byte-element work array (32-aligned) |
-| `0x00A80E70` | documented | process create: name, id, handle; the object's DAT / model resources (`0x00A01170`); a behaviour (`0x00AA4D20`) built from the class id or from an existing object (`+0x494`), its model (`0x00A008C0` / `0x009FD5E0`), sound bank (`0x00E3FB10`) and motions, then the behaviour's init (vfunc +0x40); custom processes call their factory (vfunc +4) |
-| `0x00A81290` | documented | process destroy: behaviour freed (`0x00AA12A0`), bank released, sound object, handle freed |
+| `0x00A80CF0` | translated (`obj_base_a8.rs`) | allocate a 12-byte-element work array (32-aligned) |
+| `0x00A80E70` | translated (`obj_base_a8.rs`) | process create: name, id, handle; the object's DAT / model resources (`0x00A01170`); a behaviour (`0x00AA4D20`) built from the class id or from an existing object (`+0x494`), its model (`0x00A008C0` / `0x009FD5E0`), sound bank (`0x00E3FB10`) and motions, then the behaviour's init (vfunc +0x40); custom processes call their factory (vfunc +4) |
+| `0x00A81290` | translated (`obj_base_a8.rs`) | process destroy: behaviour freed (`0x00AA12A0`), bank released, sound object, handle freed |
 | `0x00A81330` | documented | handle → process (generation checked; ~2100 callers) |
 | `0x00A81410` | documented | remove an object from a locked list (`+0xFC`) |
 | `0x00A814D0` | documented | collect the live processes of an object id into an array (callers incl. the gut watch `0x0095F260`) |
-| `0x00A81540` | documented | collect processes of a kind (`0x009F94A0`) within a horizontal radius of a point (caller `0x00948180`) |
-| `0x00A816F0` | documented | fixed list insert ("cFixedList<tC>::insert list max over!") |
-| `0x00A81B80` | documented | object create (~11 callers incl. `CutModel` creation `0x00A1BAF0`): a process record (0x60 bytes), `0x00A80E70`; ids 0x42000..0x42FFF register with the cut-model manager (`0x00C1C650`, which also limits its count over 90); `0x00A7D000` |
+| `0x00A81540` | translated (`obj_base_a8.rs`) | collect processes of a kind (`0x009F94A0`) within a horizontal radius of a point (caller `0x00948180`) |
+| `0x00A816F0` | translated (`obj_base_a8.rs`) | fixed list insert ("cFixedList<tC>::insert list max over!") |
+| `0x00A81B80` | translated (`obj_base_a8.rs`) | object create (~11 callers incl. `CutModel` creation `0x00A1BAF0`): a process record (0x60 bytes), `0x00A80E70`; ids 0x42000..0x42FFF register with the cut-model manager (`0x00C1C650`, which also limits its count over 90); `0x00A7D000` |
 | `0x00A82090` | documented | create an object by name / id at a position (~200 callers) |
-| `0x00A8B0F0` | documented | attach record: kind, two handles (owner, target), bone, mode; with "lock" the target bone gets flag 4 |
-| `0x00A8B210` | documented | motion blend work defaults (rate 0.5, angle π, 0.8 / 0.4, ids −1) |
+| `0x00A8B0F0` | partial (`obj_base_a8b.rs`) | attach record: kind, two handles (owner, target), bone, mode; with "lock" the target bone gets flag 4 |
+| `0x00A8B210` | translated (`obj_base_a8b.rs`) | motion blend work defaults (rate 0.5, angle π, 0.8 / 0.4, ids −1) |
 | `0x00A8B590` | documented | resolve a handle (result unused) |
 | `0x00A8B6D0` | documented | `Behavior` +0x114: empty (~100 classes) |
-| `0x00A8B6E0` | documented | release the model work `+0x584` / `+0x588` (`DAT_01BE9BF4` vfunc +0x10) |
-| `0x00A8B740` | documented | attach the model's parts when it has some (`+0x490`, `0x009FEB00`) |
-| `0x00A8B760` | documented | `Behavior` +0x240: show / hide the two attached weapons `+0x76C` / `+0x770` (`0x009FD040` test; `+0xBD4` = 1 when hidden) |
-| `0x00A8B7F0` | documented | `BehaviorAppBase` +0x4C update head (~120 callers): vfunc +0x218, the hit-stop counter `+0x730` down while `+0x734` < 1, the effect-attr work `+0x7D0` |
-| `0x00A8B840` | documented | `Behavior` +0x58: empty |
-| `0x00A8B850` | documented | `Behavior` +0x5C: empty |
+| `0x00A8B6E0` | translated (`obj_base_a8b.rs`) | release the model work `+0x584` / `+0x588` (`DAT_01BE9BF4` vfunc +0x10) |
+| `0x00A8B740` | translated (`obj_base_a8b.rs`) | attach the model's parts when it has some (`+0x490`, `0x009FEB00`) |
+| `0x00A8B760` | translated (`obj_base_a8b.rs`) | `Behavior` +0x240: show / hide the two attached weapons `+0x76C` / `+0x770` (`0x009FD040` test; `+0xBD4` = 1 when hidden) |
+| `0x00A8B7F0` | translated (`obj_base_a8b.rs`) | `BehaviorAppBase` +0x4C update head (~120 callers): vfunc +0x218, the hit-stop counter `+0x730` down while `+0x734` < 1, the effect-attr work `+0x7D0` |
+| `0x00A8B840` | translated (`obj_base_a8b.rs`) | `Behavior` +0x58: empty |
+| `0x00A8B850` | translated (`obj_base_a8b.rs`) | `Behavior` +0x5C: empty |
 | `0x00A8B8A0` | documented | forward (Z) direction of the object's rotation `+0x90` (Euler order 5) in the parent frame `+0xB0`, plus `+0xE0`, × a scale (~130 callers) |
 | `0x00A8B9B0` | documented | right (X) direction, as `0x00A8B8A0` |
 | `0x00A8BAC0` | documented | up (Y) direction, as `0x00A8B8A0` |
 | `0x00A8BDD0` | documented | rotate a vector by the object's rotation and parent frame (plus `+0xE0`) |
-| `0x00A8BF30` | documented | `Behavior` +0xA4: empty |
-| `0x00A8BF40` | documented | `Behavior` +0xA8: returns 0 |
-| `0x00A8BF50` | documented | `Behavior` +0xAC: returns 0 |
-| `0x00A8BF60` | documented | `Behavior` +0xB0: returns 0 |
-| `0x00A8BF70` | documented | `Behavior` +0xC4: set the character proxy `+0x7B0` (`0x008F0F00`) and the body `+0x7B4` (`0x00917600`) transform |
-| `0x00A8BFA0` | documented | `Behavior` +0xC8 enable / disable physics: the collision work `+0x764`, the proxy (vfunc +0xDC), the body (`0x0091ACF0`) |
-| `0x00A8BFF0` | documented | `Behavior` +0xCC: proxy vfunc +0xE4 (set velocity) |
-| `0x00A8C020` | documented | `Behavior` +0xD0: collision work `0x008E0AE0` |
-| `0x00A8C040` | documented | `Behavior` +0xD4: collision work `0x008E0AF0` |
-| `0x00A8C060` | documented | `Behavior` +0xD8: returns 0 |
-| `0x00A8C090` | documented | `Behavior` +0xB4: transform the position `+0x50` by a matrix |
-| `0x00A8C0C0` | documented | `Behavior` +0xB8: multiply the parent frame `+0xB0` by a matrix, clear `+0xE0`, store its inverse `+0xF0` |
-| `0x00A8C100` | documented | `Behavior` +0xBC: returns 0 |
-| `0x00A8C110` | documented | `Behavior` +0xFC save state: `+0x570` = 1 and the collision work's flags (`+0x114`, `+0x104`, `+0x10C`) or 1 |
-| `0x00A8C180` | documented | `Behavior` +0x100 restore state: when vfunc +0xEC, re-apply the saved flags through vfuncs +0xC8 / +0xD4 / +0xD0 / +0xD8; `+0x570` = 0 |
-| `0x00A8C1F0` | documented | `Behavior` +0xEC: returns 0 |
-| `0x00A8C200` | documented | `Behavior` +0xDC: returns 0 |
-| `0x00A8C210` | documented | `Behavior` +0xE0: returns 0 |
-| `0x00A8C220` | documented | `Behavior` +0xE4: returns 0 |
-| `0x00A8C230` | documented | `Behavior` +0xE8: returns 0 |
-| `0x00A8C240` | documented | saved-state flag `+0x570` |
-| `0x00A8C250` | documented | `Behavior` +0x108: empty |
-| `0x00A8C260` | documented | `Behavior` +0x10C: returns 0 |
-| `0x00A8C270` | documented | `Behavior` +0x2D8: empty |
-| `0x00A8C280` | documented | `Behavior` +0x2DC: empty |
-| `0x00A8C2E0` | documented | create the sound work `+0x7CC` (`0x00D82640`) |
-| `0x00A8C370` | documented | effect-attr call on the object: list `+0x7A4` vfunc +8, `+0x374` = the result, registered with `0x00D773C0` |
-| `0x00A8C420` | documented | proxy vfunc +0xE0 (move) when the object has a proxy (~26 callers) |
-| `0x00A8C480` | documented | proxy `0x008F3C70` (enable) |
-| `0x00A8C4B0` | documented | proxy `0x008F2B00` |
-| `0x00A8C500` | documented | proxy `0x008F30E0` |
-| `0x00A8C5F0` | documented | attach request (~70 callers): an attach record to the object's attach list `+0x7C4` |
-| `0x00A8C640` | documented | attach request at a bone (by id, `0x00A07310`) |
-| `0x00A8C6B0` | documented | forward to `0x008D7D70` |
-| `0x00A8C720` | documented | append a (u16, u16) pair to the hit-part list `+0x788` (~20 callers) |
-| `0x00A8C760` | documented | motion flag test: bit n of the `FlagsTrack` words `+0x790` (n < 64; ~2000 callers) |
-| `0x00A8C7B0` | documented | `cEspControler` destructor (array form too) |
-| `0x00A8C820` | documented | free the effect controllers (`+0x798`, `+0x79C` array, `+0x7A0`) |
-| `0x00A8C890` | documented | effect controller slot n (`+0x79C` + n × 0xB0) |
-| `0x00A8C8B0` | documented | start an effect attached to the object (~210 callers): the attach notification (`+0x7A0` vfunc +8) and the effect start `0x00E00FB0` |
-| `0x00A8C930` | documented | start an effect at a point (~160 callers): notification, then `0x00E010C0` with position / rotation |
-| `0x00A8C9B0` | documented | stop effects by EST id on the object's controller (`0x00EAA5B0`; ~260 callers) |
+| `0x00A8BF30` | translated (`obj_base_a8b.rs`) | `Behavior` +0xA4: empty |
+| `0x00A8BF40` | translated (`obj_base_a8b.rs`) | `Behavior` +0xA8: returns 0 |
+| `0x00A8BF50` | translated (`obj_base_a8b.rs`) | `Behavior` +0xAC: returns 0 |
+| `0x00A8BF60` | translated (`obj_base_a8b.rs`) | `Behavior` +0xB0: returns 0 |
+| `0x00A8BF70` | translated (`obj_base_a8b.rs`) | `Behavior` +0xC4: set the character proxy `+0x7B0` (`0x008F0F00`) and the body `+0x7B4` (`0x00917600`) transform |
+| `0x00A8BFA0` | translated (`obj_base_a8b.rs`) | `Behavior` +0xC8 enable / disable physics: the collision work `+0x764`, the proxy (vfunc +0xDC), the body (`0x0091ACF0`) |
+| `0x00A8BFF0` | translated (`obj_base_a8b.rs`) | `Behavior` +0xCC: proxy vfunc +0xE4 (set velocity) |
+| `0x00A8C020` | translated (`obj_base_a8b.rs`) | `Behavior` +0xD0: collision work `0x008E0AE0` |
+| `0x00A8C040` | translated (`obj_base_a8b.rs`) | `Behavior` +0xD4: collision work `0x008E0AF0` |
+| `0x00A8C060` | translated (`obj_base_a8b.rs`) | `Behavior` +0xD8: returns 0 |
+| `0x00A8C090` | translated (`obj_base_a8b.rs`) | `Behavior` +0xB4: transform the position `+0x50` by a matrix |
+| `0x00A8C0C0` | translated (`obj_base_a8b.rs`) | `Behavior` +0xB8: multiply the parent frame `+0xB0` by a matrix, clear `+0xE0`, store its inverse `+0xF0` |
+| `0x00A8C100` | translated (`obj_base_a8b.rs`) | `Behavior` +0xBC: returns 0 |
+| `0x00A8C110` | translated (`obj_base_a8b.rs`) | `Behavior` +0xFC save state: `+0x570` = 1 and the collision work's flags (`+0x114`, `+0x104`, `+0x10C`) or 1 |
+| `0x00A8C180` | translated (`obj_base_a8b.rs`) | `Behavior` +0x100 restore state: when vfunc +0xEC, re-apply the saved flags through vfuncs +0xC8 / +0xD4 / +0xD0 / +0xD8; `+0x570` = 0 |
+| `0x00A8C1F0` | translated (`obj_base_a8b.rs`) | `Behavior` +0xEC: returns 0 |
+| `0x00A8C200` | translated (`obj_base_a8b.rs`) | `Behavior` +0xDC: returns 0 |
+| `0x00A8C210` | translated (`obj_base_a8b.rs`) | `Behavior` +0xE0: returns 0 |
+| `0x00A8C220` | translated (`obj_base_a8b.rs`) | `Behavior` +0xE4: returns 0 |
+| `0x00A8C230` | translated (`obj_base_a8b.rs`) | `Behavior` +0xE8: returns 0 |
+| `0x00A8C240` | translated (`obj_base_a8b.rs`) | saved-state flag `+0x570` |
+| `0x00A8C250` | translated (`obj_base_a8b.rs`) | `Behavior` +0x108: empty |
+| `0x00A8C260` | translated (`obj_base_a8b.rs`) | `Behavior` +0x10C: returns 0 |
+| `0x00A8C270` | translated (`obj_base_a8b.rs`) | `Behavior` +0x2D8: empty |
+| `0x00A8C280` | translated (`obj_base_a8b.rs`) | `Behavior` +0x2DC: empty |
+| `0x00A8C2E0` | translated (`obj_base_a8b.rs`) | create the sound work `+0x7CC` (`0x00D82640`) |
+| `0x00A8C370` | partial (`obj_base_a8b.rs`) | effect-attr call on the object: list `+0x7A4` vfunc +8, `+0x374` = the result, registered with `0x00D773C0` |
+| `0x00A8C420` | translated (`obj_base_a8b.rs`) | proxy vfunc +0xE0 (move) when the object has a proxy (~26 callers) |
+| `0x00A8C480` | translated (`obj_base_a8b.rs`) | proxy `0x008F3C70` (enable) |
+| `0x00A8C4B0` | translated (`obj_base_a8b.rs`) | proxy `0x008F2B00` |
+| `0x00A8C500` | translated (`obj_base_a8b.rs`) | proxy `0x008F30E0` |
+| `0x00A8C5F0` | translated (`obj_base_a8b.rs`) | attach request (~70 callers): an attach record to the object's attach list `+0x7C4` |
+| `0x00A8C640` | translated (`obj_base_a8b.rs`) | attach request at a bone (by id, `0x00A07310`) |
+| `0x00A8C6B0` | translated (`obj_base_a8b.rs`) | forward to `0x008D7D70` |
+| `0x00A8C720` | translated (`obj_base_a8b.rs`) | append a (u16, u16) pair to the hit-part list `+0x788` (~20 callers) |
+| `0x00A8C760` | translated (`obj_base_a8b.rs`) | motion flag test: bit n of the `FlagsTrack` words `+0x790` (n < 64; ~2000 callers) |
+| `0x00A8C7B0` | translated (`obj_base_a8b.rs`) | `cEspControler` destructor (array form too) |
+| `0x00A8C820` | translated (`obj_base_a8b.rs`) | free the effect controllers (`+0x798`, `+0x79C` array, `+0x7A0`) |
+| `0x00A8C890` | translated (`obj_base_a8b.rs`) | effect controller slot n (`+0x79C` + n × 0xB0) |
+| `0x00A8C8B0` | translated (`obj_base_a8b.rs`) | start an effect attached to the object (~210 callers): the attach notification (`+0x7A0` vfunc +8) and the effect start `0x00E00FB0` |
+| `0x00A8C930` | translated (`obj_base_a8b.rs`) | start an effect at a point (~160 callers): notification, then `0x00E010C0` with position / rotation |
+| `0x00A8C9B0` | translated (`obj_base_a8b.rs`) | stop effects by EST id on the object's controller (`0x00EAA5B0`; ~260 callers) |
 | `0x00A8C9F0` | documented | stop an effect by record: id −1 → `0x00DFFD60`, else by EST id |
-| `0x00A8CA50` | documented | stop effects by id (second entry) |
+| `0x00A8CA50` | translated (`obj_base_a8b.rs`) | stop effects by id (second entry) |
 | `0x00A8CAB0` | documented | action getter `+0x618` (~1050 callers) |
 | `0x00A8CAC0` | documented | step getter `+0x61C` (~650 callers) |
 | `0x00A8CAD0` | documented | sub-step getter `+0x620` |
@@ -2403,55 +2403,55 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A8CCA0` | documented | action += n |
 | `0x00A8CCB0` | documented | step += n |
 | `0x00A8CCC0` | documented | sub-step += n |
-| `0x00A8CD20` | documented | `Behavior` +0x1B8: fill N 12-byte entries with object id 0x42000 (the cut-model class) |
-| `0x00A8CD60` | documented | is the material kind (`0x00A10040`) 1 or 2 |
-| `0x00A8CDA0` | documented | `Behavior` +0x12C: returns 0 |
-| `0x00A8CDB0` | documented | `Behavior` +0x130: new 0x110-byte effect-attr request (`0x00D73030`) |
-| `0x00A8CE60` | documented | `Behavior` +0x19C: empty |
-| `0x00A8CE70` | documented | `Behavior` +0x1A4: empty |
-| `0x00A8CE80` | documented | `Behavior` +0x134: returns 0 |
+| `0x00A8CD20` | translated (`obj_base_a8b.rs`) | `Behavior` +0x1B8: fill N 12-byte entries with object id 0x42000 (the cut-model class) |
+| `0x00A8CD60` | translated (`obj_base_a8b.rs`) | is the material kind (`0x00A10040`) 1 or 2 |
+| `0x00A8CDA0` | translated (`obj_base_a8b.rs`) | `Behavior` +0x12C: returns 0 |
+| `0x00A8CDB0` | translated (`obj_base_a8b.rs`) | `Behavior` +0x130: new 0x110-byte effect-attr request (`0x00D73030`) |
+| `0x00A8CE60` | translated (`obj_base_a8b.rs`) | `Behavior` +0x19C: empty |
+| `0x00A8CE70` | translated (`obj_base_a8b.rs`) | `Behavior` +0x1A4: empty |
+| `0x00A8CE80` | translated (`obj_base_a8b.rs`) | `Behavior` +0x134: returns 0 |
 | `0x00A8CE90` | documented | root-motion bone 0xF00: its position `+0x50` and rotation `+0x90` (zeros without it) (~95 callers) |
-| `0x00A8CF00` | documented | `Behavior` +0x164: `+0x658` set and `+0x65C` clear |
-| `0x00A8CF20` | documented | `Behavior` +0x248: empty |
-| `0x00A8D230` | documented | the object's target position: `+0x40`, or the bone `+0x6E0` (~60 callers) |
-| `0x00A8D280` | documented | `+0x760` = the time-group 5 value (`0x00A4AED0`; ~450 callers) |
-| `0x00A8D2A0` | documented | time group 5 refresh (`0x00A4AF30`) |
-| `0x00A8D330` | documented | path / navigation move request (`+0x7D8`, `0x00C6C950`), goal `+0x7F0` |
-| `0x00A8D380` | documented | navigation: arrived flag (`+0x83C`) |
-| `0x00A8D3D0` | documented | navigation: point reachable (`0x00C68A70`) |
-| `0x00A8D400` | documented | navigation: next point when a route exists (`0x00C6B9B0`) |
-| `0x00A8D560` | documented | navigation: `+0x840` = arg |
-| `0x00A8D580` | documented | navigation speed `+0x800` (and the path work's `+0x864`) |
-| `0x00A8D640` | documented | navigation step (`0x00C68B80`), re-plan every 10 calls (`0x00C70CA0`) |
-| `0x00A8D6C0` | documented | set work `+0x808`: request (`0x00CA02E0` / `0x00C9DA60`) |
-| `0x00A8D710` | documented | set work `+0x808`: `0x00CA3140(arg, 1)` |
-| `0x00A8D790` | documented | set work `+0x808`: its point (`+0xC` when fixed, else `0x00CA03B0`) |
-| `0x00A8D980` | documented | `Behavior` +0x21C: forward a hit to itself and its rider (vfunc +0x214) |
-| `0x00A8D9D0` | documented | collision work grounded (`0x008E29F0`) |
-| `0x00A8DA30` | documented | `Behavior` +0xF4: empty |
-| `0x00A8DE10` | documented | move the object by a local offset rotated by the given yaw / pitch through its parent frame (vfunc +0x70) (~23 callers) |
-| `0x00A8E2B0` | documented | the player's `+0x39E0` flag |
-| `0x00A8E4D0` | documented | set two vectors `+0x694` / `+0x6A4` and the flag `+0x6B0` = 1 (~46 callers: the enemy class startups, e.g. `Em0010_startup` `0x00B53390`, `Em0030` `0x00B722B0`; meaning of the pair not traced) |
-| `0x00A8E520` | documented | the player's `+0x341C` timer is running (~80 callers) |
-| `0x00A8E5D0` | documented | cut request from an attack record (~50 callers): `0x00D8C550` with the record's plane `+0xA0`, `+0xE0` / `+0xE4` / `+0xEC` / `+0xF0` (the cutter's radius / angle / mode words), whether the attacker is the player |
-| `0x00A8E640` | documented | full cut request: `0x00D8C550` with radius 6.2832 (2π) and angle 300 (clamped to 2π by `0x00D8B880`), mode 1, 0xF0 |
-| `0x00A8E680` | documented | cut request fallback (~10 callers): when the model's cut boxes miss the cutter (`0x00A1B0B0`), the cutter centre is moved to the given bone and its angle opened to 2π |
-| `0x00A8E700` | documented | `Behavior` +0x2E4: `+0x848` = 1 |
-| `0x00A8E710` | documented | `Behavior` +0x110: `+0x310` = arg |
-| `0x00A8E720` | documented | `+0x784` = arg (motion rate; callers: the blade object `0x005EDC60`) |
-| `0x00A8E730` | documented | `Behavior` +0x2F0: returns 0 |
-| `0x00A8E790` | documented | `BehaviorAppBase` +0xFC: thunk of `0x00A8C110` |
-| `0x00A8E7A0` | documented | `BehaviorAppBase` +0x100: thunk of `0x00A8C180` |
-| `0x00A8E7B0` | documented | `BehaviorAppBase` +0xDC: collision work `+0x114` |
-| `0x00A8E7D0` | documented | `BehaviorAppBase` +0xE0: collision work `+0x10C` |
-| `0x00A8E7F0` | documented | `BehaviorAppBase` +0xE4: collision work `+0x104` == 0 |
-| `0x00A8E830` | documented | `BehaviorAppBase` +0x114: vfunc +0x118 |
-| `0x00A8E880` | documented | look-at point: store the point `+0x8E0` and its yaw from the object in the parent frame `+0x8F4` (~575 callers) |
-| `0x00A8E960` | documented | look-at yaw `+0x8F4` = arg |
-| `0x00A8E9B0` | documented | look-at work address `+0x8F0` |
-| `0x00A8E9C0` | documented | yaw toward the stored look-at point (0 when within 1 mm) |
-| `0x00A8EB50` | documented | pitch / yaw / roll toward a point (caller `0x00BDCEA0`) |
-| `0x00A8ED10` | documented | yaw from a point toward another in the parent frame |
+| `0x00A8CF00` | translated (`obj_base_a8b.rs`) | `Behavior` +0x164: `+0x658` set and `+0x65C` clear |
+| `0x00A8CF20` | translated (`obj_base_a8b.rs`) | `Behavior` +0x248: empty |
+| `0x00A8D230` | translated (`obj_base_a8b.rs`) | the object's target position: `+0x40`, or the bone `+0x6E0` (~60 callers) |
+| `0x00A8D280` | translated (`obj_base_a8b.rs`) | `+0x760` = the time-group 5 value (`0x00A4AED0`; ~450 callers) |
+| `0x00A8D2A0` | translated (`obj_base_a8b.rs`) | time group 5 refresh (`0x00A4AF30`) |
+| `0x00A8D330` | translated (`obj_base_a8b.rs`) | path / navigation move request (`+0x7D8`, `0x00C6C950`), goal `+0x7F0` |
+| `0x00A8D380` | translated (`obj_base_a8b.rs`) | navigation: arrived flag (`+0x83C`) |
+| `0x00A8D3D0` | translated (`obj_base_a8b.rs`) | navigation: point reachable (`0x00C68A70`) |
+| `0x00A8D400` | translated (`obj_base_a8b.rs`) | navigation: next point when a route exists (`0x00C6B9B0`) |
+| `0x00A8D560` | translated (`obj_base_a8b.rs`) | navigation: `+0x840` = arg |
+| `0x00A8D580` | translated (`obj_base_a8b.rs`) | navigation speed `+0x800` (and the path work's `+0x864`) |
+| `0x00A8D640` | translated (`obj_base_a8b.rs`) | navigation step (`0x00C68B80`), re-plan every 10 calls (`0x00C70CA0`) |
+| `0x00A8D6C0` | translated (`obj_base_a8b.rs`) | set work `+0x808`: request (`0x00CA02E0` / `0x00C9DA60`) |
+| `0x00A8D710` | translated (`obj_base_a8b.rs`) | set work `+0x808`: `0x00CA3140(arg, 1)` |
+| `0x00A8D790` | translated (`obj_base_a8b.rs`) | set work `+0x808`: its point (`+0xC` when fixed, else `0x00CA03B0`) |
+| `0x00A8D980` | partial (`obj_base_a8b.rs`) | `Behavior` +0x21C: forward a hit to itself and its rider (vfunc +0x214) |
+| `0x00A8D9D0` | translated (`obj_base_a8b.rs`) | collision work grounded (`0x008E29F0`) |
+| `0x00A8DA30` | translated (`obj_base_a8b.rs`) | `Behavior` +0xF4: empty |
+| `0x00A8DE10` | translated (`obj_base_a8b.rs`) | move the object by a local offset rotated by the given yaw / pitch through its parent frame (vfunc +0x70) (~23 callers) |
+| `0x00A8E2B0` | translated (`obj_base_a8b.rs`) | the player's `+0x39E0` flag |
+| `0x00A8E4D0` | translated (`obj_base_a8b.rs`) | set two vectors `+0x694` / `+0x6A4` and the flag `+0x6B0` = 1 (~46 callers: the enemy class startups, e.g. `Em0010_startup` `0x00B53390`, `Em0030` `0x00B722B0`; meaning of the pair not traced) |
+| `0x00A8E520` | translated (`obj_base_a8b.rs`) | the player's `+0x341C` timer is running (~80 callers) |
+| `0x00A8E5D0` | translated (`obj_base_a8b.rs`) | cut request from an attack record (~50 callers): `0x00D8C550` with the record's plane `+0xA0`, `+0xE0` / `+0xE4` / `+0xEC` / `+0xF0` (the cutter's radius / angle / mode words), whether the attacker is the player |
+| `0x00A8E640` | translated (`obj_base_a8b.rs`) | full cut request: `0x00D8C550` with radius 6.2832 (2π) and angle 300 (clamped to 2π by `0x00D8B880`), mode 1, 0xF0 |
+| `0x00A8E680` | translated (`obj_base_a8b.rs`) | cut request fallback (~10 callers): when the model's cut boxes miss the cutter (`0x00A1B0B0`), the cutter centre is moved to the given bone and its angle opened to 2π |
+| `0x00A8E700` | translated (`obj_base_a8b.rs`) | `Behavior` +0x2E4: `+0x848` = 1 |
+| `0x00A8E710` | translated (`obj_base_a8b.rs`) | `Behavior` +0x110: `+0x310` = arg |
+| `0x00A8E720` | translated (`obj_base_a8b.rs`) | `+0x784` = arg (motion rate; callers: the blade object `0x005EDC60`) |
+| `0x00A8E730` | translated (`obj_base_a8b.rs`) | `Behavior` +0x2F0: returns 0 |
+| `0x00A8E790` | translated (`obj_base_a8b.rs`) | `BehaviorAppBase` +0xFC: thunk of `0x00A8C110` |
+| `0x00A8E7A0` | translated (`obj_base_a8b.rs`) | `BehaviorAppBase` +0x100: thunk of `0x00A8C180` |
+| `0x00A8E7B0` | translated (`obj_base_a8b.rs`) | `BehaviorAppBase` +0xDC: collision work `+0x114` |
+| `0x00A8E7D0` | translated (`obj_base_a8b.rs`) | `BehaviorAppBase` +0xE0: collision work `+0x10C` |
+| `0x00A8E7F0` | translated (`obj_base_a8b.rs`) | `BehaviorAppBase` +0xE4: collision work `+0x104` == 0 |
+| `0x00A8E830` | translated (`obj_base_a8b.rs`) | `BehaviorAppBase` +0x114: vfunc +0x118 |
+| `0x00A8E880` | translated (`obj_base_a8b.rs`) | look-at point: store the point `+0x8E0` and its yaw from the object in the parent frame `+0x8F4` (~575 callers) |
+| `0x00A8E960` | translated (`obj_base_a8b.rs`) | look-at yaw `+0x8F4` = arg |
+| `0x00A8E9B0` | translated (`obj_base_a8b.rs`) | look-at work address `+0x8F0` |
+| `0x00A8E9C0` | translated (`obj_base_a8b.rs`) | yaw toward the stored look-at point (0 when within 1 mm) |
+| `0x00A8EB50` | partial (`obj_base_a8b.rs`) | pitch / yaw / roll toward a point (caller `0x00BDCEA0`) |
+| `0x00A8ED10` | translated (`obj_base_a8b.rs`) | yaw from a point toward another in the parent frame |
 | `0x00A8EDF0` | documented | hit points: current `+0x870` and max `+0x874` = n (~57 callers) |
 | `0x00A8EE20` | documented | current hit points = n |
 | `0x00A8EE30` | documented | `BehaviorAppBase` +0x30C damage: hit points − n (min 0; 1 when "keep alive") |
@@ -2461,28 +2461,28 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A8EED0` | documented | `BehaviorAppBase` +0x220: invincibility timer `+0x8D8` = n |
 | `0x00A8EEE0` | documented | `BehaviorAppBase` +0x328: invincibility timer − dt |
 | `0x00A8EF10` | documented | invincible (timer > 0) |
-| `0x00A8EF30` | documented | `BehaviorAppBase` +0x320 ground move: velocity `+0x890` × dt × 60; rising → 0; else the collision work steps it (`0x008E2740` / `0x008EB310`), `0x008E2760`; 1 when moved |
-| `0x00A8F030` | documented | `BehaviorAppBase` +0x15C: clear a handle (`0x00A7C950`) |
+| `0x00A8EF30` | translated (`obj_base_a8b.rs`) | `BehaviorAppBase` +0x320 ground move: velocity `+0x890` × dt × 60; rising → 0; else the collision work steps it (`0x008E2740` / `0x008EB310`), `0x008E2760`; 1 when moved |
+| `0x00A8F030` | translated (`obj_base_a8b.rs`) | `BehaviorAppBase` +0x15C: clear a handle (`0x00A7C950`) |
 | `0x00A8F040` | documented | hit history: is the attack id (`+0x88`) among the last 8 (`+0x8B8`..), then push it (~46 callers) |
-| `0x00A8F0E0` | documented | hit info defaults (ids −1, scale 1, 100, −1 timers) |
-| `0x00A8F420` | documented | class info by object id: the range table `DAT_018A4F30` (2 × 0x18 entries), else the id table `DAT_018A1D70` (0x317 entries), else the class (id & 0xF0000) table `DAT_018A4EE0`, else the default `DAT_018A4F20` |
-| `0x00A8F590` | documented | queue a time-group change (object, group) into the 128-entry list (warning when full) unless it is the current group |
-| `0x00A8F620` | documented | `Behavior` +0x308: `0x00C31470(1, arg)` |
+| `0x00A8F0E0` | translated (`obj_base_a8b.rs`) | hit info defaults (ids −1, scale 1, 100, −1 timers) |
+| `0x00A8F420` | translated (`obj_base_a8b.rs`) | class info by object id: the range table `DAT_018A4F30` (2 × 0x18 entries), else the id table `DAT_018A1D70` (0x317 entries), else the class (id & 0xF0000) table `DAT_018A4EE0`, else the default `DAT_018A4F20` |
+| `0x00A8F590` | translated (`obj_base_a8b.rs`) | queue a time-group change (object, group) into the 128-entry list (warning when full) unless it is the current group |
+| `0x00A8F620` | translated (`obj_base_a8b.rs`) | `Behavior` +0x308: `0x00C31470(1, arg)` |
 | `0x00A8F690` | documented | `Behavior` +0xC8 (set objects): physics on / off for the collision work, proxy and body (twice) |
-| `0x00A8F710` | documented | `Behavior` +0xDC: proxy flags (vfunc +0xEC) or'ed with the body's (`0x00916970`) |
-| `0x00A8F760` | documented | `Behavior` +0xEC: returns 0 |
-| `0x00A8F770` | documented | `Behavior` +0x1B4: empty |
+| `0x00A8F710` | translated (`obj_base_a8b.rs`) | `Behavior` +0xDC: proxy flags (vfunc +0xEC) or'ed with the body's (`0x00916970`) |
+| `0x00A8F760` | translated (`obj_base_a8b.rs`) | `Behavior` +0xEC: returns 0 |
+| `0x00A8F770` | translated (`obj_base_a8b.rs`) | `Behavior` +0x1B4: empty |
 | `0x00A8F780` | translated | `Behavior` +0x1D0 receive cut: unless `+0x8AC` (no cut) without the record's force flag `+0xEC`, the cut request `0x00A8E5D0` |
-| `0x00A8F7C0` | documented | `Behavior` +0x114: vfunc +0x118 |
-| `0x00A8F7E0` | documented | `Behavior` +0x304: proxy move (vfunc +0xE0) |
-| `0x00A8F810` | documented | `Behavior` +0x300: proxy set velocity (vfunc +0xE4) |
-| `0x00A8F9A0` | documented | `Behavior` +0x14C: returns 0 |
-| `0x00A8F9B0` | documented | `Behavior` +0x154: vfunc +0x16C(arg2, arg3) |
-| `0x00A8FAB0` | documented | `Behavior` +0x314: the record's `+0x18` = 0x42000 (cut-model class) |
-| `0x00A8FAC0` | documented | `Behavior` +0x2F4: `+0xA68` = 1 |
-| `0x00A8FAD0` | documented | `Behavior` +0x2F0: with a DRInfo work `+0x884` whose hit points are spent (≤ `PTR_0163B564`), returns `+0xA68` |
-| `0x00A8FB00` | documented | `Behavior` +0xA4: empty |
-| `0x00A8FB10` | documented | `BehaviorWeapon` +0xC8: physics on / off, the proxy re-applied |
+| `0x00A8F7C0` | translated (`obj_base_a8b.rs`) | `Behavior` +0x114: vfunc +0x118 |
+| `0x00A8F7E0` | translated (`obj_base_a8b.rs`) | `Behavior` +0x304: proxy move (vfunc +0xE0) |
+| `0x00A8F810` | translated (`obj_base_a8b.rs`) | `Behavior` +0x300: proxy set velocity (vfunc +0xE4) |
+| `0x00A8F9A0` | translated (`obj_base_a8b.rs`) | `Behavior` +0x14C: returns 0 |
+| `0x00A8F9B0` | translated (`obj_base_a8b.rs`) | `Behavior` +0x154: vfunc +0x16C(arg2, arg3) |
+| `0x00A8FAB0` | translated (`obj_base_a8b.rs`) | `Behavior` +0x314: the record's `+0x18` = 0x42000 (cut-model class) |
+| `0x00A8FAC0` | translated (`obj_base_a8b.rs`) | `Behavior` +0x2F4: `+0xA68` = 1 |
+| `0x00A8FAD0` | translated (`obj_base_a8b.rs`) | `Behavior` +0x2F0: with a DRInfo work `+0x884` whose hit points are spent (≤ `PTR_0163B564`), returns `+0xA68` |
+| `0x00A8FB00` | translated (`obj_base_a8b.rs`) | `Behavior` +0xA4: empty |
+| `0x00A8FB10` | translated (`obj_base_a8b.rs`) | `BehaviorWeapon` +0xC8: physics on / off, the proxy re-applied |
 | `0x00A8FE70` | documented | difficulty value: by the difficulty (`0x00B7EC80`) the data work `+0x754` vfunc +0x5C / +0x64 / +0x6C / +0x74 (0 for 1) |
 | `0x00A90970` | documented | `vsprintf_s` into a 256-byte buffer |
 | `0x00A90A70` | documented | copy an attack record (two handles + fields) |
