@@ -515,7 +515,8 @@ impl Controller {
                 }
                 let run_held = moving && pad.held(action::NINJA_RUN);
                 if !long {
-                    self.cliff.released = !run_held;
+                    // `0x00BB9020`: the context's `+0x7C`.
+                    self.cliff.released = crate::player::raiden_short_cliff::released(pad.held(action::NINJA_RUN), pad.stick_len2(), k.lower_limit_of_walk);
                 }
                 if long {
                     // `0x00BCAC70`: the first unit's end → the second (rate,
@@ -548,21 +549,18 @@ impl Controller {
                     // reach, the ninja run / Idle (50) and a parkour (100).
                     let rec = self.analysis.second_cliff;
                     if rec.valid && !self.cliff.released {
-                        let fade = 2.0;
-                        self.play_cliff_hop(rec, false, fade);
+                        self.play_cliff_hop(rec, false);
                     } else {
+                        use crate::player::raiden_short_cliff::{end, End};
                         self.vault.collide = true;
                         self.body.pos = physics::depenetrate(world, self.body.pos);
                         let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
-                        let free_fall = ground.is_none_or(|d| d >= k.need_height_free_fall);
-                        if free_fall {
-                            self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw);
-                        } else if let Some(kind) = self.parkour_kind(pad) {
-                            self.start_over_jump(kind);
-                        } else if run_held {
-                            self.enter(Act::NinjaRun, pad, cam_yaw);
-                        } else {
-                            self.enter(Act::Idle, pad, cam_yaw);
+                        let kind = self.parkour_kind(pad);
+                        match (end(kind.is_some(), self.body.grounded, ground, k.need_height_free_fall), kind) {
+                            (End::Parkour, Some(kind)) => self.start_over_jump(kind),
+                            (End::Fall, _) => self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw),
+                            _ if run_held => self.enter(Act::NinjaRun, pad, cam_yaw),
+                            _ => self.enter(Act::Idle, pad, cam_yaw),
                         }
                     }
                 }

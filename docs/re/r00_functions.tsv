@@ -5920,8 +5920,8 @@
 0x00BB1050	translated	raiden: short cliff unit / scale / continuation / stick check
 0x00BB1110	translated	raiden: short cliff unit / scale / continuation / stick check
 0x00BB1260	partial	raiden: CliffOverShort node (nearest child)
-0x00BB14D0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
-0x00BB16F0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
+0x00BB14D0	translated	Raiden: ShortCliffOverJump enter (controller/jump.rs play_cliff_hop + raiden_short_cliff; +0x4170 flag and turn save have no consumer)
+0x00BB16F0	partial	Raiden: ShortCliffOverJump exit: collision back on the end paths; +0x4170 clear, turn restore, node +0x34 stop not modeled
 0x00BB17C0	translated	Raiden: dive roll / slide (player/controller.rs)
 0x00BB1870	translated	Raiden: sliding execute (stick yaw, turn params; calls no foot effects)
 0x00BB1900	translated	Raiden: dive roll / slide (player/controller.rs)
@@ -6133,7 +6133,7 @@
 0x00BCC3A0	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCC490	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCC570	translated	
-0x00BCC5F0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
+0x00BCC5F0	partial	Raiden: ShortCliffOverJump update live (next hop blend by 0x00B824B0, end parkour>FreeFall>Dash/Idle); flag 0x1C -> +0x4170 and unit flag 0x4000 not modeled
 0x00BCC900	partial	Raiden: sliding post (calls no foot effects; airborne via vitals; re-request of the playing end unit inferred)
 0x00BCCAD0	translated	raiden: TurnStatePl0010 update (snap)
 0x00BCCB70	translated	Raiden: parkour post-executes (functions.md raiden pass)
@@ -6211,7 +6211,7 @@
 0x00BDC370	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDC910	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDC9E0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
-0x00BDCC40	partial	Raiden: HighJump execute live via raiden_high_jump + controller/high_jump_wire.rs; foot fx 0x00BD3730.. not
+0x00BDCC40	translated	Raiden: HighJump execute live via raiden_high_jump + controller/high_jump_wire.rs (foot fx via foot_effects)
 0x00BDCEA0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDD120	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BDD2F0	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)
@@ -6220,7 +6220,7 @@
 0x00BDE5D0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE790	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE9A0	translated	
-0x00BDEB40	partial	Raiden: HighJump execute live via raiden_high_jump + controller/high_jump_wire.rs; foot fx 0x00BD3730.. not
+0x00BDEB40	translated	Raiden: HighJump execute live via raiden_high_jump + controller/high_jump_wire.rs (foot fx via foot_effects)
 0x00BDEE30	documented	JumpStatePl0010: no R-00 input starts it from the free run (C07A90 requests action 5); port code removed
 0x00BDF1A0	partial	raiden: LandingStatePl0010 execute: requests live (unit 100/0x66 Idle, 0x66 Dash; body_wire.rs); hip 0x80 by the ledge edge (+0x4254/+0x4250 = freerun edge) live through layer0_entry_28; foot fx by controller foot_effects
 0x00BDF390	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
@@ -6237,7 +6237,7 @@
 0x00BE0670	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE08F0	translated	
 0x00BE09A0	partial	raiden: free-run Run execute: typed raiden_body_states::run_execute (0xE fall, turn 0.3/30deg, blend param, 0x16 MiddleCatLeap after 1/6 s / 0x15 LowOverJump requests, dash/idle 0x19); not wired: no body Run (0x24) state live (Act::Run is Pl0000's run; the dash release asks Idle)
-0x00BE0C60	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
+0x00BE0C60	translated	Raiden: ShortCliffOverJump execute (parkour turn + stick yaw, 0x00BB9020 release, foot fx live)
 0x00BE0D50	translated	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE0E30	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)
 0x00BE11B0	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
