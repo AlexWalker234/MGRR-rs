@@ -4,8 +4,11 @@
 //! * Init `0x00BCD390`: Raiden's position kept (`+0xB0`, the landing's
 //!   fallback height), `0x00DB3E80(80, 0)`.
 //! * Enter: Raiden faces the gut (`atan2` from his root to the gut); a ray
-//!   from the gut 10 m down ("zangekiDatsuJumpSafeCheck", into `+0xC0`,
-//!   *reader not traced*); the "DatsuJump::SafeCheck" all-hits cast from
+//!   from the gut 10 m down ("zangekiDatsuJumpSafeCheck"): the hit, or with
+//!   none the init's `+0xB0` (Raiden's position), into `+0xC0`
+//!   ([`DatsuJump::floor`]; neither the execute `0x00BEF4C0` nor the enter
+//!   reads it back); `+0x40` / `+0x44` / `+0x48` = 0 / 40 / 70
+//!   ([`DatsuJump::f40`]; not read by the execute either); the "DatsuJump::SafeCheck" all-hits cast from
 //!   1.5 m above Raiden (`0x00A926E0`: his up axis; its `+0xE0` offset taken
 //!   as 0) to the gut: the first hit on a body whose `FlagValue` has bit 2
 //!   and not bit 1 (`0x008F8CF0`) moves the gut there, its height kept
@@ -26,7 +29,8 @@
 //!   +0x318`, layer 6). Its end -> phase 2.
 //! * Phase 2 (`0x523` `8582`, 159 frames): on its first frame the
 //!   "zangekiDatsuJumpSafeCheck" ray from 1 m above bone 0 to 10 m below
-//!   it; a hit puts Raiden's feet at the hit's height (no hit: the state's
+//!   it (skipped when the context's `+0x360` holds a placement: Raiden is
+//!   put there and it is reset, `zangeki_ctx_fields::take_land_override`); a hit puts Raiden's feet at the hit's height (no hit: the state's
 //!   `+0xB4`, his height at the init `0x00BCD390`; camera calls with 0); the QTE
 //!   safety casts `0x00B89A20` / `0x00B89850`; gravity back on
 //!   (`0x008E0AF0(1)` when the proxy exists), `vtable +0x314`. Then each
@@ -71,7 +75,17 @@ pub struct DatsuJump {
     pub start_y: f32,
     /// The enter's "DatsuJump::SafeCheck" has run.
     pub checked: bool,
+    /// `+0xC0`: the enter's floor under the gut (ray hit; without one the
+    /// init's `+0xB0`, Raiden's position).
+    pub floor: Vec3,
+    /// `+0x40` / `+0x44` / `+0x48`: 0 / 40 / 70 from the enter.
+    pub f40: [f32; 3],
 }
+
+/// `0x00BEF020`: `+0x40` / `+0x44` / `+0x48`.
+pub const ENTER_F40: [f32; 3] = [0.0, 40.0, 70.0];
+/// The enter's floor ray under the gut.
+const FLOOR_DOWN: f32 = 10.0;
 
 /// The "DatsuJump::SafeCheck" start: this far above Raiden.
 const SAFE_UP: f32 = 1.5;
@@ -82,7 +96,7 @@ const SAFE_SKIP: u32 = 1;
 impl Controller {
     /// Original: 0x00BEF020 (ZangekiDatsuJump enter), 0x00BEF4C0 (phase 0)
     pub(super) fn start_datsu_jump(&mut self, gut: Vec3) {
-        self.datsu_jump = DatsuJump { phase: 0, gut, grabbed: false, start_y: self.body.pos.y, checked: false };
+        self.datsu_jump = DatsuJump { phase: 0, gut, grabbed: false, start_y: self.body.pos.y, checked: false, floor: self.body.pos, f40: ENTER_F40 };
         // A chain Zandatsu (`+0x370` > 0): blend 1/6 s, camera 10 frames.
         let chained = self.datsu_chain > 0;
         self.play_id_fade(DATSU_JUMP_UNITS[0], if chained { 10.0 } else { 0.0 });
@@ -91,6 +105,13 @@ impl Controller {
 
     /// Original: 0x00BEF020 ("DatsuJump::SafeCheck")
     fn datsu_jump_safe_check(&mut self, world: &CollisionWorld) {
+        // "zangekiDatsuJumpSafeCheck" → `+0xC0` (*inferred*: the ray's end
+        // point is read as 10 m below the gut; the decompile's stack copy of
+        // it is garbled).
+        let g = self.datsu_jump.gut;
+        if let Some(h) = world.raycast(g, Vec3::NEG_Y, FLOOR_DOWN) {
+            self.datsu_jump.floor = h.point;
+        }
         let from = self.body.pos + Vec3::Y * SAFE_UP;
         let gut = self.datsu_jump.gut;
         let d = gut - from;
@@ -154,6 +175,12 @@ impl Controller {
                 self.datsu_jump.phase = 2;
                 self.datsu_jump.grabbed = false;
                 self.cam_req.both(0.0, false);
+                // The context's `+0x360` placement first (`0x00BEF4C0`).
+                if let Some([x, y, z]) = crate::player::zangeki_ctx_fields::take_land_override(&mut self.zctx) {
+                    self.body.pos = Vec3::new(x, y, z);
+                    self.body.vel_y = 0.0;
+                    return false;
+                }
                 // "zangekiDatsuJumpSafeCheck" from bone 0 (`0x00A12210(0)`).
                 let rot = Quat::from_rotation_y(self.yaw);
                 let b0 = self.model_bone(0).map_or(self.body.pos, |b| self.body.pos + rot * b);

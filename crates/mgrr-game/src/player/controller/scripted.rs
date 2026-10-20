@@ -99,6 +99,25 @@ impl Controller {
         out.sounds
     }
 
+    /// `ZangekiOnParts`' enter, the context part: context `+0x2FC` = 1
+    /// (cleared only by `ZangekiIntercept`), the slow started at rate 1 and
+    /// stopped at once. `DAT_01BEA060 |= 0x400` and the kind 0xF have no
+    /// port home here (the kind follows `Blade::on_parts`). Returns whether
+    /// the slow's end asks for its sound (not posted: *unresolved* which).
+    /// Original: 0x00BB75F0
+    pub fn on_parts_ctx(&mut self) -> bool {
+        let (mut kind, mut bea060) = (0, 0);
+        crate::player::zangeki_writers::on_parts_enter(&mut self.zctx, &mut kind, &mut bea060, &mut self.slow)
+    }
+
+    /// `ZangekiOnParts`' exit, the context part: `+0x2FC` / `+0x300` = 0
+    /// (the rest of `zangeki_event_rows::on_parts_exit` has no port home).
+    /// Original: 0x00BD0590
+    pub fn on_parts_exit_ctx(&mut self) {
+        self.zctx.f2fc = false;
+        self.zctx.f300 = false;
+    }
+
     /// The landing's slow (`0x00BFFF20` phase 4, at the motion's flag 0x20 =
     /// `Flag1` bit 0): 250 frames at the strong rates (`+0x4068` / `+0x406C`),
     /// ease 0.1, no 斬 display; Blade Mode then keeps its timer
