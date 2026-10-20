@@ -116,7 +116,7 @@ and c20 (`g_WorldView`).
 | PS | c67 | `fog` | the fog table entry of the object (colour × `hdr_range`) |
 | PS | c71 | `ambient_rate_rate` | the manager's ambient × apply scale (light-map variant: `m_LightMapShadowPow`) |
 | PS | c76 | `g_All_Offset` | 0 |
-| PS | c77 | `prefogcolor_enhance` | (1, 1, 1, 1) |
+| PS | c77 | `prefogcolor_enhance` | (1, 1, 1, 1); per-mesh colour × multiplier where a mesh is tinted (`render::mesh_colour`, `0x00A09090` → `0x00FB0190`) |
 | PS | c180 | `g_ShadowUse` | `saturate(mask.z + g_ShadowUse)`: 0 under the light manager (per-draw source `+0x364` not traced), 1 elsewhere |
 | PS | c182 | `g_ShadowFarInvPs` | 0 (`0x00A42A80` sets (margin₀ × 0.1, 1 / far); its readers not wired) |
 | PS | c194 | `g_TargetUvParam` | (0.5 / W, 0.5 / H): half a texel of the screen-space mask |
@@ -378,6 +378,10 @@ is 0 and the target is null; the last blur pass binds `+0x50` through `0x00A2821
 drawn on the GPU (output only reaches effect texture 0xFD, unused in R-00), so the rows stay
 `partial`.
 
+**Re-checked 2026-10-20 (batch 15):** no effect record in any pack of the install (TEX texture /
+mask ids, `mgrr-tool est-survey ... all`) uses 0xFC or 0xFD, and the DOF draws still have no
+reference: the PC game never shows the velocity / DOF passes (`docs/re/functions.md` "Batch 15 (fx)").
+
 ### UI prim draw states `0x00CCBA80` (2026-10-20)
 
 Ported as `ui::ui_ctrl::prim_states` (the colour blend now drives `ui/render.rs`'s pipelines):
@@ -396,6 +400,7 @@ Ported as `ui::ui_ctrl::prim_states` (the colour blend now drives `ui/render.rs`
 * shader sets by mode: `DAT_01DC2060`, `2100`, `22E0`, `21A0`, `2240`, `259C`, `266C`, `273C`,
   `27E8`, `2894`. Modes 1/3/4 bind the `DAT_01B83BD8` target's texture; which `.pso` each
   set holds (beyond 0 base, 5 grid, 7 light) is not traced.
+* (Batch 15: the manager init `0x00D0D500` sets the screen colour to (1, 1, 1, 1), fade (1,1,1,1), override / tint (1,1,1,0); no other writer found, `ui_ctrl::SCREEN_COLOUR`.)
 * The colour constant's screen colour `DAT_01DC2050..5C` is `+0x40` of the UI manager object
   at `0x01DC2010` (`+0x10` fade, `+0x20` override, `+0x30` tint): no instruction in the image
   writes those addresses directly (365 `MOV ECX, 0x1DC2010` sites; destructor `0x00D29160`

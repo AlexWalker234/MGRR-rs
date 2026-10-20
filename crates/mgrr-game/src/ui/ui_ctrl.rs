@@ -457,6 +457,21 @@ pub fn shader_colour(base: [f32; 4], blend: u32, screen: [f32; 4]) -> [f32; 4] {
     [base[0] * screen[0], base[1] * screen[1], base[2] * screen[2], base[3] * screen[3]]
 }
 
+/// The UI manager's colour words (object `0x01DC2010`) as its init leaves
+/// them: `+0x10` fade (`DAT_01DC2020`), `+0x20` override, `+0x30` tint,
+/// `+0x40` the screen colour `DAT_01DC2050` that [`shader_colour`]
+/// multiplies by. Searched 2026-10-20 (batch 15): the image stores to
+/// `0x01DC2050..5C` by address nowhere, and of the manager methods called
+/// with `ECX = 0x01DC2010` only this init writes `+0x40..+0x4C`, so the
+/// screen colour stays (1, 1, 1, 1) unless a writer through a held
+/// pointer exists (not found).
+///
+/// Original: 0x00D0D500 (colour words)
+pub const MANAGER_COLOURS_INIT: [[f32; 4]; 4] = [[1.0, 1.0, 1.0, 1.0], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 1.0]];
+
+/// The screen colour `DAT_01DC2050..5C` ([`MANAGER_COLOURS_INIT`] `+0x40`).
+pub const SCREEN_COLOUR: [f32; 4] = MANAGER_COLOURS_INIT[3];
+
 /// What a draw mode's shader setup uploads (D3D9 constants → uniforms).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ShaderSetup {
@@ -743,6 +758,12 @@ mod tests {
         let mut s = 0;
         part_step(&mut s, &mut f);
         assert_eq!(s, -1);
+    }
+
+    #[test]
+    fn screen_colour_from_manager_init() {
+        assert_eq!(SCREEN_COLOUR, [1.0; 4]);
+        assert_eq!(shader_colour([0.5, 0.25, 1.0, 0.5], 0, SCREEN_COLOUR), [0.5, 0.25, 1.0, 0.5]);
     }
 
     #[test]

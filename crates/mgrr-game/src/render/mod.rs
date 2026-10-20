@@ -30,6 +30,7 @@ pub mod gfx_sys;
 pub mod fx_models;
 pub mod lights;
 pub mod material;
+pub mod mesh_colour;
 pub mod model;
 pub mod screen_fade;
 pub mod shadow;
