@@ -110,8 +110,10 @@ struct CtlInputs<'a> {
     next: Option<Next>,
     /// The tail (`0x00B94500` called): its chooser takes a press at any time.
     tail: bool,
-    /// The free-run input runs (`vtable +0x3EC` is `0x00B8A4C0` with `+0x5080` = 0).
+    /// The free-run input runs (`vtable +0x3EC` is `0x00B8A4C0`).
     free_run: bool,
+    /// `+0x5080` as `0x00B8A4C0` reads it.
+    f5080: u32,
 }
 
 impl CtlInputs<'_> {
@@ -213,14 +215,15 @@ impl InputsEngine for CtlInputs<'_> {
             None => false,
         }
     }
-    /// `vtable +0x3EC` (`0x00B8A4C0`). In the free run `+0x5080` is 0 (`0x00B8A510`
-    /// clears it on the way in) and `+0x3860` is not modelled (taken 0).
+    /// `vtable +0x3EC` (`0x00B8A4C0`). In the dash `+0x5080` is 0 (`0x00B8A510`
+    /// clears it on the way in); in the free-run Idle the Idle's own (`idle_5080`).
+    /// `+0x3860` is not modelled (taken 0).
     /// inferred: for the other inputs, as the port's tail had it: the run button held
     /// with the stick pushed.
     fn free_run_allowed(&mut self) -> bool {
         if self.free_run {
             let p = &self.c.work.pad;
-            return raw::free_run_allowed(self.c.game_flags.f090, 0, p.counters.f25b8, p.run_held, 0);
+            return raw::free_run_allowed(self.c.game_flags.f090, 0, p.counters.f25b8, p.run_held, self.f5080);
         }
         self.c.moving(self.pad) && self.pad.held(action::NINJA_RUN)
     }
@@ -259,10 +262,12 @@ impl InputsEngine for CtlInputs<'_> {
         let skills = self.c.skills;
         crate::player::gates_b86::Gate { mode: MANAGER_MODE, v1400: self.c.work.f1400 != 0 }.skill_2000(|m| skills & m != 0)
     }
-    /// `0x00D82980(n)`: the work's body state is `n`; 8 is the dash (`0x00B8A510`
-    /// starts Global `0xF` + Body 8), the port's `Act::NinjaRun`.
+    /// `0x00D82980(n)`: state `n` is active in the work's machine (`0x00D827E0` walks
+    /// the active states and their children `+0xC` / `+0x10`). 8 is the body root
+    /// `0x00B8A510` starts (with Global `0xF`); the Dash (10) and the Idle (0x11) run
+    /// under it as children, so it holds in `Act::NinjaRun` and `Act::NinjaStop`.
     fn d82980(&mut self, n: u32) -> bool {
-        n == 8 && self.c.act == Act::NinjaRun
+        n == 8 && matches!(self.c.act, Act::NinjaRun | Act::NinjaStop)
     }
     /// `0x00A9F760(n)`: the motion of unit `n` plays. `0xAB` (AvoidMiddleOverJump) is
     /// `Act::Vault`'s; the vault keeps its own branch (`zangeki_vault.rs`).
@@ -285,12 +290,13 @@ impl Controller {
             // `Act::Fall { ninja: true }`), so the analyzer's ground record `+0x41E0`
             // exists; `0x00B8A510` cleared `+0x5080` / `+0x2688` on the way in.
             w.inputs.f41e0 = (!self.act.airborne()) as u32;
-            w.inputs.f5080 = 0;
+            w.inputs.f5080 = if self.act == Act::NinjaStop { self.idle_5080 } else { 0 };
             w.inputs.f2688 = 0;
         }
         let g = self.game_flags.clone();
+        let f5080 = w.inputs.f5080;
         let next = {
-            let mut e = CtlInputs { c: self, pad, f0, f1, next: None, tail: false, free_run: which == ExeInput::FreeRun };
+            let mut e = CtlInputs { c: self, pad, f0, f1, next: None, tail: false, free_run: which == ExeInput::FreeRun, f5080 };
             match which {
                 ExeInput::C0A340 => w.action_input_c0a340(&g, &mut e),
                 ExeInput::C0A9A0 => w.action_input_c0a9a0(&g, &mut e),

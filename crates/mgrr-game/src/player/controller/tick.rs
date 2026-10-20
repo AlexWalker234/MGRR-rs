@@ -253,32 +253,30 @@ impl Controller {
                 // stick past `kLowerLimitOfWalk`; the height requests 0x16 / 0x15
                 // (100) with the run button up. Priorities: 100, the turn 0x4B,
                 // the parkour 0x32, the dash 0x19.
-                let req = self.body_idle_execute(pad);
-                let run_held = moving && pad.held(action::NINJA_RUN);
-                let parkour = req.parkour.then(|| self.parkour_kind(pad)).flatten();
-                let turn = req.turn && run_held && self.idle_turned != Some(self.tick) && target_yaw.is_some_and(|t| wrap_angle(t - self.yaw).abs() >= std::f32::consts::FRAC_PI_4);
-                let height = req.top().and_then(|(id, _)| super::body_wire::height_kind(id));
-                let (f0, _) = self.player.flags();
-                let unit_cancel = self.cancel_frame_reached();
-                // inferred: the exe leaves the free-run Idle for the `Pl0000`
-                // actions (attacks, jumps, walking) by a path not traced; the
-                // port keeps its move-cancel gate for those, never the dash.
-                let other = self.ground_choice(pad).filter(|n| *n != Act::NinjaRun);
-                if let Some(kind) = height {
-                    self.start_over_jump(kind);
-                } else if turn {
-                    self.yaw = target_yaw.unwrap_or(self.yaw);
-                    self.idle_turned = Some(self.tick + 1);
-                } else if let Some(kind) = parkour {
-                    self.start_over_jump(kind);
-                } else if req.dash_or_idle && run_held {
-                    self.enter(Act::NinjaRun, pad, cam_yaw);
-                } else if let Some(next) = other.filter(|_| f0 & flag0::MOVE_CANCEL != 0 || unit_cancel || self.act_time > 0.25) {
-                    self.enter(next, pad, cam_yaw);
-                } else if self.player.finished() && !(self.act == Act::NinjaStop && self.prologue && self.drawn && self.player.overlay.is_some()) {
-                    // (`0x00BAB570`: in the prologue the stop's end waits
-                    // for the sheathe on layer 3 to end, or the blade in.)
-                    self.enter(Act::Idle, pad, cam_yaw);
+                // The free-run input `0x00C07A90` runs first (the action's input in
+                // the main update; the machine's states in the post-update
+                // `0x00BBDEC0` → `0x00D82A20`): the jump, the strong with the run,
+                // the attack chooser on a released run button, Blade Mode, and with
+                // the Idle's `+0x5080` of the last frame it leaves the free run
+                // (`0x00B8A620`, `vtable +0x388(0)`): `Pl0000`'s idle, whose input
+                // starts the walk / run (`Act::Idle`).
+                let left = self.exe_action_input(super::exe_inputs::ExeInput::FreeRun, 0, pad, cam_yaw);
+                if !left {
+                    let req = self.body_idle_execute(pad);
+                    let run_held = moving && pad.held(action::NINJA_RUN);
+                    let parkour = req.parkour.then(|| self.parkour_kind(pad)).flatten();
+                    let turn = req.turn && run_held && self.idle_turned != Some(self.tick) && target_yaw.is_some_and(|t| wrap_angle(t - self.yaw).abs() >= std::f32::consts::FRAC_PI_4);
+                    let height = req.top().and_then(|(id, _)| super::body_wire::height_kind(id));
+                    if let Some(kind) = height {
+                        self.start_over_jump(kind);
+                    } else if turn {
+                        self.yaw = target_yaw.unwrap_or(self.yaw);
+                        self.idle_turned = Some(self.tick + 1);
+                    } else if let Some(kind) = parkour {
+                        self.start_over_jump(kind);
+                    } else if req.dash_or_idle && run_held {
+                        self.enter(Act::NinjaRun, pad, cam_yaw);
+                    }
                 }
             }
             Act::NinjaRun => {
@@ -287,8 +285,10 @@ impl Controller {
                 // `DashStatePl0010_execute` (`0x00BDD4E0`, `raiden_dash_execute`):
                 // a release starts the 1/6 s timer `+0x38`; at its end
                 // `0x00BB8D00(0x19, 0, 1)` asks for Idle with the run still off
-                // (the Dash is this state). The activity's `+0x4254` is not live.
-                let leave = dx::release(&mut self.dash_rel, held, dt, false) && !held;
+                // (the Dash is this state); at once with the activity's ledge edge
+                // within the radius (`+0x4254` / `+0x4250`, `ledge_hip`).
+                let hip = self.ledge_hip();
+                let leave = dx::release(&mut self.dash_rel, held, dt, hip) && !held;
                 // The post-slash timer `+0x90` (`0x00BDD4E0`): counting down
                 // (frozen while the deflect state `+0x1078` is 5: not in the
                 // port), at 0 the blade sheathes (`0x00BA9BF0` with 0). The
@@ -373,6 +373,11 @@ impl Controller {
                     }
                     let window = self.player.overlay.as_ref().is_some_and(|t| (a_plays || b_plays) && t.seq.flags_at(t.seconds()).0 & flag0::COMBO != 0);
                     let mode5 = crate::player::weapons_targeting::manager_mode5_active(0, self.work.f1400);
+                    // `DAT_01BEA094 & 0x80`: set only by phase p740's `0x00D68EE0` (with
+                    // 0x40), never in R-00. The `0x444` query is the event key (kind 2,
+                    // id 0x444, phase `0x00932720` = 0) playing (`0x00E7A6E0`): no event
+                    // slot runs while the player has control in the port (inferred:
+                    // the event slots are not modelled for the player).
                     let press = dx::slash_press(self.work.pad.counters.light_press > 0, self.ninja_starting(), mode5, false, false);
                     let step = dx::slash_step(dx::SlashIn {
                         press,
@@ -1507,7 +1512,10 @@ impl Controller {
         }
 
         // --- Physics ---
-        let gravity = if self.act.freerun() { physics::FREERUN_GRAVITY } else { physics::GRAVITY };
+        // `GlobalStatePl0010` (`0x00BAAAD0` / `0x00BAAF90`): the proxy's gravity is the
+        // world's × 5 while the machine runs (the free-run Idle `Act::NinjaStop` too),
+        // × 0.75 again on its exit.
+        let gravity = if self.act.freerun() || self.act == Act::NinjaStop { physics::FREERUN_GRAVITY } else { physics::GRAVITY };
         let before = self.body.pos;
         match self.act {
             // Placed by the boss module (the partner's locator / the missile).

@@ -5853,8 +5853,8 @@
 0x00BAA8A0	translated	raiden: FreeFallStatePl0010 update
 0x00BAA9A0	translated	raiden: FreeFallStatePl0010 ground check
 0x00BAAA40	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BAAAD0	partial	raiden: GlobalStatePl0010 enter: mirror pairs + gravity x5 live; typed global_enter (ctx +0x40=2, +0x507C, attr bit 4); TLS refcount not
-0x00BAAF90	partial	raiden: GlobalStatePl0010 exit: gravity x0.75 live; typed global_exit (EST 8 0.2, layers 4/3/2, attr bit 4 off)
+0x00BAAAD0	partial	raiden: GlobalStatePl0010 enter: live in Controller::enter (free-run entry: gear +0x40 = 2, +0x507C, gravity x5 incl. NinjaStop; mirror pairs at init; +0x38/+0x3C 0 in body_dash_enter); not: proxy attribute bit 4 (0x008E5270), TLS refcount (middleware)
+0x00BAAF90	partial	raiden: GlobalStatePl0010 exit: live in Controller::enter (leaving the machine: EST 8 stop 0.2, layers 4/3/2 off, gravity x0.75); not: proxy attribute bit 4 off (0x008E5370)
 0x00BAB090	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
 0x00BAB230	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAB310	partial	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
@@ -6117,7 +6117,7 @@
 0x00BCA190	partial	Raiden: dive roll post (calls no foot effects; +0x560 fall velocity inferred from the roll displacement)
 0x00BCA480	translated	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCA620	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
-0x00BCA750	partial	raiden: IdleStatePl0010 execute: live in Act::NinjaStop (body_wire.rs): units 8..11 / +0xB74 gate, window+stick, 0x32/0x19/0x4B requests, 0x16 MiddleCatLeap / 0x15 LowOverJump height requests (records 8/5); unit 7 tail in Act::Idle; hip branch not (activity +0x4254/+0x4250 not live)
+0x00BCA750	partial	raiden: IdleStatePl0010 execute: live in Act::NinjaStop (body_wire.rs): units 8..11 / +0xB74 gate, window+stick, 0x32/0x19/0x4B requests, +0x5080 -> free-run input leaves to Pl0000 idle, 0x16/0x15 height requests, hip (ledge edge +0x4254/+0x4250, unit 0xD at frame 30, root flag 0x80); not: the turn/parkour request bodies (0x00BB8AE0/0x00BB8DD0 by the controller's own ports)
 0x00BCAA10	partial	Landing [14]: parkour / dash / idle requests
 0x00BCAC70	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BCADE0	translated	LowOverJump end: FreeFall / dash / idle
@@ -6215,14 +6215,14 @@
 0x00BDCEA0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDD120	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BDD2F0	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)
-0x00BDD4E0	partial	raiden: DashStatePl0010 execute: live via raiden_dash_execute (gear-up +0x44/+0x48/+0x50, release +0x38/+0xB0/+0xB4 -> Idle (NinjaStop), lean, post-slash +0x90, slash tree 0x29A/0x29B/0x146/hips); flick quick turn / turn params / vault search / parkour request / deflect by the controller's own ports; not: 0x36/0x37 frame-16 EST on +0x594/+0x598, 0x1D request (0x00C1BD10), 0xE fall by +0x41E0 record (controller's generic ground loss), DAT_01BEA094&0x80 / 0x444 slash vetoes, **(+0x5070), +0x4254 hip
+0x00BDD4E0	partial	raiden: DashStatePl0010 execute: live via raiden_dash_execute (gear-up, release +0x38/+0xB0/+0xB4 with the ledge-edge hip -> Idle (NinjaStop), lean, post-slash +0x90, slash tree); vetoes settled (DAT_01BEA094&0x80 p740 only; 0x444 = event (2,0x444,0) playing, no event slots for the player); not: 0x36/0x37 frame-16 EST on +0x594/+0x598, 0x1D request (0x00C1BD10), 0xE fall by +0x41E0 record, **(+0x5070)
 0x00BDE500	translated	Raiden: dive roll execute (turn, foot effects player/foot_fx.rs)
 0x00BDE5D0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE790	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE9A0	translated	
 0x00BDEB40	partial	Raiden: HighJump execute: stop records +0x94/+0x24 (records 1/0 +0x24) and the high-over hold (take-off or <= 1 s) live via raiden_high_jump::note_stop_records / over_hold; flight / turn / wall request by the controller's own copy (same terms), foot fx not
 0x00BDEE30	documented	JumpStatePl0010: no R-00 input starts it from the free run (C07A90 requests action 5); port code removed
-0x00BDF1A0	partial	raiden: LandingStatePl0010 execute: requests live (unit 100/0x66 Idle, 0x66 Dash; body_wire.rs); hip 0x80 not (activity +0x4254 not live); foot fx by controller foot_effects
+0x00BDF1A0	partial	raiden: LandingStatePl0010 execute: requests live (unit 100/0x66 Idle, 0x66 Dash; body_wire.rs); hip 0x80 by the ledge edge (+0x4254/+0x4250 = freerun edge) live through layer0_entry_28; foot fx by controller foot_effects
 0x00BDF390	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BDF470	translated	LowOverJump execute (foot effects behind the button: player/foot_fx.rs via controller foot_effects)
 0x00BDF590	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)

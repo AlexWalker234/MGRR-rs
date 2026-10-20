@@ -5994,3 +5994,22 @@ effect id and `%4` gate are ported; the effect spawn is engine-bound), 0xBDA8A0 
   (`0x29A`/`0x29B` alternating on layer 4, `0x146` on 3 for a fresh one, `0x4D` + hips on 5,
   an ended slash without a press → `+0x90` 2 s). `0x00A94DB0(id)` = the unit's handle is
   no longer active (`0x00A94CE0`); `0x00A8C760(1)` = `+0x790` flag bit 1.
+- Free-run Idle → walk / run (b13-raiden-parkour): the Idle's requests set `+0x5080`;
+  the machine runs in the post-update (`0x00BBDEC0` → `0x00D82A20`), the action input
+  `0x00C07A90` in the main update, so the next frame the input's tail (`+0x5080` →
+  `0x00B8A620`, `vtable +0x388(0)`) ends the free run; `Pl0000`'s idle input starts the
+  walk / run. `0x00D82980(n)` (`0x00D827E0`) walks the active states and their children
+  `+0xC` / `+0x10`: 8 is the body root of `0x00B8A510`, active under both the Dash (10)
+  and the Idle (0x11). With the run and stick held `0x00B8A4C0` passes on `+0x40CC`, but
+  the `+0x5080` test still leaves; the port keeps the body machine's own Dash request
+  (`Act::NinjaRun` at once; the exe goes through `Pl0000` idle → `0x00B8A510`).
+- Activity `+0x4254` / `+0x4250`: `Pl0000 +0x4250` is the `FreeRunActivity` object
+  (`0x00D85160`; `+0x14` its `StaticArray<Info,30>`, records at `+0x18` = `+0x4268`);
+  its `+0x4` / `+0x0` are written only by the ledge-edge probe `0x00D87F90` (0 at the
+  start, 1 with the signed distance): `freerun::Analysis::edge`, now live in the Idle /
+  Landing / Dash hip tests. The reach term: `0x008E28A0` returns `m_keepDistance`
+  (`+0x5C`) of a default `hkpCharacterProxyCinfo` (`0x01269700`) = 0.05; the live
+  proxy's own keep distance in the same slot is 0.02 (`0x008E8420`). Both stand.
+  Slash vetoes: `DAT_01BEA094 |= 0xC0` only in phase p740 (`0x00D68EE0`: P740_START /
+  ARMSTRONG / QTE), so 0 in R-00; `0x444` = event (2, 0x444, phase 0) playing
+  (`0x00E678D0`, `0x00E7A6E0`; `0x00932720` is a stub returning 0).

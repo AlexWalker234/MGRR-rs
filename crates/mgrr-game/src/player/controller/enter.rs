@@ -14,6 +14,19 @@ impl Controller {
         if act == Act::Land || (act.freerun() && !prev.freerun()) {
             self.wall_popped = false;
         }
+        // `GlobalStatePl0010` enter (`0x00BAAAD0`, from `0x00B8A510`): context `+0x40`
+        // (the gear) = 2, `+0x38` / `+0x3C` = 0. (Out of `Act::NinjaStop` the exe also
+        // passes it again: the Idle's `+0x5080` ends the free run first.)
+        if act.freerun() && !prev.freerun() {
+            self.gear = 2;
+        }
+        // `GlobalStatePl0010` exit (`0x00BAAF90`, the machine reset of `0x00B8A620`):
+        // the gear-up's EST 8 stops over 0.2 s (Idle / Run stop it in their enters);
+        // layers 4 / 3 / 2 off below (the run's layers); the gravity by `freerun`.
+        let machine = |a: Act| a.freerun() || a == Act::NinjaStop;
+        if machine(prev) && !machine(act) && !matches!(act, Act::Idle | Act::Run) {
+            self.fx_stops.push(FxStop { est: 8, fade: 0.2, delay: 0.0, ctl: None });
+        }
         // The free-run entry of the jump input (`0x00B94500`) clears the
         // press; a buffered press does not jump out of the run's first frame.
         if act == Act::NinjaRun && !prev.freerun() {
@@ -162,15 +175,25 @@ impl Controller {
                 // Idle after a ninja run (`0x00BAB310`): `GearMax` slides to a
                 // stop (`6014` / `6015` with the dust EST `0x20` / `0x21`),
                 // `GearMin` stops short (`603C` / `603D`), on the foot phase.
-                if self.gear >= 3 {
+                let id = if self.gear >= 3 {
                     let id = self.by_foot_phase(anim::NINJA_STOP_MAX);
                     self.play_id(id, 0.0);
                     self.fx.push(FxEvent { est: if id == anim::NINJA_STOP_MAX[0] { 0x20 } else { 0x21 }, at: FxAt::Root, ctl: None });
+                    id
                 } else {
                     let id = self.by_foot_phase(anim::NINJA_STOP_MIN);
                     self.play_id(id, 0.0);
-                }
+                    id
+                };
+                // `0x00BAB440`: `+0x34` = the stop unit's handle, `+0x30` = 0 (not
+                // out of Blade Mode), the state time from 0.
+                self.idle_w.f34 = id as i32;
+                self.idle_w.f30 = false;
+                self.idle_w.time = 0.0;
                 self.gear = 2;
+                // In the free run `+0x5080` is 0 (`0x00B8A510`); the Idle's enter
+                // sets it only without a stop unit (`0x00BAB440`), never here.
+                self.idle_5080 = 0;
             }
             Act::Jump => {
                 // `Pl0000` action 4 (`0x00BBF670` step 0): the take-off
