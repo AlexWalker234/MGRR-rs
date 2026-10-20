@@ -1625,7 +1625,7 @@ The player functions at the end of the enemies' range: small state helpers, the 
 | Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
 |---|---|---|---|---|---|
 | `0x00C20180` | Raiden battle parameters: guard table | 259 |  | reads parameters 0x106..0x10B (value, int, float columns) into a record | documented |
-| `0x00C20560` | state 2 or 4 | 25 |  | `+4` is 2 or 4 | documented |
+| `0x00C20560` | state 2 or 4 | 25 |  | `+4` is 2 or 4 | translated |
 | `0x00C21D60` | lock-free stack push | 70 |  |  | middleware |
 | `0x00C22330` | 0x30-byte record copy (with handle) | 81 |  |  | documented |
 | `0x00C22910` | lock-free stack pop | 155 |  |  | middleware |
@@ -1890,13 +1890,13 @@ The UI draws through `cUIPrimWork` (quads of 4 vertices / 6 indices, draw modes 
 | `0x00CAEFD0` | UI prim buffer: allocate (2) | 140 |  |  | documented |
 | `0x00CAF060` | UI quad build | 1102 |  | 4 vertices and 6 indices from a rect, the UV rotated by modes 1..4 | documented |
 | `0x00CB2250` | button icon index by pad type | 180 |  | maps a button to its icon for the current pad type | documented |
-| `0x00CB3870` | ContentCheck vt+0x10 | 11 | ContentCheckFrameBase[10] ContentCheckWindowBase[10] … |  | documented |
-| `0x00CB3890` | LostDevice frame vt+0x8 | 66 | ContentCheckFrameBase[8] ContentCheckWindowBase[8] … |  | documented |
+| `0x00CB3870` | ContentCheck vt+0x10 | 11 | ContentCheckFrameBase[10] ContentCheckWindowBase[10] … |  | translated |
+| `0x00CB3890` | LostDevice frame vt+0x8 | 66 | ContentCheckFrameBase[8] ContentCheckWindowBase[8] … |  | translated |
 | `0x00CB3C20` | free two buffers | 71 |  |  | documented |
-| `0x00CB5F10` | set dirty flag | 12 |  |  | documented |
-| `0x00CB6470` | set dirty flag (2) | 12 |  |  | documented |
-| `0x00CB68B0` | set dirty flags | 132 |  |  | documented |
-| `0x00CB6D30` | set dirty flags (2) | 69 |  |  | documented |
+| `0x00CB5F10` | set dirty flag | 12 |  |  | translated |
+| `0x00CB6470` | set dirty flag (2) | 12 |  |  | translated |
+| `0x00CB68B0` | set dirty flags | 132 |  |  | translated |
+| `0x00CB6D30` | set dirty flags (2) | 69 |  |  | translated |
 | `0x00CB74A0` | object id is RAY or a 0x405xx boss part | 94 |  | ids 0x20200..0x20203, 0x2020x, 0x21020 or 0x40500..0x40502 | documented |
 | `0x00CB7A40` | HUD record table: clear | 25 |  | up to 6 records at `DAT_01DC4290` | documented |
 | `0x00CB7A60` | HUD record table: add | 76 |  |  | documented |
@@ -1910,45 +1910,45 @@ The UI draws through `cUIPrimWork` (quads of 4 vertices / 6 indices, draw modes 
 | `0x00CC1250` | message queue: push | 78 |  | 9 slots | documented |
 | `0x00CC5800` | allocate n records of 0x28 | 123 |  |  | documented |
 | `0x00CC6430` | clamp RGBA to 0..1 | 149 |  |  | documented |
-| `0x00CC7640` | cUICtrl: release | 249 |  |  | documented |
+| `0x00CC7640` | cUICtrl: release | 249 |  |  | replaced |
 | `0x00CC8370` | binary search of 0x40-byte records | 102 |  |  | middleware |
-| `0x00CC9000` | load a UI id file | 201 |  | `%s%04x.uid` by the package table `0x018B3A30` | documented |
-| `0x00CC90D0` | input mode detection | 262 |  | pad or mouse: a stick past 600 or a key switches to pad, mouse motion to mouse; repeat counters 10 / 13 | documented |
-| `0x00CCA770` | cUIWork destructor | 31 | cUIWork[0] |  | documented |
+| `0x00CC9000` | load a UI id file | 201 |  | `%s%04x.uid` by the package table `0x018B3A30` | partial |
+| `0x00CC90D0` | input mode detection | 262 |  | pad or mouse: a stick past 600 or a key switches to pad, mouse motion to mouse; repeat counters 10 / 13 | translated |
+| `0x00CCA770` | cUIWork destructor | 31 | cUIWork[0] |  | replaced |
 | `0x00CCA790` | UI colour × the global colours | 238 |  |  | documented |
 | `0x00CCAA70` | cUIPrimWorkBase constructor | 235 |  |  | documented |
-| `0x00CCAB70` | cUIPrimWorkBase destructor | 53 | cUIPrimWorkBase[0] |  | documented |
+| `0x00CCAB70` | cUIPrimWorkBase destructor | 53 | cUIPrimWorkBase[0] |  | replaced |
 | `0x00CCABB0` | cUIPrimWork: set matrix and mode | 81 |  |  | documented |
-| `0x00CCACA0` | UI draw mode 0: base shader setup | 305 |  |  | documented |
-| `0x00CCADE0` | UI draw mode 1: shader setup | 274 |  |  | documented |
-| `0x00CCAF10` | UI draw mode 2: shader setup | 274 |  |  | documented |
-| `0x00CCB030` | UI draw mode 3: shader setup | 274 |  |  | documented |
-| `0x00CCB150` | UI draw mode 4: shader setup | 273 |  |  | documented |
-| `0x00CCB270` | UI draw mode 5: custom object shader setup | 414 |  |  | documented |
-| `0x00CCB410` | UI draw mode 6: lit shader setup | 427 |  |  | documented |
-| `0x00CCB5C0` | UI draw mode 7: shader setup | 317 |  |  | documented |
-| `0x00CCB700` | UI draw mode 8: shader setup | 317 |  |  | documented |
-| `0x00CCB840` | UI draw mode 9: grid texture setup | 568 |  | textures `0x484B51B5` / `0x3F4C6123` | documented |
-| `0x00CCBA80` | cUIPrimWork: draw | 1411 | cUIPrimWorkBase[4] cUIPrimWorkFan[4] … | blend mode by `+0x70`, the render targets, the mode's shader setup, then the quads | documented |
-| `0x00CCDDA0` | layout: play a state | 79 |  |  | documented |
+| `0x00CCACA0` | UI draw mode 0: base shader setup | 305 |  |  | partial |
+| `0x00CCADE0` | UI draw mode 1: shader setup | 274 |  |  | partial |
+| `0x00CCAF10` | UI draw mode 2: shader setup | 274 |  |  | partial |
+| `0x00CCB030` | UI draw mode 3: shader setup | 274 |  |  | partial |
+| `0x00CCB150` | UI draw mode 4: shader setup | 273 |  |  | partial |
+| `0x00CCB270` | UI draw mode 5: custom object shader setup | 414 |  |  | partial |
+| `0x00CCB410` | UI draw mode 6: lit shader setup | 427 |  |  | partial |
+| `0x00CCB5C0` | UI draw mode 7: shader setup | 317 |  |  | partial |
+| `0x00CCB700` | UI draw mode 8: shader setup | 317 |  |  | partial |
+| `0x00CCB840` | UI draw mode 9: grid texture setup | 568 |  | textures `0x484B51B5` / `0x3F4C6123` | partial |
+| `0x00CCBA80` | cUIPrimWork: draw | 1411 | cUIPrimWorkBase[4] cUIPrimWorkFan[4] … | blend mode by `+0x70`, the render targets, the mode's shader setup, then the quads | partial |
+| `0x00CCDDA0` | layout: play a state | 79 |  |  | translated |
 | `0x00CCE830` | ContentCheck vt+0xC: draw | 219 | ContentCheckFrameBase[c] ContentCheckWindowBase[c] … |  | documented |
 | `0x00CD0060` | UI work init | 62 |  |  | documented |
-| `0x00CD2A30` | cEffectDatsuDisp destructor | 71 | cEffectDatsuDisp[0] |  | documented |
-| `0x00CD4530` | object register (32 slots) | 242 |  | objects of id 0x31013 | documented |
-| `0x00CD4630` | object unregister (32 slots) | 105 |  |  | documented |
+| `0x00CD2A30` | cEffectDatsuDisp destructor | 71 | cEffectDatsuDisp[0] |  | replaced |
+| `0x00CD4530` | object register (32 slots) | 242 |  | objects of id 0x31013 | partial |
+| `0x00CD4630` | object unregister (32 slots) | 105 |  |  | translated |
 | `0x00CDE410` | cCustomObjCtrlManager destructor | 63 | cEffectDatsuDispParts[0] |  | documented |
 | `0x00CDEEC0` | play states on the nodes | 91 |  |  | documented |
 | `0x00CE0370` | HUD layout slot table per mode | 3773 |  | fills the slot set for a HUD mode (positions, parts); in the prologue sets 3 / 4 | documented |
 | `0x00CE12E0` | HUD layout: mode 0xE | 10 |  | calls `0x00CE0370` with 0xE | documented |
-| `0x00CE4290` | UI draw list ordering | 238 |  | 28 layers | documented |
+| `0x00CE4290` | UI draw list ordering | 238 |  | 28 layers | translated |
 | `0x00CE4C10` | cCustomObjCtrlManager destructor (2) | 63 | cCustomObjCtrlManager[0] |  | documented |
-| `0x00CE4C50` | UI part vt+4: state machine | 139 | ContentCheckFrame[4] ContentCheckWindow[4] … | open / shown / closing / closed | documented |
+| `0x00CE4C50` | UI part vt+4: state machine | 139 | ContentCheckFrame[4] ContentCheckWindow[4] … | open / shown / closing / closed | translated |
 | `0x00CEAA00` | UI hit data: release | 94 |  |  | documented |
 | `0x00CEAA60` | UI hit data: release (2) | 67 |  |  | documented |
 | `0x00CECDA0` | cEffectDatsuDispParts vt+8 | 33 | cEffectDatsuDispParts[8] |  | documented |
 | `0x00CECDD0` | cEffectDatsuDispParts vt+0x14 | 122 | cEffectDatsuDispParts[14] | after 5 frames shows / hides its states | documented |
 | `0x00CF5A90` | list append (12-byte) | 74 |  |  | middleware |
-| `0x00CF6AF0` | cUICtrl destructor | 36 | cUICtrl[0] |  | documented |
+| `0x00CF6AF0` | cUICtrl destructor | 36 | cUICtrl[0] |  | replaced |
 | `0x00CF6B20` | cUICtrl: draw the nodes | 1717 | cCustomObjCtrl[4] cUICtrl[4] | node colours × the parent's, nodes under alpha 1/255 skipped, the mask modes | documented |
 | `0x00CF72D0` | mouse delta clamp | 177 |  | to 0.05 when `DAT_01BEA084` bit 0x800 | documented |
 | `0x00CFD090` | UI hit: lookup | 162 |  |  | documented |
@@ -1957,22 +1957,22 @@ The UI draws through `cUIPrimWork` (quads of 4 vertices / 6 indices, draw modes 
 | `0x00CFD730` | UI collision list: find | 139 |  |  | documented |
 | `0x00CFD830` | UI collision list: find (2) | 73 |  |  | documented |
 | `0x00CFD880` | UI collision list: add (2) | 338 |  |  | documented |
-| `0x00D0B8E0` | destructor | 65 | cEffectDatsuDispBase[0] |  | documented |
-| `0x00D120A0` | destructor (2) | 65 | cCustomObjWorkBase[0] |  | documented |
+| `0x00D0B8E0` | destructor | 65 | cEffectDatsuDispBase[0] |  | replaced |
+| `0x00D120A0` | destructor (2) | 65 | cCustomObjWorkBase[0] |  | replaced |
 | `0x00D120F0` | UI hit area: register | 148 |  |  | documented |
-| `0x00D12710` | UI cursor hit record | 429 |  | the cursor against the areas, the hit recorded | documented |
+| `0x00D12710` | UI cursor hit record | 429 |  | the cursor against the areas, the hit recorded | translated |
 | `0x00D12E40` | cUIHitData destructor | 77 | UICollision::cUIHitData[0] |  | documented |
-| `0x00D1E000` | UI hit nodes: register | 156 |  | nodes of type 9 | documented |
-| `0x00D20C90` | UI hit list: process | 86 |  |  | documented |
+| `0x00D1E000` | UI hit nodes: register | 156 |  | nodes of type 9 | translated |
+| `0x00D20C90` | UI hit list: process | 86 |  |  | translated |
 
 ### UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 `Collision` (vtable `Collision::vftable`, 0x110 header in front of the shape) is the attack / hit volume object: shapes `CollisionSphere` (radius `+0x510`), `CollisionCapsule` (ends `+0x540` / `+0x550`, radius `+0x590`, length `+0x594`), `CollisionBox` (sizes `+0x510..`), `CollisionCylinder` (`+0x530` / `+0x540`, radius `+0x570`), `CollisionImpactWave` (a growing sphere), `CollisionMesh`. Each frame `detectionForPenetration` casts its shape through Havok with the filter `layer << 16 | 0x1C` (both the current pose and, when `+0x38C` = 1, the sweep from the previous pose); contacts become history records (5 kept, `lib::StaticArray<Collision::History,5>`; one hit per body per frame `Collision::WithinOneFrame`).
 
 | Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
 |---|---|---|---|---|---|
-| `0x00D20CF0` | UI hit list: process when enabled | 23 |  | `DAT_01DC0730` set → `0x00D20C90` | documented |
-| `0x00D23540` | cEffectDatsuDispBase vt+0x14: load | 125 | cEffectDatsuDispBase[14] | layout `hud0060` (`0x00CC9000(2, 0x60)`), state 4, hit nodes registered | documented |
-| `0x00D450C0` | pa10 phase step: RAY's hint voice | 108 |  | on sub-phase 0x118 outside menu modes 2..4 posts `R00h1000_121010` on Raiden | documented |
+| `0x00D20CF0` | UI hit list: process when enabled | 23 |  | `DAT_01DC0730` set → `0x00D20C90` | translated |
+| `0x00D23540` | cEffectDatsuDispBase vt+0x14: load | 125 | cEffectDatsuDispBase[14] | layout `hud0060` (`0x00CC9000(2, 0x60)`), state 4, hit nodes registered | translated |
+| `0x00D450C0` | pa10 phase step: RAY's hint voice | 108 |  | on sub-phase 0x118 outside menu modes 2..4 posts `R00h1000_121010` on Raiden | partial |
 | `0x00D45A70` | phase: sub-phase is a named one | 30 |  | `+0x38` equals the crc of the name | documented |
 | `0x00D46690` | load `_EnemyWay%02x.bxm` | 91 |  | the n-th enemy route file of the phase | documented |
 | `0x00D466F0` | phase is in group 0xC00 / 0xD00 | 31 |  |  | documented |
@@ -1982,12 +1982,12 @@ The UI draws through `cUIPrimWork` (quads of 4 vertices / 6 indices, draw modes 
 | `0x00D4EF90` | sub-phase index by name | 73 |  | in the phase's sub-phase table (`+0x118`, records of 0x2C, crc at `+0x20`); −1 | documented |
 | `0x00D4F0B0` | sub-phase order: is before | 111 |  | compares the current sub-phase's index with a named one's; unknown names logged | documented |
 | `0x00D4F120` | sub-phase is before (by name) | 34 |  |  | documented |
-| `0x00D72670` | CollisionUserData destructor | 31 | CollisionUserData[4] |  | documented |
-| `0x00D73030` | CollisionAttackData constructor | 31 |  |  | documented |
-| `0x00D73060` | CollisionAttackData destructor | 31 | CollisionAttackData[4] |  | documented |
-| `0x00D73100` | CollisionAttackDataProxy destructor | 31 | CollisionAttackDataProxy[4] |  | documented |
-| `0x00D73120` | CollisionAttackDataProxy: new (shared data) | 67 |  |  | documented |
-| `0x00D73BD0` | CollisionAttackDataProxy: new (own copy) | 79 |  |  | documented |
+| `0x00D72670` | CollisionUserData destructor | 31 | CollisionUserData[4] |  | replaced |
+| `0x00D73030` | CollisionAttackData constructor | 31 |  |  | translated |
+| `0x00D73060` | CollisionAttackData destructor | 31 | CollisionAttackData[4] |  | replaced |
+| `0x00D73100` | CollisionAttackDataProxy destructor | 31 | CollisionAttackDataProxy[4] |  | replaced |
+| `0x00D73120` | CollisionAttackDataProxy: new (shared data) | 67 |  |  | translated |
+| `0x00D73BD0` | CollisionAttackDataProxy: new (own copy) | 79 |  |  | translated |
 | `0x00D771D0` | Collision: set `+0x390` | 13 |  |  | documented |
 | `0x00D77210` | Collision: release the sound handle | 64 |  | `+0x428` / `+0x42C` | documented |
 | `0x00D77250` | Collision: set owner id pair | 23 |  | `+0x410` / `+0x414` | documented |
@@ -2033,21 +2033,21 @@ The UI draws through `cUIPrimWork` (quads of 4 vertices / 6 indices, draw modes 
 | `0x00D7B650` | history record copy (2) | 143 |  |  | documented |
 | `0x00D7B890` | Collision: start | 77 |  | a contact listener, hit state on | documented |
 | `0x00D7C050` | Collision constructor | 579 |  | the collectors, history (5) and within-one-frame (5) arrays | documented |
-| `0x00D7C2B0` | Collision destructor | 260 |  |  | documented |
+| `0x00D7C2B0` | Collision destructor | 260 |  |  | replaced |
 | `0x00D7CFC0` | RTTI name `Collision` | 52 | Collision[4] |  | middleware |
 | `0x00D7D060` | RTTI name `CollisionCapsule` | 52 | CollisionCapsule[4] |  | middleware |
-| `0x00D7D0C0` | CollisionCapsule destructor | 49 | CollisionCapsule[8] |  | documented |
+| `0x00D7D0C0` | CollisionCapsule destructor | 49 | CollisionCapsule[8] |  | replaced |
 | `0x00D7D150` | RTTI name `CollisionSphere` | 52 | CollisionSphere[4] |  | middleware |
-| `0x00D7D1B0` | CollisionSphere destructor | 49 | CollisionSphere[8] |  | documented |
+| `0x00D7D1B0` | CollisionSphere destructor | 49 | CollisionSphere[8] |  | replaced |
 | `0x00D7D240` | RTTI name `CollisionBox` | 52 | CollisionBox[4] |  | middleware |
-| `0x00D7D2A0` | CollisionBox destructor | 49 | CollisionBox[8] |  | documented |
+| `0x00D7D2A0` | CollisionBox destructor | 49 | CollisionBox[8] |  | replaced |
 | `0x00D7D340` | RTTI name `CollisionCylinder` | 52 | CollisionCylinder[4] |  | middleware |
-| `0x00D7D3A0` | CollisionCylinder destructor | 49 | CollisionCylinder[8] |  | documented |
+| `0x00D7D3A0` | CollisionCylinder destructor | 49 | CollisionCylinder[8] |  | replaced |
 | `0x00D7D430` | RTTI name `CollisionImpactWave` | 52 | CollisionImpactWave[4] |  | middleware |
-| `0x00D7D490` | CollisionImpactWave destructor | 49 | CollisionImpactWave[8] |  | documented |
+| `0x00D7D490` | CollisionImpactWave destructor | 49 | CollisionImpactWave[8] |  | replaced |
 | `0x00D7D610` | RTTI name `CollisionMesh` | 52 | CollisionMesh[4] |  | middleware |
-| `0x00D7D670` | CollisionMesh destructor | 49 | CollisionMesh[8] |  | documented |
-| `0x00D7D950` | Collision destructor (deleting) | 30 | Collision[8] |  | documented |
+| `0x00D7D670` | CollisionMesh destructor | 49 | CollisionMesh[8] |  | replaced |
+| `0x00D7D950` | Collision destructor (deleting) | 30 | Collision[8] |  | replaced |
 | `0x00D7DEF0` | CollisionCylinder: new | 77 |  | 0x580 bytes | documented |
 | `0x00D7DF40` | CollisionBox: new | 77 |  | 0x560 bytes | documented |
 
@@ -2142,26 +2142,26 @@ Plain vector maths used by the area shapes and the cut jobs (closest points, sep
 
 | Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
 |---|---|---|---|---|---|
-| `0x00D909F0` | closest point on a segment | 161 |  | parameter clamped to 0..1 | documented |
-| `0x00D90BF0` | closest point on a triangle | 1129 |  | the vertex / edge / face regions | documented |
-| `0x00D91800` | box against box overlap | 456 |  | separating axes of the two boxes (centre / half sizes) with an epsilon | documented |
+| `0x00D909F0` | closest point on a segment | 161 |  | parameter clamped to 0..1 | translated |
+| `0x00D90BF0` | closest point on a triangle | 1129 |  | the vertex / edge / face regions | translated |
+| `0x00D91800` | segment against box overlap | 456 |  | separating axes of a segment (centre / half vector) and a box (corners), epsilon 1e-6 | translated |
 | `0x00D91D90` | sphere touches oriented box | 42 |  | the squared distance `0x00D908F0` against r² | documented |
 | `0x00D91DC0` | oriented box against plane | 168 |  | which side and whether it straddles | documented |
-| `0x00D93A30` | plane record init | 42 |  | normal (0, 1, 0), d 0 | documented |
-| `0x00D93A90` | plane from a point and a normal | 83 |  | d = n·p and the squared length of n | documented |
-| `0x00D93B70` | project a point onto a plane | 83 |  |  | documented |
-| `0x00D93BD0` | eight-point hull: face normals | 657 |  | cross products of the edges of the bottom and top quads | documented |
-| `0x00D93E70` | area hull (kind 8): read | 327 |  | `Point0..7`, then the normals | documented |
-| `0x00D95490` | area sphere: contains a point (world) | 64 |  |  | documented |
-| `0x00D954D0` | area sphere: contains a point (in a frame) | 98 |  |  | documented |
-| `0x00D95780` | area shape: read by kind | 200 |  | 0 sphere … 8 hull | documented |
-| `0x00D95AC0` | point on the inner side of a triangle's plane | 402 |  |  | documented |
-| `0x00D95C60` | area box (kind 7): contains a point | 225 |  | six face tests | documented |
-| `0x00D95F80` | triangle normal | 263 |  | normalised; up when degenerate | documented |
-| `0x00D96A00` | sphere against sphere | 72 |  |  | documented |
-| `0x00D99510` | plane from three points | 88 |  |  | documented |
-| `0x00D9FA80` | apply `0x00DE5B60` to the work at `+0xB0` (scale −1) | 35 |  | wrapper | documented |
-| `0x00D9FAB0` | apply `0x00DE4DC0` to the work at `+0xB0` | 25 |  | wrapper | documented |
+| `0x00D93A30` | plane record init | 42 |  | normal (0, 1, 0), d 0 | translated |
+| `0x00D93A90` | plane from a point and a normal | 83 |  | d = n·p and the squared length of n | translated |
+| `0x00D93B70` | project a point onto a plane | 83 |  |  | translated |
+| `0x00D93BD0` | eight-point hull: face normals | 657 |  | cross products of the edges of the bottom and top quads | translated |
+| `0x00D93E70` | area hull (kind 8): read | 327 |  | `Point0..7`, then the normals | translated |
+| `0x00D95490` | area sphere: contains a point (world) | 64 |  |  | translated |
+| `0x00D954D0` | area sphere: contains a point (in a frame) | 98 |  |  | translated |
+| `0x00D95780` | area shape: read by kind | 200 |  | 0 sphere … 8 hull | translated |
+| `0x00D95AC0` | point on the inner side of a triangle's plane | 402 |  |  | translated |
+| `0x00D95C60` | area box (kind 7): contains a point | 225 |  | six face tests | translated |
+| `0x00D95F80` | triangle normal | 263 |  | normalised; up when degenerate | translated |
+| `0x00D96A00` | sphere against sphere | 72 |  |  | translated |
+| `0x00D99510` | plane from three points | 88 |  |  | translated |
+| `0x00D9FA80` | apply `0x00DE5B60` to the work at `+0xB0` (scale −1) | 35 |  | wrapper | translated |
+| `0x00D9FAB0` | apply `0x00DE4DC0` to the work at `+0xB0` | 25 |  | wrapper | translated |
 
 ### Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 Many of these are small members of Raiden's state classes (`Pl0010` states, owner at `+0x5E0`): they pick the next action through `0x00A8CAF0` (request action id) from the pad masks (`+0xCFC` / `+0xCF8` pressed against the bindings `+0xE18..+0xE3C`) and the buffered presses (`+0x2568`, `+0x256C`, `+0x25B4..`). Action ids: `0x1000xx` the ground moves / attacks, `0x200xx` the light / strong starts, `0x800xx` sub-weapon, `0x90000` / `0xE0000` / `0x100xx` the air / jump table. The checked cast `ptr & -(rtti_is(ptr, T) != 0)` appears as "cast to …".

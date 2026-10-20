@@ -301,7 +301,8 @@ impl Director {
         self.request = false;
     }
 
-    /// `0x00C20560`: mode 2 or 4.
+    /// Mode 2 or 4.
+    /// Original: 0x00C20560
     pub fn alerted(&self) -> bool {
         self.mode == 2 || self.mode == 4
     }

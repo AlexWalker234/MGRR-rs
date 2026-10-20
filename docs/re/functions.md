@@ -6136,3 +6136,30 @@ small object functions" (descriptions in `docs/re/r00_level.md`):
 | `0x00A7F600` | translated (`obj_list.rs`) | first object with an id |
 | `0x00A7F660` | translated (`obj_list.rs`) | first object with an id within a range |
 | `0x00A7F7B0` | translated (`obj_list.rs`) | nearest object with an id (< 10000) |
+
+## Batch 13: UI / HUD, radar, reticle, area geometry (2026-10-19)
+
+Ported from the `b13_ui` group (117 rows; 65 translated, 16 partial, 22 replaced, 14 still documented):
+
+- `crates/mgrr-game/src/area_geom.rs`: closest point on a segment (`0x00D909F0`) / triangle (`0x00D90BF0`),
+  segment-vs-box SAT (`0x00D91800`, epsilon `_DAT_01646D48` = 1e-6; earlier notes called it box-vs-box),
+  plane records (`0x00D93A30`, `0x00D93A90`, `0x00D93B70`, `0x00D99510`), triangle normal (`0x00D95F80`,
+  `(c−a)×(b−a)`, up when degenerate), the inner-side test (`0x00D95AC0`) and the kind-7 six-face box
+  (`0x00D95C60`), the kind-8 hull read and its six normals (`0x00D93E70`, `0x00D93BD0`), the kind
+  dispatcher (`0x00D95780`), the sphere tests (`0x00D95490`, `0x00D954D0`, `0x00D96A00`).
+  `ShapeReader::read_vec3` is vt+0x48.
+- `crates/mgrr-game/src/ui/ui_ctrl.rs`: UI work dirty flags, content-check frame thunks, pad / mouse
+  detection with the button repeat (fires at 10 frames, then every third frame), the ext-502 arc clamp,
+  the state "finished" node flags, the 28-layer draw ordering, the UI part state machine, cursor hit
+  records (button codes 1/2/3/4 → 1/2/4/3), the hit list, the hit-node registration, the HUD part
+  layout loads (`hud0060`, `hud0044`, `hud0523`, `hud0517/0516/0511`, `hud0512` or prologue package 4
+  layout 1), the prim shader constants per draw mode (modes 1/3/4 white; screen colour
+  `DAT_01DC2050..5C` unless blend 2; mode 9 grid uses the fade colour) and the shader-set override of
+  `0x00CCBA80` (blend 3 → 1, 4 → 2 unless mode 6/8, 5 → 3, 6 → 4).
+- `crates/mgrr-game/src/ui/radar_ctrl.rs`: lock-part marker setters, active-part copy, objective table
+  reset, `cRadarMap` ctor defaults and shown setter, icon part ctors / resets, the radar-map build gate,
+  the icon boot blink (`0x00D32910`: 13 / 13 / 7 / 13 frames), the kind-2 target slots, `cEnemyTargetDisp`,
+  the 32-slot object register, the `pa10` hint voice gate, `CollisionAttackData` proxies.
+- Still `documented`: `0x00C1D090`, `0x00C2ECA0`, `0x00C2EFA0`, `0x00C54210`, `0x00CE0370`, `0x00CE12E0`,
+  `0x00CF68C0`, `0x00CF6B20`, `0x00CF9770`, `0x00CFD880`, `0x00D78120`, `0x00D78DA0`, `0x00D7A140`,
+  `0x00D7AD60` (TSV notes say what is missing).

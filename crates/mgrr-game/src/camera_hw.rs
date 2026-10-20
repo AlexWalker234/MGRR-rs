@@ -392,6 +392,7 @@ pub struct Viewport {
 /// world space with the camera's projection and the view matrix. The view
 /// depth is `P[14] / (depth + P[10])`; x / y are un-scaled by `P[0]` / `P[5]`.
 /// (`0x00DE4DC0` uses the screen size as the viewport.)
+/// Original: 0x00D9FAB0 (the camera work `+0xB0` wrapper of `0x00DE4DC0`).
 pub fn unproject(sp: Vec3, vp: Viewport, proj: &Mat, view: &Mat) -> Vec3 {
     let zv = proj[14] / (sp.z + proj[10]);
     let xv = zv * ((sp.x - vp.x) * 2.0 / vp.w - 1.0) / proj[0] - view[12];
