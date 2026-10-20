@@ -3958,11 +3958,11 @@
 0x00AC95A0	translated	Blade engine: Model drawing helpers
 0x00AC95D0	translated	Blade engine: Object base
 0x00AC96C0	translated	items (enemy drops)
-0x00AC9720	documented	Blade engine: Object base
-0x00AC9900	documented	Blade engine: Object base
-0x00AC9CF0	documented	Blade engine: Object base
-0x00AC9D90	documented	Blade engine: Object base
-0x00ACA490	documented	Blade engine: Object base
+0x00AC9720	translated	Blade engine: Object base
+0x00AC9900	translated	Blade engine: Object base
+0x00AC9CF0	translated	Blade engine: Object base
+0x00AC9D90	translated	Blade engine: Object base
+0x00ACA490	translated	Blade engine: Object base
 0x00ACA650	translated	Blade engine: Object base
 0x00ACA6B0	translated	Blade engine: Object base
 0x00ACA930	translated	Blade engine: Object base
@@ -3972,7 +3972,7 @@
 0x00ACADB0	translated	Blade engine: Object base
 0x00ACAE60	translated	Blade engine: Object base
 0x00ACAE80	translated	Blade engine: Object base
-0x00ACAF30	documented	Blade engine: Object base
+0x00ACAF30	translated	Blade engine: Object base
 0x00ACB020	translated	Bullet hit capsule (enemy::gun::hit_capsule_ends)
 0x00ACB110	translated	Blade engine: Object base
 0x00ACB190	translated	Blade engine: Object base
@@ -3996,8 +3996,8 @@
 0x00ACC460	translated	
 0x00ACC6E0	translated	Blade engine: Object base
 0x00ACCB40	translated	Blade engine: Items
-0x00ACCBC0	documented	Blade engine: Object base
-0x00ACCCC0	documented	Blade engine: Object base
+0x00ACCBC0	translated	Blade engine: Object base
+0x00ACCCC0	partial	Blade engine: Object base; open: pairing of the hvk_smoke / 0 stack words with vfunc +0x10C(0x18) inferred
 0x00ACCEF0	translated	Blade engine: Object base
 0x00ACCF00	translated	Blade engine: Object base
 0x00ACCF70	translated	Blade engine: Object base
@@ -4017,11 +4017,11 @@
 0x00ACE4A0	translated	Blade engine: DatsuSetTable
 0x00ACE6C0	partial	Blade engine: Object base
 0x00ACE700	partial	Blade engine: Object base
-0x00ACE740	documented	Blade engine: Object base
+0x00ACE740	partial	Blade engine: Object base; open: process-id moves, vfunc +0x1D8/+0x1D4, flag-31 detach, +0xAB0 copy and vfunc +0x334 left to the host; hidden source arg
 0x00ACEB90	partial	Blade engine: Debris manager: BehaviorEmBase debris child init (owner +0x51C/+0x83C, 0x00942E00 add, +0xBFC/+0xC00/+0xC04 copy, 0x0093E3F0); not ported: the port's slots hold no BehaviorEmBase (caller of vfunc +0x334 not traced), so class_objects_of / handles_of have no caller
 0x00ACEC90	partial	Blade engine: Object base
 0x00ACED80	partial	Blade engine: Object base
-0x00ACEE90	documented	Blade engine: Object base
+0x00ACEE90	translated	Blade engine: Object base
 0x00ACF0B0	partial	Blade engine: Object base
 0x00ACF150	partial	Blade engine: Object base
 0x00ACF190	partial	Blade engine: Object base
@@ -4031,8 +4031,8 @@
 0x00ACF8B0	partial	
 0x00ACFB40	partial	Blade engine: Object base
 0x00ACFCB0	partial	Blade engine: Object base
-0x00ACFE20	documented	Blade engine: Object base
-0x00AD0020	documented	Blade engine: Object base
+0x00ACFE20	translated	Blade engine: Object base
+0x00AD0020	translated	Blade engine: Object base
 0x00AD00B0	partial	
 0x00AD09E0	partial	Blade engine: Object base
 0x00AD0A90	translated	Blade engine: Object base
@@ -4050,12 +4050,12 @@
 0x00AD2360	translated	Blade engine: Object base
 0x00AD23B0	translated	Blade engine: Object base
 0x00AD23E0	translated	Blade engine: Object base
-0x00AD2980	documented	Blade engine: Object base
+0x00AD2980	translated	Blade engine: Object base
 0x00AD2EA0	translated	Blade engine: DatsuSetTable
 0x00AD3010	translated	Blade engine: DatsuSetTable
-0x00AD3A20	documented	Blade engine: Object base
-0x00AD3A80	documented	Blade engine: Object base
-0x00AD3B00	documented	Blade engine: Object base
+0x00AD3A20	translated	Blade engine: Object base
+0x00AD3A80	translated	Blade engine: Object base
+0x00AD3B00	translated	Blade engine: Object base
 0x00AD3BE0	partial	
 0x00AD3C90	partial	Bullet kind 0 setup: hit radius 0.1 for RAY laser shot (boss)
 0x00AD3E80	translated	
@@ -4106,11 +4106,11 @@
 0x00ADD0A0	translated	Blade engine: Object base
 0x00ADD200	translated	Blade engine: Object base
 0x00ADD6D0	partial	Bullet +0x308 touched by an attack: attack_collision::touched_by_attack (no R-00 shot has a set-0 DefenseCol)
-0x00ADD8D0	documented	Blade engine: Object base
+0x00ADD8D0	translated	Blade engine: Object base
 0x00ADD9D0	translated	RAY
-0x00ADDD40	documented	Blade engine: Object base
-0x00ADE250	documented	Blade engine: Object base
-0x00ADE4B0	documented	Blade engine: Object base
+0x00ADDD40	partial	Blade engine: Object base; open: start / end control points inferred (stores garbled in Ghidra)
+0x00ADE250	translated	Blade engine: Object base
+0x00ADE4B0	partial	Blade engine: Object base; open: volume field writes, owner loop and the bone-less Rz*Rx(pi) matrix left to the host
 0x00ADED90	translated	Blade engine: Object base
 0x00ADF0A0	translated	Blade engine: Object base
 0x00ADF160	partial	Blade engine: Object base; open: off-screen flag, 0x40 random range and homing gate inferred (x87)
