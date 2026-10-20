@@ -5,7 +5,7 @@
 //! `Act::HighJump`); this module holds the exact field logic for it.
 //!
 //! Engine calls go through [`BodyEngine`] plus [`HighJumpEngine`], in the exe's order.
-#![allow(dead_code)] // tested pure ports; the controller runs its own high jump
+#![allow(dead_code)] // the stop records / hold are live (`controller/tick.rs`); the rest tested ports
 
 use super::raiden_body_states::BodyEngine;
 
@@ -218,16 +218,13 @@ pub fn execute(
     if e.layer_playing(UNIT_AIR) {
         w.t += dt;
     }
-    if (anyway || OVER_RECORDS_AFTER < w.t) && (i.stop_94 || i.stop_24) {
-        w.stop_seen = true;
-    }
+    note_stop_records(&mut w.stop_seen, anyway, w.t, i.stop_94, i.stop_24);
     if e.layer_playing(UNIT_AIR) && e.frame_passed(UNIT_AIR, 8) {
         e.wall_request();
     }
     if !anyway {
-        if e.layer_playing(UNIT_TAKE_OFF) || w.t <= 1.0 {
-            w.let_go = i.stick2 <= i.walk_limit * i.walk_limit || w.stop_seen;
-        }
+        let take_off = e.layer_playing(UNIT_TAKE_OFF);
+        over_hold(&mut w.let_go, take_off, w.t, i.stick2 <= i.walk_limit * i.walk_limit, w.stop_seen);
         if w.let_go && e.proxy_vel_y() < 0.0 {
             *ctx0c = 1;
             e.let_go();
@@ -250,6 +247,23 @@ pub fn execute(
     e.foot_fx(0x00BD_37F0, 0xD, 0);
     e.foot_fx(0x00BD_3910, 0xB, 10);
     e.foot_fx(0x00BD_39D0, 10, 0);
+}
+
+/// `0x00BDCC40` / `0x00BDEB40`: the analyzer's stop records (`+0x4268` → `+0x94`
+/// record 1's and `+0x24` record 0's `+0x24`, the short / long cliff in range) set
+/// `+0x54`; the high-over jump reads them only past 0.1 s of air time.
+pub fn note_stop_records(stop_seen: &mut bool, anyway: bool, t: f32, stop_94: bool, stop_24: bool) {
+    if (anyway || OVER_RECORDS_AFTER < t) && (stop_94 || stop_24) {
+        *stop_seen = true;
+    }
+}
+
+/// `0x00BDEB40`: in the take-off unit or up to 1 s, `+0x50` = the stick under the
+/// walk limit (`released`) or a stop record seen.
+pub fn over_hold(let_go: &mut bool, take_off: bool, t: f32, released: bool, stop_seen: bool) {
+    if take_off || t <= OVER_LAND_AFTER {
+        *let_go = released || stop_seen;
+    }
 }
 
 #[cfg(test)]
@@ -323,6 +337,25 @@ mod tests {
             pos_y: 7.0,
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn stop_records_and_hold() {
+        let mut seen = false;
+        note_stop_records(&mut seen, false, 0.1, true, false);
+        assert!(!seen);
+        note_stop_records(&mut seen, false, 0.11, false, true);
+        assert!(seen);
+        let mut s2 = false;
+        note_stop_records(&mut s2, true, 0.0, true, false);
+        assert!(s2);
+        let mut lg = true;
+        over_hold(&mut lg, false, 0.5, false, false);
+        assert!(!lg);
+        over_hold(&mut lg, false, 1.5, true, false);
+        assert!(!lg);
+        over_hold(&mut lg, true, 1.5, false, true);
+        assert!(lg);
     }
 
     #[test]

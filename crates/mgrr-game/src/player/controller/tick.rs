@@ -521,11 +521,10 @@ impl Controller {
                     self.high.t += dt;
                 }
                 let speed_rate = k.freerun("kSpeedRateOfHighObstacle", 1.5) * self.high.scale;
-                // A gap jump in range stops the high jump's hold (the high
-                // jump only past 0.1 s).
-                if (anyway || self.high.t > 0.1) && (self.analysis.short_cliff.in_range || self.analysis.long_cliff.in_range) {
-                    self.high.cliff_near = true;
-                }
+                // The analyzer's stop records `+0x94` / `+0x24` (records 1 / 0
+                // `+0x24`: the short / long cliff in range) set `+0x54`; the
+                // high-over jump reads them only past 0.1 s (`raiden_high_jump`).
+                crate::player::raiden_high_jump::note_stop_records(&mut self.high.stop_seen, anyway, self.high.t, self.analysis.short_cliff.in_range, self.analysis.long_cliff.in_range);
                 // At the air unit's frame 8 the wall request (`0x00BD3620`,
                 // 100).
                 let mut leave = false;
@@ -534,9 +533,7 @@ impl Controller {
                     leave = self.wall_request(pad, world);
                 }
                 if !anyway && !leave {
-                    if !air || self.high.t <= 1.0 {
-                        self.high.let_go = !moving || self.high.cliff_near;
-                    }
+                    crate::player::raiden_high_jump::over_hold(&mut self.high.let_go, !air, self.high.t, !moving, self.high.stop_seen);
                     if self.high.let_go && self.high.step.y < 0.0 {
                         // `0x00BB91F0`: the collision back; FreeFall without
                         // ground within 0.36 m, else Landing.

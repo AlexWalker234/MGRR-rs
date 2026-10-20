@@ -6211,7 +6211,7 @@
 0x00BDC370	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDC910	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDC9E0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
-0x00BDCC40	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
+0x00BDCC40	partial	Raiden: HighJump execute: stop records +0x94/+0x24 (records 1/0 +0x24) and the high-over hold (take-off or <= 1 s) live via raiden_high_jump::note_stop_records / over_hold; flight / turn / wall request by the controller's own copy (same terms), foot fx not
 0x00BDCEA0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDD120	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BDD2F0	translated	Raiden: cat leaps / uneven cliff (foot effects player/foot_fx.rs; MiddleCatLeap behind the button)
@@ -6220,7 +6220,7 @@
 0x00BDE5D0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE790	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE9A0	translated	
-0x00BDEB40	partial	Raiden: HighJump: typed raiden_high_jump (exe form: enter launch, update 0x13 landing, execute flight / stop records +0x94/+0x24 / let-go); live controller differs (let-go by cliff range, records not), not swapped
+0x00BDEB40	partial	Raiden: HighJump execute: stop records +0x94/+0x24 (records 1/0 +0x24) and the high-over hold (take-off or <= 1 s) live via raiden_high_jump::note_stop_records / over_hold; flight / turn / wall request by the controller's own copy (same terms), foot fx not
 0x00BDEE30	documented	JumpStatePl0010: no R-00 input starts it from the free run (C07A90 requests action 5); port code removed
 0x00BDF1A0	partial	raiden: LandingStatePl0010 execute: requests live (unit 100/0x66 Idle, 0x66 Dash; body_wire.rs); hip 0x80 not (activity +0x4254 not live); foot fx by controller foot_effects
 0x00BDF390	translated	raiden: LongCliffOverJump enter / execute / [14] / exit

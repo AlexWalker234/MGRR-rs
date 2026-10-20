@@ -959,8 +959,8 @@ pub const FLAG0_AIR_SINK: u32 = 1 << 18;
 
 /// The high jumps' state (`+0x30` angle, `+0x34` speed, `+0x38` / `+0x3C`
 /// the last horizontal / vertical offsets, `+0x40` may land, `+0x48` time,
-/// `+0x4C` the gravity's accumulated drop, `+0x50` let go, `+0x54` a cliff
-/// is in range, `+0x58` the speed scale).
+/// `+0x4C` the gravity's accumulated drop, `+0x50` let go, `+0x54` a stop
+/// record seen, `+0x58` the speed scale).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct HighJumpWork {
     pub angle: f32,
@@ -971,7 +971,8 @@ pub struct HighJumpWork {
     pub t: f32,
     pub drop: f32,
     pub let_go: bool,
-    pub cliff_near: bool,
+    /// `+0x54`: an analyzer stop record (`+0x94` / `+0x24`) seen.
+    pub stop_seen: bool,
     pub scale: f32,
     /// The air unit `0xB5` plays.
     pub air: bool,
