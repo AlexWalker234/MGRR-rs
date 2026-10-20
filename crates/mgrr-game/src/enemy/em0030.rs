@@ -57,6 +57,7 @@ use bevy::prelude::*;
 use mgrr_formats::battle_param::BattleParams;
 
 pub mod decisions;
+pub mod exec_states;
 pub mod exec_bodies;
 pub mod gekko_helpers;
 pub mod grab;
@@ -267,6 +268,30 @@ pub struct Gekko {
     /// `+0xDC8` into it).
     prev_param: u32,
     pub difficulty: u32,
+    /// `+0xE50` == 0x40: the request was mirrored (`0x00B62770`), the
+    /// motions of the mirrored bodies play mirrored.
+    pub mirror: bool,
+    /// `+0xA9C`: the target's yaw relative to the facing, kept from the
+    /// last frame with a target (read by the side test `0x00B62770`).
+    rel_yaw: f32,
+    /// `+0xDE8`: the stuck timer (frames) of the `0x7xxxx` holds, counted
+    /// down by the per-frame update `0x00B6FC90`.
+    stuck_timer: f32,
+    /// `+0xE68`: only the bits the ported bodies set (0x20000000,
+    /// 0x80000000, 0x2000000, 0x1000000); nothing in the rewrite reads them yet.
+    pub e68: u32,
+    /// `+0xDB4` bits 2 / 8 set by the stuck / crawl bodies (not read yet).
+    pub db4: u8,
+    /// `+0x18D4` (set to 1 by the waits `0x10001` / `0x10002` / `0x10008` /
+    /// `0x40001`) and `+0x18D0` (the walk point reached, set by
+    /// `0x00B67D50`, which is not live: `0x10008` keeps walking).
+    pub f18d4: bool,
+    pub point_reached: bool,
+    /// `+0xDEC`: the previous request's action (`0x00B66B20`).
+    prev_action: u32,
+    /// `+0xDF8` / `+0xE00`: the queued action and its parameter (`-1` =
+    /// none), requested at the end of the turn `0x40001`.
+    pub queued: Option<(u32, u32)>,
 }
 
 /// What the world gives the tug of war each frame (Raiden's half).
@@ -382,6 +407,15 @@ impl Gekko {
             grab_events: Vec::new(),
             prev_param: 0,
             difficulty,
+            mirror: false,
+            rel_yaw: 0.0,
+            stuck_timer: 0.0,
+            e68: 0,
+            db4: 0,
+            f18d4: false,
+            point_reached: false,
+            prev_action: 0,
+            queued: None,
         };
         g.leg_counter_max = super::assets::param_hp(&g.params, 0x15, difficulty);
         g.leg_counter = g.leg_counter_max;
@@ -408,10 +442,34 @@ impl Gekko {
         if !self.alive() && a != action::CUT {
             return None;
         }
+        // `0x00B62770`: the side test reads the current action and leg
+        // state before they are replaced; true sets bit 31 and the motion
+        // mirror `+0xE50` = 0x40.
+        // Outside the `0x80000` family it also keeps the previous action /
+        // leg state (`+0xDEC` / `+0xDF4`) and resets the `+0xE68` attack
+        // bits per family.
+        let fam = a & 0xFFFF_0000;
+        let mut param = param;
+        if fam != 0x80000 {
+            self.prev_action = self.action;
+            self.prev_param = self.param;
+            if rules::side_test(a, self.action, self.param, self.rel_yaw) {
+                param |= 0x8000_0000;
+            }
+            self.e68 &= 0xEBFF_17FF;
+            match fam {
+                0x50000 => self.e68 |= 0x2800_0000,
+                0x10000 => self.e68 &= !0x0800_0000,
+                0x40000 => self.e68 |= 0x0800_0000,
+                0x70000 => self.e68 |= 0x0400_0000,
+                0x90000 => self.e68 |= 0x2000_0000,
+                _ => {}
+            }
+        }
         self.action = a;
         self.step = 0;
-        self.prev_param = self.param;
         self.param = param;
+        self.mirror = param & 0x8000_0000 != 0;
         (a & 0xFFFF_0000 == 0x50000).then_some(self.attack_interval)
     }
 
@@ -582,6 +640,11 @@ impl Gekko {
         if self.stunned > 0.0 {
             self.stunned -= dt;
         }
+        // `+0xDE8` (*inferred*: counted while positive, the compare's
+        // direction not traced).
+        if self.stuck_timer > 0.0 {
+            self.stuck_timer -= dt;
+        }
         if self.stagger_timer > 0.0 {
             self.stagger_timer -= dt;
             if self.stagger_timer <= 0.0 {
@@ -590,6 +653,7 @@ impl Gekko {
         }
         if input.target.present {
             self.face = Some(input.target.pos);
+            self.rel_yaw = input.target.rel_yaw;
             // A clear line to the target (inferred stand-in for the space probes).
             let from = self.body.pos + Vec3::Y * 1.0;
             let to = input.target.pos + Vec3::Y * 1.0;
@@ -703,7 +767,7 @@ impl Gekko {
     /// Open to the Zandatsu (vtable +0x1D8 = `+0x68C`): legless, stunned or
     /// stuck after the jump slam (*inferred*, as `Brain::cut_ready`).
     pub fn cut_ready(&self) -> bool {
-        self.alive() && (self.legless() || self.stunned > 0.0 || self.action == action::LAND)
+        self.alive() && (self.legless() || self.stunned > 0.0 || self.action == action::LAND || exec_states::stuck_target(self.action, self.step))
     }
 
     /// Original: 0x00B64D60 (vtable +0x14C).
@@ -840,9 +904,14 @@ impl Gekko {
         let a = self.action;
         match a {
             action::IDLE => {
+                // `0x00B60BC0`: unit 5, 120 frames.
                 if self.step == 0 {
                     self.play(0x05, 0.2, 1.0);
+                    self.timer = 120.0;
                     self.step = 1;
+                }
+                if self.timer > 0.0 {
+                    self.timer -= dt;
                 }
             }
             action::WAIT => {
@@ -962,7 +1031,8 @@ impl Gekko {
                         6 => 0xC4,
                         _ => 0xC3,
                     };
-                    self.play(id, 1.0 / 6.0, 1.0);
+                    // `0x00B613E0`: mirrored by `+0xE50`.
+                    self.play_mirrored(id, 1.0 / 6.0, self.mirror);
                     self.step = 1;
                 } else if self.finished() {
                     self.set_wait();
@@ -995,6 +1065,8 @@ impl Gekko {
                 }
             }
             action::HIT_HEAVY => {
+                // `0x00B64B30`.
+                self.db4 |= 8;
                 if self.step == 0 {
                     let id = match self.param & 0xFFFF {
                         2 => 0xA7,
@@ -1011,6 +1083,8 @@ impl Gekko {
             }
             action::STAGGER => {
                 // `0x00B62010`.
+                self.e68 |= 0x40000;
+                self.db4 |= 8;
                 match self.step {
                     0 => {
                         self.play(0x1A6, 1.0 / 12.0, 1.0);
@@ -1036,21 +1110,28 @@ impl Gekko {
                 }
             }
             action::LEGLESS => {
+                // `0x00B621D0`: mirrored for the even leg states (`+0xE50`).
+                self.e68 |= 0x2080_0000;
                 if self.step == 0 {
-                    let (id, _) = legless_motion(self.cut_state);
-                    self.play(id, 1.0 / 6.0, 1.0);
+                    let (id, m) = legless_motion(self.cut_state);
+                    self.mirror = m;
+                    self.play_mirrored(id, 1.0 / 6.0, m);
+                    self.loops_done = 0;
                     self.step = 1;
                 }
             }
             action::LEGLESS_CRAWL => {
                 // `0x00B62330`: crawl turning toward the target.
+                self.e68 |= 0x2080_0000;
                 if self.step == 0 {
                     let id = match self.cut_state {
                         7 | 8 => 0xDF,
                         9 | 10 => 0xD0,
                         _ => 0xFB,
                     };
-                    self.play(id, 1.0 / 6.0, 1.0);
+                    let m = matches!(self.cut_state, 8 | 10 | 0xC);
+                    self.mirror = m;
+                    self.play_mirrored(id, 1.0 / 6.0, m);
                     self.step = 1;
                 }
                 self.turn(0.1, 0.01 * DEG, 0.5 * DEG);
@@ -1090,30 +1171,12 @@ impl Gekko {
                     self.request(action::EXPLODE, 0);
                 }
             }
-            action::STUNNED => match self.step {
-                0 => {
-                    self.play(0x112, 10.0 / 60.0, 1.0);
-                    self.step = 1;
-                }
-                1 if self.finished() => {
-                    self.loops_done = 0;
-                    self.step = 2;
-                }
-                2 => {
-                    self.play(0x113, 2.0 / 60.0, 1.0);
-                    self.step = 3;
-                }
-                3 if self.finished() => {
-                    self.loops_done += 1;
-                    self.step = if self.loops_done > 9 { 4 } else { 2 };
-                }
-                4 => {
-                    self.play(0x114, 2.0 / 60.0, 1.0);
-                    self.step = 5;
-                }
-                5 if self.finished() => self.set_wait(),
-                _ => {}
-            },
+            action::STUNNED => {
+                // `0x00B61DA0` (the hit-stop pair `+0x824` = 4 / `+0x828` =
+                // 0x78 it sets each frame is not modelled).
+                self.db4 |= 8;
+                self.stunned_body();
+            }
             action::LEGLESS_STUN => {
                 if self.step == 0 {
                     let (id, m) = match self.cut_state {
@@ -1138,11 +1201,44 @@ impl Gekko {
                     self.step = 1;
                 } else if self.finished() {
                     self.set_wait();
+                    self.e68 &= !0x0100_0000;
                 }
             }
             action::CUT => {}
-            _ => self.set_wait(),
+            _ => {
+                if !self.exec_states(input) {
+                    self.set_wait();
+                }
+            }
         }
+    }
+
+    /// Original: 0x00B61DA0 (exec 0x60002): `0x112` → `0x113` (×10) → `0x114`.
+    fn stunned_body(&mut self) {
+        match self.step {
+            0 => {
+                self.play(0x112, 10.0 / 60.0, 1.0);
+                self.step = 1;
+            }
+            1 if self.finished() => {
+                self.loops_done = 0;
+                self.step = 2;
+            }
+            2 => {
+                self.play(0x113, 2.0 / 60.0, 1.0);
+                self.step = 3;
+            }
+            3 if self.finished() => {
+                self.loops_done += 1;
+                self.step = if self.loops_done > 9 { 4 } else { 2 };
+            }
+            4 => {
+                self.play(0x114, 2.0 / 60.0, 1.0);
+                self.step = 5;
+            }
+            5 if self.finished() => self.set_wait(),
+            _ => {}
+}
     }
 
     /// Original: 0x00B6B4B0 (the end of the turn `0x40003`). A turn behind
@@ -1262,11 +1358,11 @@ impl Gekko {
     fn two_part(&mut self, first: u32, second: u32, rate: f32) {
         match self.step {
             0 => {
-                self.play(first, 1.0 / 12.0, 1.0);
+                self.play_mirrored(first, 1.0 / 12.0, self.mirror);
                 self.step = 1;
             }
             1 if self.finished() => {
-                self.play(second, 1.0 / 12.0, 1.0);
+                self.play_mirrored(second, 1.0 / 12.0, self.mirror);
                 self.step = 2;
             }
             2 if self.finished() => {

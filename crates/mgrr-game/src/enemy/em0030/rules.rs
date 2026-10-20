@@ -63,6 +63,53 @@ pub fn kick_chain(chain: bool, roll: u32, may_stomp: bool) -> (u32, bool) {
     }
 }
 
+/// Original: 0x00B62770 (Em0030: side test for a request). `new` is the
+/// requested action, `cur` / `cur_param` the current action and leg state
+/// `+0xDC8`, `rel_yaw` the target's relative yaw `+0xA9C`. True → the
+/// request is mirrored (bit 31). `0x50000` mirrors with the target on the
+/// positive side, `0x50002` / `0x50005` on the negative side; `0x5000B`
+/// keeps the side of a running `0x50000` and flips that of a `0x50002`;
+/// `0x30000` / `0x40000` / `0x50001` / `0x50003` / `0x50004` keep bit 31.
+pub fn side_test(new: u32, cur: u32, cur_param: u32, rel_yaw: f32) -> bool {
+    let kept = cur_param & 0x8000_0000 != 0;
+    match new {
+        0x50000 => rel_yaw > 0.0,
+        0x50002 | 0x50005 => rel_yaw < 0.0,
+        0x5000B => match cur {
+            0x50000 => kept,
+            0x50002 => !kept,
+            _ => false,
+        },
+        0x30000 | 0x40000 | 0x50001 | 0x50003 | 0x50004 => kept,
+        _ => false,
+    }
+}
+
+/// Original: 0x00B62610 (Em0030 vtable +0x158): whether a holder may let
+/// go with hit kind `kind`: kind 0 unless in `0x30001`, `0x32` / `0x2D` /
+/// `0x31` unless in `0xA0002` / `0xA0000` / `0xA0001`; other kinds never.
+pub fn may_release(kind: u32, action: u32) -> bool {
+    match kind {
+        0 => action != 0x30001,
+        0x32 => action != 0xA0002,
+        0x2D => action != 0xA0000,
+        0x31 => action != 0xA0001,
+        _ => false,
+    }
+}
+
+/// Original: 0x00B62A10 (Em0030 "can attack (2)"): as `may_stomp`, and
+/// `+0x1810` set.
+pub fn may_attack_1810(raiden_state1: bool, space_blocked: bool, f1810: bool) -> bool {
+    may_stomp(raiden_state1, space_blocked) && f1810
+}
+
+/// Original: 0x00B62A40 (Em0030 "can attack (3)"): Raiden's state 2 →
+/// true, else as `may_stomp`.
+pub fn may_attack_state2(raiden_state2: bool, raiden_state1: bool, space_blocked: bool) -> bool {
+    raiden_state2 || may_stomp(raiden_state1, space_blocked)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -102,5 +149,21 @@ mod tests {
         assert_eq!(kick_chain(true, 1, true), (0x50004, false));
         assert_eq!(kick_chain(true, 3, true), (0x50003, false));
         assert_eq!(kick_chain(true, 2, false), (0x50003, false));
+    }
+
+    #[test]
+    fn side_and_release() {
+        assert!(side_test(0x50000, 0x40000, 0, 0.5));
+        assert!(!side_test(0x50000, 0x40000, 0x8000_0000, -0.5));
+        assert!(side_test(0x50002, 0x40000, 0, -0.1));
+        assert!(side_test(0x5000B, 0x50000, 0x8000_0000, 0.0));
+        assert!(side_test(0x5000B, 0x50002, 0, 0.0));
+        assert!(!side_test(0x5000B, 0x40000, 0x8000_0000, 0.0));
+        assert!(side_test(0x40000, 0x50000, 0x8000_0003, 0.0));
+        assert!(!side_test(0x60000, 0x50000, 0x8000_0003, 0.0));
+        assert!(may_release(0, 0x10000) && !may_release(0, 0x30001));
+        assert!(!may_release(0x32, 0xA0002) && may_release(0x2D, 0xA0002));
+        assert!(!may_release(0x10, 0));
+        assert!(may_attack_state2(true, true, true) && !may_attack_1810(false, false, false));
     }
 }
