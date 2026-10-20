@@ -70,7 +70,20 @@ impl Controller {
         if let Some(b) = self.blade.as_mut() {
             b.aim_yaw = self.yaw;
         }
-        self.play_id(blade::anim::READY, 3.0);
+        // `0x00BE4C10` → `0x00BD6530`: the ready unit 0xED, or 0x141 off the
+        // ground (`0x00BBC850`; the context's `+0xE4` is set only by events
+        // none of R-00's reach), blend 0.1 s (0 under event kind 8 unless
+        // `+0x330` is 3 / 4 / 0x13). The second argument (`0x00BBC780`:
+        // kind 8 / 0x12) has no slot in the port's motion play.
+        {
+            let (event, on_parts, chance) = self.blade.as_ref().map_or((None, false, false), |b| (b.event, b.on_parts, matches!(b.child, blade::Child::Chance { .. })));
+            let kind = crate::player::blade_states::kind_40c8(event.is_some(), on_parts, chance);
+            let air = crate::player::zangeki_bbc::air_stance(kind, self.zangeki_jump.is_some(), self.body.grounded, event == Some(0x16));
+            let (unit, blend) = crate::player::zangeki_event_rows::idle_unit(0, air, kind, self.zctx.f330);
+            self.play_id_fade(unit, blend * 60.0);
+        }
+        // `0x00BE4C10`: the held `Et0006` (Raiden's `+0x4BC`) `+0x8D0` = 0.
+        self.et0006.on = false;
         // `ZangekiReady` enter (`0x00BB8000`): off the ground the context's
         // `+0x188` = 1 and the vertical velocity `+0x894` = 0.
         if !self.body.grounded {
@@ -269,27 +282,28 @@ impl Controller {
     /// counters `+0x564` / `+0x570` cleared.
     /// Original: 0x00BE3E60 (ZangekiIdle enter)
     pub(super) fn blade_idle(&mut self) {
-        // The Zangeki jump's event (kind 8 with `Et000d` the target,
-        // `0x00BD6370` → `0x00BBC850`): the air stance `0x13E`, blend 0
-        // (0.2 s from Hold, 12 frames).
-        if self.zangeki_jump.is_some() {
-            let from_hold = self.blade.as_ref().is_some_and(|b| b.phase == Phase::Hold);
-            if let Some(b) = self.blade.as_mut() {
-                b.phase = Phase::Idle;
-                b.stroke_cuts = 0;
-                b.cut_count = 0;
-            }
-            self.play_id_fade(blade::anim::AIR_IDLE, if from_hold { 12.0 } else { 0.0 });
-            return;
+        let Some(b) = self.blade.as_mut() else { return };
+        // `0x00BE3E60`: the state's `+0x2C` is the previous state (Hold 0x36).
+        let from_hold = b.phase == Phase::Hold;
+        b.phase = Phase::Idle;
+        b.stroke_cuts = 0;
+        b.cut_count = 0;
+        let (event, on_parts, chance, ctx_188) = (b.event, b.on_parts, matches!(b.child, blade::Child::Chance { .. }), b.air);
+        // `0x00BE3E60`: Raiden's `+0x40BC` = 1.
+        self.zexit.f40bc = 1;
+        // `0x00BD6370` with `0x00BBC850`: the Zangeki jump's event (kind 8
+        // with `Et000d` the `+0x404` target, *inferred* as in the slash
+        // enters) and the context's `+0xE0` (event 0x16) count as the air;
+        // `+0xE4` is set by no event R-00 reaches (0).
+        let kind = crate::player::blade_states::kind_40c8(event.is_some(), on_parts, chance);
+        let standing = self.body.grounded;
+        let air = crate::player::zangeki_bbc::air_stance(kind, self.zangeki_jump.is_some(), standing, event == Some(0x16));
+        let u = crate::player::zangeki_event_rows::stance_unit(0, air, standing, ctx_188, kind, self.zctx.f330, if from_hold { 0x36 } else { 0 });
+        // The `+0x330` = 1 speed (0.01) and the sound node's speed reset
+        // (`0x00E36AC0(0, 1)`) belong to an event R-00 does not reach.
+        if let Some(blend) = u.blend {
+            self.play_id_fade(u.unit, blend * 60.0);
         }
-        if let Some(b) = self.blade.as_mut() {
-            b.phase = Phase::Idle;
-            b.stroke_cuts = 0;
-            b.cut_count = 0;
-        }
-        // In the air the stance is `0x13E` (`0x00BD6370`).
-        let air = self.blade.as_ref().is_some_and(|b| b.air) && !self.body.grounded;
-        self.play_id(if air { blade::anim::AIR_IDLE } else { blade::anim::IDLE }, 5.0);
     }
 
     /// Blade Mode before the motion step (`ZangekiStatePl0010` `0x00BD2570`
@@ -444,7 +458,9 @@ impl Controller {
         // `DAT_01D618B4` / `B8` (`0x00BB9F50`, `blade::setup_offset`).
         let root = Mat4::from_rotation_translation(self.body_rotation(), self.body.pos);
         let stroke = last_stroke.then_some(self.et0006.slash_offset);
-        self.et0006.refresh(root, pitch, angle, slow_mode, stroke);
+        if crate::player::zangeki_event_rows::places_et0006(self.zctx.f2f4 as i32) {
+            self.et0006.refresh(root, pitch, angle, slow_mode, stroke);
+        }
         let Some(b) = self.blade.as_mut() else { return };
         // The pending request: (priority, what).
         #[derive(Clone, Copy)]
@@ -556,6 +572,12 @@ impl Controller {
                 // The Blade Mode button release timer (`+0x84` → `+0x300`).
                 if crate::player::blade_hold::ready_release(&mut b.ready_release, pad.held(action::BLADE_MODE), self.slow.world_rate()) {
                     self.zctx.f300 = false;
+                }
+                // `0x00BE4D00`: until `+0x44` the held `Et0006`'s `+0x8D0` = 0
+                // each frame (after the parent's `0x00BBB050` refresh), so its
+                // effect starts once the ready motion passed frame 12.
+                if !b.ready_past12 {
+                    self.et0006.on = false;
                 }
                 let open = frame >= self.blade_params.ready_to || (b.mode == blade::SlowMode::Off && f0 & flag0::COMBO != 0);
                 if !first && open {

@@ -6377,3 +6377,11 @@ shadow index at `+0xBF0`. The manager is the global at `0x01B83D20` (`+0x5A198` 
 Live: `render/shadow.rs` reads `LightManager::shadow()` (now the blended `+0xBF0` index) and
 `light_dir` (with the sun move) every frame; `LightManager::frame` feeds the same directions to
 the per-draw light constants.
+
+## Batch 14 raiden 5: Blade Mode ready / stance re-check (2026-10-20)
+
+- `0x00BBC850` (air / special stance): true for Raiden's kind `+0x40C8` 9 / 0xC / 0xD / 0xF, a live context `+0x404` handle, not standing (`0x00BBB570` = vtable `+0x320(1/60)`), or context `+0xE0`. `+0x404` is the lock-on handle that `Zangeki`'s enter `0x00BF1210` tests (kind 0xC); its only copy-in in 0x00B70000..0x00C30000 is `0x00BE8F50` (`0x00A7C7F0`). Port: `zangeki_bbc::air_stance`.
+- `0x00BD6370` (stance unit, called by `ZangekiIdle` enter `0x00BE3E60` with the state and `0x00BBC5F0`): 0x13E / 0xEB as `0x00BD6530`; outside kind 8 blend 0.1; under kind 8 with `+0x330` = 1: `0x00E36AC0(0, 1)` then blend 0.1 speed 0.01; otherwise only when `0x00BBC850` or `0x00B930D0` (= context `+0xE4`), blend 0.2 when the previous state `+0x2C` is Hold 0x36, else 0. `0x00BE3E60` also sets Raiden `+0x40BC` = 1. Port: `zangeki_event_rows::stance_unit`, live in `blade_idle` (RAY's left-arm event, kind 8 without a lock-on, now keeps its motion as the exe does).
+- `0x00BE4C10` / `0x00BE4D00`: the held `Et0006` (`+0x4BC`, class `DAT_01B35260`) gets `+0x8D0` = 0 at Ready's enter and every Ready frame until `+0x44` (motion past frame 12), after the parent's `0x00BBB050` refresh, so the Blade Mode effect starts only then. `0x00BBB050` itself runs in `ZangekiNormal` / `ZangekiChance` only while context `+0x2F4` = 0.
+- Raiden `+0x4058`: only ever stored 0 (`0x00BCD120`, `0x00BCD2C0`, `0x00BF1210` and the other characters' copies at `0x00887E10`..`0x008CD170`); no reader by operand in the exe.
+- `0x00BD2570` clears context `+0x304` every frame right after its decrement, so `0x00BBB430`'s `+0x304 < 1` always holds after the Zangeki execute.

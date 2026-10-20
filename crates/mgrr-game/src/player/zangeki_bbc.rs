@@ -59,6 +59,16 @@ pub fn event_kind_test(kind_40c8: u32) -> bool {
     kind_40c8 == KIND_EVENT_QTE || kind_40c8 == KIND_EVENT_12
 }
 
+/// Original: 0x00BBC850 (air / special stance test)
+///
+/// The Blade Mode units take their air set when Raiden's kind `+0x40C8` is
+/// 9 / 0xC / 0xD / 0xF, the context's `+0x404` handle is live
+/// (`0x00A81330`), he is not standing (`0x00BBB570`: vtable `+0x320(1/60)`)
+/// or the context's `+0xE0` is set.
+pub fn air_stance(kind_40c8: i32, handle_404: bool, standing: bool, ctx_e0: bool) -> bool {
+    matches!(kind_40c8, 0x9 | 0xC | 0xD | 0xF) || handle_404 || !standing || ctx_e0
+}
+
 /// Original: 0x00BBCC50 (call `vtable +8` up to `n` times while it succeeds)
 ///
 /// `clear_count` is set when the container's `+4` flag is non-zero (its `+8` count is
@@ -181,6 +191,14 @@ pub fn teardown(blade_mode_active_7cc: bool) -> Teardown {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn air_stance_cases() {
+        assert!(!air_stance(0, false, true, false));
+        assert!(air_stance(0xF, false, true, false) && air_stance(9, false, true, false));
+        assert!(air_stance(8, true, true, false));
+        assert!(air_stance(0, false, false, false) && air_stance(2, false, true, true));
+    }
 
     #[test]
     fn special_cut_gates() {
