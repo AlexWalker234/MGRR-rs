@@ -2488,7 +2488,7 @@
 0x009D5EA0	partial	Engine: Effect controller / effect start-stop
 0x009D5F00	partial	Engine: Effect controller / effect start-stop
 0x009D5F80	partial	Engine: Effect controller / effect start-stop
-0x009D6140	partial	Engine: Effect controller / effect start-stop
+0x009D6140	translated	Engine: EspControllerBullet dtor (fx::frame::bullet_delete over esp_controller::hitstrip_dtor)
 0x009DBCF0	translated	Engine: Hit / attack volumes and collision queries
 0x009DBD40	translated	Engine: Hit / attack volumes and collision queries
 0x009DBF90	translated	Engine: Hit / attack volumes and collision queries
@@ -8747,11 +8747,11 @@
 0x00EA77B0	replaced	Rust std / wgpu (functions.md engine pass)
 0x00EA9E60	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EA9EB0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EA9EC0	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EA9F00	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EA9EC0	translated	Engine: cEspControler members (fx::esp_controller::EspControler; live port keys by owner, DEVIATION)
+0x00EA9F00	translated	Engine: cEspControler members (fx::esp_controller::EspControler; live port keys by owner, DEVIATION)
 0x00EA9FC0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA060	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA260	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA060	translated	Engine: cEspControler members (fx::esp_controller::EspControler; live port keys by owner, DEVIATION)
+0x00EAA260	translated	Engine: cEspControler members (fx::esp_controller::EspControler; live port keys by owner, DEVIATION)
 0x00EAA4B0	translated	Engine: Effect controller / effect start-stop
 0x00EAA500	translated	Engine: Effect controller / effect start-stop
 0x00EAA550	translated	Engine: Effect controller / effect start-stop
@@ -8870,7 +8870,7 @@
 0x00EC77E0	translated	Engine: effect system (functions.md engine pass)
 0x00EC78F0	translated	Engine: effect system (functions.md engine pass)
 0x00EC7A30	translated	Engine: effect system (functions.md engine pass)
-0x00EC7DB0	partial	Engine: Effect controller / effect start-stop
+0x00EC7DB0	translated	Engine: effect instance request fill (fx::frame::fill_instance_request, counted ref 0x00E08600)
 0x00EC8050	translated	Engine: effect system (functions.md engine pass)
 0x00EC9740	translated	Engine: effect system (functions.md engine pass)
 0x00ED4CA0	translated	Engine: effect system (functions.md engine pass)

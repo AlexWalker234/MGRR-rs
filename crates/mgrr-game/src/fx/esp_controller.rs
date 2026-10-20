@@ -62,6 +62,67 @@ impl EspControlerState {
     }
 }
 
+/// The rest of a `cEspControler` the constructor, the object list and the
+/// beam / tint readers touch.
+///
+/// DEVIATION: the live port keys effects by owner (`fx::Effects`,
+/// `controller::controller_of`) instead of linking objects into this list;
+/// these are the exe's controller semantics as pure ports.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct EspControler {
+    pub state: EspControlerState,
+    /// `+0x30..+0x3C`: the colour tint the beam colour reads with bit 8 of
+    /// `+0x68` (`0x00EFFA20`).
+    pub tint_30: Vec4,
+    /// `+0x98`: the linked objects, head first (objects link through their
+    /// `+0x1C` previous / `+0x20` next).
+    pub list: Vec<u32>,
+    /// `+0xA4`: the link count (only ever incremented here).
+    pub count_a4: u32,
+    /// `+0x9C`: the lock word.
+    pub magic: u32,
+}
+
+impl EspControler {
+    /// The constructor: every word it writes zero (`+0x10..+0x6C`, `+0x70`,
+    /// `+0x74`, `+0x90`, `+0x98..+0xA4`, the u16 `+0x28`), the lock word
+    /// `0xDEEDBEEF` then at once `0xABCDABCD` before the lock is created
+    /// (`0x00DD7240`; on success `+0x68` = 0 again).
+    /// Original: 0x00EAA060
+    pub fn new() -> Self {
+        EspControler { magic: MAGIC_LIVE, ..Default::default() }
+    }
+
+    /// Links effect object `obj` at the head of the list under the lock and
+    /// counts it; a missing controller does nothing.
+    /// Original: 0x00EAA260
+    pub fn link(ctl: Option<&mut EspControler>, host: &mut impl EspControlerHost, obj: u32) {
+        let Some(c) = ctl else { return };
+        host.lock();
+        c.list.insert(0, obj);
+        c.count_a4 += 1;
+        host.unlock();
+    }
+
+    /// The first point `+0xB0`, valid with bit 7 of `+0x68`.
+    /// Original: 0x00EA9EC0
+    pub fn point_b0(&self) -> Option<Vec4> {
+        (self.state.f_68 & 0x80 != 0).then_some(self.state.v_b0)
+    }
+
+    /// The second point `+0xC0`, valid with bit 7 of `+0x68`.
+    /// Original: 0x00EA9F00
+    pub fn point_c0(&self) -> Option<Vec4> {
+        (self.state.f_68 & 0x80 != 0).then_some(self.state.v_c0)
+    }
+
+    /// The tint `0x00EFFA20` multiplies a beam's colour by (bit 8 of
+    /// `+0x68`).
+    pub fn tint(&self) -> Option<Vec4> {
+        (self.state.f_68 & 8 != 0).then_some(self.tint_30)
+    }
+}
+
 /// One effect object as `0x00ED4CA0` sees it.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct OverrideObject {
@@ -288,6 +349,32 @@ mod tests {
         fn free_self(&mut self) {
             self.log.push("free");
         }
+    }
+
+    #[test]
+    fn controler_ctor_link_and_points() {
+        let mut c = EspControler::new();
+        assert_eq!((c.magic, c.count_a4, c.list.len()), (MAGIC_LIVE, 0, 0));
+        let mut h = Host::default();
+        EspControler::link(Some(&mut c), &mut h, 7);
+        EspControler::link(Some(&mut c), &mut h, 9);
+        EspControler::link(None, &mut h, 11);
+        assert_eq!((c.list.clone(), c.count_a4), (vec![9, 7], 2));
+        assert_eq!(h.log, ["lock", "unlock", "lock", "unlock"]);
+        c.state.v_b0 = Vec4::X;
+        c.state.v_c0 = Vec4::Y;
+        c.tint_30 = Vec4::splat(0.5);
+        assert_eq!((c.point_b0(), c.point_c0(), c.tint()), (None, None, None));
+        c.state.f_68 = 0x88;
+        assert_eq!((c.point_b0(), c.point_c0(), c.tint()), (Some(Vec4::X), Some(Vec4::Y), Some(Vec4::splat(0.5))));
+    }
+
+    #[test]
+    fn bullet_delete_runs_the_hitstrip_dtor() {
+        let mut h = Host { magic: MAGIC_LIVE, list: true, ..Default::default() };
+        crate::fx::frame::bullet_delete(&mut h, 1);
+        assert_eq!(h.log, ["vtbl", "kill", "detach", "free_list", "free_locks", "free"]);
+        assert_eq!(h.magic, MAGIC_DEAD);
     }
 
     #[test]

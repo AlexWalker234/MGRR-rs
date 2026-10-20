@@ -5,7 +5,7 @@
 //! part of a scene setup (`0x008DCE10`).
 //!
 //! The callees the exe makes that are not modelled here go through the
-//! `FrameHooks` / `BulletDtor` traits, named by their addresses only.
+//! `FrameHooks` trait, named by their addresses only.
 
 use super::object_ops::{kill_matching, LiveObject};
 use super::request::Mat;
@@ -132,24 +132,17 @@ impl EspControlerWords {
     }
 }
 
-/// The callees of the `EspControllerBullet` destructor.
-pub trait BulletDtor {
-    /// `0x00EAAB00` (the base controller destructor body).
-    fn eaab00(&mut self);
-    /// `0x00DD4920` (free the object).
-    fn free(&mut self);
-}
-
 /// `EspControllerBullet` scalar deleting destructor: the vftable is set
-/// back to the bullet's, the base body `0x00EAAB00` runs, and with bit 1 of
-/// `flags` the object is freed.
+/// back to the bullet's, the base body `0x00EAAB00` (the HitStrip vtable
+/// store, then `cEspControler`'s destructor `0x00EAA9B0`) runs, and with
+/// bit 1 of `flags` the object is freed (`0x00DD4920`).
 ///
 /// Original: 0x009D6140
-#[allow(dead_code)] // tested pure port; 0x00EAAB00 is not modelled
-pub fn bullet_delete<D: BulletDtor>(d: &mut D, flags: u8) {
-    d.eaab00();
+#[allow(dead_code)] // tested pure port; no bullet controller object exists yet
+pub fn bullet_delete(host: &mut impl super::esp_controller::EspControlerHost, flags: u8) {
+    super::esp_controller::hitstrip_dtor(host);
     if flags & 1 != 0 {
-        d.free();
+        host.free_self();
     }
 }
 
@@ -163,8 +156,13 @@ pub struct InstanceRequest {
     pub w_10: u32,
     pub w_14: u32,
     pub w_18: u32,
+    /// `+0x1C`: a counted reference (`0x00E08600`).
+    pub r_1c: u32,
     pub w_24: u32,
     pub w_28: u32,
+    /// `+0x2C`: a handle copied as is (`0x00A7C960`).
+    pub h_2c: u32,
+    /// `+0x44`: a float argument (kept as its bits).
     pub w_44: u32,
     /// `+0x50`: the 0x40-byte matrix (when one is given).
     pub mat_50: Mat,
@@ -173,8 +171,8 @@ pub struct InstanceRequest {
 }
 
 /// The arguments of `0x00EC7DB0` the record keeps, by argument number
-/// (`p2` is the first after `this`). `p8` and `p12` go to the unmodelled
-/// callees `0x00E08600` / `0x00A7C960` and are not here.
+/// (`p2` is the first after `this`). `p8` is a counted reference
+/// (`0x00E08600`), `p12` a handle (`0x00A7C960`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct FillArgs {
     pub p2: u32,
@@ -183,19 +181,43 @@ pub struct FillArgs {
     pub p5: u32,
     pub p6: u32,
     pub p7: u32,
+    pub p8: u32,
     pub p9: u32,
     pub p11: u32,
+    pub p12: u32,
     pub p13: u32,
     pub p14: u32,
 }
 
+/// The reference-count moves of `0x00E08600` (`+8` of the referenced
+/// object): taking a non-zero reference releases the old one (if any) and
+/// counts the new; a zero reference changes nothing.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RefMoves {
+    pub released: Option<u32>,
+    pub acquired: Option<u32>,
+}
+
+/// `0x00E08600`: assigns the counted reference `src` to `slot`.
+/// Original: 0x00E08600
+pub fn assign_counted(slot: &mut u32, src: u32) -> RefMoves {
+    if src == 0 {
+        return RefMoves::default();
+    }
+    let released = (*slot != 0).then_some(*slot);
+    *slot = src;
+    RefMoves { released, acquired: Some(src) }
+}
+
 /// Fills the instance request (`0x00F41B10`'s call): the plain words from
-/// the arguments, then, with a source block, its matrix to `+0x50` and its
-/// u16 `+0x40` to `+0x90` (unchanged without one).
+/// the arguments, the counted reference `+0x1C` (`0x00E08600`), the handle
+/// `+0x2C`, then, with a source block, its matrix to `+0x50` and its u16
+/// `+0x40` to `+0x90` (unchanged without one). Returns the reference-count
+/// moves for the caller to apply.
 ///
 /// Original: 0x00EC7DB0
-#[allow(dead_code)] // tested pure port; 0x00E08600(p8) and 0x00A7C960(&p12) are not modelled
-pub fn fill_instance_request(r: &mut InstanceRequest, a: &FillArgs, src: Option<(&Mat, u16)>) {
+#[allow(dead_code)] // tested pure port; `0x00F41B10` builds `fx::Live` directly
+pub fn fill_instance_request(r: &mut InstanceRequest, a: &FillArgs, src: Option<(&Mat, u16)>) -> RefMoves {
     r.w_04 = a.p3;
     r.w_00 = a.p2;
     r.w_10 = a.p14;
@@ -203,15 +225,16 @@ pub fn fill_instance_request(r: &mut InstanceRequest, a: &FillArgs, src: Option<
     r.w_0c = a.p5;
     r.w_14 = a.p6;
     r.w_18 = a.p7;
-    // 0x00E08600(p8) here (not modelled).
+    let moves = assign_counted(&mut r.r_1c, a.p8);
     r.w_44 = a.p11;
     r.w_24 = a.p9;
-    // 0x00A7C960(&p12) here (not modelled).
+    r.h_2c = a.p12;
     r.w_28 = a.p13;
     if let Some((m, h)) = src {
         r.mat_50 = *m;
         r.h_90 = h;
     }
+    moves
 }
 
 impl Effects {
@@ -268,15 +291,6 @@ mod tests {
         }
         fn pool_slot4(&mut self, i: usize) {
             self.calls.push(format!("pool{i}"));
-        }
-    }
-
-    impl BulletDtor for Log {
-        fn eaab00(&mut self) {
-            self.calls.push("eaab00".into());
-        }
-        fn free(&mut self) {
-            self.calls.push("free".into());
         }
     }
 
@@ -351,21 +365,22 @@ mod tests {
         let mut c = EspControlerWords { f_68: 9 };
         c.clear_68();
         assert_eq!(c.f_68, 0);
-        let mut h = Log::default();
-        bullet_delete(&mut h, 0);
-        bullet_delete(&mut h, 1);
-        assert_eq!(h.calls, ["eaab00", "eaab00", "free"]);
     }
 
     #[test]
     fn instance_request_fill() {
-        let a = FillArgs { p2: 2, p3: 3, p4: 4, p5: 5, p6: 6, p7: 7, p9: 9, p11: 11, p13: 13, p14: 14 };
+        let a = FillArgs { p2: 2, p3: 3, p4: 4, p5: 5, p6: 6, p7: 7, p8: 8, p9: 9, p11: 11, p12: 12, p13: 13, p14: 14 };
         let mut r = InstanceRequest { h_90: 0x55, ..Default::default() };
-        fill_instance_request(&mut r, &a, None);
+        let mv = fill_instance_request(&mut r, &a, None);
+        assert_eq!(mv, RefMoves { released: None, acquired: Some(8) });
         assert_eq!((r.w_00, r.w_04, r.w_08, r.w_0c, r.w_10, r.w_14, r.w_18), (2, 3, 4, 5, 14, 6, 7));
-        assert_eq!((r.w_24, r.w_28, r.w_44, r.h_90), (9, 13, 11, 0x55));
+        assert_eq!((r.r_1c, r.w_24, r.w_28, r.h_2c, r.w_44, r.h_90), (8, 9, 13, 12, 11, 0x55));
         let m = super::super::request::IDENTITY;
-        fill_instance_request(&mut r, &a, Some((&m, 0x1234)));
+        // A zero reference keeps the old one; a new one releases it.
+        let mv = fill_instance_request(&mut r, &FillArgs { p8: 0, ..a }, Some((&m, 0x1234)));
+        assert_eq!((mv, r.r_1c), (RefMoves::default(), 8));
+        let mut slot = 8;
+        assert_eq!(assign_counted(&mut slot, 5), RefMoves { released: Some(8), acquired: Some(5) });
         assert_eq!((r.mat_50, r.h_90), (m, 0x1234));
     }
 
