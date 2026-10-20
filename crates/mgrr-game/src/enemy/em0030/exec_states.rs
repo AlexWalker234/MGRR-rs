@@ -16,6 +16,7 @@ pub mod id {
     pub const LOOK_WAIT: u32 = 0x10002;
     pub const WALK_TO: u32 = 0x10008;
     pub const LOST: u32 = 0x20001;
+    pub const FADE_OUT: u32 = 0x80002;
     pub const TURN_QUEUED: u32 = 0x40001;
     pub const PARRIED_B: u32 = 0x30003;
     pub const PARRIED_LOOP: u32 = 0x30004;
@@ -139,6 +140,24 @@ impl Gekko {
                     self.timer -= dt;
                 }
                 self.turn(0.1, 0.1 * DEG, 5.0 * DEG);
+            }
+            // Original: 0x00B64C10 (exec 0x80002, fade out): dying; at
+            // step 0 the hit body released, effects stopped (`0x00EAA6E0`),
+            // the corps told (`0x00C4D1A0`), `+0x4E4` = 1, voice (3, 3, 1);
+            // then the alpha −1/90 a frame (not by dt) on it and its legs,
+            // removed below 0. The rewrite counts the alpha in frames on
+            // `fade` (90 = opaque) and removes at 0 through the exploded
+            // path; the step-0 engine calls are not modelled.
+            id::FADE_OUT => {
+                self.e68 |= 0x2000_0000;
+                if self.step == 0 {
+                    self.fade = 90.0;
+                    self.exploded = true;
+                    self.step = 1;
+                }
+                if self.step == 1 {
+                    self.fade -= 1.0;
+                }
             }
             // Original: 0x00B6AE90 (exec 0x20001, lost): unit 0x4D, 90
             // frames; at its end the walk goal is the home point `+0x18B0`

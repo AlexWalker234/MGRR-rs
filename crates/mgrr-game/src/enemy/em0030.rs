@@ -62,6 +62,7 @@ pub mod exec_bodies;
 pub mod gekko_helpers;
 pub mod grab;
 pub mod legs;
+pub mod parry;
 pub mod requests;
 pub mod rules;
 pub mod vt_slots;
@@ -1061,10 +1062,22 @@ impl Gekko {
                     self.timer -= dt;
                 }
             }
+            // Original: 0x00B736C0 (exec 0x40000): beyond 10 m each leg
+            // that may attack (`0x00B72120`, here `may_attack`) gets its
+            // permit `+0xBB0` and arms the second corps cooldown 5 s
+            // (`0x00C272A0`); `+0xE6C` 0x4000 (never set here) blocks it.
+            // Unit 0x2E mirrored by `+0xE50`, 1..2 s.
             action::WAIT => {
-                // `0x00B736C0`.
+                if input.target.dist2 > 100.0 {
+                    for i in 0..2 {
+                        if self.legs.present[i] && self.may_attack(input) {
+                            self.legs.attack[i] = true;
+                            out.arm_leg_cooldown = Some(legs::LEG_COOLDOWN_S);
+                        }
+                    }
+                }
                 if self.step == 0 {
-                    self.play(0x2E, 1.0 / 6.0, 1.0);
+                    self.play_mirrored(0x2E, 1.0 / 6.0, self.mirror);
                     self.timer = (self.rng.float(0.0, 1.0) + 1.0) * 60.0;
                     self.step = 1;
                 }
@@ -2038,9 +2051,12 @@ impl Gekko {
         HitOutcome::Hit
     }
 
-    /// Parried (the hit kinds `0xBE`..`0xC7` of `0x00B6B850`): over half its
-    /// hit points it only turns to face the attacker; under, it is knocked
-    /// back by side (`0x30002`).
+    /// Parried: the rewrite's parry carries no hit kind, so the reaction is
+    /// `parry::parry_reaction` for kind `0xBE` with mode 2 (*inferred*):
+    /// over half its hit points the turn `0x40003` with parameter 0x40002
+    /// (the queued branch of the turn end), else the knock-back `0x30002`
+    /// by side. A perfect parry also stuns it (open to Blade Mode).
+    /// Original: 0x00B6B850 (parried)
     pub fn parried(&mut self, perfect: bool) {
         if !self.alive() || self.legless() {
             return;
@@ -2048,10 +2064,16 @@ impl Gekko {
         if perfect {
             self.stunned = 120.0;
         }
-        if self.hp * 2 > self.max_hp && !perfect {
-            self.request(action::TURN, 2);
-        } else {
-            self.request(action::PARRIED, 3);
+        let o = parry::parry_reaction(0xBE, 2, false, 0, self.hp, self.max_hp, self.action, self.param & 0x8000_0000 != 0);
+        self.e68 |= o.e68_or;
+        if o.turn_around {
+            self.yaw += std::f32::consts::PI;
+        }
+        if let Some((a, p)) = o.request {
+            if o.queue {
+                self.queued = Some((a, p));
+            }
+            self.request(a, p);
         }
     }
 

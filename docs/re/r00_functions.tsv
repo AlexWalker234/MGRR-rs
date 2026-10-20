@@ -4850,11 +4850,11 @@
 0x00B62B20	partial	Em0030 (Gekko): vt_slots::voice_channel (pure); no voice object +0xA50 in the rewrite
 0x00B62B50	partial	Em0030 (Gekko): vt_slots::not_hidden (pure); no live caller (+0xE68 0x10000/0x4000000 never set)
 0x00B62B70	translated	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B62BA0	partial	Em0030 (Gekko): wire in the world; camera/weapon calls and zone producers not ported
+0x00B62BA0	partial	Em0030Wire: wire::STARTUP constants; the gekko_wire entity does not take its collision group / capsule
 0x00B62C40	replaced	engine glue: base 0x00A933E0 + 0x00A9D130 only; the port's entity update covers them
 0x00B62C50	replaced	engine glue: base 0x00A93170 + 0x00AA0CB0 then vt+0x128; the port's entity update covers them
-0x00B62C70	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
-0x00B62CB0	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B62C70	partial	Em0030Wire: wire::can_take_hit_kind (pure); no caller (the grab only calls vt+0x150)
+0x00B62CB0	translated	Em0030Wire: wire::start_hit_kind, live in gekko_wire (kind 0x32)
 0x00B62D20	replaced	engine glue: thunk of the base 0x00ACE740 (its own row)
 0x00B62D30	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B62D40	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
@@ -4875,7 +4875,7 @@
 0x00B62EB0	translated	Em0030 (Gekko): exec 0x10001 incl. the 49 m^2 +-90 deg look-at nudge (legs::alert_nudge)
 0x00B63170	partial	Em0030 (Gekko): vt_slots::follow_path (pure); the live Gekko has no SetInfo path (+0xB24) to follow
 0x00B632F0	partial	Em0030 (Gekko): vt_slots::holder_lets_go (pure); no item-holder class 0x01BE9DB8 / vt+0x158 in the rewrite
-0x00B63370	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B63370	partial	Em0030 (Gekko): held 0x30000 live (requests::hold_step); 0x00E2D400 motion-effect stop not modelled; step 1->2 writer not traced
 0x00B63440	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B634D0	replaced	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B63500	translated	
@@ -4886,22 +4886,22 @@
 0x00B64060	partial	Em0030 (Gekko): mirrored + flags done; 0x00A8D280(), timer 90, bone ease / Zandatsu target / effects not ported
 0x00B643B0	partial	Em0030 (Gekko): kick_body (mirror, blends, π turn, +0xE68/+0xDB4, timer); 0x00A8D280() not ported
 0x00B64580	partial	Em0030 (Gekko): mirrored + flags done; 0x00A8D280(), timer 90, bone ease / Zandatsu target / effects not ported
-0x00B64880	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B64880	partial	Em0030 (Gekko): decisions::wire_hit_relay (pure); hit stop vt+0x21C, invuln vt+0x220(10), vt+0x198 relay not wired
 0x00B64930	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64990	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64A00	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64B30	translated	Em0030 (Gekko): exec bodies; own effect 9 stopped via TickOut::effects_stop
-0x00B64C10	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B64C10	partial	Em0030 (Gekko): exec 0x80002 live (exec_states FADE_OUT, alpha as 90 frames); step-0 engine calls (hit body, 0x00EAA6E0, 0x00C4D1A0, voice) and the legs' mesh alpha not modelled
 0x00B64D60	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B659E0	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B66A90	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B66B20	partial	Em0030 (Gekko): request: legs +0xBB0/+0xBAC, ctl +0x1468 stop, mirror (0x00A962D0 as Gekko::mirror) done; weapon link 0x009F8B10, vt+0x314, motion owner +0x280 bit 4 not ported
 0x00B66D00	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B66D30	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B66D60	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B671A0	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B66D60	partial	Em0030 (Gekko): decisions::PATH_RAY (constants); no async ray system (0x0090F3B0) in the rewrite, result +0x182C never read
+0x00B671A0	partial	Em0030 (Gekko): decisions::ATTACK_LINE / attack_line_clear (pure); no async ray (0x0090FB00), registries 0x009F93B0/0x009F9350 not ported
 0x00B673F0	replaced	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B67430	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B67430	partial	Em0030 (Gekko): decisions::SPACE_RAY (constants); no async ray; the live rush_ok stays true
 0x00B67570	replaced	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B675F0	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B67710	partial	items (enemy drops)
@@ -4909,21 +4909,21 @@
 0x00B67880	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B67940	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B679A0	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B67A90	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B67A90	partial	Em0030 (Gekko): break_armour live (meshes, effects 400/0x191..0x195); un-break (on = 0), part toggles 0x00AC8D80, the body's 0x0093C1F0 corps call and 0x00EAA6E0 not ported
 0x00B67D50	partial	Em0030 (Gekko): walk goal live (target pos, legs::goal_reached); nav update 0x00AA09C0 / arrived 0x00A8D380 / route point 0x00A8D400 / +0x1834 repath taken as distance (inferred)
 0x00B67FC0	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B68060	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B68090	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B68250	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
-0x00B682C0	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
-0x00B683D0	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B682C0	translated	Em0030Wire: wire::hit_record, live in gekko_wire (No 22 grab record; 0x17 has no live window)
+0x00B683D0	translated	Em0030Wire: wire::grab, live in gekko_wire
 0x00B684E0	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B68620	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
-0x00B688A0	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B688A0	partial	Em0030 (Gekko): cut_leg infers leg states 7..0xF; box-state evaluation (boxes 2..26, 0x42000, kinds 0x10..0x1B / 0x1D) not ported
 0x00B69220	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B69290	partial	Em0030 (Gekko): vt_slots::LegSlots::attach (pure); legs::Legs.present stays true (slots not live)
 0x00B69340	partial	Em0030 (Gekko): vt_slots::LegSlots::detach (pure); slots not live
-0x00B693B0	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B693B0	partial	Em0030 (Gekko): cut_leg live (0x90000 / legless hit); parent action/flags/hp copy, broken parts by flags, kinds 0..6 -> 0x80001 not ported
 0x00B698E0	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B69A70	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B69B40	partial	Em0030 (Gekko): vt_slots::PRE_DRAW/matrix_angles/LegSlots::pre_draw (pure); event 0x46 placement on bone 0xF00 and sound slots not live
@@ -4936,9 +4936,9 @@
 0x00B6A370	partial	Em0030 (Gekko): landing live (0x8F until grounded); vt+0x1D4/0x314, 0x00E36B50(0,0x10,0), velocity reset, vt+0x320(1/30) landed test not ported
 0x00B6A460	partial	Em0030 (Gekko): recovery live (0x8E -> 0x40000, cooldown each frame); vt+0x1D4(0)/0x314 and 0x00AC8AB0 not ported
 0x00B6A530	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B6A560	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6A560	partial	Em0030 (Gekko): decisions::patrol_reached (pure); no routes in the live Gekko (0x10005 never requested)
 0x00B6A780	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B6A7B0	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6A7B0	partial	Em0030 (Gekko): decisions::patrol_stop_end (pure); no routes in the live Gekko (0x10006 never requested)
 0x00B6A8D0	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6A9A0	partial	Em0030 (Gekko): vt_slots::jump_in/jump_in_end (pure); no SetInfo path in the live Gekko
 0x00B6ADF0	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
@@ -4948,12 +4948,12 @@
 0x00B6B350	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6B4B0	partial	Em0030 (Gekko): turn end live incl. queued 0x40000 branch; rush 0x50007 (no action), [0x24F]=12 and 0x00E36B50(0,8,0) not ported
 0x00B6B790	partial	Em0030 (Gekko): vt_slots::hit_relay_slot (pure); the Gekko's vt+0x1A8/0x1AC hit entry is Gekko::on_hit
-0x00B6B850	partial	Em0030 (Gekko): hit handling +0x1A4 (0x2000: no reaction)
+0x00B6B850	partial	Em0030 (Gekko): parry::parry_reaction (pure, all kinds); live parried() uses it as kind 0xBE (the rewrite's parry has no kind); 0xC3 grab 0x2D and 0x00AC8A80 not wired
 0x00B6BB00	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6BB80	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6BC60	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
-0x00B6BE30	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B6C7B0	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6BE30	partial	Em0030 (Gekko): take_hit/on_hit live for blows; Sam 0x20600 locks, global 0x2000000 relay, 0x60000/0x60001 kind branches not ported
+0x00B6C7B0	partial	Em0030 (Gekko): blade::cut_gate::gekko (live); the armour-break strip of both legs and 0x00AC8D00 / vt+0x198 relay of the cut are combat.rs's
 0x00B6C990	translated	Em0030 (Gekko): exec bodies; own effect 9 stopped via TickOut::effects_stop
 0x00B6CA40	partial	Em0030 (Gekko): exec 0x70001 pair +0x81C/+0x820 = 0/7 stored; Zandatsu target 0x00C593A0 via cut_ready stand-in
 0x00B6CB80	translated	Em0030 (Gekko): exec bodies; own effect 9 stopped via TickOut::effects_stop
@@ -4973,35 +4973,35 @@
 0x00B6DA70	partial	Em0030 (Gekko): legless death mirrored + effect stop done; +0xA50 vt+0x344, step-2 effect wait (+0x1A1C) not ported; fade as 90 frames
 0x00B6DC90	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B6DE30	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B6DE50	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B6DE50	partial	Em0030 (Gekko): grab::start_grab (pure, all kinds); only kind 0x32 (the wire) has a live caller
 0x00B6DFE0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B6E2F0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B6E640	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B6EC10	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B6EF70	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B6F2B0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B6F5F0	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6F5F0	partial	Em0030 (Gekko): exec_bodies::spawn_plan (pure); attachments by name (0x00A82090) are not spawned by the Gekko
 0x00B6F6A0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B6F890	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6F890	partial	Em0030 (Gekko): exec_bodies::wall_probe (pure); no async ray (0x0090FB00), result +0x1838 never read
 0x00B6F9B0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B6FC90	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6FC90	partial	Em0030 (Gekko): cooldowns, stagger window, goal live; leg object updates, vanish timer, sight from the caution word, ray launches not ported
 0x00B6FDE0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B70070	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B70150	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B70880	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B70070	partial	Em0030 (Gekko): exec_bodies::weapon_plan (pure); leg objects are not entities (legs.rs flags only); hp params 0x36/0x37 unused
+0x00B70150	partial	Em0030 (Gekko): exec_bodies::feet (pure); no foot bones / targets in the live Gekko
+0x00B70880	partial	Em0030 (Gekko): jump slam arc approximated by a parabola; the soldier-style path 0x00B4D490 not ported
 0x00B70D90	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B70DD0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B70EA0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B712A0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B71740	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B72120	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B722B0	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B73040	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B736C0	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B722B0	partial	Em0030 (Gekko): Gekko::new (hp, params, capsule) + assets.rs guns; object table, Em0033/35 bodies, damage scales 0x29..0x2B, hit body not ported
+0x00B73040	partial	Em0030 (Gekko): think_wait live (wire throw, attacks); stuck-ready +0x93C wait and group event -> 0x20001 not ported
+0x00B736C0	partial	Em0030 (Gekko): battle wait live incl. far legs' permits; 0x00B72120 stood in by may_attack (inferred), +0xE6C 0x4000 not modelled
 0x00B737E0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B73910	partial	Em0030 (Gekko): walk think live: kick / back kick, turn side by facing_angle; 0x00A8D3D0(6/7/8/10), 0x00B6F6A0, +0x17F0 roll branch, +0x183C not ported
-0x00B73B40	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B73E60	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B73B40	partial	Em0030 (Gekko): think dispatcher live (0x40000/0x40002/0x50000/0x40001/0x40008/legless); stun Zandatsu target registration not ported
+0x00B73E60	partial	Em0030 (Gekko): execute() live; 0x50008 collision test 0x00B66FA0 and the 2.5 m-short path not ported (parabola)
 0x00B741F0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B74960	replaced	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B76A90	replaced	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
@@ -5025,13 +5025,13 @@
 0x00B7A080	translated	Small functions: shared default virtuals
 0x00B7A090	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7A1F0	translated	
-0x00B7A260	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7A260	partial	Raiden: helpers_b7a::attach_turn (pure); no caller (gekko_wire places Raiden without it); 0x00DB6410 build not ported
 0x00B7A490	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7A500	translated	raiden: LT entry test (15 frames in a QTE area; +0x3860 not)
 0x00B7A600	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7A710	replaced	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7A760	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B7A7C0	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B7A7C0	partial	Raiden: grab::mash_count (pure); gekko_wire counts any pad press (+0xCFC / +0x2600 not mapped to inputs)
 0x00B7A840	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7A8A0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7A920	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
