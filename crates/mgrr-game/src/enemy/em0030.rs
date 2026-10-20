@@ -1006,7 +1006,12 @@ impl Gekko {
                 }
             }
             action::KICK_FORWARD => self.kick_body(dt, 0x76, 0x77, 1.0 / 60.0, 0.1, 0.0),
-            action::STOMP => self.two_part(0x67, 0x68, 0.1),
+            action::STOMP => {
+                // `0x00B63E00`.
+                self.e68 |= 0x2000_0000;
+                self.db4 |= 2;
+                self.two_part(0x67, 0x68, 0.1);
+            }
             action::KICK_BACK => self.kick_body(dt, 0x6F, 0x70, 1.0 / 12.0, 0.03, std::f32::consts::PI),
             action::STOMP_STUCK => self.stomp_stuck(),
             action::COMBO => self.combo(input),
@@ -1425,22 +1430,25 @@ impl Gekko {
     /// `0x00B64060`: the stomp that sticks: `2020`, `2027`, the stuck loop
     /// `2028` (three loops), pulling out `2029`.
     fn stomp_stuck(&mut self) {
+        // `+0xE68` 0x20000000, `+0xDB4` 2; units mirrored by `+0xE50`.
+        self.e68 |= 0x2000_0000;
+        self.db4 |= 2;
         match self.step {
             0 => {
-                self.play(0x67, 1.0 / 12.0, 1.0);
+                self.play_mirrored(0x67, 1.0 / 12.0, self.mirror);
                 self.step = 1;
             }
             1 if self.finished() => {
-                self.play(0x6A, 1.0 / 12.0, 1.0);
+                self.play_mirrored(0x6A, 1.0 / 12.0, self.mirror);
                 self.step = 2;
             }
             2 if self.finished() => {
-                self.play(0x6B, 1.0 / 12.0, 1.0);
+                self.play_mirrored(0x6B, 1.0 / 12.0, self.mirror);
                 self.step = 3;
             }
             3 => {
                 if self.motion.cur.as_ref().is_some_and(|t| t.loops >= 3) {
-                    self.play(0x6C, 1.0 / 12.0, 1.0);
+                    self.play_mirrored(0x6C, 1.0 / 12.0, self.mirror);
                     self.step = 4;
                 }
             }
@@ -1459,26 +1467,29 @@ impl Gekko {
     /// `0x00B64580`: `2120`, `2122`, then (1 in 5, or the target beyond 5 m)
     /// `2123`, else `2124` and `2126`.
     fn combo(&mut self, input: &TickIn) {
+        // `+0xE68` 0x20000000, `+0xDB4` 2; units mirrored by `+0xE50`.
+        self.e68 |= 0x2000_0000;
+        self.db4 |= 2;
         match self.step {
             0 => {
-                self.play(0x7A, 1.0 / 12.0, 1.0);
+                self.play_mirrored(0x7A, 1.0 / 12.0, self.mirror);
                 self.step = 1;
             }
             1 if self.finished() => {
-                self.play(0x7B, 1.0 / 12.0, 1.0);
+                self.play_mirrored(0x7B, 1.0 / 12.0, self.mirror);
                 self.step = 2;
             }
             2 if self.finished() => {
                 if self.rng.int(0, 50) % 5 == 0 || input.target.dist2 > 25.0 {
-                    self.play(0x7C, 1.0 / 12.0, 1.0);
+                    self.play_mirrored(0x7C, 1.0 / 12.0, self.mirror);
                     self.step = 5;
                 } else {
-                    self.play(0x7D, 1.0 / 12.0, 1.0);
+                    self.play_mirrored(0x7D, 1.0 / 12.0, self.mirror);
                     self.step = 3;
                 }
             }
             3 if self.finished() => {
-                self.play(0x7E, 1.0 / 12.0, 1.0);
+                self.play_mirrored(0x7E, 1.0 / 12.0, self.mirror);
                 self.step = 5;
             }
             5 if self.finished() => {

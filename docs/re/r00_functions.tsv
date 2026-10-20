@@ -4882,10 +4882,10 @@
 0x00B63890	partial	Em0030 (Gekko): kick_body (mirror, blends, π turn, +0xE68/+0xDB4, timer); 0x00A8D280() not ported
 0x00B63A60	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B63C30	partial	Em0030 (Gekko): kick_body (mirror, blends, π turn, +0xE68/+0xDB4, timer); 0x00A8D280() not ported
-0x00B63E00	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B64060	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B63E00	partial	Em0030 (Gekko): mirrored + flags done; 0x00A8D280(), timer 90, bone ease / Zandatsu target / effects not ported
+0x00B64060	partial	Em0030 (Gekko): mirrored + flags done; 0x00A8D280(), timer 90, bone ease / Zandatsu target / effects not ported
 0x00B643B0	partial	Em0030 (Gekko): kick_body (mirror, blends, π turn, +0xE68/+0xDB4, timer); 0x00A8D280() not ported
-0x00B64580	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B64580	partial	Em0030 (Gekko): mirrored + flags done; 0x00A8D280(), timer 90, bone ease / Zandatsu target / effects not ported
 0x00B64880	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64930	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64990	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
