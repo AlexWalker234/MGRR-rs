@@ -7,9 +7,20 @@ use super::*;
 use crate::player::freerun::{self, RADIUS};
 use crate::player::raiden_body_states::{self as bs, BodyEngine, BodyIn};
 
-/// `0x008E28A0`: the proxy cinfo's `+0x5C` (0.05, `docs/re/functions.md`), the
-/// reach term of the Idle / Run height requests (twice it plus the radius `+0xFC`).
+/// `0x008E28A0`: `+0x5C` (`m_keepDistance`: `m_position` at `+0x10`, `m_shapePhantom`
+/// `+0x58`) of a default-constructed `hkpCharacterProxyCinfo` (`0x01269700`), Havok's
+/// default 0.05: the reach term of the Idle /
+/// Run height requests (twice it plus the radius `+0xFC`). Not the live proxy's own
+/// keep distance (0.02, set by `0x008E8420` in the same slot, `freerun::KEEP_DISTANCE`).
 pub const PROXY_CINFO_5C: f32 = 0.05;
+
+impl Controller {
+    /// The Dash / Idle hip test: the activity's `+0x4254` with `+0x4250` within the
+    /// proxy's radius `+0xFC` (`0x00BDD4E0`, `0x00BCA750`, `0x00BDF1A0`).
+    pub(super) fn ledge_hip(&self) -> bool {
+        self.analysis.edge.is_some_and(|d| d <= RADIUS)
+    }
+}
 
 /// The requests an Idle / Landing execute made this frame (`0x00D82510` and the
 /// free-run request helpers).
@@ -64,6 +75,13 @@ impl BodyEngine for CtlBody<'_> {
     }
     fn proxy_radius(&mut self) -> f32 {
         PROXY_CINFO_5C
+    }
+    /// `0x00A96070(handle, 0x80, 1)`: the unit's root flag 0x80 (`Controller::root_off`)
+    /// on the base layer's unit; handle 0 is layer 0's (the Landing's).
+    fn stop(&mut self, handle: i32, flags: u32) {
+        if flags & 0x80 != 0 && (handle == 0 || (handle > 0 && self.c.unit_id == Some(handle as u32))) {
+            self.c.root_off = true;
+        }
     }
     fn parkour_request(&mut self, _prio: u32) {
         self.out.parkour = true;
@@ -138,10 +156,11 @@ impl Controller {
             walk_limit: self.lib.constants.lower_limit_of_walk,
             run_held: pad.held(action::NINJA_RUN),
             b74: !self.drawn,
-            // The activity's `+0x4254` / `+0x4250` are not live: the hip branch
-            // stays off.
-            f4254: false,
-            f4250: 0.0,
+            // `FreeRunActivity` (`Pl0000 +0x4250`) `+0x4` / `+0x0`: the ledge edge
+            // ahead and its signed distance, written by `0x00D87F90` (cleared at its
+            // start); `freerun::Analysis::edge`.
+            f4254: a.edge.is_some(),
+            f4250: a.edge.unwrap_or(0.0),
             proxy_fc: RADIUS,
             rec_384: a.middle_cat.valid,
             rec_388: a.middle_cat.dist,

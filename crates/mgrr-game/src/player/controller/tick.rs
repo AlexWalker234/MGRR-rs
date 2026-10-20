@@ -285,8 +285,10 @@ impl Controller {
                 // `DashStatePl0010_execute` (`0x00BDD4E0`, `raiden_dash_execute`):
                 // a release starts the 1/6 s timer `+0x38`; at its end
                 // `0x00BB8D00(0x19, 0, 1)` asks for Idle with the run still off
-                // (the Dash is this state). The activity's `+0x4254` is not live.
-                let leave = dx::release(&mut self.dash_rel, held, dt, false) && !held;
+                // (the Dash is this state); at once with the activity's ledge edge
+                // within the radius (`+0x4254` / `+0x4250`, `ledge_hip`).
+                let hip = self.ledge_hip();
+                let leave = dx::release(&mut self.dash_rel, held, dt, hip) && !held;
                 // The post-slash timer `+0x90` (`0x00BDD4E0`): counting down
                 // (frozen while the deflect state `+0x1078` is 5: not in the
                 // port), at 0 the blade sheathes (`0x00BA9BF0` with 0). The
@@ -371,6 +373,11 @@ impl Controller {
                     }
                     let window = self.player.overlay.as_ref().is_some_and(|t| (a_plays || b_plays) && t.seq.flags_at(t.seconds()).0 & flag0::COMBO != 0);
                     let mode5 = crate::player::weapons_targeting::manager_mode5_active(0, self.work.f1400);
+                    // `DAT_01BEA094 & 0x80`: set only by phase p740's `0x00D68EE0` (with
+                    // 0x40), never in R-00. The `0x444` query is the event key (kind 2,
+                    // id 0x444, phase `0x00932720` = 0) playing (`0x00E7A6E0`): no event
+                    // slot runs while the player has control in the port (inferred:
+                    // the event slots are not modelled for the player).
                     let press = dx::slash_press(self.work.pad.counters.light_press > 0, self.ninja_starting(), mode5, false, false);
                     let step = dx::slash_step(dx::SlashIn {
                         press,

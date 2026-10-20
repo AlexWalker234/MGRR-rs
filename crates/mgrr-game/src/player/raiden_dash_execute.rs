@@ -118,7 +118,8 @@ pub fn post_slash(f90: &mut f32, deflect5: bool, dt: f32, f2c00: bool) -> bool {
 
 /// Original: 0x00BDD4E0 (the slash press) -- the X bit of `+0xCFC`, not in the start
 /// units `0x36` / `0x37`, not in manager mode 5 with `+0x1400`, not under
-/// `DAT_01BEA094 & 0x80`, not with the `0x444` query of `0x00E678D0(2)` set.
+/// `DAT_01BEA094 & 0x80` (phase p740 only, `0x00D68EE0`), not while the event
+/// (kind 2, id 0x444, phase 0: `0x00E678D0(2, 0x444, -1)`) plays (`0x00E7A6E0`).
 pub fn slash_press(x_bit: bool, starting: bool, mode5_1400: bool, f094_80: bool, q444: bool) -> bool {
     x_bit && !starting && !mode5_1400 && !f094_80 && !q444
 }

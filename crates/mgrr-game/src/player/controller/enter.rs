@@ -162,14 +162,21 @@ impl Controller {
                 // Idle after a ninja run (`0x00BAB310`): `GearMax` slides to a
                 // stop (`6014` / `6015` with the dust EST `0x20` / `0x21`),
                 // `GearMin` stops short (`603C` / `603D`), on the foot phase.
-                if self.gear >= 3 {
+                let id = if self.gear >= 3 {
                     let id = self.by_foot_phase(anim::NINJA_STOP_MAX);
                     self.play_id(id, 0.0);
                     self.fx.push(FxEvent { est: if id == anim::NINJA_STOP_MAX[0] { 0x20 } else { 0x21 }, at: FxAt::Root, ctl: None });
+                    id
                 } else {
                     let id = self.by_foot_phase(anim::NINJA_STOP_MIN);
                     self.play_id(id, 0.0);
-                }
+                    id
+                };
+                // `0x00BAB440`: `+0x34` = the stop unit's handle, `+0x30` = 0 (not
+                // out of Blade Mode), the state time from 0.
+                self.idle_w.f34 = id as i32;
+                self.idle_w.f30 = false;
+                self.idle_w.time = 0.0;
                 self.gear = 2;
                 // In the free run `+0x5080` is 0 (`0x00B8A510`); the Idle's enter
                 // sets it only without a stop unit (`0x00BAB440`), never here.
