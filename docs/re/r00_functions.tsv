@@ -3428,43 +3428,43 @@
 0x00A90380	replaced	Rust std collections / allocators
 0x00A904B0	replaced	Rust std collections / allocators
 0x00A904C0	replaced	Rust std collections / allocators
-0x00A90970	documented	Blade engine: Object base
-0x00A90A70	documented	Blade engine: Object base
-0x00A90D80	documented	Blade engine: Object base
-0x00A90DD0	documented	Blade engine: Object base
-0x00A91A00	documented	Blade engine: Object base
-0x00A91B20	documented	Blade engine: Object base
-0x00A91B80	documented	Blade engine: Object base
-0x00A91BE0	documented	Blade engine: Object base
-0x00A91C40	documented	Blade engine: Object base
-0x00A91C60	documented	Blade engine: Object base
-0x00A91CA0	documented	Blade engine: Object base
+0x00A90970	translated	Blade engine: Object base
+0x00A90A70	translated	Blade engine: Object base
+0x00A90D80	translated	Blade engine: Object base
+0x00A90DD0	translated	Blade engine: Object base
+0x00A91A00	translated	Blade engine: Object base
+0x00A91B20	translated	Blade engine: Object base
+0x00A91B80	translated	Blade engine: Object base
+0x00A91BE0	translated	Blade engine: Object base
+0x00A91C40	translated	Blade engine: Object base
+0x00A91C60	translated	Blade engine: Object base
+0x00A91CA0	translated	Blade engine: Object base
 0x00A91D70	translated	Enemy cutting: CutInfo / box states
-0x00A91E10	documented	Blade engine: Object base
-0x00A91E90	documented	Blade engine: Object base
-0x00A924A0	documented	Blade engine: Object base
+0x00A91E10	translated	Blade engine: Object base
+0x00A91E90	partial	Blade engine: Object base (partial: +0x6DC value (uninitialised stack word in the decompile))
+0x00A924A0	translated	Blade engine: Object base
 0x00A92520	translated	Blade engine: Object base
 0x00A92550	translated	Blade engine: Object base
 0x00A925A0	translated	
-0x00A92640	documented	Blade engine: Object base
+0x00A92640	translated	Blade engine: Object base
 0x00A926E0	partial	
-0x00A92780	documented	Blade engine: Object base
-0x00A927A0	documented	Blade engine: Object base
-0x00A927C0	documented	Blade engine: Object base
-0x00A927E0	documented	Blade engine: Object base
+0x00A92780	translated	Blade engine: Object base
+0x00A927A0	translated	Blade engine: Object base
+0x00A927C0	translated	Blade engine: Object base
+0x00A927E0	translated	Blade engine: Object base
 0x00A92820	translated	
-0x00A928B0	documented	Blade engine: Object base
-0x00A92950	documented	Blade engine: Object base
-0x00A92970	documented	Blade engine: Object base
-0x00A92990	documented	Blade engine: Object base
-0x00A929B0	documented	Blade engine: Object base
-0x00A929D0	documented	Blade engine: Object base
-0x00A92A00	documented	Blade engine: Object base
+0x00A928B0	translated	Blade engine: Object base
+0x00A92950	translated	Blade engine: Object base
+0x00A92970	translated	Blade engine: Object base
+0x00A92990	translated	Blade engine: Object base
+0x00A929B0	translated	Blade engine: Object base
+0x00A929D0	translated	Blade engine: Object base
+0x00A92A00	translated	Blade engine: Object base
 0x00A92A30	translated	items (enemy drops)
-0x00A92A90	documented	Blade engine: Object base
-0x00A92AE0	documented	Blade engine: Object base
-0x00A92B10	documented	Blade engine: Object base
-0x00A92EF0	documented	Blade engine: Object base
+0x00A92A90	translated	Blade engine: Object base
+0x00A92AE0	translated	Blade engine: Object base
+0x00A92B10	partial	Blade engine: Object base (partial: the cast start/end composition (stack-mangled decompile))
+0x00A92EF0	translated	Blade engine: Object base
 0x00A92F90	translated	Blade engine: Object base
 0x00A92FB0	translated	Blade engine: Object base
 0x00A92FF0	translated	Blade engine: Object base
@@ -3473,24 +3473,24 @@
 0x00A93090	translated	Blade engine: Object base
 0x00A930C0	translated	Blade engine: Object base
 0x00A930F0	translated	Blade engine: Object base
-0x00A93130	documented	Blade engine: Object base
-0x00A93170	documented	Blade engine: Object base
-0x00A931B0	documented	Blade engine: Object base
-0x00A93220	documented	Blade engine: Object base
-0x00A933E0	documented	Blade engine: Object base
-0x00A93450	documented	Blade engine: Object base
-0x00A934C0	documented	Blade engine: Object base
-0x00A93530	documented	Blade engine: Object base
-0x00A93660	documented	Blade engine: Object base
-0x00A936D0	documented	Blade engine: Object base
-0x00A93730	documented	Blade engine: Object base
-0x00A93780	documented	Blade engine: Object base
-0x00A937E0	documented	Blade engine: Object base
-0x00A93820	documented	Blade engine: Object base
-0x00A938C0	documented	Blade engine: Object base
-0x00A93910	documented	Blade engine: Object base
-0x00A93A00	documented	Blade engine: Object base
-0x00A93B70	documented	Blade engine: Object base
+0x00A93130	translated	Blade engine: Object base
+0x00A93170	translated	Blade engine: Object base
+0x00A931B0	translated	Blade engine: Object base
+0x00A93220	partial	Blade engine: Object base (partial: distance base taken as the model position (inferred))
+0x00A933E0	translated	Blade engine: Object base
+0x00A93450	translated	Blade engine: Object base
+0x00A934C0	translated	Blade engine: Object base
+0x00A93530	translated	Blade engine: Object base
+0x00A93660	translated	Blade engine: Object base
+0x00A936D0	translated	Blade engine: Object base
+0x00A93730	translated	Blade engine: Object base
+0x00A93780	translated	Blade engine: Object base
+0x00A937E0	translated	Blade engine: Object base
+0x00A93820	translated	Blade engine: Object base
+0x00A938C0	translated	Blade engine: Object base
+0x00A93910	translated	Blade engine: Object base
+0x00A93A00	translated	Blade engine: Object base
+0x00A93B70	translated	Blade engine: Object base
 0x00A93C80	translated	Blade engine: Object base
 0x00A93FC0	translated	Blade engine: Object base
 0x00A94010	translated	Rocket blast impactWave (enemy::impact_wave)
@@ -3499,17 +3499,17 @@
 0x00A943E0	translated	Blade engine: Object base
 0x00A94480	translated	Blade engine: Object base
 0x00A944D0	translated	Blade engine: Object base
-0x00A94510	documented	Blade engine: Object base
-0x00A945C0	documented	Blade engine: Object base
-0x00A94600	documented	Blade engine: Object base
-0x00A94640	documented	Blade engine: Object base
-0x00A947E0	documented	Blade engine: Object base
-0x00A94BC0	documented	Blade engine: Object base
-0x00A94C20	documented	Blade engine: Object base
-0x00A94C70	documented	Blade engine: Object base
+0x00A94510	translated	Blade engine: Object base
+0x00A945C0	translated	Blade engine: Object base
+0x00A94600	translated	Blade engine: Object base
+0x00A94640	translated	Blade engine: Object base
+0x00A947E0	translated	Blade engine: Object base
+0x00A94BC0	translated	Blade engine: Object base
+0x00A94C20	translated	Blade engine: Object base
+0x00A94C70	translated	Blade engine: Object base
 0x00A94CE0	translated	Blade engine: Object base
-0x00A94D60	documented	Blade engine: Object base
-0x00A94DB0	documented	Blade engine: Object base
+0x00A94D60	translated	Blade engine: Object base
+0x00A94DB0	translated	Blade engine: Object base
 0x00A94E10	translated	Blade engine: Object base
 0x00A94EE0	translated	Blade engine: Object base
 0x00A94F00	translated	Blade engine: Object base
@@ -3518,100 +3518,100 @@
 0x00A95120	translated	Blade engine: Object base
 0x00A95140	translated	Blade engine: Object base
 0x00A95200	translated	Blade engine: Object base
-0x00A95270	documented	Blade engine: Object base
-0x00A952E0	documented	Blade engine: Object base
-0x00A95540	documented	Blade engine: Object base
-0x00A955E0	documented	Blade engine: Object base
-0x00A95630	documented	Blade engine: Object base
-0x00A95680	documented	Blade engine: Object base
-0x00A957B0	documented	Blade engine: Object base
-0x00A95840	documented	Blade engine: Object base
-0x00A958C0	documented	Blade engine: Object base
-0x00A95980	documented	Blade engine: Object base
-0x00A959F0	documented	Blade engine: Object base
-0x00A95CA0	documented	Blade engine: Object base
-0x00A95CE0	documented	Blade engine: Object base
-0x00A95D20	documented	Blade engine: Object base
-0x00A95DF0	documented	Blade engine: Object base
+0x00A95270	translated	Blade engine: Object base
+0x00A952E0	translated	Blade engine: Object base
+0x00A95540	translated	Blade engine: Object base
+0x00A955E0	translated	Blade engine: Object base
+0x00A95630	translated	Blade engine: Object base
+0x00A95680	translated	Blade engine: Object base
+0x00A957B0	translated	Blade engine: Object base
+0x00A95840	translated	Blade engine: Object base
+0x00A958C0	translated	Blade engine: Object base
+0x00A95980	translated	Blade engine: Object base
+0x00A959F0	translated	Blade engine: Object base
+0x00A95CA0	translated	Blade engine: Object base
+0x00A95CE0	translated	Blade engine: Object base
+0x00A95D20	translated	Blade engine: Object base
+0x00A95DF0	translated	Blade engine: Object base
 0x00A95E20	translated	raiden: mirror pair list setter
-0x00A95E60	documented	Blade engine: Object base
-0x00A95EE0	documented	Blade engine: Object base
-0x00A95F70	documented	Blade engine: Object base
-0x00A95FB0	documented	Blade engine: Object base
-0x00A95FF0	documented	Blade engine: Object base
-0x00A96030	documented	Blade engine: Object base
-0x00A96070	documented	Blade engine: Object base
-0x00A96090	documented	Blade engine: Object base
-0x00A96130	documented	Blade engine: Object base
+0x00A95E60	translated	Blade engine: Object base
+0x00A95EE0	translated	Blade engine: Object base
+0x00A95F70	translated	Blade engine: Object base
+0x00A95FB0	translated	Blade engine: Object base
+0x00A95FF0	translated	Blade engine: Object base
+0x00A96030	translated	Blade engine: Object base
+0x00A96070	translated	Blade engine: Object base
+0x00A96090	translated	Blade engine: Object base
+0x00A96130	translated	Blade engine: Object base
 0x00A96170	translated	Model: mirror partner from pair list (attack_collision::mirror_partner)
-0x00A96270	documented	Blade engine: Object base
-0x00A962D0	documented	Blade engine: Object base
-0x00A96360	documented	Blade engine: Object base
-0x00A963E0	documented	Blade engine: Object base
-0x00A96470	documented	Blade engine: Object base
-0x00A96490	documented	Blade engine: Object base
-0x00A964E0	documented	Blade engine: Object base
-0x00A964F0	documented	Blade engine: Object base
-0x00A96660	documented	Blade engine: Object base
-0x00A96670	documented	Blade engine: Object base
+0x00A96270	translated	Blade engine: Object base
+0x00A962D0	translated	Blade engine: Object base
+0x00A96360	translated	Blade engine: Object base
+0x00A963E0	translated	Blade engine: Object base
+0x00A96470	translated	Blade engine: Object base
+0x00A96490	translated	Blade engine: Object base
+0x00A964E0	translated	Blade engine: Object base
+0x00A964F0	translated	Blade engine: Object base
+0x00A96660	translated	Blade engine: Object base
+0x00A96670	partial	Blade engine: Object base (partial: the bone frame build (stack-mangled decompile))
 0x00A96830	translated	RAY: look-at
 0x00A96A40	translated	RAY: look-at
-0x00A96C00	documented	Blade engine: Object base
-0x00A96C90	documented	Blade engine: Object base
-0x00A96D80	documented	Blade engine: Object base
-0x00A96E10	documented	Blade engine: Object base
-0x00A96F60	documented	Blade engine: Object base
-0x00A97030	documented	Blade engine: Object base
-0x00A97190	documented	Blade engine: Object base
-0x00A974F0	documented	Blade engine: Object base
-0x00A979D0	documented	Blade engine: Object base
-0x00A979F0	documented	Blade engine: Object base
-0x00A97B30	documented	Blade engine: Object base
-0x00A97E60	documented	Blade engine: Object base
+0x00A96C00	partial	Blade engine: Object base (partial: the effect record build 0x009DBCF0/0x009D18F0/0x009EC4B0)
+0x00A96C90	translated	Blade engine: Object base
+0x00A96D80	translated	Blade engine: Object base
+0x00A96E10	translated	Blade engine: Object base
+0x00A96F60	partial	Blade engine: Object base (partial: the +0x50 translation of the local matrix is inferred)
+0x00A97030	translated	Blade engine: Object base
+0x00A97190	translated	Blade engine: Object base
+0x00A974F0	translated	Blade engine: Object base
+0x00A979D0	translated	Blade engine: Object base
+0x00A979F0	translated	Blade engine: Object base
+0x00A97B30	translated	Blade engine: Object base
+0x00A97E60	translated	Blade engine: Object base
 0x00A97EF0	translated	Blade engine: Object base
 0x00A97F80	translated	Blade engine: Object base
 0x00A980D0	documented	Blade engine: Behaviour utilities
 0x00A981B0	translated	
 0x00A98280	translated	Blade engine: Object base
-0x00A982F0	documented	Blade engine: Object base
-0x00A98340	documented	Blade engine: Object base
+0x00A982F0	translated	Blade engine: Object base
+0x00A98340	partial	Blade engine: Object base (partial: +0x6DC value (uninitialised stack word in the decompile))
 0x00A984B0	partial	Blade engine: Object base
 0x00A98630	translated	Blade engine: Object base
-0x00A98940	documented	Blade engine: Object base
-0x00A98E10	documented	Blade engine: Object base
-0x00A98E40	documented	Blade engine: Object base
-0x00A98E70	documented	Blade engine: Object base
-0x00A98EA0	documented	Blade engine: Object base
-0x00A98EE0	documented	Blade engine: Object base
-0x00A98F50	documented	Blade engine: Object base
-0x00A99040	documented	Blade engine: Object base
-0x00A990D0	documented	Blade engine: Object base
+0x00A98940	translated	Blade engine: Object base
+0x00A98E10	translated	Blade engine: Object base
+0x00A98E40	translated	Blade engine: Object base
+0x00A98E70	translated	Blade engine: Object base
+0x00A98EA0	translated	Blade engine: Object base
+0x00A98EE0	translated	Blade engine: Object base
+0x00A98F50	translated	Blade engine: Object base
+0x00A99040	translated	Blade engine: Object base
+0x00A990D0	translated	Blade engine: Object base
 0x00A99170	translated	Blade engine: Object base
 0x00A99210	translated	Blade engine: Object base
-0x00A99270	documented	Blade engine: Object base
-0x00A99280	documented	Blade engine: Object base
-0x00A993C0	documented	Blade engine: Object base
-0x00A99500	documented	Blade engine: Object base
-0x00A99600	documented	Blade engine: Object base
-0x00A99640	documented	Blade engine: Object base
-0x00A999C0	documented	Blade engine: Object base
-0x00A99CA0	documented	Blade engine: Object base
-0x00A99D80	documented	Blade engine: Object base
-0x00A99DA0	documented	Blade engine: Object base
-0x00A99DC0	documented	Blade engine: Object base
+0x00A99270	translated	Blade engine: Object base
+0x00A99280	partial	Blade engine: Object base (partial: volume creation from the proxy body (0x00D7E080 path) not modelled, descriptor only)
+0x00A993C0	translated	Blade engine: Object base
+0x00A99500	translated	Blade engine: Object base
+0x00A99600	translated	Blade engine: Object base
+0x00A99640	partial	Blade engine: Object base (partial: second loop's object pointer is stack-mangled (unaff_EDI); choice + output ported)
+0x00A999C0	translated	Blade engine: Object base
+0x00A99CA0	translated	Blade engine: Object base
+0x00A99D80	translated	Blade engine: Object base
+0x00A99DA0	translated	Blade engine: Object base
+0x00A99DC0	partial	Blade engine: Object base (partial: meaning of the body descriptor words (0x0118F7B0 layout))
 0x00A9BBC0	not R-00	Blade engine: Object base
 0x00A9BBF0	replaced	Rust std collections / allocators
 0x00A9BC30	replaced	Rust std collections / allocators
 0x00A9BCF0	replaced	Rust std collections / allocators
 0x00A9BD30	replaced	Rust std collections / allocators
-0x00A9BE00	documented	Blade engine: Object base
-0x00A9C0B0	documented	Blade engine: Object base
-0x00A9C200	documented	Blade engine: Object base
-0x00A9C270	documented	Blade engine: Object base
-0x00A9CBA0	documented	Blade engine: Object base
-0x00A9CC10	documented	Blade engine: Object base
-0x00A9CCB0	documented	Blade engine: Object base
-0x00A9CEF0	documented	Blade engine: Object base
+0x00A9BE00	translated	Blade engine: Object base
+0x00A9C0B0	translated	Blade engine: Object base
+0x00A9C200	translated	Blade engine: Object base
+0x00A9C270	translated	Blade engine: Object base
+0x00A9CBA0	translated	Blade engine: Object base
+0x00A9CC10	translated	Blade engine: Object base
+0x00A9CCB0	partial	Blade engine: Object base (partial: rotation multiplication order inferred (stack-mangled decompile))
+0x00A9CEF0	partial	Blade engine: Object base (partial: rotation multiplication order inferred (stack-mangled decompile))
 0x00A9D130	documented	Blade engine: Object base
 0x00A9D2F0	documented	Blade engine: Object base
 0x00A9D380	documented	Blade engine: Object base
