@@ -3900,7 +3900,7 @@
 0x00AC67C0	translated	Blade engine: DatsuSetTable
 0x00AC68A0	translated	Blade engine: DatsuSetTable
 0x00AC6980	translated	Blade engine: DatsuSetTable
-0x00AC6A70	translated	Blade engine: DatsuSetTable (datsu_gut::glow_apply; live: datsu_live::gut_tick steps +0x880 and reports the colour; the spine renderer does not apply per-mesh tints yet)
+0x00AC6A70	translated	Blade engine: DatsuSetTable (datsu_gut::glow_apply; live: combat::spine_pose writes the tint to the gut's glow draws through render::mesh_colour)
 0x00AC6F30	translated	Blade engine: Object base
 0x00AC6FC0	translated	Blade engine: Object base
 0x00AC7060	translated	Blade engine: Behaviour utilities (behaviour_utils.rs)
@@ -9292,7 +9292,7 @@
 0x00FAC700	translated	Engine: render constants / camera sets (functions.md engine pass)
 0x00FAC7D0	translated	
 0x00FAD610	translated	Engine: render constants / camera sets (functions.md engine pass)
-0x00FB0190	partial	Model draw constants
+0x00FB0190	translated	Model draw constants (render::mesh_colour::prefog_enhance)
 0x00FB10A0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FB10E0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FB2080	translated	Engine: render constants / camera sets (functions.md engine pass)

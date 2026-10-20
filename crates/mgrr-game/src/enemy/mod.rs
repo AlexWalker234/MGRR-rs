@@ -188,27 +188,10 @@ fn load_gut(up: &mut Uploads, stage: &StageInfo, vfs: &GameVfs, name: &str, held
     let mut sets: Vec<&TextureSet> = vec![&tex];
     sets.extend(shared);
     let mut u = up.upload(&stage.lighting, Some(&stage.scene), Category::Player);
-    let mut model = upload_model(&mut u, name, &wmb, &sets, true);
-    // `0x00AC6A70`: the gut's glow meshes (`blue_dai` / `blue_tyu`) take the
-    // colour of its kind: the datsuSetTable roll, blue (`0xFF00FFFF`) for
-    // R-00's soldiers (*inferred*: their table row `+0xBAB` was not traced).
-    // The colour goes to the mesh's colour multiplier, here the shader's
-    // `prefogcolor_enhance` (*inferred* mapping).
-    let tint = Vec4::new(0.0, 1.0, 1.0, 1.0);
-    let glow: Vec<usize> = model.draws.iter().enumerate().filter(|(_, d)| model.mesh_names.get(d.mesh_index).is_some_and(|n| n.starts_with("blue_"))).map(|(i, _)| i).collect();
-    if let (Some(&first), Some(d3d)) = (glow.first(), u.d3d.as_mut()) {
-        let mi = model.draws[first].material;
-        let shader = model.material_info.get(mi).map(|m| m.shader_name.clone()).unwrap_or_default();
-        let reg = d3d.shaders.for_material(d3d.assets, &shader).and_then(|t| t.ps_ctab.constants.iter().find(|c| c.name == "prefogcolor_enhance").map(|c| c.register as usize));
-        if let (Some(reg), Some(mut mat)) = (reg, u.materials.get(&model.materials[mi]).cloned()) {
-            mat.ps[reg] = tint;
-            model.materials.push(u.materials.add(mat));
-            let tinted = model.materials.len() - 1;
-            for i in glow {
-                model.draws[i].material = tinted;
-            }
-        }
-    }
+    let model = upload_model(&mut u, name, &wmb, &sets, true);
+    // The glow tint `0x00AC6A70` is per gut object and live: each gut gets
+    // its own copies of its glow draws' materials (`render::mesh_colour`,
+    // `combat::spine_pose`).
     info!(
         "Zandatsu gut {name}: draws {:?}",
         model.draws.iter().map(|d| (model.mesh_names.get(d.mesh_index).cloned().unwrap_or_default(), d.visible, d.material)).collect::<Vec<_>>()

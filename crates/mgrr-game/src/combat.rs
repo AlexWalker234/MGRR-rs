@@ -1609,7 +1609,13 @@ fn spawn_gut(commands: &mut Commands, g: &crate::enemy::GutModel, start: Mat4, f
     let joints: Vec<Entity> = (0..=g.skeleton.bones.len()).map(|_| commands.spawn((GlobalTransform::default(), ChildOf(root))).id()).collect();
     animator.joints = joints.clone();
     let skin = bevy::mesh::skinning::SkinnedMesh { inverse_bindposes: g.inverse_bindposes.clone(), joints };
+    // The glow meshes of its kind (`0x00AC6A70`: names containing
+    // `glow_meshes(kind)`), tinted per gut (`render::mesh_colour`).
+    let object = if g.model.name.contains("0520") { 0x40520 } else { 0x40501 };
+    let glow_names = crate::blade::datsu_gut::glow_meshes(crate::blade::datsu_live::gut_new(object).kind);
+    let mut glow_draws = Vec::new();
     for d in &g.model.draws {
+        let glow = g.model.mesh_names.get(d.mesh_index).is_some_and(|n| glow_names.iter().any(|k| n.contains(k)));
         let mut e = commands.spawn((
             Mesh3d(d.mesh.clone()),
             MeshMaterial3d(g.model.materials[d.material].clone()),
@@ -1621,9 +1627,12 @@ fn spawn_gut(commands: &mut Commands, g: &crate::enemy::GutModel, start: Mat4, f
             e.insert(skin.clone());
         }
         crate::render::cull_draw(&mut e, d, Some(&skin));
+        if glow {
+            glow_draws.push(e.id());
+        }
     }
     let center = start.transform_point3(gut_center(&animator));
-    let object = if g.model.name.contains("0520") { 0x40520 } else { 0x40501 };
+    commands.entity(root).insert(crate::render::mesh_colour::MeshTint::new(glow_draws));
     commands.entity(root).insert((cut::Spine { position: center, state: 0, timer: GUT_APPEAR_FRAMES, grabbed: false, follow, fall: 0.0, anim, object, fx_on: false, body: None, drop_from: Vec3::ZERO, gut: crate::blade::datsu_live::gut_new(object), motion_rate: GUT_APPEAR_RATE }, animator));
     root
 }
@@ -1646,7 +1655,7 @@ fn gut_center(a: &Animator) -> Vec3 {
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn spine_pose(
     mut commands: Commands,
-    mut spines: Query<(Entity, &mut cut::Spine, &mut Transform, &mut Animator), Without<Player>>,
+    mut spines: Query<(Entity, &mut cut::Spine, &mut Transform, &mut Animator, Option<&mut crate::render::mesh_colour::MeshTint>), Without<Player>>,
     pieces: Query<&Transform, (With<crate::blade::pieces::Piece>, Without<cut::Spine>, Without<Player>)>,
     player: Query<(&Controller, &Animator, &Transform), With<Player>>,
     time: Res<crate::blade::TimeScale>,
@@ -1654,6 +1663,7 @@ fn spine_pose(
     (mut fx, packs): (Option<ResMut<crate::fx::Effects>>, Option<Res<crate::enemy::EnemyPacks>>),
     (items, mut drops, status, clock): (Option<Res<crate::enemy::item::ItemAssets>>, ResMut<crate::enemy::item::ItemDrops>, Res<PlayerStatus>, Res<crate::game::GameClock>),
     (mut queue, audio): (ResMut<crate::audio::SoundQueue>, Option<Res<crate::audio::GameAudio>>),
+    (mut draws, mut materials): (Query<&mut MeshMaterial3d<crate::render::material::D3dMaterial>>, Option<ResMut<Assets<crate::render::material::D3dMaterial>>>),
 ) {
     let dt = 1.0 / crate::game::GameClock::HZ;
     let rate = time.world;
@@ -1664,7 +1674,7 @@ fn spine_pose(
         Err(_) => (None, None),
     };
     let datsu_able = matches!(act, Some(Act::Blade | Act::Zandatsu));
-    for (e, mut s, mut t, mut a) in &mut spines {
+    for (e, mut s, mut t, mut a, tint) in &mut spines {
         // Motion: the update by kind and the follow (`0x00AE8B50` mode 0,
         // `blade::datsu_live`): kind 0 cuts to `0001` at 2.0, then `0002`
         // at the world rate; kind 3 `0001` at 2 / world, then `0000`. The
@@ -1673,6 +1683,11 @@ fn spine_pose(
         let tick = crate::blade::datsu_live::gut_tick(&mut s.gut, s.state, &mut s.anim, rate);
         if let Some(r) = tick.rate {
             s.motion_rate = r;
+        }
+        // The glow colour on the glow meshes (`0x00AC6A70` mesh `+0x10`),
+        // drawn through `0x00A09090` / `0x00FB0190` into c77.
+        if let (Some(argb), Some(mut tint), Some(mats)) = (tick.glow, tint, materials.as_deref_mut()) {
+            tint.apply(crate::blade::datsu_gut::glow_rgba(argb), &mut draws, mats);
         }
         if s.body.is_none() {
             s.anim.update(dt * s.motion_rate);

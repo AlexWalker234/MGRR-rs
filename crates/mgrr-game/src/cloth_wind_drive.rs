@@ -153,8 +153,13 @@ pub fn step_local_winds(cw: &mut ClothWork, dt: f32, rng: &mut Lcg) {
 
 /// The global wind work `DAT_01BE8EA0`: mode (1 blow away from `vec`, 2 blow
 /// toward it, 3 blow along it; anything else none), power `+0x4`, vector
-/// `+0x10`. Only 0x009FFDF0 references it by address in the exe (reads); no
-/// writer was found, so it stays at mode 0 unless a caller sets it.
+/// `+0x10`. Only 0x009FFDF0 references it by address in the exe (reads).
+/// Re-searched 2026-10-20 (batch 15: xrefs, immediates and memory operands
+/// `0x01BE8EA0..BF`, the neighbouring object `0x01BE8E40`'s methods): the
+/// only store into the block is the CRT static init `0x014AFA60`, which
+/// writes an uninitialised stack float to `+0x1C` (`0x01BE8EBC`, an unused
+/// lane of the vector). The mode stays 0 (zeroed `.bss`): the PC exe never
+/// blows the world wind, and neither does the port unless a test sets it.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct WorldWind {
     pub mode: u32,
