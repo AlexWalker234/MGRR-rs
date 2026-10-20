@@ -501,7 +501,7 @@ fn ninja_run_strong_is_action_7a() {
     assert_eq!(c.act, Act::FreeStrong { second: false });
     let unit = c.lib.map.get(0x4B).unwrap().motion.clone();
     assert!(c.player.is(&unit), "{:?} vs {unit}", c.player.name());
-    assert!(!c.drawn && c.strong_buffer == 0);
+    assert!(!c.drawn && c.work.pad.counters.strong_press == 0);
     let mut ticks = 1;
     let mut seen = Vec::new();
     while matches!(c.act, Act::FreeStrong { .. }) && ticks < 400 {

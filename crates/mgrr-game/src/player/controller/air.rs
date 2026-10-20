@@ -11,8 +11,8 @@ impl Controller {
     /// false) starts the string over.
     pub(super) fn air_attack_choice(&self, pad: &PadState, light_ok: bool, again: bool, strong_ok: bool) -> Option<u32> {
         let w = self.air_attack;
-        let strong = pad.pressed(action::STRONG_ATTACK) || self.strong_buffer > 0;
-        let light = pad.pressed(action::LIGHT_ATTACK) || self.light_buffer > 0;
+        let strong = pad.pressed(action::STRONG_ATTACK) || self.work.pad.counters.strong_press > 0;
+        let light = pad.pressed(action::LIGHT_ATTACK) || self.work.pad.counters.light_press > 0;
         if strong && strong_ok {
             if w.flags & 4 == 0 {
                 return Some(0x5C);
@@ -31,10 +31,10 @@ impl Controller {
     /// strong, or a light from the jump / fall, starts the string over).
     pub(super) fn start_air_attack(&mut self, a: u32, again: bool, pad: &PadState, cam_yaw: f32) {
         if a == 0x5C || a == 0x5D {
-            self.strong_buffer = 0;
+            self.work.pad.counters.strong_press = 0;
             self.air_attack.light_next = 0;
         } else {
-            self.light_buffer = 0;
+            self.work.pad.counters.light_press = 0;
             if !again {
                 self.air_attack.light_next = 0;
             }

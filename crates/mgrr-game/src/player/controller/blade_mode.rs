@@ -57,8 +57,8 @@ impl Controller {
             }
         }
         self.drawn = true;
-        self.light_buffer = 0;
-        self.strong_buffer = 0;
+        self.work.pad.counters.light_press = 0;
+        self.work.pad.counters.strong_press = 0;
         // DEVIATION (inferred): Raiden faces the camera's view so the aim
         // camera sits behind him, or the auto-target when one is within
         // reach (subsystem 13; the exe's aim at a target was not traced).

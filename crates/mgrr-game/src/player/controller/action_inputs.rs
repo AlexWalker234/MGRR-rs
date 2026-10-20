@@ -60,7 +60,7 @@ impl Controller {
     /// The parry test the handlers start with: the light buffer, flag 31
     /// clear, the target within the parry angle.
     fn parry_input(&self, pad: &PadState, f0: u32) -> bool {
-        self.light_buffer > 0 && f0 & bit::NO_PARRY == 0 && self.parry_wanted(pad)
+        self.work.pad.counters.light_press > 0 && f0 & bit::NO_PARRY == 0 && self.parry_wanted(pad)
     }
 
     /// Original: 0x00B89F30
@@ -124,7 +124,7 @@ impl Controller {
     pub(super) fn action_input_tick(&mut self, chain: Chain, unit: u32, pad: &PadState, cam_yaw: f32) {
         use super::super::combo::{DASH_STRONG_UNIT, HOLD_LIGHT_UNIT, SPECIAL_X};
         let (f0, f1) = self.player.flags();
-        let x = self.light_buffer > 0;
+        let x = self.work.pad.counters.light_press > 0;
         if self.parry_input(pad, f0) {
             self.enter(Act::Guard, pad, cam_yaw);
             return;
@@ -147,8 +147,8 @@ impl Controller {
             // more than 15 frames of light hold the hold attack `0x53` (no
             // skill test here).
             if f0 & bit::SPECIAL != 0 && x {
-                if self.light_held > DIR_HOLD_FRAMES {
-                    self.light_held = 0.0;
+                if self.work.pad.light_hold > DIR_HOLD_FRAMES {
+                    self.work.pad.light_hold = 0.0;
                     next = Some(Act::Attack { chain: Chain::Skill, step: HOLD_LIGHT_UNIT as usize });
                 } else {
                     next = Some(Act::Attack { chain: Chain::Special, step: SPECIAL_X as usize });
@@ -198,9 +198,9 @@ impl Controller {
         let unit = DIRECTIONAL[self.dir_side][self.dir_pair][1];
         // (`begin_attack` takes both buffers; the input clears only the
         // light one.)
-        let strong = self.strong_buffer;
+        let strong = self.work.pad.counters.strong_press;
         self.begin_attack(Chain::Directional, unit, FOLLOW_UP_BLEND, pad, cam_yaw);
-        self.strong_buffer = strong;
+        self.work.pad.counters.strong_press = strong;
         if let Some(t) = self.target_yaw(f32::MAX) {
             let goal = wrap_angle(t + DIRECTIONAL_OFFSET[self.dir_side]);
             self.yaw = turn_toward(self.yaw, goal, 1.0, std::f32::consts::PI, 0.000_174_532_92);

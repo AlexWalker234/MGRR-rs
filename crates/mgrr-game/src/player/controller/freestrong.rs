@@ -47,7 +47,7 @@ impl Controller {
     pub(super) fn begin_free_strong(&mut self, second: bool) {
         self.act = Act::FreeStrong { second };
         if !second {
-            self.strong_buffer = 0;
+            self.work.pad.counters.strong_press = 0;
             self.work.pad.counters.strong_press = 0;
         }
         self.drawn = second;
@@ -96,7 +96,7 @@ impl Controller {
             return;
         }
         // `0x00B8CD60`: the parry (off while flag 31 is set).
-        if self.light_buffer > 0 && !flag(bit::NO_PARRY) && self.parry_wanted(pad) {
+        if self.work.pad.counters.light_press > 0 && !flag(bit::NO_PARRY) && self.parry_wanted(pad) {
             self.enter(Act::Guard, pad, cam_yaw);
             return;
         }
