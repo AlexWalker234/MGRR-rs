@@ -3606,12 +3606,12 @@
 0x00A9BD30	replaced	Rust std collections / allocators
 0x00A9BE00	translated	Blade engine: Object base
 0x00A9C0B0	translated	Blade engine: Object base
-0x00A9C200	documented	Blade engine: Object base
-0x00A9C270	documented	Blade engine: Object base
-0x00A9CBA0	documented	Blade engine: Object base
-0x00A9CC10	documented	Blade engine: Object base
-0x00A9CCB0	documented	Blade engine: Object base
-0x00A9CEF0	documented	Blade engine: Object base
+0x00A9C200	translated	Blade engine: Object base
+0x00A9C270	translated	Blade engine: Object base
+0x00A9CBA0	translated	Blade engine: Object base
+0x00A9CC10	translated	Blade engine: Object base
+0x00A9CCB0	partial	Blade engine: Object base (partial: rotation multiplication order inferred (stack-mangled decompile))
+0x00A9CEF0	partial	Blade engine: Object base (partial: rotation multiplication order inferred (stack-mangled decompile))
 0x00A9D130	documented	Blade engine: Object base
 0x00A9D2F0	documented	Blade engine: Object base
 0x00A9D380	documented	Blade engine: Object base

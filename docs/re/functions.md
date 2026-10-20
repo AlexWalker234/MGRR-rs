@@ -2650,12 +2650,12 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A9BBC0` | not R-00 | `BulletBaseDLC` +0x304: kind 0x11 → action 2 (DLC class) |
 | `0x00A9BE00` | translated | erase a 0x1C-byte entry from an array |
 | `0x00A9C0B0` | translated | copy a 0x34-byte record |
-| `0x00A9C200` | documented | return a 0x14-byte record to its pool |
-| `0x00A9C270` | documented | rebuild a pointer array from a range |
-| `0x00A9CBA0` | documented | attach record by id: set two words `+0xC` / `+0x10` |
-| `0x00A9CC10` | documented | attach record by id: set `+0x40` |
-| `0x00A9CCB0` | documented | attached objects (pre-motion pass): each follows its parent bone with the record's rotation (Z·Y·X) and offset, then its pose update |
-| `0x00A9CEF0` | documented | attached objects (post-motion pass): the same for records with the late flag |
+| `0x00A9C200` | translated | return a 0x14-byte record to its pool |
+| `0x00A9C270` | translated | rebuild a pointer array from a range |
+| `0x00A9CBA0` | translated | attach record by id: set two words `+0xC` / `+0x10` |
+| `0x00A9CC10` | translated | attach record by id: set `+0x40` |
+| `0x00A9CCB0` | partial | attached objects (pre-motion pass): each follows its parent bone with the record's rotation (Z·Y·X) and offset, then its pose update (missing: rotation multiplication order inferred (stack-mangled decompile)) |
+| `0x00A9CEF0` | partial | attached objects (post-motion pass): the same for records with the late flag (missing: rotation multiplication order inferred (stack-mangled decompile)) |
 | `0x00A9D130` | documented | `BehaviorAppBase` +0x44 base cleanup (~108 callers): motion map, motion data `+0x75C`, class data `+0x754`, model work, set work `+0x808`, navigation `+0x7D8`, effect controllers, locks, attached objects, the two weapons, hit-part list |
 | `0x00A9D2F0` | documented | `Behavior` +0x48 pre-update (~86 callers): sound work step (time 1/60 × rate), navigation (`0x00C73380`), clear the move vector `+0x860` |
 | `0x00A9D380` | documented | `Behavior` +0x50 post-update: sound work, pose for objects with weapons and cloth, riding (`0x00A96F60`) |
