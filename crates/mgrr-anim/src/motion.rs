@@ -124,7 +124,7 @@ fn gimbal_offset(y: f32) -> f32 {
 /// `q` as the X / Y / Z triple (`Rz·Ry·Rx`, `0x00DE13C0` order 5) of the
 /// two equivalent ones — (x, y, z) and (x + π, π − y, z + π) — nearest
 /// `near`.
-fn quat_to_euler_near(q: Quat, near: Vec3) -> Vec3 {
+pub fn quat_to_euler_near(q: Quat, near: Vec3) -> Vec3 {
     let (z, y, x) = q.to_euler(glam::EulerRot::ZYX);
     let p = Vec3::new(x, y, z);
     let pi = std::f32::consts::PI;

@@ -40,6 +40,7 @@ pub mod helpers_b7c;
 pub mod id_tables;
 pub mod lock_part;
 pub mod motion;
+pub mod anim_map_query;
 pub mod physics;
 pub mod raiden_gates;
 pub mod spine_aim;

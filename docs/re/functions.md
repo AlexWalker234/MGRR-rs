@@ -4319,6 +4319,8 @@ weight fader (`0x00E22F60..`, state `+0x74` / weight `+0x78`, time `+0x7C`, end 
 | `0x00E26760`, `0x00E26780`, `0x00E267A0` | `NodeParallel` slots 13..15: not supported (warning, −1) | |
 | `0x00E267D0`, `0x00E26820`, `0x00E26830` | `NodePlay`: finished (fade state 6, or a stopped non-looping motion); flag 0x40; set the two end callbacks `+0x138` / `+0x13C` | |
 
+Port status (2026-10-19, b13-motion): the track reads, remap, dequantisation table, expression terms and slot clear are in `motion_basics.rs`; the node members 0x00E257F0..0x00E26830 in `motion_node_ops.rs` (slot table at 0x00E25868: 0/1 → +0x10, 2 → +0xC0, 3 → +0x170, 4 → none, 5/6 → +0x220, 7 → +0x2D0, 8 → +0x380). 0x00E23F00 reads channels 7..9 (as the scale read) without defaults. 0x00E259D0 fades out at once when the loop bit and flag 0x10 are both clear. 0x00E24E20 keeps function 4 (0x00FE090A) as a hook.
+
 ### `0x00E26850`–`0x00E2CFE0`: NodePlay, control nodes, motion banks, rotation sampling, curves
 
 **Rotation sampling (`0x00E278A0`, `0x00E28240`):** a bone's rotation channels (tracks 3..5) are not interpolated as
@@ -4413,6 +4415,8 @@ expression, 1 `(`, 2 `)`, 3 bone value, 4 inline float, 5 operator (short), 6 fu
 | `0x00E33C00` | `NodeSequence` / `NodePlay` slot 21: set slot values, forward | |
 | `0x00E33CF0` | free a node under the tree lock (detach, release its id, delete) | |
 
+Port status (2026-10-19, b13-motion): 0x00E2FC30, 0x00E30220, 0x00E30490, 0x00E304B0, 0x00E308C0, 0x00E332B0, 0x00E33B60, 0x00E33C00, 0x00E33CF0 are in `motion_runtime_ops.rs`; 0x00E33350 is `motion_node_ops::BindingSlots::free_all`. 0x00E30220 is partial: the yaw axis and the Z·Y·X·base order are inferred (the matrix operands are lost in the decompile).
+
 ### `0x00E33D50`–`0x00E35C60`: node handles, sequence parameters, camera motion blend, motion owner
 
 Nodes are addressed by handle: 0..15 are the owner's 16 named slots (`+0xC + 16n`); larger handles are
@@ -4440,6 +4444,8 @@ are S32 (kind 0 / 2) or F32 (kind 1).
 | `0x00E35AE0` | free an owner's root node, detach it, free the effect bindings | |
 | `0x00E35B70` | delete every finished child node of a tree under the node lock | |
 | `0x00E35C60` | stop a slot (and recursively the looping parts of slot 0), clear finished nodes' slots, detach a finished root | |
+
+Port status (2026-10-19, b13-motion): 0x00E34CC0, 0x00E35080, 0x00E35190, 0x00E352E0, 0x00E35340, 0x00E35AB0, 0x00E35AE0, 0x00E35C60, 0x00E36D20, 0x00E3E690, 0x00E3E820, 0x00E3FB10 are in `motion_runtime_ops.rs` (engine calls as `PlayHost` / `OwnerSetupHost` / closures).
 
 ### `0x00E35DE0`–`0x00E37EF0`: owner API by handle, NodePlay init, root motion, effect events
 
@@ -4676,23 +4682,23 @@ Havok internals `replaced` (the port uses Rapier).
 
 | Address | Status | What it does |
 |---|---|---|
-| `0x008D7570` | documented | animation map load (empty body in this build; callers `0x00AA91C0`, `0x00A9D130`) |
-| `0x008D7D10` | documented | animation map: entry by id (0x3C-byte entries, `+0` id) or 0 |
-| `0x008D7D70` | documented | animation map: entry's motion slot block (`+8`) by id (~27 callers) |
-| `0x008D7DB0` | documented | animation map: entry flags `+0x10` |
-| `0x008D7DF0` | documented | animation map: entry blend `+0x14` in seconds (frames / 60, −1 kept) |
-| `0x008D7E50` | documented | animation map: entry start `+0x18` in seconds (−1 kept) |
-| `0x008D7EB0` | documented | animation map: entry window start `+0x1C` in seconds |
-| `0x008D7F00` | documented | animation map: entry window length `+0x20` in seconds |
-| `0x008D7F50` | documented | animation map: entry word `+0x24` |
-| `0x008D7F90` | documented | animation map: entry word `+0x28` |
-| `0x008D7FD0` | documented | animation map: entry word `+0x2C` |
-| `0x008D8010` | documented | animation map: entry word `+0x30` |
-| `0x008D8050` | documented | animation map: entry word `+0x34` |
-| `0x009FD040` | documented | does the motion player have a motion for the object's first bone set (`0x00E29F00`) |
+| `0x008D7570` | translated (`player/anim_map_query.rs`) | animation map load (empty body in this build; callers `0x00AA91C0`, `0x00A9D130`) |
+| `0x008D7D10` | translated (`player/anim_map_query.rs`) | animation map: entry by id (0x3C-byte entries, `+0` id) or 0 |
+| `0x008D7D70` | translated (`player/anim_map_query.rs`) | animation map: entry's motion slot block (`+8`) by id (~27 callers) |
+| `0x008D7DB0` | translated (`player/anim_map_query.rs`) | animation map: entry flags `+0x10` |
+| `0x008D7DF0` | translated (`player/anim_map_query.rs`) | animation map: entry blend `+0x14` in seconds (frames / 60, −1 kept) |
+| `0x008D7E50` | translated (`player/anim_map_query.rs`) | animation map: entry start `+0x18` in seconds (−1 kept) |
+| `0x008D7EB0` | translated (`player/anim_map_query.rs`) | animation map: entry window start `+0x1C` in seconds |
+| `0x008D7F00` | translated (`player/anim_map_query.rs`) | animation map: entry window length `+0x20` in seconds |
+| `0x008D7F50` | translated (`player/anim_map_query.rs`) | animation map: entry word `+0x24` |
+| `0x008D7F90` | translated (`player/anim_map_query.rs`) | animation map: entry word `+0x28` |
+| `0x008D7FD0` | translated (`player/anim_map_query.rs`) | animation map: entry word `+0x2C` |
+| `0x008D8010` | translated (`player/anim_map_query.rs`) | animation map: entry word `+0x30` |
+| `0x008D8050` | translated (`player/anim_map_query.rs`) | animation map: entry word `+0x34` |
+| `0x009FD040` | translated (`motion_basics.rs`) | does the motion player have a motion for the object's first bone set (`0x00E29F00`) |
 | `0x00DE21A0` | documented | Euler triple interpolation for motion blending: handles the gimbal case near ±90° pitch (within 0.5°), picks the shorter of the two equivalent triples, slerps in order 5, back to the triple nearest the source |
-| `0x00DE2760` | documented | additive Euler blend: a × b in quaternions, slerped by t, back to a triple near a |
-| `0x00DE2850` | documented | subtractive Euler blend: a × b⁻¹ slerped by t |
+| `0x00DE2760` | partial (`motion_basics.rs`) | additive Euler blend: a × b in quaternions, slerped by t, back to a triple near a |
+| `0x00DE2850` | partial (`motion_basics.rs`) | subtractive Euler blend: a × b⁻¹ slerped by t |
 
 ### Blend nodes (1-D / 2-D / grid / ring, parameters)
 
@@ -5673,7 +5679,7 @@ used by the motion and chain code). Bone id → index uses the WMB three-level t
 | `0x00A047A0` | four buffer handles ctor (3 vertex, 1 index) | replaced |
 | `0x00A04A40` | vertex element descriptor by usage bit (position 1, normal 2, tangent 4, colour 0x30, uv 0x100, blend 0x200, indices 0x10000; table `DAT_0165C500`) | replaced (WMB reader) |
 | `0x00A04E50`, `0x00A04E70` | clear a 7-word block; empty | |
-| `0x00A04F60` | dequantisation table 2^(−15)..2^(17) with negated copies (`DAT_01B7B3A0`) | compressed vertices / motion keys (inferred) |
+| `0x00A04F60` | dequantisation table 2^(−15)..2^(16) with negated copies (`DAT_01B7B3A0`) | compressed vertices / motion keys (inferred) |
 | `0x00A06470`, `0x00A06CD0` | clear a model-part block / a model header block (`+0x38` = 0xFFFF, `+0xDC` = −1) | |
 | `0x00A06520` | atomic decrement with an underflow warning | replaced |
 | `0x00A06DE0` | bone id → bone index (12-bit id, three 4-bit levels; 0xFFF when absent) | |
@@ -5685,6 +5691,8 @@ used by the motion and chain code). Bone id → index uses the WMB three-level t
 | `0x00A07600`, `0x00A07660`, `0x00A07750` | bone array: free; allocate n `cParts` and a pointer table; `cParts` deleting dtor (array form) | |
 | `0x00A07820` | clear the dirty flags 0x30 of a model's bones | |
 | `0x00A07870` | translate a model's bones and root by a vector | |
+
+Port status (2026-10-19, b13-motion): the chain setup 0x00A039E0..0x00A04490 is `chain_setup.rs` (node links as `NodeRef`s; 0x00A04420 / 0x00A04490 take `this` = cloth work, then file and owner; the hit owner goes to `+0xAFC`); the `cParts` / model helpers 0x00A04500..0x00A07870 are `cparts.rs` (0x00A04F60 is 2^(k−15) for k = 0..31).
 
 ### `0x00A07960`–`0x00A0AE50`: model materials, mesh visibility, draw batches
 

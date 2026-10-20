@@ -47,6 +47,10 @@ pub struct AnimUnit {
     pub cancel_start: i32,
     pub cancel_valid: i32,
     pub mirror: bool,
+    /// `YTranslateEaseOff` (record `+0x2C`, `0x008D7FD0`): play flag 0x10000.
+    pub y_translate_ease_off: bool,
+    /// `ZTranslateEaseOff` (record `+0x30`, `0x008D8010`): play flag 0x20000.
+    pub z_translate_ease_off: bool,
     /// `cancelToLanding` (the map record's `[10]`, `FUN_008D7F90`): 0 = a
     /// landing keeps this motion (`LandingStatePl0010_enter`).
     pub cancel_to_landing: bool,
@@ -99,6 +103,8 @@ impl AnimationMap {
                     cancel_start: i("cancelStartFrame", -1),
                     cancel_valid: i("cancelValidFrame", 0),
                     mirror: i("mirror", 0) != 0,
+                    y_translate_ease_off: i("YTranslateEaseOff", 0) != 0,
+                    z_translate_ease_off: i("ZTranslateEaseOff", 0) != 0,
                     cancel_to_landing: i("cancelToLanding", 1) != 0,
                     cancel_to_free_fall: i("cancelToFreeFall", 1) != 0,
                 },
