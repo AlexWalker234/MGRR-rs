@@ -81,6 +81,33 @@ pub fn job_worker(kind: u16, arg: u32) -> JobWorker {
     }
 }
 
+impl JobWorker {
+    /// The function a worker runs for a job `stage` (the worker's own
+    /// `u16` switch; `None`: an unknown stage does nothing). Kind 0 works on
+    /// a cut part (stage 0 `0x00971360`, the part's vertex sides), kind 1 on
+    /// a cluster, kind 3 on a cap mesh's cap work; kind 4 (stage 0 only,
+    /// [`job_worker`]) is `0x00973F30`, the new pieces' boxes
+    /// ([`crate::render_cut::fit_box`]); kind 2 is `0x00A1AA20`
+    /// ([`crate::cap::box_cap`]), which gets the stage itself.
+    /// The stage functions themselves are ported where their rows say.
+    ///
+    /// Original: 0x00A1A8E0 (kind 0), 0x00A1A980 (kind 1), 0x00A1AAA0 (kind 3)
+    pub fn stage_fn(self, stage: u16) -> Option<u32> {
+        let table: &[u32] = match self {
+            JobWorker::K0 => &[0x00971360, 0x00971440, 0x009741E0, 0x00974320, 0x00972D00, 0x009744E0, 0x00974580, 0x00972DA0],
+            JobWorker::K1 => &[0x0097BA90, 0x0097E040, 0x00980C50, 0x00980140, 0x0097E0C0, 0x009803F0, 0x0097E1D0, 0x0097E210],
+            JobWorker::K3 => &[0x00981200, 0x009812B0, 0x0097D450, 0x00981300, 0x00980980, 0x009800F0, 0x0097D4C0],
+            JobWorker::BoxCap => &[0x00A1AA20],
+            JobWorker::K4 => &[0x00973F30],
+            JobWorker::None => &[],
+        };
+        match self {
+            JobWorker::BoxCap | JobWorker::K4 => table.first().copied(),
+            _ => table.get(stage as usize).copied(),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -101,5 +128,15 @@ mod tests {
         assert_eq!(job_worker(4, 0x1_0000), JobWorker::K4);
         assert_eq!(job_worker(4, 1), JobWorker::None);
         assert_eq!(job_worker(9, 0), JobWorker::None);
+    }
+
+    #[test]
+    fn worker_stages() {
+        assert_eq!(JobWorker::K0.stage_fn(0), Some(0x00971360));
+        assert_eq!(JobWorker::K1.stage_fn(7), Some(0x0097E210));
+        assert_eq!(JobWorker::K3.stage_fn(6), Some(0x0097D4C0));
+        assert_eq!(JobWorker::K3.stage_fn(7), None);
+        assert_eq!(JobWorker::K4.stage_fn(5), Some(0x00973F30));
+        assert_eq!(JobWorker::None.stage_fn(0), None);
     }
 }

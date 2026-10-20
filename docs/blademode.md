@@ -566,6 +566,21 @@ The cut job (`0x00A1CD90`) runs 22 stages over jobs of four kinds (`0x00A1AB40`)
 parts (0x80-byte records, collision), cut clusters (0x98-byte records, render), per-box
 caps and the render cap meshes.
 
+Render-cut set-up (traced 2026-10-19, `mgrr_cut::render_cut`): `0x00A1B2B0` folds each
+box state into its cut group (`0x00971FC0`: unset takes the box's, a different one makes
+2), abandons the cut when no group is in state 2, then sets up each cap mesh
+(`0x00981360`: one 0xB0 record per view set when its group is in state 2) and each
+cluster (`0x00980A70`: state from its cap mesh's render cut; in state 2 every index less
+the vertex start must lie in the vertex run, as for parts in `0x009740F0`), then sends
+entity signal 0xE (0) and 0x11 (1/12) and `0x00E5CA80(obj, 9.0)`. Failures notify the
+cutter when request `+0xE4` is set and the class is 0x2xxxx but not 0x20180. Workers of
+`0x00A1AB40`: kind 0 `0x00A1A8E0` (8 part stages), kind 1 `0x00A1A980` (8 cluster
+stages), kind 3 `0x00A1AAA0` (7 cap-mesh stages), kind 4 `0x00973F30` (box fit
+`0x00A0E000` of each new piece: axes from `0x00A05210` / `0x00A055D0`, not traced).
+`0x00A1BAF0` spawns `CutParts` (owner `+0x360`) then `CutModel`; parts need a model id
+and an unblocked request. `0x009FD240` sets the object's `+0x364` 0x400000 unless
+`+0x4A0` bit 3 (the creation descriptor's word, `0x00A005F0`; only reader of bit 3).
+
 ## Slicing (`mgrr-cut`, follows the exe's MeshCut)
 
 `slice(mesh, plane, opts) -> SliceResult { above, below, loops, cap_triangles,

@@ -35,6 +35,7 @@ pub mod ctrl;
 pub mod cutter;
 pub mod jobs;
 pub mod permit;
+pub mod render_cut;
 pub mod wmb;
 
 use glam::{Mat4, Vec2, Vec3, Vec4};

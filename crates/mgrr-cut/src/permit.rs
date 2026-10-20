@@ -58,6 +58,31 @@ impl CutPermit {
     /// off 0, both allow words 1.
     pub const CREATED: CutPermit = CutPermit { cut_off: 0, allow: [1, 1] };
 
+    /// The object's `+0x364` bit 0x400000 once `0x009FD240` created its cut
+    /// control: set, except when the object's `+0x4A0` has bit 3 (8). That
+    /// word is the creation descriptor's (`0x00A80E70` → `0x00A005F0`
+    /// copies it); `0x009FD240` is its only bit-3 reader in the exe.
+    ///
+    /// Original: 0x009FD240
+    pub fn created_draw_flag(w4a0: u32) -> bool {
+        w4a0 & 8 == 0
+    }
+
+    /// Does `0x009FD240` create a cut control: none yet, model data
+    /// (`+0x330`) present, the object's `+0x4C0` bit 1 clear, the model
+    /// data's cut flag (`+0xD8`, cut data present) set, and, for a piece
+    /// (cut depth `+0xCC` > 0), a radius (`0x00A13390`) of at least
+    /// [`crate::wmb::MIN_CUT_RADIUS`]. A `false` here is still success
+    /// (returns 1); only a failed creation (`0x00A1BEF0`) returns 0.
+    ///
+    /// Original: 0x009FD240
+    pub fn creates_control(has_ctrl: bool, has_data: bool, flags_4c0: u32, data_cut_flag: bool, cut_depth: i32, radius: impl FnOnce() -> f32) -> bool {
+        if has_ctrl || !has_data || flags_4c0 & 2 != 0 || !data_cut_flag {
+            return false;
+        }
+        !(cut_depth > 0 && radius() < crate::wmb::MIN_CUT_RADIUS)
+    }
+
     /// Write the cut-off word; returns the object's `+0x364` bit 0x400000
     /// afterwards (set while the word is 0). The exe writes the owner's
     /// cut control when the object has an owner (`0x00AC89D0`).
@@ -157,6 +182,18 @@ mod tests {
         assert!(!p.permits(&PermitContext::IDLE, Selector::A, 0, false));
         assert!(p.set_cut_off(0));
         assert!(p.permits(&PermitContext::IDLE, Selector::A, 0, false));
+    }
+
+    #[test]
+    fn creation_gate_and_draw_flag() {
+        assert!(CutPermit::created_draw_flag(0));
+        assert!(!CutPermit::created_draw_flag(8));
+        assert!(CutPermit::creates_control(false, true, 0, true, 0, || 0.0));
+        assert!(!CutPermit::creates_control(true, true, 0, true, 0, || 1.0));
+        assert!(!CutPermit::creates_control(false, true, 2, true, 0, || 1.0));
+        assert!(!CutPermit::creates_control(false, true, 0, false, 0, || 1.0));
+        assert!(!CutPermit::creates_control(false, true, 0, true, 1, || 0.05));
+        assert!(CutPermit::creates_control(false, true, 0, true, 1, || 0.1));
     }
 
     #[test]

@@ -176,6 +176,11 @@ pub struct CuttableInstance {
     /// The cut control's gate words (`+0x370` words 0..2, `mgrr_cut::permit`):
     /// as `0x009FD240` leaves them; `DRInfo` `CUTOFF` sets the cut-off word.
     pub permit: mgrr_cut::permit::CutPermit,
+    /// The object's `+0x364` bit 0x400000 (the cuttable draw pass the mesh
+    /// pass selection `0x00A18040` reads): set at the cut control's creation
+    /// unless `+0x4A0` bit 3 (`CutPermit::created_draw_flag`), cleared by
+    /// `CUTOFF`. Not read by this renderer yet.
+    pub draw_flag: bool,
     /// The `DRInfo` damage state (`0x0092B680` / `0x0092BCD0`).
     pub work: DamageWork,
     /// Per `DRInfo` level, the draws (children of `entity`) of its
@@ -294,7 +299,13 @@ pub fn load_cuttables(vfs: &mgrr_vfs::Vfs, stage: &StageInfo, hide: &mut Vec<(En
         let bounds = model.mesh.bounds().map(|b| world_bounds(b, inst.transform)).unwrap_or((Vec3::ZERO, Vec3::ZERO));
         let boxes = model.world_boxes(inst.transform);
         let work = DamageWork::new(&model.damage);
-        out.instances.push(CuttableInstance { model, index: index as u32, entity: inst.entity, transform: inst.transform, bounds, boxes, cut: false, permit: mgrr_cut::permit::CutPermit::CREATED, work, level_draws });
+        out.instances.push(CuttableInstance { model, index: index as u32, entity: inst.entity, transform: inst.transform, bounds, boxes, cut: false, permit: mgrr_cut::permit::CutPermit::CREATED,
+            // inferred: stage objects' `+0x4A0` (the creation descriptor's
+            // word, 0x00A005F0) has bit 3 clear; its value is not traced.
+            draw_flag: mgrr_cut::permit::CutPermit::created_draw_flag(0),
+            work,
+            level_draws,
+        });
     }
     info!("cuttable objects: {} of {} placed", out.instances.len(), stage.object_instances.len());
     out
@@ -330,5 +341,25 @@ mod tests {
         assert_eq!(d.levels[0].sound.as_deref(), Some("core_se_brk_tree_m"));
         assert_eq!(d.levels[1].command, "CUTOFF");
         assert_eq!(d.later_meshes().collect::<Vec<_>>(), vec!["miki_02"]);
+    }
+
+    /// Which palm `DRInfo` levels carry `CUTOFF` (the cut permission gate,
+    /// `0x0092AEB0`): level 1 of both bm00b3 and bm00bb (5 levels each).
+    #[test]
+    #[ignore]
+    fn palm_drinfo_cutoff_levels() {
+        let vfs = mgrr_vfs::Vfs::open_default().expect("MGR:R install not found (set MGRR_GAME_DIR)");
+        for id in ["bm00b3", "bm00bb"] {
+            let bytes = vfs.read(&format!("bm/{id}.dat")).unwrap();
+            let dat = Dat::parse(&bytes).unwrap();
+            let Some(raw) = dat.get(&format!("{id}_DRInfo.bxm")) else {
+                println!("{id}: no DRInfo");
+                continue;
+            };
+            let d = DamageInfo::parse(raw).unwrap();
+            let cut: Vec<usize> = d.levels.iter().enumerate().filter(|(_, l)| l.command.contains("CUTOFF")).map(|(i, _)| i).collect();
+            println!("{id}: {} levels, commands {:?}, CUTOFF at {:?}", d.levels.len(), d.levels.iter().map(|l| l.command.as_str()).collect::<Vec<_>>(), cut);
+            assert_eq!(cut, vec![1]);
+        }
     }
 }

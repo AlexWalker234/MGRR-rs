@@ -461,6 +461,7 @@ fn object_damage(
         // permission `0x00A1B020` refuses every later cut of the object.
         if inst.work.cut_off {
             inst.permit.cut_off_command();
+            inst.draw_flag = false;
         }
         let centre = (inst.bounds.0 + inst.bounds.1) * 0.5;
         let child = |di: usize| children.get(inst.entity).ok().and_then(|c| c.get(di).copied());

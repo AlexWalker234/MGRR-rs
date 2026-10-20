@@ -408,7 +408,20 @@ pub fn evaluate(s: &BoxStates, c: &EvalContext) -> PieceEval {
 /// `0x00ACF1D0`: the piece that goes on as the enemy — the body piece with
 /// the most present boxes (the last of equals); `None`: no body piece.
 pub fn main_piece(evals: &[PieceEval], states: &[BoxStates]) -> Option<usize> {
+    // inferred: the record `+0x20` (filled by the class's vfunc +0x33C /
+    // +0x338, not traced) is −1 for every piece, so its override is idle.
+    main_piece_with(evals, states, |_| -1)
+}
+
+/// [`main_piece`] with the records' `+0x20` words (`priority(k)`). The exe
+/// keeps one running value that starts at −1: a body piece whose `+0x20`
+/// is below it stores *its index* there (so later pieces compare their
+/// `+0x20` with an index), and a stored index wins over the box count.
+///
+/// Original: 0x00ACF1D0
+pub fn main_piece_with(evals: &[PieceEval], states: &[BoxStates], priority: impl Fn(usize) -> i32) -> Option<usize> {
     let mut best: Option<(usize, i32)> = None;
+    let mut forced = -1i32;
     for (k, (e, s)) in evals.iter().zip(states).enumerate() {
         if e.class != PieceClass::Body {
             continue;
@@ -417,8 +430,60 @@ pub fn main_piece(evals: &[PieceEval], states: &[BoxStates]) -> Option<usize> {
         if best.is_none_or(|b| n >= b.1) {
             best = Some((k, n));
         }
+        if priority(k) < forced {
+            forced = k as i32;
+        }
+    }
+    if forced != -1 {
+        return Some(forced as usize);
     }
     best.map(|b| b.0)
+}
+
+/// One piece's output words of `0x00ACF1D0` (12 bytes per piece).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PieceOut {
+    /// Word 0: the class the piece goes on as.
+    pub class: u32,
+    /// Word 1: the enemy's own id (`+0x4B0`) on a non-main body piece with
+    /// an owner.
+    pub parent_id: Option<u32>,
+    /// Word 2: 1 on the main piece with an owner.
+    pub main: bool,
+}
+
+/// The class word given to a body piece without an owner.
+pub const PIECE_CLASS_NO_OWNER: u32 = 0x42000;
+
+/// The pieces' output words. `piece_class[k]`: record `+0x18` (the piece's
+/// class; the body's equals the enemy's `+0x4B4`); `owner_class`: the
+/// class (`+0x4B4`) of the enemy's owner object (handle → `0x00A81330`
+/// → `0x00A7C8A0`, cast to the owner type `DAT_01BE9CA0`, as `0x00AC89D0`),
+/// `None` without one. Returns the words and the main piece, which becomes
+/// `None` (then `0x009FDDE0` runs) when the main body piece has no owner.
+///
+/// Original: 0x00ACF1D0 (output loop)
+pub fn piece_outputs(piece_class: &[u32], own_class: u32, own_id: u32, main: Option<usize>, owner_class: Option<u32>) -> (Vec<PieceOut>, Option<usize>) {
+    let mut main_out = main;
+    let out = piece_class
+        .iter()
+        .enumerate()
+        .map(|(k, &c)| {
+            if c != own_class {
+                return PieceOut { class: c, parent_id: None, main: false };
+            }
+            match (main == Some(k), owner_class) {
+                (true, Some(oc)) => PieceOut { class: oc, parent_id: None, main: true },
+                (true, None) => {
+                    main_out = None;
+                    PieceOut { class: PIECE_CLASS_NO_OWNER, parent_id: None, main: false }
+                }
+                (false, Some(oc)) => PieceOut { class: oc, parent_id: Some(own_id), main: false },
+                (false, None) => PieceOut { class: PIECE_CLASS_NO_OWNER, parent_id: None, main: false },
+            }
+        })
+        .collect();
+    (out, main_out)
 }
 
 /// What the soldier does for its piece's kind (`0x00B4C530`).
@@ -530,6 +595,27 @@ mod tests {
         let s = with(&w, &[14], &[]);
         assert_eq!(evaluate(&s, &ctx()).kind, 0x1E);
         assert_eq!(evaluate(&s, &ctx()).class, PieceClass::Body);
+    }
+
+    #[test]
+    fn main_piece_priority_quirk_and_outputs() {
+        let body = with(&BoxStates::whole(&info()), &[14, 2], &[3, 4]);
+        let e = evaluate(&body, &ctx());
+        assert_eq!(e.class, PieceClass::Body);
+        let evals = [e, e, e];
+        let states = [body, body, body];
+        assert_eq!(main_piece_with(&evals, &states, |_| -1), Some(2));
+        // Piece 0's −5 < −1 stores index 0; piece 1's 3 is not below 0,
+        // piece 2's −1 is: index 2.
+        assert_eq!(main_piece_with(&evals, &states, |k| [-5, 3, -1][k]), Some(2));
+        assert_eq!(main_piece_with(&evals, &states, |k| [-5, 3, 4][k]), Some(0));
+        let (o, m) = piece_outputs(&[0x20010, 0x20010, 7], 0x20010, 9, Some(0), None);
+        assert_eq!(m, None);
+        assert_eq!(o[0].class, PIECE_CLASS_NO_OWNER);
+        assert_eq!(o[2], PieceOut { class: 7, parent_id: None, main: false });
+        let (o, m) = piece_outputs(&[0x20010, 0x20010], 0x20010, 9, Some(1), Some(0x20020));
+        assert_eq!(m, Some(1));
+        assert_eq!(o, vec![PieceOut { class: 0x20020, parent_id: Some(9), main: false }, PieceOut { class: 0x20020, parent_id: None, main: true }]);
     }
 
     #[test]
