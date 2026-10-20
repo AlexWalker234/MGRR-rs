@@ -6267,7 +6267,7 @@ Ported from the `b13_ui` group (117 rows; 65 translated, 16 partial, 22 replaced
   records (button codes 1/2/3/4 → 1/2/4/3), the hit list, the hit-node registration, the HUD part
   layout loads (`hud0060`, `hud0044`, `hud0523`, `hud0517/0516/0511`, `hud0512` or prologue package 4
   layout 1), the prim shader constants per draw mode (modes 1/3/4 white; screen colour
-  `DAT_01DC2050..5C` unless blend 2; mode 9 grid uses the fade colour) and the shader-set override of
+  `DAT_01DC2050..5C` unless blend 2; mode 9 grid then also × the fade colour `DAT_01DC2020..2C` for every blend unless `DAT_01BEA060 & 0x80`, corrected 2026-10-20) and the shader-set override of
   `0x00CCBA80` (blend 3 → 1, 4 → 2 unless mode 6/8, 5 → 3, 6 → 4).
 - `crates/mgrr-game/src/ui/radar_ctrl.rs`: lock-part marker setters, active-part copy, objective table
   reset, `cRadarMap` ctor defaults and shown setter, icon part ctors / resets, the radar-map build gate,

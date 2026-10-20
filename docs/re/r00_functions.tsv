@@ -2894,9 +2894,9 @@
 0x00A200A0	translated	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980) [render/gfx_sys.rs, mgrr-stage light.rs]
 0x00A201F0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A202B0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A20440	partial	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A20440	partial	render motion blur / velocity passes (render/motion_blur.rs; checked vs dump 2026-10-20: direction-quad gate, quad states, 0x100 fallback set); GPU passes not drawn: output only reaches effect texture 0xFD, unused in R-00 (docs/re/shaders.md)
 0x00A205F0	documented	render HDAO draw (unreachable on PC: DAT_01BE5550 never set)
-0x00A208E0	partial	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A208E0	partial	render motion blur / velocity passes (render/motion_blur.rs; checked vs dump 2026-10-20: direction-quad gate, quad states, 0x100 fallback set); GPU passes not drawn: output only reaches effect texture 0xFD, unused in R-00 (docs/re/shaders.md)
 0x00A20B10	partial	Post chain: final pass (render::filter final_pass_noise, noise_time 0x00A28830 part); missing: event mode 3 time (no movies), channel-3 speed = world rate inferred
 0x00A21070	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A21100	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -2906,7 +2906,7 @@
 0x00A21780	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A21830	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A21920	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A22620	partial	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A22620	partial	render motion blur / velocity passes (render/motion_blur.rs; checked vs dump 2026-10-20: direction-quad gate, quad states, 0x100 fallback set); GPU passes not drawn: output only reaches effect texture 0xFD, unused in R-00 (docs/re/shaders.md)
 0x00A26B90	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A26BB0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A27FE0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -2939,9 +2939,9 @@
 0x00A2E730	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A2EAF0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A2EB50	translated	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
-0x00A2EBE0	partial	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
-0x00A2EC40	partial	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
-0x00A2F0C0	partial	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A2EBE0	partial	render motion blur / velocity passes (render/motion_blur.rs; checked vs dump 2026-10-20: direction-quad gate, quad states, 0x100 fallback set); GPU passes not drawn: output only reaches effect texture 0xFD, unused in R-00 (docs/re/shaders.md)
+0x00A2EC40	partial	render motion blur / velocity passes (render/motion_blur.rs; checked vs dump 2026-10-20: direction-quad gate, quad states, 0x100 fallback set); GPU passes not drawn: output only reaches effect texture 0xFD, unused in R-00 (docs/re/shaders.md)
+0x00A2F0C0	partial	render motion blur / velocity passes (render/motion_blur.rs; checked vs dump 2026-10-20: direction-quad gate, quad states, 0x100 fallback set); GPU passes not drawn: output only reaches effect texture 0xFD, unused in R-00 (docs/re/shaders.md)
 0x00A2F0D0	documented	render phase-0x340 depth filter pass (not R-00)
 0x00A2F510	translated	Engine: filter exposure luminance pass (filter03 into the 8x8 ring)
 0x00A2F820	partial	render motion blur pass (no caller on PC)
@@ -6934,17 +6934,17 @@
 0x00CCAB60	translated	Small functions: shared default virtuals
 0x00CCAB70	replaced	UI / HUD (destructor: Drop)
 0x00CCABB0	translated	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
-0x00CCACA0	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup): colour / uv / grid constants ported; not yet fed into ui/render.rs; D3D9 shader + sampler binds replaced by wgpu
-0x00CCADE0	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup): colour / uv / grid constants ported; not yet fed into ui/render.rs; D3D9 shader + sampler binds replaced by wgpu
-0x00CCAF10	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup): colour / uv / grid constants ported; not yet fed into ui/render.rs; D3D9 shader + sampler binds replaced by wgpu
-0x00CCB030	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup): colour / uv / grid constants ported; not yet fed into ui/render.rs; D3D9 shader + sampler binds replaced by wgpu
-0x00CCB150	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup): colour / uv / grid constants ported; not yet fed into ui/render.rs; D3D9 shader + sampler binds replaced by wgpu
-0x00CCB270	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup): colour / uv / grid constants ported; not yet fed into ui/render.rs; D3D9 shader + sampler binds replaced by wgpu
-0x00CCB410	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup): colour / uv / grid constants ported; not yet fed into ui/render.rs; D3D9 shader + sampler binds replaced by wgpu
-0x00CCB5C0	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup): colour / uv / grid constants ported; not yet fed into ui/render.rs; D3D9 shader + sampler binds replaced by wgpu
-0x00CCB700	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup): colour / uv / grid constants ported; not yet fed into ui/render.rs; D3D9 shader + sampler binds replaced by wgpu
-0x00CCB840	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup): colour / uv / grid constants ported; not yet fed into ui/render.rs; D3D9 shader + sampler binds replaced by wgpu
-0x00CCBA80	partial	cUIPrimWork draw (ui/ui_ctrl.rs draw_shader_mode): shader-set choice ported; mask render targets / stencil / blend states are the wgpu pass's
+0x00CCACA0	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup; mode 9 = screen x fade colour for every blend, fixed 2026-10-20; PRIM_SHADER_SETS): constants ported but not fed into ui/render.rs (vertex colour used): screen colour DAT_01DC2050 = UI manager 0x01DC2010 +0x40, no writer found; modes 1-4 .pso not traced; D3D9 binds replaced by wgpu (docs/re/shaders.md)
+0x00CCADE0	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup; mode 9 = screen x fade colour for every blend, fixed 2026-10-20; PRIM_SHADER_SETS): constants ported but not fed into ui/render.rs (vertex colour used): screen colour DAT_01DC2050 = UI manager 0x01DC2010 +0x40, no writer found; modes 1-4 .pso not traced; D3D9 binds replaced by wgpu (docs/re/shaders.md)
+0x00CCAF10	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup; mode 9 = screen x fade colour for every blend, fixed 2026-10-20; PRIM_SHADER_SETS): constants ported but not fed into ui/render.rs (vertex colour used): screen colour DAT_01DC2050 = UI manager 0x01DC2010 +0x40, no writer found; modes 1-4 .pso not traced; D3D9 binds replaced by wgpu (docs/re/shaders.md)
+0x00CCB030	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup; mode 9 = screen x fade colour for every blend, fixed 2026-10-20; PRIM_SHADER_SETS): constants ported but not fed into ui/render.rs (vertex colour used): screen colour DAT_01DC2050 = UI manager 0x01DC2010 +0x40, no writer found; modes 1-4 .pso not traced; D3D9 binds replaced by wgpu (docs/re/shaders.md)
+0x00CCB150	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup; mode 9 = screen x fade colour for every blend, fixed 2026-10-20; PRIM_SHADER_SETS): constants ported but not fed into ui/render.rs (vertex colour used): screen colour DAT_01DC2050 = UI manager 0x01DC2010 +0x40, no writer found; modes 1-4 .pso not traced; D3D9 binds replaced by wgpu (docs/re/shaders.md)
+0x00CCB270	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup; mode 9 = screen x fade colour for every blend, fixed 2026-10-20; PRIM_SHADER_SETS): constants ported but not fed into ui/render.rs (vertex colour used): screen colour DAT_01DC2050 = UI manager 0x01DC2010 +0x40, no writer found; modes 1-4 .pso not traced; D3D9 binds replaced by wgpu (docs/re/shaders.md)
+0x00CCB410	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup; mode 9 = screen x fade colour for every blend, fixed 2026-10-20; PRIM_SHADER_SETS): constants ported but not fed into ui/render.rs (vertex colour used): screen colour DAT_01DC2050 = UI manager 0x01DC2010 +0x40, no writer found; modes 1-4 .pso not traced; D3D9 binds replaced by wgpu (docs/re/shaders.md)
+0x00CCB5C0	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup; mode 9 = screen x fade colour for every blend, fixed 2026-10-20; PRIM_SHADER_SETS): constants ported but not fed into ui/render.rs (vertex colour used): screen colour DAT_01DC2050 = UI manager 0x01DC2010 +0x40, no writer found; modes 1-4 .pso not traced; D3D9 binds replaced by wgpu (docs/re/shaders.md)
+0x00CCB700	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup; mode 9 = screen x fade colour for every blend, fixed 2026-10-20; PRIM_SHADER_SETS): constants ported but not fed into ui/render.rs (vertex colour used): screen colour DAT_01DC2050 = UI manager 0x01DC2010 +0x40, no writer found; modes 1-4 .pso not traced; D3D9 binds replaced by wgpu (docs/re/shaders.md)
+0x00CCB840	partial	UI prim shader setups (ui/ui_ctrl.rs shader_setup; mode 9 = screen x fade colour for every blend, fixed 2026-10-20; PRIM_SHADER_SETS): constants ported but not fed into ui/render.rs (vertex colour used): screen colour DAT_01DC2050 = UI manager 0x01DC2010 +0x40, no writer found; modes 1-4 .pso not traced; D3D9 binds replaced by wgpu (docs/re/shaders.md)
+0x00CCBA80	partial	cUIPrimWork draw (ui/ui_ctrl.rs prim_states + draw_shader_mode: target, clears, colour/alpha blend, shader override, scissor; colour blend live in ui/render.rs); missing: mask-target draws (01B83BDC / 01BE0BB0), alpha op (canvas keeps dest alpha, DEVIATION), 0x00F9DA90 / 0x00F9DB30 meaning, view/world uploads
 0x00CCDDA0	translated	UI / HUD: cUICtrl, UI hit areas, HUD layout loads (ui/ui_ctrl.rs)
 0x00CCE3D0	translated	UI / HUD: cUICtrl, UI hit areas, HUD layout loads (ui/ui_ctrl.rs)
 0x00CCE830	translated	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
