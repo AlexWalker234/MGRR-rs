@@ -796,7 +796,7 @@ impl Gekko {
     /// `+0xE68` 0x2000 (set by the parry kind `0xBE`) is not modelled.
     fn think_kick(&mut self, input: &TickIn, out: &mut TickOut) {
         let Some(frame) = self.motion.cur.as_ref().map(|t| t.frame) else { return };
-        if self.step < 2 || input.target.dist2 >= 64.0 || !rules::crossed(self.prev_frame, frame, 45.0) {
+        if self.step < 3 || input.target.dist2 >= 64.0 || !rules::crossed(self.prev_frame, frame, 45.0) {
             return;
         }
         let roll = self.rng.int(0, 50) as u32;
@@ -994,7 +994,7 @@ impl Gekko {
                     self.turn(0.03, 0.1 * DEG, 5.0 * DEG);
                 }
             }
-            action::KICK => self.two_part(0x5A, 0x5B, 0.03),
+            action::KICK => self.kick_body(dt, 0x5A, 0x5B, 1.0 / 12.0, 0.03, 0.0),
             action::KICK_NEXT | action::KICK_WAIT => self.two_part(0x63, 0x64, 0.07),
             action::NOTICE => {
                 // `0x00B6ADF0`.
@@ -1005,9 +1005,9 @@ impl Gekko {
                     self.request(action::WAIT, 0);
                 }
             }
-            action::KICK_FORWARD => self.two_part(0x76, 0x77, 0.1),
+            action::KICK_FORWARD => self.kick_body(dt, 0x76, 0x77, 1.0 / 60.0, 0.1, 0.0),
             action::STOMP => self.two_part(0x67, 0x68, 0.1),
-            action::KICK_BACK => self.two_part(0x6F, 0x70, 0.03),
+            action::KICK_BACK => self.kick_body(dt, 0x6F, 0x70, 1.0 / 12.0, 0.03, std::f32::consts::PI),
             action::STOMP_STUCK => self.stomp_stuck(),
             action::COMBO => self.combo(input),
             action::JUMP_SLAM => self.jump_slam(input, out),
@@ -1378,6 +1378,46 @@ impl Gekko {
         }
         if self.flag(0) {
             self.turn(rate, 0.1 * DEG, 5.0 * DEG);
+        }
+    }
+
+    /// Original: 0x00B63890 / 0x00B63C30 / 0x00B643B0 (exec 0x50000 /
+    /// 0x50002 / 0x50005): `+0xE68` 0x20000000 and `+0xDB4` 2 each frame,
+    /// each unit with the 90-frame timer, the second unit's blend
+    /// `blend2`, and the turn on motion flag 0 aimed `offset` off the
+    /// target (π: the back kick turns its back to it). `0x00A8D280()` at
+    /// the first unit is not ported.
+    fn kick_body(&mut self, dt: f32, first: u32, second: u32, blend2: f32, rate: f32, offset: f32) {
+        self.e68 |= 0x2000_0000;
+        self.db4 |= 2;
+        match self.step {
+            0 => {
+                self.play_mirrored(first, 1.0 / 12.0, self.mirror);
+                self.timer = 90.0;
+                self.step = 1;
+            }
+            1 if self.finished() => self.step = 2,
+            2 => {
+                self.play_mirrored(second, blend2, self.mirror);
+                self.timer = 90.0;
+                self.step = 3;
+            }
+            3 if self.finished() => {
+                self.set_wait();
+                self.attack_cooldown = self.attack_interval * 60.0;
+            }
+            _ => {}
+        }
+        if self.timer > 0.0 {
+            self.timer -= dt;
+        }
+        if self.flag(0) {
+            if let Some(p) = self.face {
+                let d = p - self.body.pos;
+                if d.x * d.x + d.z * d.z > 1e-6 {
+                    self.yaw = turn_toward(self.yaw, wrap(d.x.atan2(d.z) + offset), rate, 5.0 * DEG, 0.1 * DEG);
+                }
+            }
         }
     }
 

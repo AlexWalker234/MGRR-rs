@@ -4879,12 +4879,12 @@
 0x00B63440	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B634D0	replaced	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B63500	translated	
-0x00B63890	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B63890	partial	Em0030 (Gekko): kick_body (mirror, blends, π turn, +0xE68/+0xDB4, timer); 0x00A8D280() not ported
 0x00B63A60	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B63C30	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B63C30	partial	Em0030 (Gekko): kick_body (mirror, blends, π turn, +0xE68/+0xDB4, timer); 0x00A8D280() not ported
 0x00B63E00	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64060	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B643B0	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B643B0	partial	Em0030 (Gekko): kick_body (mirror, blends, π turn, +0xE68/+0xDB4, timer); 0x00A8D280() not ported
 0x00B64580	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64880	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64930	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
