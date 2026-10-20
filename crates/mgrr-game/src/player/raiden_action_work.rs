@@ -22,6 +22,16 @@ pub const GRAB_REACH: f32 = 2.25;
 pub const GRAB_REACH_3E: f32 = 6.25;
 pub const GRAB_HEIGHT_K: f32 = 1.2;
 
+/// Original: 0x00B8A4C0 (`Pl0010` vtable `+0x3EC`: the free run allowed) -- none of
+/// `DAT_01BEA090` `0x10` / `0x1000000` / `0x4000`, `+0x3860` and `+0x25B8` clear, and
+/// either the run held (`+0x40CC`) or the free run not left (`+0x5080` = 0).
+pub fn free_run_allowed(f090: u32, f3860: u32, f25b8: i32, run_held: bool, f5080: u32) -> bool {
+    if f090 & (0x10 | 0x0100_0000 | 0x4000) != 0 || f3860 != 0 || f25b8 != 0 {
+        return false;
+    }
+    run_held || f5080 == 0
+}
+
 /// The `Pl0000` words of the action inputs and helpers.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct InputWork {
@@ -40,7 +50,10 @@ pub struct InputWork {
     pub f4170: u32,
     /// `+0x4198` (0.25 after the free-run jump).
     pub f4198: f32,
+    /// `+0x41E0`: a ground record exists (the free-run analyzer `0x00B95720`).
     pub f41e0: u32,
+    /// `+0x5084`: the `0x00B7E410` fallback (only written 0, by `0x00C02660`).
+    pub f5084: u32,
     pub f5088: u32,
     pub f508c: u32,
     pub f5080: u32,
@@ -178,9 +191,6 @@ pub trait InputsEngine {
     /// `0x00B8A620`.
     fn b8a620(&mut self) {}
     fn b80980(&mut self) -> bool {
-        false
-    }
-    fn b7e410(&mut self) -> bool {
         false
     }
     fn b86a90(&mut self) -> bool {
@@ -514,6 +524,7 @@ impl RaidenWork {
         }
         e.a91ca0();
         if e.c4fd00() {
+            e.b8a620();
             e.set_action(6);
             return;
         }
@@ -548,7 +559,7 @@ impl RaidenWork {
             e.b8a620();
             return;
         }
-        if e.b7e410() && iw.f5088 == 0 && e.b86a90() {
+        if super::vitals::jump_pressed(iw.f41e0 != 0, pressed, m.strong, iw.f5084 != 0) && iw.f5088 == 0 && e.b86a90() {
             e.set_action(0x5E);
             e.b8a620();
             return;
@@ -1198,6 +1209,35 @@ mod tests {
         let mut e = E { blade_ok: true, ..Default::default() };
         w.action_input_c0a340(&GameFlags::default(), &mut e);
         assert!(e.log.is_empty());
+    }
+
+    #[test]
+    fn free_run_allowed_b8a4c0() {
+        assert!(free_run_allowed(0, 0, 0, false, 0));
+        assert!(!free_run_allowed(0, 0, 0, false, 1));
+        assert!(free_run_allowed(0, 0, 0, true, 1));
+        for f in [0x10, 0x0100_0000, 0x4000] {
+            assert!(!free_run_allowed(f, 0, 0, true, 0));
+        }
+        assert!(!free_run_allowed(0, 1, 0, true, 0));
+        assert!(!free_run_allowed(0, 0, 1, true, 0));
+    }
+
+    #[test]
+    fn free_run_ground_presses() {
+        // On the ground (`+0x41E0`) neither the light (`0x5B`) nor `0x00B7E410`'s
+        // strong press (`0x5E`) is taken; in the air the strong press is.
+        let mut w = RaidenWork::default();
+        w.pad.masks.strong = 2;
+        w.pad.masks.light = 4;
+        w.pad.block.pressed = 6;
+        w.inputs.f41e0 = 1;
+        let mut e = E::default();
+        w.free_run_input(&mut e);
+        assert!(!e.log.iter().any(|l| l == "act 0x5b" || l == "act 0x5e"));
+        w.inputs.f41e0 = 0;
+        w.pad.block.pressed = 2;
+        assert!(super::super::vitals::jump_pressed(false, 2, 2, false));
     }
 
     #[test]

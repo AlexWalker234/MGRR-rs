@@ -5095,7 +5095,7 @@
 0x00B7E1D0	replaced	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E1F0	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7E200	translated	Raiden vitals / air helpers (player/vitals.rs)
-0x00B7E410	partial	Raiden vitals helpers (vitals.rs; pure fn; its caller is the skill-0x2000 branch of 0x00C07A90 / actions 0x38..0x3A, not the jump)
+0x00B7E410	translated	Raiden: jump/strong pressed (vitals::jump_pressed; live in the free-run input 0x00C07A90)
 0x00B7E4C0	translated	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E4F0	translated	Raiden vitals / air helpers (vitals.rs; wired: Sliding post, UnevenCliff slot 6)
 0x00B7E530	translated	Raiden vitals / air helpers (vitals.rs; wired: Sliding post, UnevenCliff slot 6)
@@ -5562,7 +5562,7 @@
 0x00B8A040	partial	raiden: Blade Mode exit → resume action (+0x3EC: the fall 0xB in the air)
 0x00B8A140	partial	raiden: leave Blade Mode
 0x00B8A1D0	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
-0x00B8A4C0	partial	raiden: free-run allowed
+0x00B8A4C0	partial	raiden: free-run allowed (raiden_action_work::free_run_allowed; live in the free-run input; other inputs' tail still the inferred run-held test; +0x3860 not modelled)
 0x00B8A510	partial	raiden: enter free-run mode (action 0x47)
 0x00B8A620	translated	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8A670	partial	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
@@ -5858,7 +5858,7 @@
 0x00BAB090	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BAB230	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAB310	partial	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BAB440	partial	raiden: IdleStatePl0010 enter (unit 5 / 4 by +0xB74; the 0x44 case not)
+0x00BAB440	partial	raiden: IdleStatePl0010 enter (unit 5 / 4 by +0xB74; not: state +0x2C == 0x44 (the Zangeki id) -> unit 6 and +0x30 = 1 -- the writer of state +0x2C not traced; the 0x00BAB310 unit when >= 0 (+0x34); +0x5080 = 1; DAT_01BEA090 bit 31 stops layers 5 / 4)
 0x00BAB570	translated	raiden: Idle update: sheathe end, unit 5 after a ninja stop
 0x00BAB720	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAB7C0	translated	raiden: Idle exit: a sheathe in progress ends
@@ -6302,10 +6302,10 @@
 0x00BF26F0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF2740	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates
 0x00BF2CC0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates
-0x00BF4070	partial	Raiden: knock-flying reactions 0xD1..0xD4 (player/controller.rs; +0x890 integration inferred)
-0x00BF4280	partial	Raiden: knock-flying reactions 0xD1..0xD4 (player/controller.rs; +0x890 integration inferred)
-0x00BF4480	partial	Raiden: knock-flying reactions 0xD1..0xD4 (player/controller.rs; +0x890 integration inferred)
-0x00BF4570	partial	Raiden: knock-flying reactions 0xD1..0xD4 (player/controller.rs; +0x890 integration inferred)
+0x00BF4070	partial	Raiden: knock-flying reactions 0xD1..0xD4 (controller/reactions.rs; +0x890 integration 0x00B7ADE0 + apex hang live: player/knock_air.rs); not: launch flag +0x3BC0 (0.54 / 22-frame hang), HUD manager 0x00C1B9A0 vt+0x30, the matrix copy DAT_01BEA560
+0x00BF4280	partial	Raiden: knock-flying reactions 0xD1..0xD4 (controller/reactions.rs; +0x890 integration 0x00B7ADE0 + apex hang live: player/knock_air.rs); not: the push +0x2800 (not tracked, zero)
+0x00BF4480	partial	Raiden: knock-flying reactions 0xD1..0xD4 (controller/reactions.rs; +0x890 integration 0x00B7ADE0 + apex hang live: player/knock_air.rs); not: HUD manager 0x00C1B9A0 vt+0x30, +0x13F8 = 0 when sheathed
+0x00BF4570	partial	Raiden: knock-flying reactions 0xD1..0xD4 (controller/reactions.rs; +0x890 integration 0x00B7ADE0 + apex hang live: player/knock_air.rs); not: 0x00B895D0 (unread), +0x13F8 = 0 when sheathed
 0x00BF46D0	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
 0x00BF4950	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
 0x00BF4A00	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
@@ -6361,7 +6361,7 @@
 0x00C064C0	partial	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C070A0	partial	
 0x00C07980	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C07A90	partial	Raiden free-run input: typed (raiden_action_work.rs free_run_input); not live: the exe id map exists (controller/exe_inputs.rs) but 0x00C4FD00/B90920/B80980/B7E410/B86A90/A9F760 (event QTE 9) answers are not modelled; controller's ground_choice/freestrong.rs still run
+0x00C07A90	partial	Raiden free-run input: live from Act::NinjaRun (controller/exe_inputs.rs ExeInput::FreeRun); not live: phase areas (0x00C4FD00 list not loaded), kept mark +0x12B4 (0x00B90920), actions 6/0x60/0xB1 (no Act), manager mode (0 taken), +0x3860; NinjaStop keeps ground_choice
 0x00C07EE0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C08080	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C082C0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)

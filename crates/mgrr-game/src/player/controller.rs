@@ -659,6 +659,8 @@ pub struct Controller {
     pub roll: f32,
     /// The knock-flying reactions' velocity (`+0x890..+0x898`, m a frame).
     knock_vel: Vec3,
+    /// The integrator's apex hang (`+0x3BBC` / `+0x3BC4` / `+0x3BC8`, `knock_air`).
+    knock_hang: crate::player::knock_air::ApexHang,
     /// Sam's duel (`DAT_01BEA090` bit 0x10, set by `pa50`'s script): the
     /// attack chooser gives `0x7B` only and the stick walks, never runs.
     pub duel: bool,
