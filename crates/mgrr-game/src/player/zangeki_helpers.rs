@@ -387,7 +387,9 @@ pub fn ring_drop_oldest<T>(list: &mut Vec<T>) {
 }
 
 /// Original: 0x00BB98C0 (ring list: push, dropping the oldest when full)
-#[allow(dead_code)] // tested pure port; the port keeps no Zangeki ring list
+///
+/// The cap is the list's capacity word `+0xC` (context `+0x178`: 5,
+/// `+0x17C`: 10, set by the Zangeki enter `0x00BF1210`).
 pub fn ring_push_capped<T>(list: &mut Vec<T>, cap: usize, item: T) {
     if cap <= list.len() {
         ring_drop_oldest(list);

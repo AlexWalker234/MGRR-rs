@@ -905,7 +905,7 @@
 0x005EE330	translated	Blade Mode cutter / debris: blade: cut request (CutterObject::cut_request)
 0x005EE3D0	translated	Blade engine: Cutter Pl001c and the blade object
 0x005EE4D0	ported	Blade Mode cutter / debris: Pl001c action 1
-0x005EFA10	partial	Blade engine: Cutter Pl001c and the blade object
+0x005EFA10	translated	Blade engine: Cutter Pl001c hit callback 0x005EFA10 (cutter_object::on_hit; live from blade_cut_entered, first hit -> +0x3E0)
 0x005EFB40	ported	Blade Mode cutter / debris: Pl001c update
 0x005EFBF0	ported	Blade Mode cutter / debris: Pl001c attack volumes
 0x005F1330	translated	Blade engine: Object base
@@ -5523,7 +5523,7 @@
 0x00B86EA0	translated	raiden: landing test
 0x00B87070	translated	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B870C0	translated	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
-0x00B87120	partial	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
+0x00B87120	partial	Raiden vt+0x214 speed set (gates_b86::ColourSet, live from the slashes' per-cut set; 0x00E04A00 on Raiden not modelled)
 0x00B87260	partial	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B876D0	translated	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B877B0	translated	items (enemy drops)
@@ -6160,7 +6160,7 @@
 0x00BD0590	partial	Raiden/Zangeki: ZangekiIntercept enter / OnParts exit (zangeki_event_rows pure; Intercept/OnParts states not in the port)
 0x00BD1D40	translated	Raiden: part-QTE aim (player/event_aim.rs)
 0x00BD2460	translated	Blade Mode
-0x00BD2570	partial	Zangeki root execute: ctx_tick + zangeki_ctx_fields (+0x3F4, +0x30C/+0x314, +0x504/+0x508, Raiden +0x40C4, facing gate; +0x378 is the aim yaw via vt+0x84/0x88, not a height); missing: lock-on camera c26530, debug drawing, BEA090 0x40 (no global)
+0x00BD2570	partial	Zangeki root execute: ctx_tick + zangeki_ctx_fields (+0x3F4, +0x30C/+0x314, +0x504/+0x508, Raiden +0x40C4, facing gate, lock-on slot B root_lock; state +0x34 writer not found; target manager not live)
 0x00BD2F70	partial	Blade Mode: exit_blade (ZangekiCtx::exit incl. b8a1d0 reset_work_fields, DAT_01DC08BC, +0x330=0x26 after an event; ExitPlayerFields; guide plane 85def0 / spine a83990 x3 by dropping Blade); missing: d89e60(0x22/0x15) registry, c2ddc0 on DAT_01D616D0 (no manager access), ctx+0x190 vt+8(10,0,0), DAT_01bea9a0, ripper_exit3 inputs
 0x00BD3340	translated	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BD3610	translated	Raiden: state type id
@@ -6292,7 +6292,7 @@
 0x00BF0530	partial	
 0x00BF0C10	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates
 0x00BF1190	partial	Raiden/Zangeki: ZangekiNormal execute (aim limits 35/-40, Et0006 follow; +0x34 counter, 0x00BBC000 enemy marks not)
-0x00BF1210	partial	Zangeki enter: Blade::pick_child (zangeki_enter_child; Intercept 0x3E wired with zangeki_writers init/no-target/exit; +0x30C/+0x314 = 0); lock-on 0x42 no port state, 0x0085C0E0 / 0x00416DB0 not
+0x00BF1210	partial	Zangeki enter: Blade::pick_child (zangeki_enter_child; Intercept 0x3E wired with zangeki_writers init/no-target/exit; +0x30C/+0x314 = 0); lock-on 0x42 no port state, 0x0085C0E0 / 0x00416DB0 not; pad vibrate 0x00DDA360(0, 1.0, 0.8, 8) live (player_rumble); lists +0x178 cap 5 / +0x17C cap 10
 0x00BF1BA0	translated	StateMachineContextPl0010 ctor: zangeki_context::context_defaults; ZangekiCtx::new takes its values (+0x5CC/+0x5D0/+0x32C/+0x360/+0x574, work block); engine handles/spawns are the caller's
 0x00BF24F0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF25D0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)

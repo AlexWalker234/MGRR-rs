@@ -12,6 +12,8 @@ pub const CUT_MATRIX_TURN: f32 = 1.5707964;
 pub const SIGNAL_DATSU_HIT: u32 = 0x14;
 /// The signal the cutter's first `0x100` hit sends.
 pub const SIGNAL_FIRST_HIT: u32 = 0x13;
+/// The hit flag `0x005EFA10` tests for both signals (a cutting hit).
+pub const HIT_FLAG_CUT: u32 = 0x100;
 
 /// The parts of `Pl001c` these calls touch.
 #[derive(Debug, Clone, Copy, PartialEq)]

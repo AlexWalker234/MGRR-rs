@@ -1,5 +1,9 @@
 use super::*;
 
+/// Original: 0x00BF1210 (the pad vibration of the Zangeki enter: left,
+/// right, frames).
+pub const ZANGEKI_ENTER_RUMBLE: (f32, f32, u32) = (1.0, 0.8, 8);
+
 impl Controller {
     /// Forces Blade Mode (the scripted free cut of a boss finish).
     pub fn force_blade(&mut self) {
@@ -77,6 +81,9 @@ impl Controller {
             self.air.step = 3;
             self.air.rising = false;
         }
+        // `0x00BF1210` (Zangeki enter): pad 0 vibrates, left motor 1.0, right
+        // 0.8 (`DAT_0163BAD8`), 8 frames (`0x00DDA360`), then the enter sound.
+        self.rumble = Some(ZANGEKI_ENTER_RUMBLE);
         out.sounds.push((0.0, "core_se_btl_zangeki_in".into()));
         // `ZangekiChance` init (`0x00BCD120`): with the context's `+0x52C` /
         // `+0x530` the SP enter BGM (kind 1), else the plain one (kind 0),
@@ -179,9 +186,10 @@ impl Controller {
         // (an empty list leaves for `ZangekiIdle`, 0x3D at 100).
         // *inferred*: the requesters push it through `0x00BB98C0` (from
         // `0x00BBAD20` / `0x00BBB5E0` / `0x00BBBC20`); the port's request
-        // carries the line, pushed here.
+        // carries the line, pushed here. The list is the enter's
+        // `StaticArray<cVec4, 5>` (`0x00BF1210`): a full list drops its oldest.
         let line = if kind == SlashKind::Cut {
-            self.zctx.cut_lines.push(line);
+            crate::player::zangeki_helpers::ring_push_capped(&mut self.zctx.cut_lines, crate::player::blade_states::CUT_LINES_CAP, line);
             match self.zctx.cut_line() {
                 Some(l) => l,
                 None => return,
@@ -303,6 +311,19 @@ impl Controller {
         // `+0x508` and Raiden's `+0x40C4` (world delta `0x00A93060`;
         // *inferred*: Raiden's group runs at the player rate).
         crate::player::zangeki_ctx_fields::root_counters(&mut self.zctx);
+        // The same execute's lock-on part: the lock-on target within 45° of
+        // Raiden's facing goes to the target manager's slot B (state
+        // `+0x30` = 1). *unresolved*: no writer of the root state's `+0x34`
+        // (the clear of slots A / B / C) was found, so it stays 0.
+        let rel = self.combat.lock.map(|p| (p.x - self.body.pos.x, p.z - self.body.pos.z));
+        let lk = crate::player::zangeki_ctx_fields::root_lock(rel, self.yaw, false);
+        if lk.set_b {
+            self.zctx.lock_30 = true;
+            self.zctx.lock_b = self.combat.lock;
+        }
+        if lk.clear {
+            self.zctx.lock_b = None;
+        }
         let world_dt = self.slow.player_rate() / 60.0;
         crate::player::zangeki_ctx_fields::raiden_40c4_tick(&mut self.zctx.raiden_40c4, world_dt);
         // `0x00BF24F0`: the energy drains every frame (not in the prologue),
@@ -666,10 +687,13 @@ impl Controller {
                 // event QTE, 0xF on parts; its other kinds are not modelled)
                 // and the `+0x2F4` clear (Raiden's hit stop `+0x343C` < 0).
                 let kind_40c8 = crate::player::blade_states::kind_40c8(b.event.is_some(), b.on_parts, matches!(b.child, blade::Child::Chance { .. }));
-                // The rumble (Raiden's `[0x1023]` / `[0x1024]`, vtable
-                // `+0x214` with `[0x1025..0x1027]`): its switch is 0 here.
-                if b.exec.rumble(self.zctx.rumble_on, self.zctx.rumble_max) {
-                    debug!("blade rumble");
+                // The per-cut speed set (Raiden's `[0x1023]` / `[0x1024]`,
+                // vtable `+0x214` = `0x00B87120` with `[0x1025..0x1027]`;
+                // battle-parameter record 0x100: on, once per slash).
+                if let Some((a, sp, frames)) = b.exec.cut_stop(&self.zctx.cut_stop) {
+                    if let Some(applied) = self.zctx.raiden_730.set(a as u32, sp.to_bits(), frames) {
+                        debug!("cut speed set {applied:?} (0x00E04A00 on Raiden not modelled)");
+                    }
                 }
                 // `+0x3E0` (the first hit) → the frame-60 flag (Yoko / Tate
                 // `+0x88`, Cut `+0x1DC`).
@@ -951,10 +975,16 @@ impl Controller {
             if let Phase::Slash { kind, .. } = b.phase {
                 // `DAT_01D61AC4`: a rumble is due (`+0xB4` / Cut `+0x20C`).
                 b.exec.cut_entered();
-                // *Inferred*: the slash's first hit (`SlashFirstHitSlot`,
-                // event 0x13: the cutter's first 0x100 hit, `0x005EFA10`,
-                // not wired) taken as this signal: context `+0x3E0`.
-                crate::player::controller::blade_work::set_flag_f8(&mut self.zctx.work);
+                // The cutter's hit callback (`Pl001c` `+0x1A4`, `0x005EFA10`):
+                // its first 0x100 hit of the current cut request sends
+                // `SlashFirstHit` (0x13), whose slot sets context `+0x3E0`.
+                // *inferred*: a Blade Mode cut entering a target is taken as
+                // a 0x100 hit; the hit-part count / Zandatsu target
+                // (`0x00C5F540`, signal 0x14) stay with the Datsu code.
+                let signals = self.zctx.cutter.on_hit(crate::blade::cutter_object::HIT_FLAG_CUT, false, false);
+                if signals.contains(&crate::blade::cutter_object::SIGNAL_FIRST_HIT) {
+                    crate::player::controller::blade_work::set_flag_f8(&mut self.zctx.work);
+                }
                 // Yoko's `EntryCutTarget` handling (`0x00BE6000`) clears its
                 // frame-45 flag `+0x44` instead of its gate `+0x90` (Tate's
                 // layout), so Yoko never waits: an exe quirk kept as is.

@@ -222,8 +222,9 @@ impl ColourSet {
     /// Original: 0x00B87120 (Raiden: set tint) -- with `frames` the set is
     /// deferred to [`Self::tick`]; otherwise it applies now and `(b, a)` is
     /// returned (the exe sends it to the model, the handle and the two
-    /// attached bodies).
-    #[allow(dead_code)] // tested pure port; 0x00E04A00 is not modelled
+    /// attached bodies). Raiden's vtable `+0x214`: the Blade Mode slashes'
+    /// per-cut speed set (`blade_states::CutStopParams`, retail `(3, 0.01, 0)`:
+    /// speed 0.01 over 3 frames, applied now).
     pub fn set(&mut self, a: u32, b: u32, frames: i32) -> Option<(u32, u32)> {
         if !self.model {
             return None;

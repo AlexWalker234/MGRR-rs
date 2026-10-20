@@ -77,6 +77,48 @@ pub fn take_land_override(ctx: &mut ZangekiCtx) -> Option<[f32; 3]> {
     Some([x, y, z])
 }
 
+/// `0x00BD2570`: the half angle, squared, of the cone in front of Raiden in
+/// which the lock-on target is handed to the target manager (π/4).
+pub const LOCK_CONE_SQ: f32 = 0.616_850_3;
+
+/// The target-manager calls (`TargetManagerImplement`, `0x00C26530`) of the
+/// root execute.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RootLockOut {
+    /// The state's `+0x30` = 1 and vtable `+0x24` (`0x00C26C40`, slot B)
+    /// with the lock-on target.
+    pub set_b: bool,
+    /// vtable `+0x24(0)`, `+0x2C(0)` (`0x00C26D30`, slot C), `+0x1C(0)`
+    /// (`0x00C26B60`, slot A): all three cleared.
+    pub clear: bool,
+}
+
+/// Original: 0x00BD2570 (the lock-on part, before the aim-yaw gate):
+/// with Raiden's lock-on handle `+0x3230` resolved (`0x00A81330` /
+/// `0x00A7C8A0`), `rel` = target − Raiden on x / z: the angle
+/// `atan2(dx, dz) − yaw` wrapped to (−π, π] (`0x00DDBA30`) squared not
+/// above [`LOCK_CONE_SQ`] gives slot B; then, while the state's `+0x34` is
+/// set, the three slots are cleared.
+pub fn root_lock(rel: Option<(f32, f32)>, yaw: f32, state_34: bool) -> RootLockOut {
+    let set_b = rel.is_some_and(|(dx, dz)| {
+        let a = wrap_pi(dx.atan2(dz) - yaw);
+        a * a <= LOCK_CONE_SQ
+    });
+    RootLockOut { set_b, clear: state_34 }
+}
+
+/// `0x00DDBA30`: an angle into (−π, π].
+fn wrap_pi(mut a: f32) -> f32 {
+    use std::f32::consts::{PI, TAU};
+    while a <= -PI {
+        a += TAU;
+    }
+    while a > PI {
+        a -= TAU;
+    }
+    a
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -119,5 +161,19 @@ mod tests {
         c.f360 = [1.0, 2.0, 3.0, 1.0];
         assert_eq!(take_land_override(&mut c), Some([1.0, 2.0, 3.0]));
         assert_eq!(c.f360, [0.0, 0.0, 0.0, 1.0]);
+    }
+
+    #[test]
+    fn root_lock_cone() {
+        // Straight ahead (yaw 0 faces +z) and 44° off: slot B; 46° off: not.
+        assert!(root_lock(Some((0.0, 5.0)), 0.0, false).set_b);
+        let d = 44f32.to_radians();
+        assert!(root_lock(Some((d.sin(), d.cos())), 0.0, false).set_b);
+        let d = 46f32.to_radians();
+        assert!(!root_lock(Some((d.sin(), d.cos())), 0.0, false).set_b);
+        // Wrapped: facing −179°, target at +179°.
+        let (a, b) = (179f32.to_radians(), -179f32.to_radians());
+        assert!(root_lock(Some((a.sin(), a.cos())), b, false).set_b);
+        assert_eq!(root_lock(None, 0.0, true), RootLockOut { set_b: false, clear: true });
     }
 }

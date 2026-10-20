@@ -203,6 +203,7 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
             .and_then(|b| mgrr_formats::battle_param::BattleParams::parse(&b).ok());
         let params = table.as_ref().map(|t| blade::BladeParams::from_table(t, 1)).unwrap_or_default();
         let energy_params = table.as_ref().map(|t| energy::EnergyParams::from_table(t, cli.difficulty_index())).unwrap_or_default();
+        let cut_stop = table.as_ref().map(blade_states::CutStopParams::from_table).unwrap_or_default();
         if let Some(t) = table {
             commands.insert_resource(PlayerParams(std::sync::Arc::new(t)));
         }
@@ -215,6 +216,9 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
             _ => loadout.category == 1,
         };
         c.blade_params = params;
+        // `0x00C02660`: the per-cut speed set from record 0x100.
+        c.zctx.cut_stop = cut_stop;
+        c.zctx.raiden_730.model = true;
         // `Et000d`'s Zangeki-jump motion (the free-run strong's event 8).
         c.et000d_jump = et000d::EtMotion::load(vfs, et000d::JUMP_MOTION).map(std::sync::Arc::new);
         // Its vault motion (event 9, Raiden's MiddleOverJump `0xAB`).
@@ -464,6 +468,7 @@ impl Plugin for PlayerPlugin {
             .init_resource::<PlayerEvents>()
             .init_resource::<CameraYaw>()
             .add_systems(FixedUpdate, player_tick.in_set(GameSet::Objects).run_if(in_state(AppState::InGame)))
+            .add_systems(FixedUpdate, player_rumble.after(player_tick).in_set(GameSet::Objects).run_if(in_state(AppState::InGame)))
             .add_systems(FixedUpdate, (pose_parts, attach_sword).chain().in_set(GameSet::Motion).after(crate::anim::animate).run_if(in_state(AppState::InGame)))
             .add_systems(OnExit(AppState::InGame), |mut s: ResMut<PlayerStatus>| *s = PlayerStatus::default())
             .add_systems(PostUpdate, sync_part_joints.after(TransformSystems::Propagate));
@@ -477,6 +482,23 @@ pub fn motion_number(name: &str) -> u32 {
 
 /// Fixed step (object tasks): the controller reads this tick's pad, moves
 /// Raiden through the collision, poses him and posts his motion sounds.
+/// Sends the controller's pad vibration request (`0x00DDA360` on pad 0:
+/// left / right motor held for the frame count, then off, as `0x00DDA900`
+/// steps it) to every connected gamepad.
+pub fn player_rumble(mut q: Query<&mut controller::Controller, With<Player>>, pads: Query<Entity, With<Gamepad>>, mut rumble: MessageWriter<bevy::input::gamepad::GamepadRumbleRequest>) {
+    use bevy::input::gamepad::{GamepadRumbleIntensity, GamepadRumbleRequest};
+    for mut c in &mut q {
+        let Some((l, r, frames)) = c.rumble.take() else { continue };
+        for g in &pads {
+            rumble.write(GamepadRumbleRequest::Add {
+                gamepad: g,
+                intensity: GamepadRumbleIntensity { strong_motor: l.clamp(0.0, 1.0), weak_motor: r.clamp(0.0, 1.0) },
+                duration: std::time::Duration::from_secs_f32(frames as f32 / GameClock::HZ),
+            });
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn player_tick(
     clock: Res<GameClock>,

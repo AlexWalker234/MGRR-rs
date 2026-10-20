@@ -2,7 +2,7 @@
 //! (`StateMachineContextPl0010`, the parts the Zangeki states write that the
 //! older ports did not keep): the shared tail of the slash enters (Cut
 //! `0x00BE1500`, Tate `0x00BE5280`, Yoko `0x00BE5C40`), Ready's enter flags
-//! (`0x00BE4C10`), the Zandatsu window / rumble counter / late re-arm of the
+//! (`0x00BE4C10`), the Zandatsu window / speed-set counter / late re-arm of the
 //! slash executes (Yoko `0x00BE6000`, Tate `0x00BE5640`, Cut `0x00BE18E0`),
 //! the Zangeki exit's field resets (`0x00BD2F70`) and the effect-facing check
 //! `0x00B8C400` (Idle / Hold / Ready executes).
@@ -98,12 +98,20 @@ pub struct ZangekiCtx {
     /// and when the cutter makes a Zandatsu gut (`0x00C5F540`, the first
     /// time); [`face_check`] clears it.
     pub raiden_bfc: bool,
-    /// Raiden's rumble switch / count (`+0x408C` / `+0x4090`, `[0x1023]` /
-    /// `[0x1024]`): read at Raiden's set-up (`0x00C02660`) through an
-    /// object's vtable `+0x24` / `+0x2C` with 0x100. *unresolved*: that
-    /// source was not traced, so they stay 0 (no rumble).
-    pub rumble_on: bool,
-    pub rumble_max: i32,
+    /// Raiden's per-cut speed set (`+0x408C..+0x409C`, `[0x1023..0x1027]`):
+    /// battle-parameter record 0x100, read at Raiden's set-up (`0x00C02660`).
+    /// The slashes call Raiden's vtable `+0x214` (`0x00B87120`) with it once
+    /// per entered cut; it was taken for a pad rumble before batch 14.
+    pub cut_stop: CutStopParams,
+    /// Raiden's `+0x730..+0x750` set state that vtable `+0x214`
+    /// (`0x00B87120`) fills; its `0x00E04A00` target (Raiden's speed object
+    /// and his three attached models) is not modelled.
+    pub raiden_730: super::gates_b86::ColourSet,
+    /// The root state's `+0x30` (set with the target manager's slot B) and
+    /// that slot's target (the lock-on target's feet). The manager itself is
+    /// not live; the slot is kept here.
+    pub lock_30: bool,
+    pub lock_b: Option<Vec3>,
     /// The state before the current one (the machine's `+0x24`) was a
     /// slash (Cut 0x31 / Tate 0x45 / Yoko 0x46), and the current state.
     pub prev_slash: bool,
@@ -418,7 +426,40 @@ pub fn ripper_exit3(flags_090: u32, phase: i32, dat_1b75898: u32, flags_094: u32
     !bc3230
 }
 
-/// One slash's Zandatsu window, rumble counter and late re-arm (Yoko /
+/// The battle-parameter record of Raiden's per-cut speed set.
+pub const CUT_STOP_ROW: u32 = 0x100;
+
+/// The free cut's line list (context `+0x178`): `StaticArray<cVec4, 5>`
+/// made by the Zangeki enter `0x00BF1210` (the second list `+0x17C` holds 10).
+pub const CUT_LINES_CAP: usize = 5;
+
+/// Raiden's per-cut speed set (`[0x1023]` switch, `[0x1024]` count per
+/// slash, `[0x1025..0x1027]` floats).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct CutStopParams {
+    pub on: bool,
+    pub max: i32,
+    pub f: [f32; 3],
+}
+
+impl CutStopParams {
+    /// Original: 0x00C02660 (Raiden's set-up, the record-0x100 reads): the
+    /// `+0x754` table's vtable `+0x24` / `+0x2C` (`0x00D755E0` / `0x00D75660`:
+    /// ints 4 / 5 by record id) and `+0x34` / `+0x3C` / `+0x44` (floats 0..2).
+    /// A missing id reads the first record, as the getters do.
+    pub fn from_table(t: &mgrr_formats::battle_param::BattleParams) -> CutStopParams {
+        let Some(r) = t.get(CUT_STOP_ROW).or(t.records.first()) else { return CutStopParams::default() };
+        CutStopParams { on: r.ints[4] != 0, max: r.ints[5], f: [r.floats[0], r.floats[1], r.floats[2]] }
+    }
+
+    /// The vtable `+0x214` arguments: `(ftol f0, f1, ftol f2)` (`0x00FDBC60`
+    /// truncates), i.e. `0x00B87120(a, b, frames)`.
+    pub fn call(&self) -> (i32, f32, i32) {
+        (self.f[0] as i32, self.f[1], self.f[2] as i32)
+    }
+}
+
+/// One slash's Zandatsu window, speed-set counter and late re-arm (Yoko /
 /// Tate `+0x84` / `+0x80` / `+0x78` / `+0x7C` / `+0xB8` / `+0xB0` /
 /// `+0xB4`; Cut `+0x1D8` / `+0x1D4` / `+0x7C` / `+0x80` / `+0x210` /
 /// `+0x208` / `+0x20C`). Reset by the slash enters.
@@ -434,9 +475,9 @@ pub struct SlashExec {
     pub pending: bool,
     /// The late re-arm runs (set with `0x00BBBEF0`).
     pub late: bool,
-    /// Rumbles sent this slash and whether one is due (`DAT_01D61AC4`).
-    pub rumbles: i32,
-    pub rumble_due: bool,
+    /// Speed sets sent this slash and whether one is due (`DAT_01D61AC4`).
+    pub stops: i32,
+    pub stop_due: bool,
 }
 
 /// What a window step asks of the caller.
@@ -452,20 +493,22 @@ pub struct WindowOut {
 pub type SlowReq = (f32, f32, f32, f32);
 
 impl SlashExec {
-    /// `DAT_01D61AC4` (a cut entered a target): one rumble is due.
+    /// `DAT_01D61AC4` (a cut entered a target): one speed set is due.
     pub fn cut_entered(&mut self) {
-        self.rumble_due = true;
+        self.stop_due = true;
     }
 
-    /// The rumble (Raiden's vtable `+0x214`): when Raiden's `[0x1023]` is
-    /// set, one is due and fewer than `[0x1024]` were sent.
-    pub fn rumble(&mut self, enabled: bool, max: i32) -> bool {
-        if enabled && self.rumble_due && self.rumbles < max {
-            self.rumbles += 1;
-            self.rumble_due = false;
-            return true;
+    /// The per-cut speed set (Raiden's vtable `+0x214`): when Raiden's
+    /// `[0x1023]` is set, one is due and fewer than `[0x1024]` were sent.
+    /// Original: 0x00BE6000 / 0x00BE5640 / 0x00BE18E0 (the `+0xB4` / `+0xB0`
+    /// part; Cut `+0x20C` / `+0x208`)
+    pub fn cut_stop(&mut self, p: &CutStopParams) -> Option<(i32, f32, i32)> {
+        if p.on && self.stop_due && self.stops < p.max {
+            self.stops += 1;
+            self.stop_due = false;
+            return Some(p.call());
         }
-        false
+        None
     }
 
     /// The Zandatsu window, after the slash's cut line (`0x00BD43F0`).
@@ -629,19 +672,32 @@ mod tests {
     }
 
     #[test]
-    fn rumble_and_slow() {
+    fn cut_stop_and_slow() {
+        let on = CutStopParams { on: true, max: 2, f: [3.9, 0.25, 2.0] };
+        let off = CutStopParams { on: false, ..on };
         let mut s = SlashExec::default();
-        assert!(!s.rumble(true, 2));
+        assert_eq!(s.cut_stop(&on), None);
         s.cut_entered();
-        assert!(!s.rumble(false, 2));
-        assert!(s.rumble(true, 2));
+        assert_eq!(s.cut_stop(&off), None);
+        assert_eq!(s.cut_stop(&on), Some((3, 0.25, 2)));
         s.cut_entered();
-        assert!(s.rumble(true, 2));
+        assert!(s.cut_stop(&on).is_some());
         s.cut_entered();
-        assert!(!s.rumble(true, 2));
+        assert_eq!(s.cut_stop(&on), None);
         let (slow, r) = SlashExec::default().frame60(0.5, 0.05, true);
         assert_eq!(slow, Some((0.3, 0.5 * 5.000_000_5, 0.8, 0.1)));
         assert!(!r);
+    }
+
+    #[test]
+    #[ignore]
+    fn retail_cut_stop_row() {
+        let vfs = mgrr_vfs::Vfs::open_default().expect("install");
+        let bytes = vfs.read("pl/pl0010.dat").unwrap();
+        let dat = mgrr_formats::dat::Dat::parse(&bytes).unwrap();
+        let t = mgrr_formats::battle_param::BattleParams::parse(dat.get("pl0010_battleParameter.bin").unwrap()).unwrap();
+        println!("0x100: {:?}", t.get(CUT_STOP_ROW));
+        println!("{:?}", CutStopParams::from_table(&t));
     }
 
     #[test]
