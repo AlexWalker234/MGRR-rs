@@ -394,6 +394,12 @@ pub enum Child {
     /// `ZangekiNormal` (`0x00BB7550` / `0x00BF1190` / `0x00BCFEC0`): the aim
     /// only; no slow, no drain, no forced exit.
     Normal,
+    /// `ZangekiIntercept` (0x3E: init `0x00BCFB70`, execute `0x00BFF980`,
+    /// exit `0x00BB6B30`): picked when the Intercept query finds a cuttable
+    /// lock-on part (flag 0x10) or a lock-on target is held. R-00 registers
+    /// none, so the port never reaches it; its context writers
+    /// (`zangeki_writers`) run on its enter / no-target frames / exit.
+    Intercept { s: super::zangeki_writers::InterceptState },
 }
 
 /// Which slash state.
@@ -569,6 +575,23 @@ pub mod moving {
 }
 
 impl Blade {
+    /// Original: 0x00BF1210 (the child pick, `event_qte_state::zangeki_enter_child`)
+    /// with Raiden's kind 0 (the plain entry): `intercept_hits` (`+0x5C4`
+    /// from the query `0x00C58E90`) or a lock-on target `locked` give
+    /// `ZangekiIntercept`, a slow mode (`+0x528`) `ZangekiChance`, else
+    /// `ZangekiNormal`. `0x00416DB0()` is taken as 0 (*unresolved*). The
+    /// lock-on child 0x42 has no port state and stays `Normal`. Returns the
+    /// exe's child id.
+    pub fn pick_child(&mut self, intercept_hits: i32, locked: bool) -> u32 {
+        let id = crate::player::event_qte_state::zangeki_enter_child(0, intercept_hits, locked, false, self.mode != SlowMode::Off);
+        self.child = match id {
+            0x30 => Child::Chance { held: 0.0 },
+            0x3E => Child::Intercept { s: Default::default() },
+            _ => Child::Normal,
+        };
+        id
+    }
+
     /// `0x00BF1210`: the slow mode at entry.
     pub fn enter(slow: &Slow, energy: &Energy) -> Blade {
         let x = energy_state(energy);

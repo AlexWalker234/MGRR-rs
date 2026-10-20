@@ -1100,6 +1100,8 @@ pub fn boss_tick(
                                 }
                                 let stand = r.bone_pos(bone).unwrap_or(r.body.pos);
                                 b.part = PartRun { kind, event, bone, from: ctl.body.pos, from_yaw: ctl.yaw, stand, ..default() };
+                                // `ZangekiOnParts`' enter `0x00BB75F0`.
+                                let _ = ctl.on_parts_ctx();
                                 b.stage = Stage::PartQte;
                                 info!("RAY part QTE kind {kind:#x} (event {event:#x}, bone {bone:#x} at {stand:.2?}, Raiden at {:.2?}, RAY at {:.2?}) at tick {}", ctl.body.pos, r.body.pos, clock.tick);
                             }
@@ -1312,6 +1314,8 @@ pub fn boss_tick(
                 *ptf = Transform::from_translation(pos).with_rotation(Quat::from_rotation_y(ctl.yaw));
             }
             if done {
+                // `ZangekiOnParts`' exit `0x00BD0590`.
+                ctl.on_parts_exit_ctx();
                 b.stage = Stage::Fight1;
                 b.part = PartRun::default();
             }

@@ -36,6 +36,21 @@ pub const EVENT: u32 = 8;
 /// The enter's unit (`0x00AA4080(0x2AB, 6, .., flag 0x10)`: `7503` from
 /// frame 6).
 pub const UNIT: u32 = 0x2AB;
+/// `DAT_016A27E0`: the motion name the set-up compares (`0x00A95DF0(0)`).
+pub const SETUP_PLACE_MOTION: &str = "60c0";
+/// The set-up's `vtable +0x70` vector on the target.
+pub const SETUP_PLACE_OFFSET: Vec3 = Vec3::new(0.0, -0.5, 0.0);
+
+/// Original: 0x00BCF000 (the placement): when the motion `0x00A95DF0(0)`
+/// names [`SETUP_PLACE_MOTION`], the target `+0x30` takes the x / z of the
+/// object `0x00A81330` / `0x00A7C8A0` hands out, its own height kept
+/// (`vtable +0x68` / `+0x6C`), then `vtable +0x70` with
+/// [`SETUP_PLACE_OFFSET`]. Returns (position, `+0x70` vector).
+/// *unresolved*: whose motion slot and which object (R-00's event 8 runs
+/// `7500`, so the branch is not taken there and the port does not call it).
+pub fn setup_place(motion: &str, from: Vec3, target: Vec3) -> Option<(Vec3, Vec3)> {
+    (motion == SETUP_PLACE_MOTION).then(|| (Vec3::new(from.x, target.y, from.z), SETUP_PLACE_OFFSET))
+}
 const UNIT_START: f32 = 6.0;
 /// The end puts the proxy this far above the kept position.
 const END_LIFT: f32 = 0.1;
@@ -316,5 +331,16 @@ mod drift_tests {
         assert!(!drift_on_screen(Vec4::new(640.0, 360.0, 0.0, 1.0), 1280.0, 720.0));
         assert!(!drift_on_screen(Vec4::new(0.0, 360.0, 0.0, 2.0), 1280.0, 720.0));
         assert!(!drift_on_screen(Vec4::new(640.0, 720.0, 0.0, 2.0), 1280.0, 720.0));
+    }
+}
+
+#[cfg(test)]
+mod setup_tests {
+    use super::*;
+
+    #[test]
+    fn setup_place_by_motion() {
+        assert_eq!(setup_place("7500", Vec3::ONE, Vec3::ZERO), None);
+        assert_eq!(setup_place("60c0", Vec3::new(1.0, 2.0, 3.0), Vec3::new(0.0, 5.0, 0.0)), Some((Vec3::new(1.0, 5.0, 3.0), Vec3::new(0.0, -0.5, 0.0))));
     }
 }

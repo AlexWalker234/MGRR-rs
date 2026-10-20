@@ -1324,3 +1324,23 @@ inferred `foot_lead` in `controller/base.rs` should move to `foot_phase`.
   the cut entity) and `0x009432A0` (collect entities into a caller array) touch
   entity classes (`BehaviorDebris` fields, Raiden's cut state) that the port does
   not model yet; the slot words in `debris_slots` have no readers wired in `debris.rs`.
+
+### Root-execute fields and the Zangeki children (batch 13-3)
+
+* `0x00BD2570`: `+0x3F4` = (`+0x564` < 2); `+0x30C` / `+0x314` (1 from Yoko's /
+  Tate's exits `0x00BB88D0` / `0x00BB8640`, 0 at the enter `0x00BF1210`) −1
+  while set; `+0x504` with timer `+0x508` (1 / 30 from the root enter
+  `0x00BE5120`); Raiden's `+0x40C4` −= world dt (`0x00A93060`). `+0x378` is
+  the aim **yaw** (vtable `+0x84` / `+0x88` are the rotation get / set), taken
+  by Raiden unless `+0x2F4` or his kind is 4 / 8 / 9 / 0xC..0xF
+  (`player/zangeki_ctx_fields.rs`).
+* `0x00BF1BA0`: `ZangekiCtx::new` reads `zangeki_context::context_defaults`.
+* Children: `Blade::pick_child` (Intercept 0x3E with its writers; never picked
+  in R-00). `ZangekiOnParts` enter `0x00BB75F0` sets `+0x2FC`, its exit
+  `0x00BD0590` clears it (RAY part QTE start / end).
+* Jump Zandatsu: enter `+0xC0` = floor under the gut, `+0x40..+0x48` = 0 / 40 /
+  70 (no reader in the execute); the landing takes the context `+0x360`
+  placement first and resets it to (0, 0, 0, 1).
+* Event-8 set-up `0x00BCF000`: with motion `"60c0"` (`DAT_016A27E0`) the target
+  takes the handed object's x / z and `vtable +0x70` (0, −0.5, 0)
+  (`zangeki_jump::setup_place`; not reached in R-00).

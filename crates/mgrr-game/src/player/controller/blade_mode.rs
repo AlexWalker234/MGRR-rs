@@ -14,6 +14,17 @@ impl Controller {
     pub(super) fn enter_blade(&mut self, cam_yaw: f32, out: &mut TickOut) {
         self.set(Act::Blade);
         self.blade = Some(Blade::enter(&self.slow, &self.energy));
+        // `0x00BF1210`'s child: no lock-on target and no flag-0x10 part in
+        // the port's query (R-00 registers none), so Intercept stays out.
+        if let Some(b) = self.blade.as_mut() {
+            if b.pick_child(0, false) == 0x3E {
+                if let blade::Child::Intercept { s } = &mut b.child {
+                    // `+0x4C4` (the SP BGM) has no port home: a local.
+                    let mut bgm_4c4 = 0;
+                    let _ = crate::player::zangeki_writers::intercept_init(&mut self.zctx, s, &mut bgm_4c4);
+                }
+            }
+        }
         // `ZangekiReady`'s enter (`0x00BE4C10`): context `+0x2F8` / `+0x300`.
         self.zctx.ready_enter();
         // `0x00B7E090` (action 0x45, Blade Mode entered): Raiden's `+0xBFC`
@@ -27,8 +38,10 @@ impl Controller {
         // is cleared. Its context fields have no Rust home yet (local), and the
         // stick only feeds a flag the exe overwrites with 1, so it is passed as 0.
         let slow = self.blade.as_ref().is_some_and(|b| b.mode != blade::SlowMode::Off);
-        let (mut node_f48, mut ctx) = (0.0, crate::player::zangeki_root::ZangekiRootCtx::default());
-        let root = crate::player::zangeki_root::zangeki_root_enter(true, (0.0, 0.0), slow, true, &mut node_f48, &mut ctx);
+        // `0x00BF1210`: `+0x308..+0x314` = 0.
+        crate::player::zangeki_ctx_fields::zangeki_enter_counters(&mut self.zctx);
+        let mut node_f48 = 0.0;
+        let root = crate::player::zangeki_root::zangeki_root_enter(true, (0.0, 0.0), slow, true, &mut node_f48, &mut self.zctx.root);
         if root.camera_mode0 {
             self.et0006.set_mode(0);
         }
@@ -128,6 +141,12 @@ impl Controller {
         // kind are reset by the slow's end and the exit above).
         if self.blade.as_ref().is_some_and(|b| matches!(b.child, blade::Child::Chance { .. }) && crate::player::event_qte_state::chance_exit(b.air).clear_velocity) {
             self.air.vel = Vec3::ZERO;
+        }
+        // `ZangekiIntercept`'s exit (`0x00BB6B30`): kind 0, slow timer 0,
+        // `+0x2FC` = 0.
+        if let Some(blade::Child::Intercept { s }) = self.blade.as_ref().map(|b| b.child) {
+            let mut kind = 0;
+            let _ = crate::player::zangeki_writers::intercept_exit(&mut self.zctx, &s, &mut kind, &mut self.slow);
         }
         self.blade = None;
         // `0x00BD2F70`: the context's lists and fields, Raiden's fields.
@@ -280,6 +299,12 @@ impl Controller {
         // `0x00BD2570` (the root's execute): the context's counters
         // (`+0x5CC`, `+0x5D8`).
         crate::player::zangeki_tick::ctx_tick(&mut self.zctx);
+        // The same execute's `+0x3F4`, `+0x30C` / `+0x314`, `+0x504` /
+        // `+0x508` and Raiden's `+0x40C4` (world delta `0x00A93060`;
+        // *inferred*: Raiden's group runs at the player rate).
+        crate::player::zangeki_ctx_fields::root_counters(&mut self.zctx);
+        let world_dt = self.slow.player_rate() / 60.0;
+        crate::player::zangeki_ctx_fields::raiden_40c4_tick(&mut self.zctx.raiden_40c4, world_dt);
         // `0x00BF24F0`: the energy drains every frame (not in the prologue),
         // `+0x338C` × `0x00BC4C20` (0.24 while cell 0 is not full on
         // Normal; `player::energy`).
@@ -289,6 +314,12 @@ impl Controller {
         // the energy is gone (not in the prologue: `0x00BDA020` = 0) or the
         // slow's timer `+0x341C` is out; else the timer is held at its start
         // value (`0x00BBC310`).
+        // `ZangekiIntercept`'s execute (`0x00BFF980`): with no target (the
+        // port has none) its timer runs on Raiden's frame time `+0x910`
+        // (*inferred*: the player rate) and clears `+0x2FC` once out.
+        if let blade::Child::Intercept { s } = &mut b.child {
+            crate::player::zangeki_writers::intercept_no_target(&mut self.zctx, s, false, self.slow.player_rate());
+        }
         if let (blade::Child::Chance { held }, None) = (b.child, b.event) {
             let empty = !self.energy.prologue && self.energy.total() <= 0.0;
             if empty || self.slow.timer <= 0.0 {
@@ -366,6 +397,7 @@ impl Controller {
             b.aim(pad.left);
         }
         let aim_yaw = b.aim_yaw;
+        let face_kind = crate::player::blade_states::kind_40c8(b.event.is_some(), b.on_parts, matches!(b.child, blade::Child::Chance { .. }));
         // `0x00BD2570` (gate `0x00BBC8F0`: 1 outside the event Blade Mode):
         // the spine controllers follow the aim pitch.
         let lean_dt = self.slow.player_rate();
@@ -375,7 +407,9 @@ impl Controller {
             self.event_arm_frame(pad.left);
         } else if vault {
             self.zangeki_vault_aim(pad.left);
-        } else {
+        } else if crate::player::zangeki_ctx_fields::faces_aim(self.zctx.f2f4, face_kind) {
+            // `0x00BD2570`: the aim yaw `+0x378` unless a Zandatsu started
+            // or Raiden's kind is one of `FACE_KEEP_KINDS`.
             self.yaw = aim_yaw;
         }
         // `0x00BBB050` (`ZangekiNormal` `0x00BF1190` / `ZangekiChance`

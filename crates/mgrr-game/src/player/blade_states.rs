@@ -134,6 +134,27 @@ pub struct ZangekiCtx {
     /// (`0x00B92F30` → `0x005EE210`..`0x005EE300`). The port's cut is
     /// made from `blade::cut_command_line`; this keeps the object's state.
     pub cutter: crate::blade::cutter_object::CutterObject,
+    /// `+0x30C` / `+0x314`: 1 from Yoko's / Tate's exit (`0x00BB88D0` /
+    /// `0x00BB8640`), 0 at the Zangeki enter (`0x00BF1210`), counted down
+    /// while non-zero by the root execute `0x00BD2570`
+    /// (`zangeki_ctx_fields`). The slash line pick keeps its own chain test
+    /// (`Blade::next_yoko` / `next_tate`).
+    pub f30c: i32,
+    pub f314: i32,
+    /// The root enter's fields (`0x00BE5120`: `+0x504` / `+0x508`, `+0x3F4`,
+    /// `+0x564`, `+0x570`), counted by the root execute.
+    pub root: super::zangeki_root::ZangekiRootCtx,
+    /// `+0x360..+0x36C`: a placement the jump Zandatsu's landing takes
+    /// instead of its ray (`0x00BEF4C0`), then reset to (0, 0, 0, 1); the
+    /// constructor's (0, 0, 0, 1). No writer of a non-zero xyz was read
+    /// (`0x00BF9730` resets it).
+    pub f360: [f32; 4],
+    /// `+0x574`: the Intercept reach (2.6 from the constructor).
+    pub f574: f32,
+    /// Raiden's `+0x40C4` timer: the root execute takes the world delta
+    /// (`0x00A93060`) off it while above 0, not below 0. No writer of a
+    /// positive value ported.
+    pub raiden_40c4: f32,
 }
 
 /// What the shared enter tail asks of the caller.
@@ -146,15 +167,34 @@ pub struct EnterOut {
 }
 
 impl ZangekiCtx {
-    /// A fresh context (`+0x5CC` starts at −1 as after an exit;
-    /// *inferred*: the constructor's value was not read; `+0x5D0` = 0.3 as
-    /// the set-up `0x00BF1BA0` leaves it; `+0x330` = 0x26 as after an
-    /// event exit, *inferred*).
+    /// A fresh context with the constructor's values
+    /// ([`super::zangeki_context::context_defaults`]): `+0x5CC` = −1,
+    /// `+0x5D0` = 0.3, `+0x32C` = 1, `+0x360` = (0, 0, 0, 1), `+0x574` =
+    /// 2.6, the work block's `+0x408` / `+0x40C` = −1, the identity w's
+    /// `+0x41C` / `+0x42C` / `+0x43C` / `+0x49C` = 1, `+0x470` / `+0x474` =
+    /// 30° and `+0x478` = 1. `+0x330` = 0x26 as after an event exit
+    /// (*inferred*: the constructor does not write it).
+    /// Original: 0x00BF1BA0 (StateMachineContextPl0010 constructor)
     pub fn new() -> Self {
+        let m = super::zangeki_context::context_defaults(0);
+        let w = |off: u32| m.get(&off).copied().unwrap_or(0);
+        let f = |off: u32| f32::from_bits(w(off));
+        let q = |off: u32| [f(off), f(off + 4), f(off + 8), f(off + 12)];
         let mut block = WorkBlock::default();
-        block.w102 = -1;
-        block.w103 = -1;
-        ZangekiCtx { f5cc: -1.0, f5d0: 0.3, block, f330: 0x26, ..Default::default() }
+        block.w102 = w(0x102 * 4) as i32;
+        block.w103 = w(0x103 * 4) as i32;
+        for (i, p) in block.pairs.iter_mut().enumerate() {
+            let off = (0x104 + 8 * i as u32) * 4;
+            p.a = q(off);
+            p.b = q(off + 16);
+        }
+        block.w11c = w(0x11C * 4);
+        block.w11d = w(0x11D * 4);
+        block.w11e = w(0x11E * 4);
+        block.v124 = q(0x124 * 4);
+        let mut ev = super::event_qte_state::EventQteFields::default();
+        ev.f32c = w(0x32C) != 0;
+        ZangekiCtx { f5cc: f(0x5CC), f5d0: f(0x5D0), block, ev, f330: 0x26, f360: q(0x360), f574: f(0x574), ..Default::default() }
     }
 
     /// The state machine's state change: `id` is the new state's id
@@ -162,6 +202,13 @@ impl ZangekiCtx {
     /// before it was a slash (`+0x24`, read by [`face_check_after`]).
     pub fn track_state(&mut self, id: u32) {
         if self.cur_state != Some(id) {
+            // The slash exits: Tate `0x00BB8640` (`+0x314` = 1) and Yoko
+            // `0x00BB88D0` (`+0x30C` = 1), both `+0x2F8` = 0.
+            match self.cur_state {
+                Some(0x45) => super::zangeki_ctx_fields::slash_exit(self, false),
+                Some(0x46) => super::zangeki_ctx_fields::slash_exit(self, true),
+                _ => {}
+            }
             self.prev_slash = self.cur_state.is_some_and(face_check_after);
             self.cur_state = Some(id);
         }
