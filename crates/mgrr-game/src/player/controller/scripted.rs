@@ -137,6 +137,14 @@ impl Controller {
             b.event = Some(event);
             b.arm_slow(&self.blade_params, &mut self.slow, blade::event_qte::ENTER_EASE);
         }
+        // `0x00BCDBC0`: the context's event fields, kind `+0x330` and the
+        // child request (event `0x24`: `ZangekiIdle` via `+0xDC`).
+        let _ = crate::player::event_qte_state::event_enter(&mut self.zctx, true, event);
+        // The exe's event QTE never enters `ZangekiReady` (its enter asks for
+        // the child itself), so the Ready enter flags `enter_blade` set are
+        // not there (`0x00BF1210` itself writes `+0x300` = 0).
+        self.zctx.f2f8 = false;
+        self.zctx.f300 = false;
         self.blade_idle();
         out.sounds
     }
@@ -150,6 +158,12 @@ impl Controller {
     pub fn end_event_blade(&mut self) -> Vec<(f32, String)> {
         let mut sounds = Vec::new();
         self.event_arm_end();
+        // The execute's end path (`+0x500` = 0, `DAT_01BEA9A0` = 0, `+0x32C`
+        // = 1) and the exit `0x00BCE980` (kind `+0x330` = 0x26).
+        if self.blade.as_ref().is_some_and(|b| b.event.is_some()) {
+            crate::player::event_qte_state::exec_flags(&mut self.zctx, true);
+            crate::player::event_qte_state::event_exit(&mut self.zctx);
+        }
         // `0x00DA8810(0)`, `0x00DB3E80(0, 1)` (`crate::camera_blend`).
         self.cam_req.both(0.0, true);
         if self.blade.is_some() {

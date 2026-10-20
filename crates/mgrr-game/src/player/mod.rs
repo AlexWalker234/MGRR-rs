@@ -79,6 +79,7 @@ pub mod zangeki_helpers;
 pub mod zangeki_tick;
 pub mod event_qte_exec;
 pub mod event_qte_plan;
+pub mod event_qte_state;
 pub mod event_qte_setups;
 pub mod zangeki_event_rows;
 pub mod state_slot6;
