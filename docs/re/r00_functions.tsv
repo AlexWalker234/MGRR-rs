@@ -2624,7 +2624,7 @@
 0x00A00F80	translated	Engine: Loaders and resources (obj_res.rs)
 0x00A01170	translated	Engine: Loaders and resources (obj_res.rs)
 0x00A01300	translated	Engine: Object base
-0x00A01350	partial	Engine: Object base
+0x00A01350	documented	Engine: Object base
 0x00A039E0	translated	Engine: chain physics / cParts (chain_setup.rs)
 0x00A040E0	translated	Engine: chain physics / cParts (chain_setup.rs)
 0x00A04230	translated	Engine: chain physics / cParts (chain_setup.rs)
@@ -5607,8 +5607,8 @@
 0x00B8DAA0	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
 0x00B8DBB0	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8DC40	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
-0x00B8DCC0	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
-0x00B8DD50	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
+0x00B8DCC0	translated	Raiden helpers: MultTables::attack_mult / attack_mult2 over the player manager, live in the hit energy 0x00BDA230 (combat.rs; b14 raiden 3)
+0x00B8DD50	translated	Raiden helpers: MultTables::attack_mult / attack_mult2 over the player manager, live in the hit energy 0x00BDA230 (combat.rs; b14 raiden 3)
 0x00B8DDD0	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8DE40	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8DE70	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
@@ -6443,7 +6443,7 @@
 0x00C12690	partial	Target / lock-part manager helpers: typed (player/target_mgr.rs: RadarWork, PartRecord, LockPartRecord, mesh passes, list gates, compare, on-screen, nearest); not called by targeting.rs yet
 0x00C12740	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C13030	translated	spawn-object so* property reader (phase_area.rs read_so_props; DAT_016A31D8 = soId)
-0x00C13920	replaced	Raiden: repeated small functions (functions.md raiden pass)
+0x00C13920	partial	Raiden: player manager (player/player_manager.rs; b14 raiden 3): getter live, DLC set-up / save write-back not ported
 0x00C13980	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C139A0	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C139F0	translated	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
@@ -8398,12 +8398,12 @@
 0x00E3A9E0	translated	Engine: motion runtime (functions.md motion pass)
 0x00E3AAE0	translated	Engine: motion runtime (functions.md motion pass)
 0x00E3AB70	translated	Engine: motion runtime (functions.md motion pass)
-0x00E3AC00	translated	Engine: motion runtime
-0x00E3ADE0	translated	Engine: motion runtime
-0x00E3B160	translated	Engine: motion runtime
+0x00E3AC00	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3ADE0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3B160	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3B310	translated	Engine: motion runtime
-0x00E3B3F0	translated	Engine: motion runtime
-0x00E3BAB0	translated	Engine: motion runtime
+0x00E3B3F0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3BAB0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3C3B0	translated	Engine: motion runtime
 0x00E3C4C0	partial	Engine: motion blend per-bone sampler (motion::blend_children)
 0x00E3C7F0	translated	Engine: motion runtime

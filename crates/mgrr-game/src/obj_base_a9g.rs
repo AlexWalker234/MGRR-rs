@@ -172,7 +172,7 @@ pub trait UpdateHost {
     fn attach_follow(&mut self, late: bool);
     /// Vfunc +0x244: cloth active.
     fn cloth_active(&mut self) -> bool;
-    /// `0x00A01350(dt, 0)` on a cloth work: [`crate::cloth_step::step`].
+    /// `0x00A01350(dt, 0)` on a cloth work.
     fn cloth_step(&mut self, w: Handle, dt: f32);
 }
 

@@ -91,9 +91,6 @@ pub(super) enum ExeInput {
     C0AD40,
 }
 
-/// The player manager's mode (`0x00C13920` `vtable +0x68`).
-/// inferred: the port has no player manager; the story game's mode 0 is taken.
-const MANAGER_MODE: i32 = 0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Next {
@@ -253,14 +250,27 @@ impl InputsEngine for CtlInputs<'_> {
     fn b90920(&mut self) -> bool {
         false
     }
+    /// `0x00C13920` vtable `+0x58` / `+0x5C` / `+0x68` / `+0x70`: the player manager.
+    fn kind_58(&mut self) -> i32 {
+        self.c.manager.weapon_kind()
+    }
+    fn kind_68(&mut self) -> i32 {
+        self.c.manager.sub_weapon_kind()
+    }
+    fn entry_5c(&mut self, kind: i32) -> Option<u8> {
+        self.c.manager.weapon_upgrade(kind)
+    }
+    fn entry_70(&mut self, kind: i32) -> Option<u8> {
+        self.c.manager.sub_weapon_upgrade(kind)
+    }
     /// `0x00B80980`: manager mode 5 with `+0x1400`.
     fn b80980(&mut self) -> bool {
-        crate::player::weapons_targeting::manager_mode5_active(MANAGER_MODE, self.c.work.f1400)
+        crate::player::weapons_targeting::manager_mode5_active(self.c.manager.sub_weapon_kind(), self.c.work.f1400)
     }
     /// `0x00B86A90`: the skill 0x2000 gate (modes 0 / 5) on the owned skills.
     fn b86a90(&mut self) -> bool {
         let skills = self.c.skills;
-        crate::player::gates_b86::Gate { mode: MANAGER_MODE, v1400: self.c.work.f1400 != 0 }.skill_2000(|m| skills & m != 0)
+        crate::player::gates_b86::Gate { mode: self.c.manager.sub_weapon_kind(), v1400: self.c.work.f1400 != 0 }.skill_2000(|m| skills & m != 0)
     }
     /// `0x00D82980(n)`: state `n` is active in the work's machine (`0x00D827E0` walks
     /// the active states and their children `+0xC` / `+0x10`). 8 is the body root

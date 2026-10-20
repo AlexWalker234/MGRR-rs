@@ -4539,28 +4539,7 @@ motion onto a bone by a weight (lerp / slerp), or writes it directly when the bo
 | `0x00E3AB70` | `NodePlay` step (slot 2): dt (or `0x009313F0` with flag 0x800000) × the value-event speed, cursor step, fader | |
 | `0x00E3AC00`, `0x00E3ADE0`, `0x00E3B160` | post-control bone constraints read from the sequence's I/O and parameters (hashed names): rotate the output bone toward the input bone around an axis (0 x, 1 y, 2 z) with a weight; a two-axis version that also writes the translation along an axis (÷ 10); a single-axis twist | `Animation::PostControl` |
 
-Port status (2026-10-19): `motion_node.rs` ports 0x00E37EF0 and 0x00E38840–0x00E3AB70 (thunks, subtract/add/lerp bone passes, effect events, timed-event firing, owner flags, control/motion roots, node start/step) with unported engine calls as hooks; the quaternion helpers 0x00DE2850/0x00DE2760/0x00DE21A0 are the `QuatOps` hook. 0x00E3AC00, 0x00E3ADE0 and 0x00E3B160 were read from the disassembly in batch 14 and are ported in `motion_post.rs` (see below). 0x00E38CD0 reads DAT_01DD94CC as the fourth unit-scale value; its one-time init only sets the first three to 1.0, so the port takes it as a parameter. 0x00E37EF0 is partial: the effect parameter build (0x00E257F0, 0x00E01CA0, the 0x00DFFB20..0x00DFFBC0 setters) and the start call 0x00931400 are one `EffectHooks::start` hook.
-
-Port (batch 14, `motion_post.rs`, from the listings): all constraints read the input bone's angles as a quaternion
-(`0x00DDB590`) and write order-5 angles (`0x00DDD760`). Swing = arc (`0x00DE13B0`) from an axis vector v to v turned by
-the input (`0x00E26A20`); twist = swing⁻¹·input (Hamilton; D3DX `Multiply(input, conj swing)`); weights are
-`D3DXQuaternionSlerp(identity, ·, w)`.
-- `0x00E3AC00`: v = −axis (`0x721D4591`, 0/1/2; `DAT_0163B73C` = −1.0); output = slerp(swing, `0x746B1E53`) after
-  slerp(twist, `0x28FEFC52`).
-- `0x00E3B160`: twist only (same axis / weight).
-- `0x00E3ADE0`: axes A (`0x721D4591`) ≠ B (`0x7BD01908`), +1 units; output rotation = twist about A by `0x28FEFC52`;
-  output position component `0x7201C8DB` = clamp((input·A)·(B × A) × `0x2133A0CB`, `0x2AFF9948`, `0x16F2A611`) / 10
-  (`DAT_016C4350`). `0x004FBD50` is that clamp (x < lo → lo, hi < x → hi).
-- `0x00E3B3F0` (axes `0x488DF340` / `0x4240804D`, n = A × B) and `0x00E3BAB0` (n = |dir `0x6EB242A0`/`0x19B57236`/
-  `0x00BC238C`|, side = |n × |up `0x03B9EAFF`/`0x74BEDA69`/`0x6DB78BD3`||, A = |side × n|, B = side) share one body:
-  angle = acos(n·n′ / |n||n′|), f = atan2(|n′·A|, |n′·B|)·2/π (`0x00FDECDA` = `_CIatan2`, table "atan2"); swing 1 =
-  ((−n′·B ≥ 0) ? 1 − f : f − 1)·angle·`0x126E4A83` clamped to [`0x116FFFB0`, `0x2D62C0E9`]° (`DAT_016CA688` = π/180);
-  swing 2 = ±f (sign of n′·A)·angle·`0x18A3398E` clamped to [`0x39D51EAB`, `0x05D821F2`]°; s = |s1| + |s2|; for
-  s ≥ 1e-10 (`DAT_016CDFE0`) a = sin(s2·π/2/s)·sin s, b = sin(−s1·π/2/s)·sin s; w = √clamp(1 − a² − b², 0, 1), negated
-  for s > π/2; output = arc(n, a·A + b·B + w·n).
-- Axis values outside 0..2 leave the exe's vectors uninitialised; the port skips the constraint (DEVIATION).
-- `0x00DDD1E0` modes 1, 2, 5 multiply the asin term by `DAT_016C4F58` = −2.0 (the earlier port used +2, which made
-  order-5 angles round-trip with a negated y); fixed in `engine_math::quat_to_euler`.
+Port status (2026-10-19): `motion_node.rs` ports 0x00E37EF0 and 0x00E38840–0x00E3AB70 (thunks, subtract/add/lerp bone passes, effect events, timed-event firing, owner flags, control/motion roots, node start/step) with unported engine calls as hooks; the quaternion helpers 0x00DE2850/0x00DE2760/0x00DE21A0 are the `QuatOps` hook. 0x00E3AC00, 0x00E3ADE0 and 0x00E3B160 are left documented: their decompiles mix up stack slots and the quaternion argument order (unaff registers), so they need a disassembly pass before porting. 0x00E38CD0 reads DAT_01DD94CC as the fourth unit-scale value; its one-time init only sets the first three to 1.0, so the port takes it as a parameter. 0x00E37EF0 is partial: the effect parameter build (0x00E257F0, 0x00E01CA0, the 0x00DFFB20..0x00DFFBC0 setters) and the start call 0x00931400 are one `EffectHooks::start` hook.
 
 ### `0x00E3B310`–`0x00E3E9D0`: more constraints, bone samplers by blend mode, motion owner per frame, play requests
 
@@ -5474,7 +5453,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A0076F` | translated (`cobj_e3.rs`) | `cObj` create, model part (members, `_param.bxm`, `CutInfo.bxm`) |
 | `0x00A008C0` | translated (`cobj_e3.rs`) | `cObj` create from a source object (player / enemy kinds share the source's model) |
 | `0x00A01300` | documented | cloth: free the collision records |
-| `0x00A01350` | partial (batch 14, `cloth_step.rs`) | cloth simulation step (caller `BehaviorAppBase` +0x54 `0x00A9D3E0`): owner checks; reset after teleports; per substep: Verlet-style particle move with damping (`m_SpdRate`), gravity (`m_GravityVec`, parent gravity), wind sources (world / local / data), spring and bundle constraints (`m_LimitSpringRate`, `m_Stretchy`, `m_ExpandMax`, `m_OriginalRate` back toward the rest pose), collision spheres / capsules / triangles (`m_Thick`, `m_HitAdjustRate`), rotation limits and fixed axes per node (`noDown` / `noSide` / `noFix` / `rotLimit`); bones written back from the particles; `et0502_fall` special case |
+| `0x00A01350` | documented | cloth simulation step (caller `BehaviorAppBase` +0x54 `0x00A9D3E0`): owner checks; reset after teleports; per substep: Verlet-style particle move with damping (`m_SpdRate`), gravity (`m_GravityVec`, parent gravity), wind sources (world / local / data), spring and bundle constraints (`m_LimitSpringRate`, `m_Stretchy`, `m_ExpandMax`, `m_OriginalRate` back toward the rest pose), collision spheres / capsules / triangles (`m_Thick`, `m_HitAdjustRate`), rotation limits and fixed axes per node (`noDown` / `noSide` / `noFix` / `rotLimit`); bones written back from the particles; `et0502_fall` special case |
 
 ### UI / HUD side
 
@@ -5713,18 +5692,6 @@ other object's data (its main file, up to 48 dependent objects `0x009F9ED0`, its
 | `0x00A01170` | create-or-get an object's data: already present (`0x009FE6B0`) → done; else request, pause the read system (`0x00E9C100(1)`), load synchronously (`0x00A4A6B0`), check (warning naming the object), release the request | `0x00A80E70`, `0x00C02660`, … |
 | `0x00A01300` | free two arrays (`+0x1C`, `+0x28`) | |
 | `0x00A01350` | **chain physics step** (hair / cloth / tail chains of a model; `0x00A9D3E0` late update, `0x00AC4040`; inferred name): per node (0x100 bytes, count `+0x18`) — rest length × the model's scale (bone `+0x2E6` length; a second bone `+0x2E7` checks the scale agrees within 0.2), wind / external force `+0x2CC` and per-node velocity integrated by dt, gravity / drag (`0x009FF550`, `0x009FB780`), pinned nodes (bone id ≠ 0xFFF without flag 0x2000, or a node with `+0xD4`) follow their bone, optional axis lock (`+0x2F3` 1..3 zeroes x / y / z in the bone frame), ground clamp from a ray cast down ("et0502_fall", 5 m) against the floor + offset `+0x2F0`, blend toward the animated pose by `+0x2E5` (or the node's own `+0xFC`), stretch limit to the parent (`+0x2D1`), then `+0x2C4` iterations of collision against capsules / spheres (`0x009FB210`, `0x009FADB0`, `0x009FAFB0` with node pairs / triangles) and `+0xB12` iterations of length constraints (parent `+0xB0` with stiffness `+0x2C3`, child `+0xB4`, mass ratio `+0xC8`, optional deferred accumulation `+0x2EF`); velocities = Δposition / dt × damping `+0x2C2` (dt clamped to ≥ 0.1); each bone is rotated so its axis points at its new position (angle limit `+0xD0` / `+0x2E3`, softness `+0x2E4` / `+0x2C1`), twist fix-ups toward a sibling around x; bones refreshed (`0x00A17B00`); debug spheres with the third argument | `docs/anim.md` known gap (no hair / cloth physics) |
-
-Port (batch 14, `cloth_step.rs`): `step` runs the exe's order: owner / count / model checks (model `+0x4C8` bits 0..1
-clear word 0x2BC), pending reset (word 0x2F5, `0x009FB990`), word 0x2F6 bit 31 skip, model scale (word 0x2C5 = model
-`+0x74`, or |bone 0x2E6 × axis of word 0x2F2| (0 x, 2 z, else y); a second model (word 0x2BF) whose bone 0x2E7 differs by
-more than 0.2 resets and stops), sphere / wind passes (host), pose gather (`+0x90` bone position, `+0x70` = bone × rest
-offset `+0x20` + position, pinned nodes' `+0x80` from the pin bone with word 0x2BE, `+0x14` / `+0x18` = lengths ×
-scale), integration (host), axis lock (word 0x2F3 1..3: zero x / y / z in the node bone's frame), word 0x2F1 = 0, ground
-clamp (host, word 0x2EB), pose blend (word 0x2E5 capped at 1, node `+0xFC` overrides when positive), stretch limit (word
-0x2D1: pinned / fixed nodes back to `+0x80`, then pull toward `+0xB0` by (d − `+0x14`)·k). Still open (host `solve` /
-`integrate`): the force matrix and integration (stack slots alias in the decompile), the bone rotation write-back
-(limits `+0xD0` / word 0x2E3, softness 0x2E4 / 0x2C1, `+0xF8` = 0.25 past 1.25× the limit), collisions, length
-iterations and velocities.
 
 ### `0x00A039E0`–`0x00A07870`: chain setup, object data hooks, `cParts` (bones)
 
@@ -6281,3 +6248,36 @@ Ported from the `b13_ui` group (117 rows; 65 translated, 16 partial, 22 replaced
   embedded at node `+0x54`. `0x00A581B0` past the end returns the segment count
   (`FILD [ESP+0x18]`) and 0 with no points; `0x00A54A60` is true with no points
   (count ≤ 0), else `(count − 1) / 3 ≤ (int) t`.
+
+### Player manager for Raiden (batch 14, raiden 3)
+
+`0x00C13920` returns `DAT_01BEA100`, the `PlayerManagerImplement` (vtable `0x016A6BDC`,
+created by `0x00C56DA0` → constructor `0x00C4CD10`, freed by `0x00C13930`). Rust:
+`player/player_manager.rs` (`Controller::manager`).
+
+| Address | Slot | Notes |
+|---|---|---|
+| `0x00C41040` | +0x08 | stage set-up: unless category 2, `0x009C7E10(this + 0xE0, category)` fills the five words `+0xE0..+0xF0`, `+0xF4` = 0 (DLC 8 / 9: `0x00C40B00` / `0x00C40DA0`, `+0xF8` list: not ported) |
+| `0x009C7E10` | - | word 0 (`+0xE0`, main weapon): category 1 → 9, 5 → 5, 6 / 7 → 0, 8 → 10, 9 → 11, else the saved blade `0x01B75888` (DLC saves `0x01B75994` / `0x01B759A8`); 8 → 0. Words 1 / 2 the weapon slots (`weapon_slots`), word 3 the saved `0x01B75894` (0 for categories 1 / 6 / 7), word 4 the skill bits: outside categories 1 / 8 / 9 and the phases of `0x00A4AE30` / `0x00A4A3D0`, items 0x2B→0x10, 0x25→0x1000, 0x2C→4, 0x29→2, 0x27→1, 0x28→8, 0x2D→0x20, 0x26→0x800, 0x2A→0x2000, 0x2F→0x40, 0x2E→0x80, 0x30→0x100, 0x31→0x200, 0x32→0x400 |
+| `0x009C4930` | - | item `0x25..0x32` owned: record `0x01B73860 + id·0x20` (save `+0x4880` = the possession block) byte 0 is 3 and byte 1 nonzero |
+| `0x00C135C0` / `0x00C135D0` | +0x54 / +0x58 | set / get `+0xE0` (the main weapon kind; set by the customize menu `0x00992AB0` through `0x00B7F5C0`) |
+| `0x00C135E0` / `0x00C13600` | +0x60 / +0x68 | set / get `+0xE4` (weapon slot 2: what earlier notes call the "manager mode"; 5 is the fixed weapon of categories 4 / 5 / 7). Set by `0x00992AB0` through `0x00B7F5E0` |
+| `0x00C135F0` / `0x00C13610` | +0x64 / +0x6C | set / get `+0xE8` (slot 3) |
+| `0x00C13620` / `0x00C13630` | +0x74 / +0x78 | set / get `+0xEC` |
+| `0x00C138E0` | +0x5C(kind) | null when `0x00A4AE60` (the current phase in `0x00A4A350`), else `0x009C47F0(kind)`: 0x20-byte records at `0x01B73A10 + kind·0x20` for 0..5, 7 at `0x01B73AD0`, 6 at `0x01B73AF0` (save offsets `0x4A30..`), else null; byte `+1` is the upgrade level |
+| `0x00C13900` | +0x70(kind) | the same with `0x009C48B0`: slot-2 kinds 2 / 3 / 4 at `0x01B73B30` / `0x01B73B50` / `0x01B73B70` |
+| `0x00C138B0` / `0x00C138D0` | +0xAC / +0xB0 | `+0xF0 & mask` nonzero / `+0xF0 |= mask` |
+| `0x00C13810` / `0x00C13830` | | `+0xD4` +1 up to 10 / −1 down to 0, false at the limit (`0x00C13890` reads it) |
+| `0x00C13850` / `0x00C13870` | | `+0xD8` the same up to 5 (`0x00C138A0` reads it) |
+| `0x00C13780` | | add to `+0xDC` (battle points) clamped to 0..9 999 999 with an interlocked exchange; returns the old value when it changed (`0x00C137F0` reads it) |
+| `0x00C13690` | +0x7C | writes `+0xD4` / `+0xD8` / `+0xDC` and the five words back to the save (`0x009C69C0`) outside phase checks and modes 2 / 6 / 7 (not ported: the port's save is text) |
+
+The multipliers `0x00B8DCC0` (vtable +0x3A8) and `0x00B8DD50` (+0x3AC) have a single
+caller in the exe, the hit energy `0x00BDA230` (no attack-damage use: both are only in
+Raiden's vtable, `0x0169CC94` / `0x0169CC98`, and no other `+0x3A8` / `+0x3AC` call
+exists): records with `+0x8C` bit 3 take `+0x3A8`, else 1 when `+0x68` is 5 with
+Raiden's `+0x1400`, else `+0x3AC`. `MultTables::attack_mult` / `attack_mult2`,
+`energy::hit_scale`, `Controller::hit_energy_scale` (live in `combat.rs`).
+`DAT_01BEA010` (the `+0x1DF8` row) is not live in the port: 0 is taken (inferred).
+`0x00A4AE60` returns the check (the earlier note said the result is dropped: fixed in
+`gfx_sys::current_phase_check`).

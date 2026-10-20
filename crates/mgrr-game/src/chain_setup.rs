@@ -74,22 +74,6 @@ pub struct ChainNode {
     pub pin_bone: Option<u16>,
     /// `+0xFC`: original rate.
     pub original_rate: f32,
-    /// `+0x14` / `+0x18`: rest / link length times the model scale (cloth
-    /// step, 0x00A01350).
-    pub len_scaled: f32,
-    pub link_scaled: f32,
-    /// `+0x70`: animated position (bone frame + rest offset).
-    pub anim: [f32; 4],
-    /// `+0x80`: pin position (the pin bone's).
-    pub pin_pos: [f32; 4],
-    /// `+0x90`: the node bone's position; `+0xA0` its companion vector.
-    pub v90: [f32; 4],
-    pub va0: [f32; 4],
-    /// `+0xD4`: fixed node (follows `+0x80` like a pinned one).
-    pub fixed: bool,
-    /// `+0xF8`: per-step weight (1 each step; 0.25 past 1.25 × the
-    /// rotation limit).
-    pub weight: f32,
 }
 
 impl Default for ChainNode {
@@ -122,14 +106,6 @@ impl Default for ChainNode {
             bone_ok: false,
             pin_bone: None,
             original_rate: 0.0,
-            len_scaled: 0.0,
-            link_scaled: 0.0,
-            anim: [0.0; 4],
-            pin_pos: [0.0; 4],
-            v90: [0.0; 4],
-            va0: [0.0; 4],
-            fixed: false,
-            weight: 0.0,
         }
     }
 }

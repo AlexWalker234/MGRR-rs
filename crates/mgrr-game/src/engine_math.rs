@@ -97,8 +97,7 @@ pub fn scale_matrix(s: Vec3) -> Mat {
 }
 
 /// Original: 0x00DDD1E0 (quaternion x, y, z, w to Euler angles for a mode 1..5;
-/// any other mode is the default branch). Modes 1, 2 and 5 scale the asin
-/// term by `DAT_016C4F58` = −2.0 (a double; batch 14 fix, was +2).
+/// any other mode is the default branch).
 pub fn quat_to_euler(q: [f32; 4], order: u32) -> Vec3 {
     let [x, y, z, w] = q;
     let at = |s: f32, c: f32| (2.0 * s).atan2(c);
@@ -106,10 +105,10 @@ pub fn quat_to_euler(q: [f32; 4], order: u32) -> Vec3 {
         1 => Vec3::new(
             at(x * w + z * y, 1.0 - 2.0 * (z * z + x * x)),
             at(y * w + z * x, 1.0 - 2.0 * (y * y + z * z)),
-            asin_clamped(-2.0 * (y * x - w * z)),
+            asin_clamped(2.0 * (y * x - w * z)),
         ),
         2 => Vec3::new(
-            asin_clamped(-2.0 * (z * y - w * x)),
+            asin_clamped(2.0 * (z * y - w * x)),
             at(x * z + y * w, 1.0 - 2.0 * (x * x + y * y)),
             at(z * w + y * x, 1.0 - 2.0 * (z * z + x * x)),
         ),
@@ -125,7 +124,7 @@ pub fn quat_to_euler(q: [f32; 4], order: u32) -> Vec3 {
         ),
         5 => Vec3::new(
             at(x * w + y * z, 1.0 - 2.0 * (y * y + x * x)),
-            asin_clamped(-2.0 * (z * x - w * y)),
+            asin_clamped(2.0 * (z * x - w * y)),
             at(z * w + y * x, 1.0 - 2.0 * (z * z + y * y)),
         ),
         _ => Vec3::new(

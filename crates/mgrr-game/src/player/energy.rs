@@ -11,8 +11,8 @@
 //!
 //! Not ported: the `DAT_01BEA090 & 2`, `+0x13E4` bit 2 and
 //! `DAT_01BEA010 % 4 = 2` drain gates of `0x00BC3000` (no such modes in the
-//! port), the weapon upgrades (`0x00C13920` items: every table factor is
-//! taken at upgrade 0, costume 0), weapon 8's `+0x17F8` / `+0x17F4` (not
+//! port), the drain factors' weapon upgrades (`0x00BC4C20` takes them at
+//! upgrade 0, costume 0; the hit energy uses the player manager), weapon 8's `+0x17F8` / `+0x17F4` (not
 //! written by `0x00B7EF20`; *not found*), and the mode table `+0x1DFC`
 //! slot 0, which `0x00B7EF20` leaves unwritten (id −1; every written slot
 //! is 1.0 in the data, slot 0 taken as 1, *inferred*).
@@ -43,8 +43,9 @@ pub struct EnergyParams {
     pub weapon_drain: f32,
     pub costume_drain: f32,
     /// Column f2 of the same records (`+0x1434` / `+0x1CA4`, read by
-    /// `0x00B8DCC0`) and the `+0x19D4` record (`0x00B8DD50`, 1 without an
-    /// item): the hit-energy factors.
+    /// `0x00B8DCC0`) at weapon 0 upgrade 0 / costume 0. The live hit energy
+    /// takes the full multipliers (`MultTables::attack_mult` /
+    /// `attack_mult2` with the player manager, `Controller::hit_energy_scale`).
     pub weapon_gain: f32,
     pub costume_gain: f32,
 }
@@ -315,16 +316,28 @@ pub fn gain(e: &mut Energy, p: &EnergyParams, amount: f32, in_blade_mode: bool) 
 /// (`0x00B7CDB0`, `vitals::can_take_damage`),
 /// the record's `+0x8C` without `0x10100000`, and the victim's `vtable
 /// +0x23C` (`0x004ED8F0`, 1: inherited by `Em0010` / `Em0020` / `Em0030` /
-/// `Em0200` / `Em020a`; the handle at the record's `+0x120`) → `0x00BDA230(5)`: × `vtable +0x3A8`
-/// (`0x00B8DCC0`) for records with `+0x8C` bit 3, else × `vtable +0x3AC`
-/// (`0x00B8DD50`) (mode 5's unscaled branch is not in the port).
+/// `Em0200` / `Em020a`; the handle at the record's `+0x120`) → `0x00BDA230(5)`.
+/// `scale` is [`hit_scale`].
 /// Original: 0x00BDA230 (Pl0000_hitEnergy)
-pub fn hit_energy(word: u32, f8c: u32, raiden_ok: bool, victim_ok: bool, p: &EnergyParams) -> Option<f32> {
+pub fn hit_energy(word: u32, f8c: u32, raiden_ok: bool, victim_ok: bool, scale: f32) -> Option<f32> {
     if word & 1 == 0 || word & 0xC0202 != 0 || !raiden_ok || f8c & 0x1010_0000 != 0 || !victim_ok {
         return None;
     }
-    let scale = if f8c & 8 != 0 { p.weapon_gain * p.costume_gain } else { p.costume_gain };
     Some(5.0 * scale)
+}
+
+/// `0x00BDA230`'s factor: records with `+0x8C` bit 3 take `vtable +0x3A8`
+/// (`0x00B8DCC0`, `mult`); the others take 1 when the player manager's slot-2
+/// weapon (`0x00C13920` `vtable +0x68`) is 5 with Raiden's `+0x1400` set, else
+/// `vtable +0x3AC` (`0x00B8DD50`, `mult2`).
+pub fn hit_scale(f8c: u32, sub_weapon: i32, f1400: bool, mult: f32, mult2: f32) -> f32 {
+    if f8c & 8 != 0 {
+        mult
+    } else if sub_weapon == 5 && f1400 {
+        1.0
+    } else {
+        mult2
+    }
 }
 
 /// `0x00BC3370` (`Pl0000` slot 209, "special allowed"): the energy full.
@@ -484,11 +497,14 @@ mod tests {
         let p = EnergyParams::default();
         let mut e = cells();
         e.set(0.0);
-        let x = hit_energy(1, 0, true, true, &p).unwrap();
+        let x = hit_energy(1, 0, true, true, 1.0).unwrap();
         gain(&mut e, &p, x, false);
         assert!((e.total() - 5.0 * 2.8 * 2.2).abs() < 1e-3);
-        assert!(hit_energy(1 | 2, 0, true, true, &p).is_none());
-        assert!(hit_energy(1, 0x1000_0000, true, true, &p).is_none());
+        assert!(hit_energy(1 | 2, 0, true, true, 1.0).is_none());
+        assert_eq!(hit_scale(8, 5, true, 2.0, 3.0), 2.0);
+        assert_eq!(hit_scale(0, 5, true, 2.0, 3.0), 1.0);
+        assert_eq!(hit_scale(0, 5, false, 2.0, 3.0), 3.0);
+        assert!(hit_energy(1, 0x1000_0000, true, true, 1.0).is_none());
         e.set(400.0);
         gain(&mut e, &p, 5.0, false);
         assert!((e.total() - 414.0).abs() < 1e-3);

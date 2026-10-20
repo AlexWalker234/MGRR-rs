@@ -134,6 +134,8 @@ impl Controller {
             rumble: None,
             stick_cmd: super::super::combo::StickCommands::default(),
             skills: 0,
+            manager: Default::default(),
+            costume_id: 0,
             dir_side: 0,
             dir_alt: 0,
             dir_pair: 0,

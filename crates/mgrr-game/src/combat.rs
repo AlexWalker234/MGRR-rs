@@ -688,7 +688,7 @@ pub fn resolve(
             if relayed {
                 let in_blade = ctl.blade.is_some();
                 let raiden_ok = crate::player::vitals::can_take_damage(i32::from(in_blade), ctl.slow.timer, 0);
-                if let Some(x) = crate::player::energy::hit_energy(1, hit.f8c, raiden_ok, true, &ctl.energy_params) {
+                if let Some(x) = crate::player::energy::hit_energy(1, hit.f8c, raiden_ok, true, ctl.hit_energy_scale(hit.f8c)) {
                     let p = ctl.energy_params;
                     crate::player::energy::gain(&mut ctl.energy, &p, x, in_blade);
                 }
@@ -704,7 +704,7 @@ pub fn resolve(
                 let in_blade = ctl.blade.is_some();
                 let raiden_ok = crate::player::vitals::can_take_damage(i32::from(in_blade), ctl.slow.timer, 0);
                 let victim_ok = true;
-                if let Some(x) = crate::player::energy::hit_energy(word, hit.f8c, raiden_ok, victim_ok, &ctl.energy_params) {
+                if let Some(x) = crate::player::energy::hit_energy(word, hit.f8c, raiden_ok, victim_ok, ctl.hit_energy_scale(hit.f8c)) {
                     let p = ctl.energy_params;
                     crate::player::energy::gain(&mut ctl.energy, &p, x, in_blade);
                 }

@@ -117,7 +117,6 @@ pub mod engine_misc_e3;
 pub mod save_work;
 pub mod cobj_e3;
 pub mod cloth_capsules;
-pub mod cloth_step;
 pub mod lockon_cam;
 pub mod model_draw;
 pub mod motion_tracks;
@@ -130,7 +129,6 @@ pub mod motion_expr;
 pub mod motion_owner;
 pub mod motion_node;
 pub mod motion_pose;
-pub mod motion_post;
 #[allow(dead_code)]
 pub mod motion_seq;
 #[allow(dead_code)]

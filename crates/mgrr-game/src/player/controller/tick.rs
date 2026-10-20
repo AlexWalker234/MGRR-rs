@@ -377,7 +377,7 @@ impl Controller {
                         self.dash_slash = None;
                     }
                     let window = self.player.overlay.as_ref().is_some_and(|t| (a_plays || b_plays) && t.seq.flags_at(t.seconds()).0 & flag0::COMBO != 0);
-                    let mode5 = crate::player::weapons_targeting::manager_mode5_active(0, self.work.f1400);
+                    let mode5 = crate::player::weapons_targeting::manager_mode5_active(self.manager.sub_weapon_kind(), self.work.f1400);
                     // `DAT_01BEA094 & 0x80`: set only by phase p740's `0x00D68EE0` (with
                     // 0x40), never in R-00. The `0x444` query is the event key (kind 2,
                     // id 0x444, phase `0x00932720` = 0) playing (`0x00E7A6E0`): no event
