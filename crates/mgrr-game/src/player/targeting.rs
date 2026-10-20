@@ -518,7 +518,9 @@ pub fn nearest_in_radius<'a>(
         if p.def.flags & flag::ACTIVE == 0 || p.def.flags & flag::SPECIAL != 0 || !usable(p) {
             continue;
         }
-        let d = p.pos.distance_squared(origin);
+        // The distance is from Raiden's own position (`+0x40..+0x48`); only the cast
+        // starts 0.8 m higher.
+        let d = p.pos.distance_squared(from);
         if d >= radius * radius || blocked(origin, p.pos, p.owner) {
             continue;
         }
