@@ -5857,7 +5857,7 @@
 0x00BAAF90	partial	raiden: GlobalStatePl0010 exit: live in Controller::enter (leaving the machine: EST 8 stop 0.2, layers 4/3/2 off, gravity x0.75); not: proxy attribute bit 4 off (0x008E5370)
 0x00BAB090	translated	Raiden: HighJump enter / update (raiden_high_jump, live via controller/high_jump_wire.rs; proxy +0x1C0/+0x1CC and +0x490 not traced)
 0x00BAB230	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BAB310	partial	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BAB310	translated	Raiden: free-run Idle stop unit (raiden_body_states::idle_stop_pair, live in controller/enter.rs NinjaStop; from Dash / short cliff)
 0x00BAB440	partial	raiden: IdleStatePl0010 enter (unit 5 / 4; out of ZangekiState 0x44 unit 6 + +0x30 = 1: state +0x2C is the previous state id, written by 0x00D82410; not: the 0x00BAB310 unit when >= 0 (+0x34) beyond the NinjaStop case, +0x5080 = 1, DAT_01BEA090 bit 31 stops layers 5 / 4)
 0x00BAB570	translated	raiden: Idle update: sheathe end, unit 5 after a ninja stop
 0x00BAB720	translated	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)

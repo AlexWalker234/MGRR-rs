@@ -560,7 +560,9 @@ impl Controller {
                             (End::Parkour, Some(kind)) => self.start_over_jump(kind),
                             (End::Fall, _) => self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw),
                             _ if run_held => self.enter(Act::NinjaRun, pad, cam_yaw),
-                            _ => self.enter(Act::Idle, pad, cam_yaw),
+                            // Idle 0x11: the free-run Idle (its stop unit `GearMin`
+                            // out of the short cliff, `0x00BAB310`).
+                            _ => self.enter(Act::NinjaStop, pad, cam_yaw),
                         }
                     }
                 }
