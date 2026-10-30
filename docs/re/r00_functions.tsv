@@ -6763,7 +6763,7 @@
 0x00C6C440	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C6C720	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C6C8F0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C6C950	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C6C950	partial	waypoint probe start (enemy/path_walker.rs PathWalker::probe_begin); not called: the object-base callers' ports (0x00A8D330, obj_base_a8b.rs) hold no PathWalker; body not re-verified 2026-10-29
 0x00C6D930	middleware	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C6E0B0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C6E510	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
@@ -6776,15 +6776,15 @@
 0x00C70560	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C70730	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C70800	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C70CA0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C70CA0	partial	node-skip ray check (enemy/path_walker.rs PathWalker::skip_check); not called: 0x00A8D640's port (obj_base_a8b.rs) holds no PathWalker (also called by 0x00545ED0 / 0x005D6250, not R-00)
 0x00C70DB0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C70F90	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C72330	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C72F00	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C73010	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C730C0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C73380	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C73E90	partial	Small functions: free functions
+0x00C73380	partial	waypoint probe step (enemy/path_walker.rs PathWalker::probe_step; thunk 0x00C73E90); not called: 0x00A9D2F0's port holds no PathWalker
+0x00C73E90	partial	waypoint probe step (enemy/path_walker.rs PathWalker::probe_step; thunk 0x00C73E90); not called: 0x00A9D2F0's port holds no PathWalker
 0x00C74490	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C75F70	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C76330	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
