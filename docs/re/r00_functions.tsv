@@ -7193,7 +7193,7 @@
 0x00D7D670	replaced	Attack collision objects (destructor: Drop)
 0x00D7D950	replaced	Attack collision objects (destructor: Drop)
 0x00D7DC80	partial	Collision manager pair pass: +0x384 gate (attack_collision::pair_gate)
-0x00D7DEA0	partial	
+0x00D7DEA0	translated	Collision capsule factory (collision_factories::create_capsule: 0x5A0 bytes, init 0x00D7C050, setup 0x00A6B690)
 0x00D7DEF0	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7DF40	translated	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7DF90	translated	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
@@ -7368,7 +7368,7 @@
 0x00DA9230	translated	Engine: Camera states
 0x00DA9610	translated	Engine: Raiden-side helpers
 0x00DA9630	translated	camera: slot flags2 request
-0x00DA9660	partial	camera: slot point request (angle gate not used)
+0x00DA9660	partial	camera: slot point request (follow_cam::SlotRequest::point_at with the angle gate, forward point 0x00DA0690 = follow_cam::forward_point); not wired: trigger camera 0x00C775F0 flag 4 (point + gate, words +0x10/+0x24) is not in camera.rs (only flag 1 pitch), enemy callers unported
 0x00DA9760	translated	camera: slot pitch request
 0x00DA9790	translated	camera: slot distance request
 0x00DA97C0	translated	Engine: Raiden-side helpers
@@ -7406,7 +7406,7 @@
 0x00DC0F70	documented	Engine: Camera states
 0x00DC0FF0	translated	camera
 0x00DC1270	translated	Engine: Camera states (timed override, camera_state.rs)
-0x00DC1300	partial	Engine: Camera states
+0x00DC1300	partial	cCameraGame mode request (tower_cam::request: mode, angle sums cleared; the +0x8C0/+0x8C4 10/5 timed override, the kind-1 warning and the +0x880..+0x88C view blend (0,0,1.4,0) have no cCameraGame object in the port)
 0x00DC1410	translated	Engine: Camera states (timed override, camera_state.rs)
 0x00DC1AB0	translated	Engine: Camera states
 0x00DC3B10	translated	Raiden camera (lockon_cam.rs step_dist; camera_raiden.md sec. 4)
@@ -8787,7 +8787,7 @@
 0x00EAF700	translated	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x00EAF7D0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0210	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EB0240	partial	
+0x00EB0240	translated	DOF area Work change (render::dof::DofState::area; b15 re-read: same (room,no) -> nothing, frames<0 -> 1, time 0 snaps prev/step/target)
 0x00EB0300	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0450	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0A90	translated	render glare

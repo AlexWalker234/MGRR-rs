@@ -15,6 +15,8 @@ pub enum ShapeKind {
     Cylinder,
     /// `CollisionBox` vtable, object size 0x560, setup `0x00A6B870`.
     Box,
+    /// `CollisionCapsule` vtable, object size 0x5A0, setup `0x00A6B690`.
+    Capsule,
 }
 
 impl ShapeKind {
@@ -25,6 +27,7 @@ impl ShapeKind {
             ShapeKind::Mesh => 0x520,
             ShapeKind::Cylinder => 0x580,
             ShapeKind::Box => 0x560,
+            ShapeKind::Capsule => 0x5A0,
         }
     }
 }
@@ -65,6 +68,12 @@ pub fn create_cylinder<H: CollisionHost>(host: &mut H, p1: u32, p2: u32, p3: u32
 /// Original: 0x00D7DF40
 pub fn create_box<H: CollisionHost>(host: &mut H, p1: u32, p2: u32, p3: u32) -> Option<H::Handle> {
     create(host, ShapeKind::Box, p1, p2, p3)
+}
+
+/// Original: 0x00D7DEA0 (the capsule: 0x5A0 bytes, shared init, vtable,
+/// setup `0x00A6B690`; used by RAY's laser and stream missiles).
+pub fn create_capsule<H: CollisionHost>(host: &mut H, p1: u32, p2: u32, p3: u32) -> Option<H::Handle> {
+    create(host, ShapeKind::Capsule, p1, p2, p3)
 }
 
 /// Highest slot index the original accepts (`slot > 0x3F` logs `DAT_016c1b60`).

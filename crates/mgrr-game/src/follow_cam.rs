@@ -1156,6 +1156,35 @@ pub struct SlotRequest {
     pub dist: f32,
 }
 
+/// Original: 0x00DA0690: the camera's forward point: (0, 0, 1) turned by the
+/// order-5 Euler angles `+0x1E0`, then by the frame `+0x390` (rotation only),
+/// plus the frame's translation `+0x3C0`, all four words times `scale`.
+pub fn forward_point(angles: Vec3, frame: &crate::camera_core::Mat, scale: f32) -> Vec3 {
+    use crate::camera_core::{euler5, transform_normal, translation};
+    let v = transform_normal(transform_normal(Vec3::Z, &euler5(angles)), frame);
+    (v + translation(frame)) * scale
+}
+
+impl SlotRequest {
+    /// Original: 0x00DA9660: ask the slot to look at `point`. With `gate > 0`
+    /// the request is dropped when the angle (clamped acos, `0x00DDBB50`)
+    /// between `fwd` ([`forward_point`] with scale 1) and `point - eye` (the
+    /// view record `+0x460`) is above `gate`.
+    pub fn point_at(&mut self, point: Vec3, gate: f32, eye: Vec3, fwd: Vec3) -> bool {
+        if gate > 0.0 {
+            let d = point - eye;
+            let c = fwd.dot(d) / (fwd.length() * d.length());
+            let a = if c > 1.0 { 0.0 } else if c < -1.0 { PI } else { c.acos() };
+            if gate < a.abs() {
+                return false;
+            }
+        }
+        self.flags |= 1;
+        self.point = point;
+        true
+    }
+}
+
 /// `0x00DA5990`'s per-slot ramps (step, maximum): the second flags' weight
 /// `+0x0C` (`0x018BC3AC`), the point's two rates `+0x20` (`0x018BC3D0`) and
 /// `+0x24`, the pitch rate `+0x2C` (both `0x018BC3F4`), the distance rate
@@ -1975,6 +2004,20 @@ pub fn wall_test(world: &CollisionWorld, player_pos: Vec3, eye: Vec3, target: Ve
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn point_request_angle_gate() {
+        let fwd = forward_point(Vec3::ZERO, &crate::camera_core::IDENTITY, 1.0);
+        assert_eq!(fwd, Vec3::Z);
+        let mut r = SlotRequest::default();
+        // 45 degrees off the forward axis: dropped by a 30 degree gate.
+        assert!(!r.point_at(Vec3::new(1.0, 0.0, 1.0), 30f32.to_radians(), Vec3::ZERO, fwd));
+        assert_eq!(r.flags, 0);
+        assert!(r.point_at(Vec3::new(1.0, 0.0, 1.0), 60f32.to_radians(), Vec3::ZERO, fwd));
+        assert_eq!((r.flags, r.point), (1, Vec3::new(1.0, 0.0, 1.0)));
+        let mut r = SlotRequest::default();
+        assert!(r.point_at(Vec3::new(0.0, 0.0, -5.0), 0.0, Vec3::ZERO, fwd));
+    }
 
     #[test]
     fn state_blend_curve_ends_and_middle() {
