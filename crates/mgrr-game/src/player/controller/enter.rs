@@ -275,6 +275,11 @@ impl Controller {
                 self.air_attack.step = 1;
                 self.drawn = true;
             }
+            Act::AirAttack { action: 0x5E } => {
+                // `0x00B99D60` runs its phase 0 on the first tick
+                // (`controller/aerial_5e.rs`).
+                self.air_attack.step = 0;
+            }
             Act::AirAttack { .. } => {
                 // `0x00B99680` step 0: `2410` (0.1 s), vertical velocity
                 // 0.15, flag bit 2.

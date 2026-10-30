@@ -1056,6 +1056,7 @@ impl Controller {
                     self.start_air_attack(a, false, pad, cam_yaw);
                 }
             }
+            Act::AirAttack { action: 0x5E } => self.aerial_5e_tick(pad, cam_yaw),
             Act::AirAttack { action: a } => {
                 // The behaviours `0x00B99330` / `0x00B99680` and their inputs
                 // `0x00B8D240` / `0x00B8D2F0`.
@@ -1600,6 +1601,9 @@ impl Controller {
                 // The aerial attacks add the light's lift to the position
                 // (`+0x54`) first.
                 self.body.pos.y += std::mem::take(&mut self.air.lift_step);
+                // The aerial `0x5E` dive's push (`+0xBE0` on the swept
+                // position `+0x50`), moved with the proxy.
+                delta += std::mem::take(&mut self.air.push_step);
                 // `0x00ABB300`: the homing displacement, then × 0.7^r.
                 let hr = self.player_rate();
                 delta += self.homing * hr;
@@ -1638,7 +1642,12 @@ impl Controller {
                     // past step 2 when not rising / `0x00BC02D0`).
                     let can = if self.act == (Act::Jump) { self.air.step > 2 && !self.air.rising } else { true };
                     let dive = self.act == (Act::AirAttack { action: 0x5D });
-                    if dive && self.air_attack.step == 3 && (r.landed || self.body.grounded) {
+                    // `+0x8A0` (`0x00B7ADE0` / `0x00B86EA0`): on the ground, not rising.
+                    self.air.landed = self.air.vel.y <= 0.0 && (r.landed || self.body.grounded);
+                    if self.act == (Act::AirAttack { action: 0x5E }) {
+                        // `0x00C096E0` / `0x00B99D60` read the landing
+                        // themselves (phase 3 → 4, `vtable +0x324`).
+                    } else if dive && self.air_attack.step == 3 && (r.landed || self.body.grounded) {
                         // `0x00C09520` step 3: the landing test → `2422`.
                         self.air.vel = Vec3::ZERO;
                         self.homing = Vec3::ZERO;

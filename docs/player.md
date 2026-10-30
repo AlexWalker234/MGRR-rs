@@ -292,7 +292,7 @@ and more than 7 frames in the air, and the fall's input any time, ask `0x00B86B0
 * The jump's aerial attacks are off while `DAT_01BEA090` bit `0x800000` is set
   (`0x00416D50(8)`): the scripted-control functions `0x009378B0`..`0x00937A30` set it with bit
   `0x8000` (no Blade Mode out of the attacks). `Controller::no_air_attacks`, not driven yet.
-* Not ported: `0x5E` (skill `0x2000`). The dive's loop re-jumps after 60 proxy air frames (see the jump).
+* `0x5E` (skill `0x2000`, not owned on a new save): hosted by `controller/aerial_5e.rs` (behaviour `0x00B99D60`, input `0x00C096E0`; batch 15 raiden 2). The dive's loop re-jumps after 60 proxy air frames (see the jump).
 * The sub-weapon actions `0x8F`..`0x92` (`0x00B9F3C0`..`0x00B9F850`) play motions from the
   object at `+0xFFC` ("Pl0010_SUBWEP2", `0x00B949B0`): the loadout (`0x009C7E10` /
   `0x00C23E90`) gives category 1 (R-00) sub-weapon index 0 in both slots, and the slot loader

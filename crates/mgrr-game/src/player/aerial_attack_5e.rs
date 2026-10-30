@@ -33,8 +33,10 @@ pub trait AerialEngine {
     /// `0x00A81330(+0x1370)` then `0x00A7C8A0`: the held target's `+0x40`
     /// position, if any.
     fn held_target_pos(&mut self) -> Option<[f32; 4]>;
-    /// `vtable+0x308(1.0, 0.0001745, pi, 0)` after `+0x8F4` is set.
-    fn vt_308(&mut self, a: f32, b: f32, c: f32, d: u32);
+    /// `vtable+0x308(1.0, 0.0001745, pi, 0)` after `+0x8F4` is set
+    /// (`0x00A984B0`, `obj_base_a9::turn` toward `face`): returns the new
+    /// yaw `+0x94`.
+    fn vt_308(&mut self, yaw: f32, face: f32, a: f32, b: f32, c: f32, d: u32) -> f32;
     /// `0x00AA4080(unit, 0, blend, 1.0, 0x8000000, ..)`: play a motion unit.
     fn play_unit(&mut self, unit: u32, blend: f32);
     /// `0x00B86010(1)`.
@@ -47,8 +49,10 @@ pub trait AerialEngine {
     fn has_target(&mut self) -> bool;
     /// `0x00B7B230(&t)`: the lock target position.
     fn target_pos(&mut self) -> [f32; 4];
-    /// `0x00DDE510` / `0x00DDE5D0(&pitch, &yaw, t, pos)`: angles from `pos`
-    /// to `t`.
+    /// `0x00DDE510` / `0x00DDE5D0(&p, &yaw, t, pos)`: with d = t − pos,
+    /// p = atan2(d.y, √(d.x² + d.z²)) and yaw = atan2(d.x, d.z) (listing
+    /// `0x00DDE510`: the two `_CIatan2` calls take (dy, h) and (dx, dz)).
+    /// The behaviour stores −p in the pitch `+0x90`.
     fn angles(&mut self, t: [f32; 4], pos: [f32; 4]) -> (f32, f32);
     /// `0x00B94790(1, 1)`.
     fn b94790(&mut self);
@@ -56,8 +60,12 @@ pub trait AerialEngine {
     fn a92f90(&mut self);
     /// `0x0085BE10()`: the motion has ended.
     fn motion_end(&mut self) -> bool;
-    /// `0x01436F2C(v, m)`: transform `v` by the matrix at `+0x10`
-    /// (`inverse` = by `D3DXMatrixInverse` of it).
+    /// `0x01436F2C(v, m)` (`D3DXVec3TransformNormal`): `v` rotated by the
+    /// matrix at `+0x10`. `inverse`: the phase-3 aim, `v` taken into
+    /// Raiden's frame as a point: `D3DXMatrixInverse` (`0x01436F50`) of
+    /// `+0x10`, `TransformNormal` by it, plus the inverse's translation row
+    /// (the stack words `ESP+0x70..0x78` added at `0x00B9A15B` are that
+    /// row of the inverse built at `ESP+0x40`).
     fn transform(&mut self, v: [f32; 4], inverse: bool) -> [f32; 4];
     /// `vtable+0x324()` (`0x00B7AD80`: Raiden's `+0x8A0`, the landing test).
     fn vt_324(&mut self) -> bool;
@@ -171,7 +179,7 @@ pub fn update<E: AerialEngine>(e: &mut E, s: &mut AerialState) {
 fn enter<E: AerialEngine>(e: &mut E, s: &mut AerialState) {
     if let Some(o) = e.held_target_pos() {
         s.face_yaw = (o[0] - s.pos[0]).atan2(o[2] - s.pos[2]);
-        e.vt_308(1.0, 0.000_174_532_9, std::f32::consts::PI, 0);
+        s.yaw = e.vt_308(s.yaw, s.face_yaw, 1.0, 0.000_174_532_9, std::f32::consts::PI, 0);
     }
     e.play_unit(0x3BD, 1.0 / 6.0);
     s.face_yaw = s.yaw;
@@ -241,9 +249,6 @@ fn dive<E: AerialEngine>(e: &mut E, s: &mut AerialState) {
         return;
     }
     let t = e.target_pos();
-    // DEVIATION: the exe adds three stack floats (S+0x70..0x78) to the local
-    // target before the z test; no write to them is visible on this path, so
-    // they are taken as zero.
     let local = e.transform(t, true);
     if local[2] < AIM_MIN_Z {
         return;
@@ -282,7 +287,10 @@ mod tests {
         fn button(&mut self, _: u32) -> bool { self.held }
         fn b884c0(&mut self) {}
         fn held_target_pos(&mut self) -> Option<[f32; 4]> { self.target }
-        fn vt_308(&mut self, _: f32, _: f32, _: f32, _: u32) { self.log.push("308".into()) }
+        fn vt_308(&mut self, _: f32, face: f32, _: f32, _: f32, _: f32, _: u32) -> f32 {
+            self.log.push("308".into());
+            face
+        }
         fn play_unit(&mut self, u: u32, _: f32) { self.log.push(format!("unit {u:#x}")) }
         fn b86010(&mut self, _: u32) {}
         fn b94fc0(&mut self) {}
@@ -308,7 +316,8 @@ mod tests {
         update(&mut e, &mut s);
         assert_eq!(e.log, ["314", "308", "unit 0x3bd"]);
         assert_eq!(s.phase, 1);
-        assert_eq!(s.face_yaw, 0.3);
+        // The turn snapped the yaw to the held target; `+0x8F4` = `+0x94` after it.
+        assert_eq!(s.face_yaw, 1.0f32.atan2(1.0));
         assert_eq!(s.flags_2654, 1);
         assert!((s.v894 - 0.2 * 0.994).abs() < 1e-6);
         assert_eq!((s.pitch, s.yaw), (-0.25, 1.5));

@@ -692,6 +692,8 @@ pub fn resolve(
                 queue.post(s, enemy.object, now);
             }
             if relayed {
+                // `0x00BDA310`: `+0x27D0` = the result word (1).
+                ctl.hit_word = 1;
                 let in_blade = ctl.blade.is_some();
                 let raiden_ok = crate::player::vitals::can_take_damage(i32::from(in_blade), ctl.slow.timer, 0);
                 if let Some(x) = crate::player::energy::hit_energy(1, hit.f8c, raiden_ok, true, ctl.hit_energy_scale(hit.f8c)) {
@@ -707,6 +709,8 @@ pub fn resolve(
             // victim's `vtable +0x23C` is `0x004ED8F0` (1) for every R-00
             // class (`Em0010`, `Em0020`, `Em0030`, `Em0200`, `Em020a`).
             if let Some(word) = reply.word {
+                // `0x00BDA310`: `+0x27D0` = the result word.
+                ctl.hit_word = word;
                 let in_blade = ctl.blade.is_some();
                 let raiden_ok = crate::player::vitals::can_take_damage(i32::from(in_blade), ctl.slow.timer, 0);
                 let victim_ok = true;
@@ -715,8 +719,7 @@ pub fn resolve(
                     crate::player::energy::gain(&mut ctl.energy, &p, x, in_blade);
                 }
             }
-            // The Raiden side (+0x27D0, the specials' hold 0x27A / 0x27B)
-            // reads `reply.word`; not stored here.
+            // The specials' hold 0x27A / 0x27B reading `+0x27D0` is not ported.
             trace!("{:?} #{} attack {no:#x} kind {:#x}: {:?}, result word {:x?}", enemy.class, enemy.index, hit.kind, reply.outcome, reply.word);
             if reply.outcome == crate::enemy::em0010::HitOutcome::Blocked {
                 debug!("{:?} #{} blocked attack {no:#x}", enemy.class, enemy.index);

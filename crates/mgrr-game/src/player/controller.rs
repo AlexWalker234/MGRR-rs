@@ -83,6 +83,7 @@ pub mod blade_in_out;
 mod work_dead;
 mod blade_in_out_live;
 mod air_request;
+mod aerial_5e;
 pub mod blade_exits;
 pub use datsu_chain::{CHAIN_BELOW, CHAIN_RADIUS};
 
@@ -681,6 +682,13 @@ pub struct Controller {
     pub up: Vec3,
     /// The body's roll about its forward axis (`+0x98`, the tower run's lean).
     pub roll: f32,
+    /// The body's pitch `+0x90` (the aerial `0x5E`'s rise and dive; 0
+    /// otherwise). Positive turns the nose down (`D3DXMatrixRotationX`).
+    pub pitch: f32,
+    /// `+0x27D0`: the result word the last landed blow relayed back
+    /// (`0x00BDA310`); the aerial `0x5E` input reads bit 0. Cleared by the
+    /// attack starts (`0x00B99D60` phase 0, `0x00B99330`, ...).
+    pub hit_word: u32,
     /// The knock-flying reactions' velocity (`+0x890..+0x898`, m a frame).
     knock_vel: Vec3,
     /// The integrator's apex hang (`+0x3BBC` / `+0x3BC4` / `+0x3BC8`, `knock_air`).
@@ -955,8 +963,10 @@ pub struct AirAttackWork {
     pub light_done: bool,
     pub lift: f32,
     /// `0x5D`'s step (`+0x61C`): 0/1 the dive's start, 3 its loop, 5 the
-    /// landing.
+    /// landing; `0x5E`'s phase (`0x00B99D60`).
     pub step: u32,
+    /// `+0x8F4`: the facing the turn `vtable +0x308` aims at.
+    pub face_yaw: f32,
 }
 
 /// `0x00B99330`: the light string's units (`2400`..`2404`).
@@ -1212,6 +1222,12 @@ impl VaultWork {
 pub struct ActionAir {
     /// The aerial light attack's lift this frame (added to the position).
     pub lift_step: f32,
+    /// The aerial `0x5E` dive's push this frame (`+0xBE0` added to the
+    /// swept position `+0x50`), moved with the proxy.
+    pub push_step: Vec3,
+    /// `+0x8A0`: the integrator / landing test found the ground this frame
+    /// (`0x00B7ADE0`, `0x00B86EA0`; read by `vtable +0x324` = `0x00B7AD80`).
+    pub landed: bool,
     /// The behaviour's step `+0x61C` (jump: 1 take-off, 3 air).
     pub step: u8,
     pub vel: Vec3,

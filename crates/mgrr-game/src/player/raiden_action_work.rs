@@ -14,6 +14,9 @@ use crate::player::controller::wrap_angle;
 pub const RUN_LEN2: f32 = 810_000.0;
 /// The attack-chooser config `0x00C07A90` passes to `0x00C070A0` (ten words).
 pub const FREE_RUN_CHOOSER_CFG: [u32; 10] = [0, 0, 1, 1, 0, 0, 0, 0, 1, 1];
+/// The chooser config the aerial `0x5E` input `0x00C096E0` builds for its landing
+/// phase (listing at `0x00C0985E`: `EDI` = 0, `EBX` = 1).
+pub const AERIAL_5E_CHOOSER_CFG: [u32; 10] = [0, 1, 1, 1, 1, 0, 1, 0, 1, 1];
 /// The chooser config `0x00C0AD40` (duel attack 0x7B input) builds on its stack for both
 /// of its `0x00C070A0` calls (from the listing at `0x00C0ADD8`): words 4 and 6 are set,
 /// so the chooser only runs inside its window (see [`chooser_window`]).
@@ -57,6 +60,11 @@ pub struct InputWork {
     /// `+0x894` bounce (0.3 from the aerial strong with `+0x27C0`).
     pub bounce: f32,
     pub f27c0: u32,
+    /// `+0x27D0`: the result word of the last blow that landed (`0x00BDA310`).
+    pub f27d0: u32,
+    /// Set by the aerial `0x5E` input on a forced event in phase 3: `vtable
+    /// +0x314`, `+0x890..+0x89C`, `+0x1020..+0x102C` and the pitch `+0x90` zeroed.
+    pub stop_5e: bool,
     /// `+0x341C`: the chance slow's frames.
     pub chance_slow: f32,
     pub ff50: u32,
@@ -366,6 +374,58 @@ impl RaidenWork {
             if self.inputs.f27c0 != 0 {
                 self.inputs.bounce = 0.3;
             }
+        }
+    }
+
+    /// Original: 0x00C096E0 (action 0x5E input; also 0xB4's `0x00C0E940`) -- `+0xB78`,
+    /// `vtable +0x1D4(1)`, the parry; phase 3: a forced event (`vtable +0x34C`) stops
+    /// the motion and goes to the fall `0xB`, a landed blow (`+0x27D0` bit 0) to phase
+    /// 6, the landing test `vtable +0x320(1/60)` to the next phase; the landing test
+    /// runs (result unread) in the other phases. Then Blade Mode from the air; in
+    /// phase 5 (the landing) the chooser, the jump, the walk / run; in phase 7 (the
+    /// bounce) `0x00B86B00(1, 1, 1, 1)`.
+    pub fn aerial_5e(&mut self, e: &mut impl InputsEngine) {
+        self.b78(e);
+        e.vt1d4();
+        if e.parry() {
+            return;
+        }
+        if self.phase == 3 {
+            if e.vt34c() {
+                self.inputs.stop_5e = true;
+                e.set_action(0xB);
+                return;
+            }
+            if self.inputs.f27d0 & 1 != 0 {
+                self.phase = 6;
+                return;
+            }
+            if e.step(TICK) {
+                self.phase += 1;
+                return;
+            }
+        } else {
+            e.step(TICK);
+        }
+        if e.blade_air() {
+            e.start_blade();
+            return;
+        }
+        if self.phase == 5 {
+            if e.chooser(Some(&AERIAL_5E_CHOOSER_CFG)) {
+                return;
+            }
+            if e.motion_flag(0) && e.jump_input(true, true) {
+                return;
+            }
+            let len2 = self.pad.stick_len2;
+            if e.motion_flag(0) && WALK_LEN2 < len2 {
+                e.set_action(if len2 <= RUN_LEN2 { 2 } else { 3 });
+                return;
+            }
+        }
+        if self.phase == 7 {
+            e.b86b00(1, 1, 1, 1);
         }
     }
 
@@ -1190,6 +1250,33 @@ mod tests {
         w.aerial_light(&mut e);
         assert_eq!(e.log, ["act 0xc"]);
         assert!(!w.inputs.fb78);
+    }
+
+    #[test]
+    fn aerial_5e_input_phases() {
+        // Phase 3: a landed blow (+0x27D0 bit 0) wins over the landing.
+        let mut w = RaidenWork { phase: 3, ..Default::default() };
+        w.inputs.f27d0 = 1;
+        w.aerial_5e(&mut E { step: true, ..Default::default() });
+        assert_eq!(w.phase, 6);
+        // The landing test → phase 4, no Blade Mode check that frame.
+        let mut w = RaidenWork { phase: 3, ..Default::default() };
+        let mut e = E { step: true, blade_air: true, ..Default::default() };
+        w.aerial_5e(&mut e);
+        assert_eq!(w.phase, 4);
+        assert!(e.log.is_empty());
+        // Phase 5: the walk tail with motion flag 0 and the stick past 300.
+        let mut w = RaidenWork { phase: 5, ..Default::default() };
+        w.pad.stick_len2 = 100_000.0;
+        let mut e = E { flags: vec![0], ..Default::default() };
+        w.aerial_5e(&mut e);
+        assert_eq!(e.log, ["act 0x2"]);
+        assert!(!w.inputs.fb78);
+        // Blade Mode from the air in the other phases.
+        let mut w = RaidenWork { phase: 1, ..Default::default() };
+        let mut e = E { blade_air: true, ..Default::default() };
+        w.aerial_5e(&mut e);
+        assert_eq!(e.log, ["blade"]);
     }
 
     #[test]
