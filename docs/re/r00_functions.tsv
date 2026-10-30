@@ -6599,20 +6599,20 @@
 0x00C3CF00	partial	alert director can-drop (enemy/alert.rs: constant true): 0x00A82EC0(4) and the +0x4B0 action ids 0x20040/0x20060/0x20080/0x20081/0x20190/0x20220 need the soldier's action id, not in SoldierView
 0x00C3CFE0	partial	alert director alarm (enemy/alert.rs: !director_active && level 4): the 0x00A82EC0(4) / action-id branches and 0x00C20560's pair not ported
 0x00C3D150	partial	alert director request check (enemy/alert.rs d150 = false): soldiers within +0x3C of the player must all be action 0x21010 at level 1; +0x3C is 0 for Raiden so false holds, the query is not ported
-0x00C3D2A0	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3D2A0	translated	Game work leaf helpers (game_mgr.rs; matched against the exe 2026-10-29, the lookups / locks are the caller's)
 0x00C3D300	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3D750	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C3D870	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C3D9D0	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3D870	partial	collectibles (game_mgr.rs Collectibles, matches the exe: thresholds 9/5/5/5/4, words 0x01B77CE0..CEC / 0x01B73808); not wired: the pick-ups use enemy/item_collect.rs, the achievement jumps PTR_LAB_00C3D8F8 not ported
+0x00C3D9D0	translated	Game work leaf helpers (game_mgr.rs; matched against the exe 2026-10-29, the lookups / locks are the caller's)
 0x00C3DAC0	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3EE70	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3EF00	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3EFAF	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3FA00	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3FB50	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C40800	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C40800	translated	Game work leaf helpers (game_mgr.rs; matched against the exe 2026-10-29, the lookups / locks are the caller's)
 0x00C414C0	translated	Lock part selectable (+0x64, 0x00C26190, not flag 4): inlined in LockOnParts::best and targeting.rs neighbour_part (its R-00 caller 0x00C57F00); +0x64 taken as set (writer not found); typed copy target_mgr.rs selectable_c414c0
-0x00C420C0	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C420C0	partial	death request (game_mgr.rs DeathRequest: DAT_01BEA060 |= 0x20000000, DAT_01BEA164, DAT_01BEA160 = 1); unused in the port and its tail call 0x00C29A50 (game over) not made from it
 0x00C42A90	translated	Game work: chain counters
 0x00C42AA0	translated	Game work: chain counters
 0x00C42AB0	translated	Game work: chain counters
@@ -6627,7 +6627,7 @@
 0x00C49590	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49730	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49880	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C49970	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C49970	partial	collectibles (game_mgr.rs Collectibles, matches the exe: thresholds 9/5/5/5/4, words 0x01B77CE0..CEC / 0x01B73808); not wired: the pick-ups use enemy/item_collect.rs, the achievement jumps PTR_LAB_00C3D8F8 not ported
 0x00C49A40	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4ADD0	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4B000	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -6829,7 +6829,7 @@
 0x00C81C60	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C81DD0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C81E40	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C81FB0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C81FB0	partial	flag set load (gamework/flag_set.rs load): n < 10, 0x009C44E0(1, 12-word buffer); a read result other than 0 / 1 is returned as is by the exe (no copy), the port fails instead; the save read is not wired
 0x00C82240	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C82550	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C826D0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
@@ -6846,20 +6846,20 @@
 0x00C9DB60	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C9E380	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C9E690	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C9E8B0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C9EA70	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C9EAB0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C9E8B0	translated	Game work set slots (gamework/set_slots.rs; leaf, matched against the exe 2026-10-29: 16 x 16 slots, stride 0x660 / 0x40, state +0x660 = 1, entity lookups the caller's)
+0x00C9EA70	translated	Game work set slots (gamework/set_slots.rs; leaf, matched against the exe 2026-10-29: 16 x 16 slots, stride 0x660 / 0x40, state +0x660 = 1, entity lookups the caller's)
+0x00C9EAB0	translated	Game work set slots (gamework/set_slots.rs; leaf, matched against the exe 2026-10-29: 16 x 16 slots, stride 0x660 / 0x40, state +0x660 = 1, entity lookups the caller's)
 0x00C9EB80	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C9EEF0	translated	items (enemy drops)
 0x00C9EFC0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C9F000	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00CA01F0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CA01F0	partial	route point in world space (gamework/route_cursor.rs world_point); missing: the stale-handle refresh (+0x10 dead -> 0x00A18D70(+0x10, +0x14) re-attach) and Route::attach is never set by a caller
 0x00CA02E0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00CA03B0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00CA0B50	translated	enemy manager: clear corps
-0x00CA12C0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CA12C0	translated	Game work set slots (gamework/set_slots.rs; leaf, matched against the exe 2026-10-29: 16 x 16 slots, stride 0x660 / 0x40, state +0x660 = 1, entity lookups the caller's)
 0x00CA3140	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00CA36D0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CA36D0	translated	Game work set slots (gamework/set_slots.rs; leaf, matched against the exe 2026-10-29: 16 x 16 slots, stride 0x660 / 0x40, state +0x660 = 1, entity lookups the caller's)
 0x00CA84A0	translated	Combat log: cChainCombo / hud0039
 0x00CAC330	translated	UI helpers (gamework/ui_helpers.rs; leaf, the engine queries are the caller's; checked 2026-10-29)
 0x00CAC9D0	translated	UI helpers (gamework/ui_helpers.rs; leaf, the engine queries are the caller's; checked 2026-10-29)
