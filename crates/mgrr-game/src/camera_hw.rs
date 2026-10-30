@@ -405,8 +405,8 @@ pub fn unproject(sp: Vec3, vp: Viewport, proj: &Mat, view: &Mat) -> Vec3 {
     )
 }
 
-/// Original: 0x00DDF0F0, as `0x00DE5B60` uses it (*reconstructed*, not an item of this
-/// group): the world point through view and projection to the viewport; a point
+/// Original: 0x00DDF0F0, as `0x00DE5B60` uses it (read in batch 15: the 1e-6 test on
+/// `-z`, the 0.5 of `DAT_01646BC0`, the centre fallback with depth 0): the world point through view and projection to the viewport; a point
 /// at the camera plane (|w| < 1e-6) lands in the viewport centre with depth 0.
 fn project_raw(p: Vec3, vp: Viewport, proj: &Mat, view: &Mat) -> Vec3 {
     let v = transform_normal(p, view) + translation(view);

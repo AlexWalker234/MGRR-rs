@@ -259,8 +259,9 @@ pub fn snap_behind(
 /// Original: 0x00DA8EA0: the `StateNormal` reset: angles (pitch 7 degrees, yaw = the
 /// subject's, 0 without one), work distance 3.0, pivot = subject + 1.4 m (the
 /// origin + 1.4 without a subject), fov 50 degrees, the eye placed from the
-/// angles (*the offset vector is not visible in the dump; (0, 0, -distance) as
-/// in the snap is assumed*). The caller zeroes the turn work (`+0x774..+0x798`,
+/// angles: the offset is (0, 0, distance × -1.0 (`0x0163B73C`)), turned by the
+/// Euler order 5 angles times the frame `+0x390`, plus the frame's
+/// translation and the pivot (listing read in batch 15). The caller zeroes the turn work (`+0x774..+0x798`,
 /// `+0x8C0`, `+0x8C4`, `+0x37C`, `+0x380`) and copies the view record twice.
 pub fn state_normal_reset(subject_pos: Option<[f32; 4]>, subject_yaw: Option<f32>, frame: &Mat) -> (Placement, f32) {
     let yaw = subject_yaw.unwrap_or(0.0);

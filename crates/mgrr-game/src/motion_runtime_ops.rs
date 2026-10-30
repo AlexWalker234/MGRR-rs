@@ -59,12 +59,13 @@ pub fn unlink_all(l: &mut LinkList) {
 // ---------------------------------------------------------------------------
 
 /// The root-motion settings of a layer (`+0x48` scale, `+0x4C..+0x54` axis
-/// mask, `+0x58` yaw).
+/// mask, `+0x58` an optional turn matrix: the listing tests the word as a
+/// pointer and passes it to `D3DXVec3TransformNormal`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RootApply {
     pub scale: f32,
     pub mask: [f32; 3],
-    pub yaw: f32,
+    pub turn: Option<Mat>,
 }
 
 /// The model words 0x00E30220 moves (`+0x50` position, `+0x90` rotation,
@@ -91,18 +92,18 @@ pub fn apply_root_delta(cfg: &RootApply, m: &mut RootModel, d: [f32; 8]) {
         }
     }
     let mut v = Vec3::new(t[0] * cfg.mask[0], t[1] * cfg.mask[1], t[2] * cfg.mask[2]);
-    if cfg.yaw != 0.0 {
-        v = transform_normal(v, &rot_y(cfg.yaw));
+    if let Some(turn) = &cfg.turn {
+        v = transform_normal(v, turn);
     }
     let mut r = IDENTITY;
     if m.rot[2] != 0.0 {
-        r = mul(&r, &rot_z(m.rot[2]));
+        r = mul(&rot_z(m.rot[2]), &r);
     }
     if m.rot[1] != 0.0 {
-        r = mul(&r, &rot_y(m.rot[1]));
+        r = mul(&rot_y(m.rot[1]), &r);
     }
     if m.rot[0] != 0.0 {
-        r = mul(&r, &rot_x(m.rot[0]));
+        r = mul(&rot_x(m.rot[0]), &r);
     }
     let r = mul(&r, &m.base);
     let v = transform_normal(v, &r);
@@ -501,11 +502,26 @@ mod tests {
 
     #[test]
     fn root_delta_masked_and_scaled() {
-        let cfg = RootApply { scale: 2.0, mask: [1.0, 0.0, 1.0], yaw: 0.0 };
+        let cfg = RootApply { scale: 2.0, mask: [1.0, 0.0, 1.0], turn: None };
         let mut m = RootModel { pos: [0.0; 4], rot: [0.0; 4], base: IDENTITY };
         apply_root_delta(&cfg, &mut m, [1.0, 5.0, 2.0, 0.0, 0.0, 0.1, 0.0, 0.0]);
         assert_eq!(m.pos, [2.0, 0.0, 4.0, 0.0]);
         assert_eq!(m.rot[1], 0.1);
+    }
+
+    #[test]
+    fn root_delta_rotation_order_x_then_y() {
+        // Rx·Ry (row vectors): X turns first. (0,0,1) by X 90° -> (0,-1,0)
+        // in D3DX's RotationX, then Y leaves it on the axis.
+        let cfg = RootApply { scale: 1.0, mask: [1.0; 3], turn: None };
+        let mut m = RootModel { pos: [0.0; 4], rot: [0.0; 4], base: IDENTITY };
+        let h = std::f32::consts::FRAC_PI_2;
+        m.rot = [h, h, 0.0, 0.0];
+        let rot = m.rot;
+        apply_root_delta(&cfg, &mut m, [0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+        let want = transform_normal(Vec3::Z, &mul(&rot_x(rot[0]), &rot_y(rot[1])));
+        assert!((Vec3::new(m.pos[0], m.pos[1], m.pos[2]) - want).length() < 1e-5);
+        assert!(want.y.abs() > 0.99);
     }
 
     #[test]
