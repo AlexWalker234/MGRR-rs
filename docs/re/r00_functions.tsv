@@ -4837,7 +4837,7 @@
 0x00B62330	translated	Em0030 (Gekko): legless bodies incl. mirror and the legs' permit / 5 s +0x48 cooldown (0x00C158C0; DAT_01BEA060 bits taken clear)
 0x00B624E0	translated	Em0030 (Gekko): exec_states bodies (no requester in the rewrite yet)
 0x00B62610	partial	Em0030 (Gekko): pure in rules.rs, no caller in the rewrite
-0x00B62680	partial	Em0030 (Gekko): probes::vt15c update group 6 (no live caller; queue consumer not traced)
+0x00B62680	translated	Em0030 (Gekko): probes::vt15c live: on_hit / take_hit at 0 hp, death 0x00B6CFB0 and explode 0x00B6D4C0 step 0 (update group 6 queued; queue consumer = manager, untraced)
 0x00B626B0	partial	Em0030 (Gekko): place a partner on the root motion (0x00A8CE90 delta, yaw wrap): not ported, no partner objects
 0x00B62770	translated	Em0030 (Gekko): side test, live in Gekko::request (rules::side_test)
 0x00B62870	partial	Em0030 (Gekko): pause: base 0x00ACE6C0 (Gekko::pause), voice object +0x7B0 vt+0xDC(0) not modelled
@@ -4848,7 +4848,7 @@
 0x00B62A40	partial	Em0030 (Gekko): pure in rules.rs, no caller in the rewrite
 0x00B62AD0	translated	Em0030 (Gekko): vt_slots::facing_angle, live in think_walk (0x00A8EC30 called on the target: inferred)
 0x00B62B20	partial	Em0030 (Gekko): vt_slots::voice_channel (pure); no voice object +0xA50 in the rewrite
-0x00B62B50	partial	Em0030 (Gekko): vt_slots::not_hidden (pure); no live caller (+0xE68 0x10000/0x4000000 never set)
+0x00B62B50	translated	Em0030 (Gekko): vt_slots::not_hidden, live in Gekko::on_hit / take_hit (stagger meter and blow bits 0x800 / 1 gated by +0xE68 0x10000 / 0x4000000, both set live)
 0x00B62B70	translated	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62BA0	partial	Em0030Wire: wire::STARTUP constants; the gekko_wire entity does not take its collision group / capsule
 0x00B62C40	replaced	engine glue: base 0x00A933E0 + 0x00A9D130 only; the port's entity update covers them
@@ -4952,7 +4952,7 @@
 0x00B6BB00	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6BB80	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6BC60	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
-0x00B6BE30	partial	Em0030 (Gekko): take_hit/on_hit live for blows; Sam 0x20600 locks, global 0x2000000 relay, 0x60000/0x60001 kind branches not ported
+0x00B6BE30	partial	Em0030 (Gekko): take_hit/on_hit live for blows; stagger meter gated by 0x00B62B50 and blow bit 1 (fx 0x18E) now live; Sam 0x20600 locks (attacker state not passed), global 0x2000000 relay, voice 0x00B62B20 not ported
 0x00B6C7B0	partial	Em0030 (Gekko): blade::cut_gate::gekko (live); the armour-break strip of both legs and 0x00AC8D00 / vt+0x198 relay of the cut are combat.rs's
 0x00B6C990	translated	Em0030 (Gekko): exec bodies; own effect 9 stopped via TickOut::effects_stop
 0x00B6CA40	partial	Em0030 (Gekko): exec 0x70001 pair +0x81C/+0x820 = 0/7 stored; Zandatsu target 0x00C593A0 via cut_ready stand-in
@@ -4961,9 +4961,9 @@
 0x00B6CCE0	translated	Em0030 (Gekko): exec bodies; own effect 9 stopped via TickOut::effects_stop
 0x00B6CDB0	partial	Em0030 (Gekko): break down 0x1AF -> 0x80003 done; +0xA50 vt+0x344(3,0,0) not ported
 0x00B6CE60	translated	Em0030 (Gekko): leg cut fall / legless hit, mirrored by +0xE50, +0xE68 bits
-0x00B6CFB0	partial	Em0030 (Gekko): death unit by +0xE68, armour, effect stop done; part toggles 0x00AC8D80(7,8,2,3), target release vt+0x15C, +0xA50 vt+0x344, step-2 effect wait (+0x1A1C) not ported; fade as 90 frames
+0x00B6CFB0	partial	Em0030 (Gekko): death unit by +0xE68, armour, effect stop, vt+0x15C (self) done; partner +0xA84 vt+0x15C, part toggles 0x00AC8D80(7,8,2,3), +0xA50 vt+0x344, step-2 effect wait (+0x1A1C) not ported; fade as 90 frames
 0x00B6D2B0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B6D4C0	partial	Em0030 (Gekko): explode: target release vt+0x15C, +0xA50 vt+0x344(3,0,1), the +0x1A1C effect wait (50 frames) not ported; removed after the fade
+0x00B6D4C0	partial	Em0030 (Gekko): explode: vt+0x15C (self) done; partner +0xA84 vt+0x15C, +0xA50 vt+0x344(3,0,1), the +0x1A1C effect wait (50 frames) not ported; removed after the fade
 0x00B6D590	partial	Em0030 (Gekko): legless thinks; the 0x00B67FC0(+0x19F0,+0x19F4) notice test -> 0x80003 not wired (its inputs not resolved)
 0x00B6D610	partial	Em0030 (Gekko): legless thinks; the 0x00B67FC0(+0x19F0,+0x19F4) notice test -> 0x80003 not wired (its inputs not resolved)
 0x00B6D690	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)

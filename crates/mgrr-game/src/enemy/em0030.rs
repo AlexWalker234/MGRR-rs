@@ -1833,6 +1833,12 @@ impl Gekko {
     /// SE, then the explosion (`0x00B67710`: effect 2 of the pack,
     /// `em0030_se_dmg_exp_death`) and a fade-out (alpha −0.0111 per frame).
     fn death(&mut self, out: &mut TickOut) {
+        if self.step == 0 && matches!(self.action, action::DEATH | action::EXPLODE) {
+            // `0x00B6CFB0` / `0x00B6D4C0` step 0: vt+0x15C (`0x00B62680`,
+            // update group 6) on itself; the partner `+0xA84`'s vt+0x15C
+            // is not modelled (no partner objects).
+            probes::vt15c(&mut self.group);
+        }
         if self.action == action::EXPLODE && self.step == 0 {
             // `0x00B6D4C0`: no death motion.
             self.step = 1;
@@ -1916,6 +1922,9 @@ impl Gekko {
         }
         if self.hp <= 0 {
             self.hp = 0;
+            // `0x00B6BE30`: out of hit points → vt+0x15C (`0x00B62680`:
+            // update group 6) before the death request.
+            probes::vt15c(&mut self.group);
             let a = if self.legless() { action::LEGLESS_DEATH } else { action::DEATH };
             self.request(a, 0);
             return;
@@ -2038,24 +2047,38 @@ impl Gekko {
                 self.request(action::LEG_FLINCH, p);
                 self.leg_counter = self.leg_counter_max;
             }
-            let meter = !matches!(self.action, action::JUMP_SLAM | action::LAND | action::LEG_CUT);
-            let mut stagger_now = staggered;
-            if meter {
+            // `0x00B6BE30`: the stagger meter `+0x1A08` (window `+0x1A04`
+            // = `+0x1A00`, limit `+0x1A0C`) runs while `0x00B62B50` says
+            // the body is not hidden (`+0xE68` bits 0x10000 / 0x4000000
+            // clear). Already staggered it only empties; else at the limit
+            // it empties and staggers. Without a new stagger, blow bits
+            // 0x800 / 1 (the latter with control effect 0x18E) stagger when
+            // not hidden, and 0x20000 stuns.
+            let mut checks = !staggered;
+            if vt_slots::not_hidden(self.e68) {
                 self.stagger_timer = self.stagger_window;
                 self.stagger += damage;
-                if !staggered && self.stagger >= self.stagger_max {
+                if staggered {
+                    self.stagger = 0;
+                } else if self.stagger >= self.stagger_max {
                     self.stagger = 0;
                     self.request(action::STAGGER, 0);
-                    stagger_now = true;
+                    checks = false;
                 }
             } else {
                 self.stagger = 0;
             }
-            if !stagger_now && hit.f8c & 0x800 != 0 && meter {
-                self.request(action::STAGGER, 0);
-            }
-            if !stagger_now && hit.f8c & 0x20000 != 0 {
-                self.request(action::STUNNED, 0);
+            if checks {
+                if hit.f8c & 0x800 != 0 && vt_slots::not_hidden(self.e68) {
+                    self.request(action::STAGGER, 0);
+                }
+                if hit.f8c & 1 != 0 && vt_slots::not_hidden(self.e68) {
+                    self.pending_fx.push(CtlFx::new(0x18E, 0));
+                    self.request(action::STAGGER, 0);
+                }
+                if hit.f8c & 0x20000 != 0 {
+                    self.request(action::STUNNED, 0);
+                }
             }
             if hit.kind == 0x56 && hit.level == 10 {
                 let a = self.hit_dir.abs();
@@ -2094,6 +2117,9 @@ impl Gekko {
         self.hp -= damage;
         if self.hp <= 0 {
             self.hp = 0;
+            // `0x00B6BE30`: out of hit points → vt+0x15C (`0x00B62680`:
+            // update group 6) before the death request.
+            probes::vt15c(&mut self.group);
             let a = if self.legless() { action::LEGLESS_DEATH } else { action::DEATH };
             self.request(a, 0);
             self.word |= 0x80;
