@@ -744,7 +744,11 @@ fn free_strong_zangeki_jump_trigger_to_end() {
         ticks += 1;
     }
     assert_eq!(ticks, 18, "end after {ticks} frames");
-    assert_eq!(c.act, Act::Fall { ninja: false });
+    // `0x00B95140`: `+0x10A8` = 0x2AA, so action 0x49 plays `7502`.
+    assert_eq!(c.act, Act::EventUnit);
+    assert_eq!(c.unit_10a8, zangeki_jump::AFTER_UNIT);
+    let u7502 = c.lib.map.get(zangeki_jump::AFTER_UNIT as u32).unwrap().motion.clone();
+    assert!(c.player.is(&u7502), "{:?}", c.player.name());
     assert!(c.blade.is_none() && !c.pinned);
     assert!((c.yaw - yaw0).abs() < 1e-5);
     println!("Zangeki jump: {start:?} -> {:?}", c.body.pos);
@@ -827,7 +831,9 @@ fn vault_zangeki_event9() {
     }
     assert_eq!(ticks, 47);
     assert!(min_up < -0.99, "{min_up}");
-    assert_eq!(c.act, Act::Fall { ninja: false });
+    // `0x00B95140`: `+0x10A8` = 0x52A, action 0x49 (`6066`).
+    assert_eq!(c.act, Act::EventUnit);
+    assert_eq!(c.unit_10a8, zangeki_vault::AFTER_UNIT);
     assert!(c.blade.is_none() && !c.pinned && c.up == Vec3::Y && c.roll == 0.0 && c.slow.timer <= 0.0);
     assert!((c.yaw - (std::f32::consts::PI - yaw0)).abs() < 1e-4, "{}", c.yaw);
 }

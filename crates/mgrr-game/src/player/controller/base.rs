@@ -33,6 +33,8 @@ impl Controller {
             pinned: false,
             zangeki_jump: None,
             zangeki_jump_due: false,
+            // `0x00C02660`: `+0x10A8` = −1.
+            unit_10a8: -1,
             et000d_jump: None,
             zangeki_vault_due: false,
             vault_message: None,

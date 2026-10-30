@@ -24,7 +24,7 @@
 //!
 //! Not ported: the reset of the drift counter `+0xCC` (no write found; it
 //! starts at 0 with the jump), the Zandatsu branch's proxy (radius 1.9, its
-//! teleport, layer 6), `+0x10A8` = `0x2AA` (its reader not found), the
+//! teleport, layer 6), the
 //! proxy layers (`0x20` / `0x1F` / 6), `0x00A92F90(0, 1)` → `0x00546E40`,
 //! the camera reset `0x00DA0D70`, the prompt `0x00C5BBB0(0x2000)`.
 
@@ -36,6 +36,9 @@ pub const EVENT: u32 = 8;
 /// The enter's unit (`0x00AA4080(0x2AB, 6, .., flag 0x10)`: `7503` from
 /// frame 6).
 pub const UNIT: u32 = 0x2AB;
+/// `0x00B7DF20`'s first argument: `+0x10A8`, the unit `0x00BC14E0` plays
+/// after the event (`7502`).
+pub const AFTER_UNIT: i16 = 0x2AA;
 /// `DAT_016A27E0`: the motion name the set-up compares (`0x00A95DF0(0)`).
 pub const SETUP_PLACE_MOTION: &str = "60c0";
 /// The set-up's `vtable +0x70` vector on the target.
@@ -199,6 +202,8 @@ impl Controller {
         self.pinned = true;
         info!("Zangeki jump: Et000d at {:?}", et.pos);
         let aim = crate::player::event_aim::EventAim::new(et.pos, yaw);
+        // `0x00B7DF20`: `+0x10A8` = the after-unit `0x2AA` (`7502`).
+        self.unit_10a8 = AFTER_UNIT;
         self.zangeki_jump = Some(ZangekiJump { event: EVENT, keep_pos: et.pos, keep_yaw: yaw, et, motion, stance_due: true, held_slow: 0.0, aim, drift_count: 0.0 });
         true
     }
@@ -307,7 +312,7 @@ impl Controller {
         out.sounds.extend(self.bgm_exit());
         self.air.vel = Vec3::ZERO;
         info!("Zangeki jump ends at {:?}", self.body.pos);
-        self.enter(Act::Fall { ninja: false }, pad, cam_yaw);
+        self.event_qte_return(pad, cam_yaw);
     }
 }
 
