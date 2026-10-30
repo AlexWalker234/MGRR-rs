@@ -265,6 +265,17 @@ impl ColourSet {
     }
 }
 
+impl ColourSet {
+    /// Original: 0x00ABB300 (the `+0x730` part, right after its vtable
+    /// `+0x218` call) -- with no deferred set pending (`+0x734` <= 0) a
+    /// positive `+0x730` counts down by one (`0x00ABB329..0x00ABB33C`).
+    pub fn count_in(&mut self) {
+        if self.frames <= 0 && (self.a as i32) > 0 {
+            self.a = (self.a as i32 - 1) as u32;
+        }
+    }
+}
+
 /// Original: 0x00B87BD0 (Raiden: back to idle) -- after `0x00B7FA30(0)` and
 /// `+0x26E0 = 0` the exe requests action 0, then action 1 as well when
 /// `0x00A8D9D0` is true, and finally calls vt+0x39C.
@@ -748,6 +759,14 @@ mod tests {
 
     #[test]
     fn tint_timers() {
+        let mut k = ColourSet { a: 2, frames: 1, ..Default::default() };
+        k.count_in();
+        assert_eq!(k.a, 2);
+        k.frames = 0;
+        k.count_in();
+        k.count_in();
+        k.count_in();
+        assert_eq!(k.a, 0);
         let mut c = ColourSet::default();
         assert_eq!(c.set(1, 2, 0), None);
         c.model = true;

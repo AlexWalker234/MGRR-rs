@@ -1209,7 +1209,10 @@ impl MotionPlayer {
             } else {
                 let mut far = Pose::default();
                 h.far.motion.sample(skeleton, frame.min(h.far.last_frame()), &mut far);
-                out.blend_from(&near, &far, (2.0 * a - 1.0).min(1.0));
+                // `0x00BD6860` → `0x00A947E0`: the "ZangekiHold" node's
+                // parameter is 2a − 1, but 0.99 once it reaches 1.
+                let t = 2.0 * a - 1.0;
+                out.blend_from(&near, &far, if t < 1.0 { t.max(0.0) } else { 0.99 });
             }
             let w = h.weight();
             if w < 1.0 {

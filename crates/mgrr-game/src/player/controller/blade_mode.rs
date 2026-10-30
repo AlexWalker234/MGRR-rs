@@ -890,9 +890,15 @@ impl Controller {
         // `0x00BD6860`: the held blade's pose by angle while holding.
         match hold_pose {
             Some((angle, amount)) => {
-                // Off the ground (or entered in the air and not yet down)
-                // the air poses.
-                let air = !self.body.grounded || self.blade.as_ref().is_some_and(|b| b.air && !b.landed);
+                // `0x00BD6860`: the air poses (`0x528` / `0x119`) when the
+                // context's `+0xE4` is clear (no event R-00 reaches sets it)
+                // and `0x00BBC850` holds, or not standing (`0x00BBB570`)
+                // with `+0x188`; the latter is inside `0x00BBC850`'s own
+                // not-standing term. Inputs as `0x00BD6370` above.
+                let (kind, ev) = self.blade.as_ref().map_or((0, None), |b| {
+                    (crate::player::blade_states::kind_40c8(b.event.is_some(), b.on_parts, matches!(b.child, blade::Child::Chance { .. })), b.event)
+                });
+                let air = crate::player::zangeki_bbc::air_stance(kind, self.zangeki_jump.is_some(), self.body.grounded, ev == Some(0x16));
                 let (near_id, far_id) = if air { (blade::anim::AIR_HOLD_NEAR, blade::anim::AIR_HOLD_FAR) } else { (blade::anim::HOLD_NEAR, blade::anim::HOLD_FAR) };
                 let want = self.lib.map.get(near_id).map(|u| u.motion.clone()).unwrap_or_default();
                 // A pose still easing out of the last Hold is replaced: the

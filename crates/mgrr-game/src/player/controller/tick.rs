@@ -132,6 +132,8 @@ impl Controller {
         for (b, a) in self.zctx.raiden_730.tick() {
             self.speed.apply(b, a);
         }
+        // Then `+0x730` counts down while no deferred set is pending.
+        self.zctx.raiden_730.count_in();
         // `0x00ABB300`: the jump's forced-rise timer `+0x2C5C` runs down
         // while it is >= 0.
         if self.jump_force >= 0.0 {

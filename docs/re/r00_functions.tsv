@@ -6178,7 +6178,7 @@
 0x00BD6370	translated	Raiden/Zangeki: Blade Mode stance unit (zangeki_event_rows::stance_unit, live in blade_idle: 0x13E/0xEB, blend 0.1, kind 8: 0.2 from Hold / 0 / not played; the +0x330=1 speed 0.01 + 0x00E36AC0 branch is in the pure fn only: event 1 not reached in R-00)
 0x00BD6530	translated	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD6680	translated	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
-0x00BD6860	partial	raiden: hold pose units (air 0x528 / 0x119)
+0x00BD6860	partial	raiden: hold pose units (0x00BD6860): air choice now 0x00BBC850 (zangeki_bbc::air_stance; ctx +0xE4 = 0 in R-00), node parameter 2a-1 capped 0.99; kind-8 / +0x330 sound-node (0x00E36AC0) and per-slot rate (+0x6 / 60) branches not modelled (events R-00 lacks; one blended angle pose instead of slots)
 0x00BD6CA0	translated	Raiden/Zangeki: ZangekiMove request (event_qte_state::move_request; kind 8/9/0xF gate wired; DAT_01BEA094 bit 0x40000000 taken as 0)
 0x00BD6DD0	translated	Blade Mode
 0x00BD6EB0	translated	Blade Mode
