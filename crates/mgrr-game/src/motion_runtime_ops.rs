@@ -82,8 +82,10 @@ pub struct RootModel {
 /// 1), masked by axis, turned by the yaw when non-zero, then by the model's
 /// rotation (Z, Y, X; each only when non-zero) and base matrix, and added
 /// to the position (w unrotated); the rotation is added.
-/// inferred: the yaw turn is about Y and the products run Z·Y·X·base (the
-/// decompiled matrix operands are lost).
+/// The turn is the matrix `+0x58` points to; the rotation is built from the
+/// identity by pre-multiplying Z, then Y, then X (`Rx·Ry·Rz·base`, from the
+/// b15 listing). Caller: the model motion update 0x00E3F050 (modes 0 / 1,
+/// `crate::motion_model_update`).
 pub fn apply_root_delta(cfg: &RootApply, m: &mut RootModel, d: [f32; 8]) {
     let mut t = [d[0], d[1], d[2], d[3]];
     if cfg.scale != 1.0 {
