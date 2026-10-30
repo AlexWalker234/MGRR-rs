@@ -215,7 +215,9 @@ pub fn queries(soldiers: &[SoldierView], player: Option<[f32; 3]>, director_acti
     let nearest = match player {
         None => -1.0,
         Some(p) => {
-            let mut best = f32::MAX;
+            // `0x00C3C970` starts from `DAT_016A6640` = 1.0e8 (so 10000 m
+            // with no soldier near).
+            let mut best = 1.0e8_f32;
             for s in soldiers.iter().filter(|s| s.level != 0) {
                 let d = (0..3).map(|i| (s.pos[i] - p[i]) * (s.pos[i] - p[i])).sum::<f32>();
                 best = best.min(d);

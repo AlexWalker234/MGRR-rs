@@ -6590,15 +6590,15 @@
 0x00C30FD0	translated	Attack-coming areas (player::warning)
 0x00C311F0	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C31470	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C3C970	partial	HUD radar / ALERT (cRadarMap)
-0x00C3CA80	partial	HUD radar / ALERT (cRadarMap)
-0x00C3CC30	partial	HUD radar / ALERT (cRadarMap)
+0x00C3C970	partial	alert director soldier query (enemy/alert.rs queries): nearest alive (+0x4E4 = 0) soldier to the player from 1.0e8 (fixed 2026-10-29); the port filters on level != 0 instead of +0x4E4
+0x00C3CA80	partial	alert director soldier query (enemy/alert.rs queries: level 4 + +0x134 bit 25); the skip for +0x4B0 = 0x20040 with DAT_01BEA094 & 0x20000 not ported (no action id in SoldierView)
+0x00C3CC30	partial	alert director soldier query (enemy/alert.rs calm = all level 1, 0x00A82E60 read as level 1, inferred); the 0x20040 skip not ported
 0x00C3CCB0	translated	Enemy alert director
 0x00C3CDA0	translated	Enemy alert director
 0x00C3CDF0	translated	Enemy alert director
-0x00C3CF00	partial	HUD radar / ALERT (cRadarMap)
-0x00C3CFE0	partial	HUD radar / ALERT (cRadarMap)
-0x00C3D150	partial	HUD radar / ALERT (cRadarMap)
+0x00C3CF00	partial	alert director can-drop (enemy/alert.rs: constant true): 0x00A82EC0(4) and the +0x4B0 action ids 0x20040/0x20060/0x20080/0x20081/0x20190/0x20220 need the soldier's action id, not in SoldierView
+0x00C3CFE0	partial	alert director alarm (enemy/alert.rs: !director_active && level 4): the 0x00A82EC0(4) / action-id branches and 0x00C20560's pair not ported
+0x00C3D150	partial	alert director request check (enemy/alert.rs d150 = false): soldiers within +0x3C of the player must all be action 0x21010 at level 1; +0x3C is 0 for Raiden so false holds, the query is not ported
 0x00C3D2A0	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3D300	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3D750	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -6790,20 +6790,20 @@
 0x00C76330	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C76390	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C763F0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C76440	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C76440	partial	game work sound tables (gamework/sound_table.rs, typed): never filled in the port (the indices DAT_01DBD180 / 184 are set by 0x00C76270 / 0x00C76D60, tables not loaded); Wwise emitter calls 0x00E01CA0..0x00E00FB0 / 0x00E5E130 / 0x00E5E170 not ported
 0x00C765B0	translated	Small functions: free functions
 0x00C76620	translated	Small functions: free functions
-0x00C76DB0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C76DB0	partial	game work sound tables (gamework/sound_table.rs, typed): never filled in the port (the indices DAT_01DBD180 / 184 are set by 0x00C76270 / 0x00C76D60, tables not loaded); Wwise emitter calls 0x00E01CA0..0x00E00FB0 / 0x00E5E130 / 0x00E5E170 not ported
 0x00C76E20	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C76E60	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C76EA0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C76F00	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C76F30	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C76FA0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C76FC0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C77040	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C770C0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C771B0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C76F30	partial	game work sound tables (gamework/sound_table.rs, typed): never filled in the port (the indices DAT_01DBD180 / 184 are set by 0x00C76270 / 0x00C76D60, tables not loaded); Wwise emitter calls 0x00E01CA0..0x00E00FB0 / 0x00E5E130 / 0x00E5E170 not ported
+0x00C76FA0	partial	game work sound tables (gamework/sound_table.rs, typed): never filled in the port (the indices DAT_01DBD180 / 184 are set by 0x00C76270 / 0x00C76D60, tables not loaded); Wwise emitter calls 0x00E01CA0..0x00E00FB0 / 0x00E5E130 / 0x00E5E170 not ported
+0x00C76FC0	partial	game work sound tables (gamework/sound_table.rs, typed): never filled in the port (the indices DAT_01DBD180 / 184 are set by 0x00C76270 / 0x00C76D60, tables not loaded); Wwise emitter calls 0x00E01CA0..0x00E00FB0 / 0x00E5E130 / 0x00E5E170 not ported
+0x00C77040	partial	game work sound tables (gamework/sound_table.rs, typed): never filled in the port (the indices DAT_01DBD180 / 184 are set by 0x00C76270 / 0x00C76D60, tables not loaded); Wwise emitter calls 0x00E01CA0..0x00E00FB0 / 0x00E5E130 / 0x00E5E170 not ported
+0x00C770C0	partial	game work sound tables (gamework/sound_table.rs, typed): never filled in the port (the indices DAT_01DBD180 / 184 are set by 0x00C76270 / 0x00C76D60, tables not loaded); Wwise emitter calls 0x00E01CA0..0x00E00FB0 / 0x00E5E130 / 0x00E5E170 not ported
+0x00C771B0	partial	game work sound tables (gamework/sound_table.rs, typed): never filled in the port (the indices DAT_01DBD180 / 184 are set by 0x00C76270 / 0x00C76D60, tables not loaded); Wwise emitter calls 0x00E01CA0..0x00E00FB0 / 0x00E5E130 / 0x00E5E170 not ported
 0x00C775F0	partial	trigger camera block per frame (pitch part)
 0x00C783E0	translated	Raiden camera (docs/re/camera_raiden.md)
 0x00C797B0	translated	trigger: PhaseJump condition
@@ -6861,16 +6861,16 @@
 0x00CA3140	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00CA36D0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00CA84A0	translated	Combat log: cChainCombo / hud0039
-0x00CAC330	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00CAC9D0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CAC330	translated	UI helpers (gamework/ui_helpers.rs; leaf, the engine queries are the caller's; checked 2026-10-29)
+0x00CAC9D0	translated	UI helpers (gamework/ui_helpers.rs; leaf, the engine queries are the caller's; checked 2026-10-29)
 0x00CACFB0	translated	Small functions: free functions
 0x00CAD030	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00CAD2A0	partial	
-0x00CAD390	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00CAD4B0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00CAD4D0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00CAD4F0	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00CAD560	partial	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CAD2A0	translated	UI manager +0xD50 test-and-set (gamework/ui_helpers.rs take_flag_d50); its callers (0x00438910 and 20 others) not wired
+0x00CAD390	translated	UI helpers (gamework/ui_helpers.rs; leaf, the engine queries are the caller's; checked 2026-10-29)
+0x00CAD4B0	translated	UI helpers (gamework/ui_helpers.rs; leaf, the engine queries are the caller's; checked 2026-10-29)
+0x00CAD4D0	translated	UI helpers (gamework/ui_helpers.rs; leaf, the engine queries are the caller's; checked 2026-10-29)
+0x00CAD4F0	translated	UI helpers (gamework/ui_helpers.rs; leaf, the engine queries are the caller's; checked 2026-10-29)
+0x00CAD560	translated	UI helpers: cursor y in UI units (gamework/ui_helpers.rs; full screen uses the margin word +0x5C, fixed 2026-10-29)
 0x00CAE000	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00CAE0A0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00CAE150	documented	Small functions: cUIWork

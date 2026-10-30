@@ -48,8 +48,10 @@ pub struct CursorSpace {
     pub window_w: i32,
     pub window_h: i32,
     /// Word `+0x58` of the display settings copy at `0x01F20668`: the
-    /// margin around the picture in full screen.
+    /// margin around the picture in full screen (x).
     pub margin: f32,
+    /// Word `+0x5C` of the same copy: the margin `0x00CAD560` uses (y).
+    pub margin_y: f32,
 }
 
 impl CursorSpace {
@@ -69,11 +71,19 @@ impl CursorSpace {
     /// Original: 0x00CAD560 (the window queries are the caller's)
     pub fn ui_y(&self) -> f32 {
         if !self.windowed {
-            (self.cursor_y - self.margin) / ((self.screen_h as f32 - 2.0 * self.margin) * UI_SCALE_Y)
+            (self.cursor_y - self.margin_y) / ((self.screen_h as f32 - 2.0 * self.margin_y) * UI_SCALE_Y)
         } else {
             self.cursor_y / ui_height(self.window_h)
         }
     }
+}
+
+/// Sets the word at `+0xD50` to 1 with an interlocked exchange and returns
+/// what it held (a test-and-set: 0 means this caller took it).
+///
+/// Original: 0x00CAD2A0
+pub fn take_flag_d50(word: &std::sync::atomic::AtomicU32) -> u32 {
+    word.swap(1, std::sync::atomic::Ordering::SeqCst)
 }
 
 /// True when the menu check (`0x00C1CF50` / `0x00C1CFD0`) passes and the
@@ -145,6 +155,12 @@ mod tests {
         assert!((ui_height(720) - 1.0).abs() < 1e-6);
         let c = CursorSpace { windowed: false, cursor_x: 1060.0, screen_w: 2120, margin: 100.0, ..Default::default() };
         assert!((c.ui_x() - 640.0).abs() < 1e-3);
+        // 0x00CAD560: full screen uses the second margin word (+0x5C).
+        let f = CursorSpace { windowed: false, cursor_y: 410.0, screen_h: 820, margin: 999.0, margin_y: 50.0, ..Default::default() };
+        assert!((f.ui_y() - 360.0 / 720.0 * 720.0).abs() < 1e-3);
+        let w = std::sync::atomic::AtomicU32::new(0);
+        assert_eq!(take_flag_d50(&w), 0);
+        assert_eq!(take_flag_d50(&w), 1);
         let c = CursorSpace { windowed: true, cursor_y: 360.0, window_h: 720, ..Default::default() };
         assert!((c.ui_y() - 360.0).abs() < 1e-3);
     }
