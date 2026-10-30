@@ -18,11 +18,15 @@
 //! `0x00DB3E80(0, 1, &DAT_01BEA1D0)`.
 //!
 //! The port enters the action on the event's last frame instead of the next
-//! one (as its other event ends do). Not made here: the QTE exit
-//! `0x00BA6810` (`carried_object::qte_exit`, not live: the port keeps no
-//! `DAT_01BEA060` 0x2000000 bit) and the two camera calls; the
-//! `0x00E26E90` / `0x00E22F10(0)` / `0x00AA36F0` calls of step 1 are not
-//! traced. The `+0x40B8` write of `0x00B95140` (return action 0xB with
+//! one (as its other event ends do). The two camera calls go through
+//! `CamRequest::both(0, snap)`. Not made here: the QTE exit `0x00BA6810`
+//! (`carried_object::qte_exit`, not live: the port keeps no `DAT_01BEA060`
+//! 0x2000000 bit). Step 1's engine calls are the motion player's own
+//! per-frame work, which the port's player does in its tick: `0x00E26E90`
+//! tests the motion node's valid bit (`+0x94` & 1; the engine's error print
+//! otherwise), `0x00E22F10(0)` sets the player's play state `+4` = 1 (3 with
+//! a non-zero argument), `0x00AA36F0` refreshes the object's motion-event
+//! list `+0x774` (each entry's speed from `0x00E36970`, −1 without a node). The `+0x40B8` write of `0x00B95140` (return action 0xB with
 //! `DAT_01BEA060 & 0x2000000`) only follows event types 0xD / 0xE
 //! (`0x00B66210` / `0x00B660AD`), which R-00 never starts.
 
@@ -55,6 +59,8 @@ impl Controller {
     pub(super) fn event_unit_frame(&mut self, pad: &PadState, cam_yaw: f32) {
         if event_unit_done(self.player.cur.is_none(), self.player.finished()) {
             self.unit_10a8 = -1;
+            // `0x00DA8810(0)` and `0x00DB3E80(0, 1, &DAT_01BEA1D0)`.
+            self.cam_req.both(0.0, true);
             self.enter(Act::Idle, pad, cam_yaw);
         }
     }

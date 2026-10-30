@@ -112,12 +112,21 @@ impl Controller {
         crate::player::zangeki_writers::on_parts_enter(&mut self.zctx, &mut kind, &mut bea060, &mut self.slow)
     }
 
-    /// `ZangekiOnParts`' exit, the context part: `+0x2FC` / `+0x300` = 0
-    /// (the rest of `zangeki_event_rows::on_parts_exit` has no port home).
+    /// `ZangekiOnParts`' exit, the context part: the slow stops
+    /// (`0x00B7AA80`; phase 0xC already called it, so it is idle here and
+    /// the slow-out sound, gated by `+0x3438`, does not play), the 斬
+    /// display `DAT_01DC08D4` with it, `+0x2FC` / `+0x300` = 0. The other
+    /// resets of `zangeki_event_rows::on_parts_exit` (kind `+0x40C8`,
+    /// `DAT_01BEA060` bits 0x400 / 0x2000000, the cut quaternion
+    /// `DAT_01D61A90`, `DAT_01D61384` / `DAT_01D61A88`, context `+0x4A0`)
+    /// have no port reader; proxy layer 6 / `0x008E6C60(1)` / gravity
+    /// `0x008E0B70(1)` are done by `end_scripted`'s caller.
     /// Original: 0x00BD0590
-    pub fn on_parts_exit_ctx(&mut self) {
+    pub fn on_parts_exit_ctx(&mut self) -> bool {
+        let sound = self.slow.end();
         self.zctx.f2fc = false;
         self.zctx.f300 = false;
+        sound
     }
 
     /// The landing's slow (`0x00BFFF20` phase 4, at the motion's flag 0x20 =

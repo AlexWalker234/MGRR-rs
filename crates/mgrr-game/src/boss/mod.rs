@@ -252,6 +252,8 @@ pub struct PartRun {
     pub step: u32,
     /// RAY's QTE area kind and the cut event it sends (`0x00BF75D0`).
     pub kind: u32,
+    /// The state's part type `+0x38` (`zangeki_writers::on_parts_type`).
+    pub part_type: u32,
     pub event: u32,
     /// The part's bone (the stand point).
     pub bone: i16,
@@ -284,9 +286,10 @@ mod part_cam {
     pub const BLADE: f32 = 60.0;
     /// Phase 9's first frame (the kick): 15, snap (`DAT_0163BCD4`).
     pub const KICK: f32 = 15.0;
-    /// Phase 0xC (back to the player): 5 for the area kind 0xC, else 25, snap.
-    pub fn end(kind: u32) -> f32 {
-        if kind == 0xC { 5.0 } else { 25.0 }
+    /// Phase 0xC (back to the player): 5 for the part type `+0x38` = 0xC
+    /// (no part bone: never for RAY's parts), else 25, snap.
+    pub fn end(part_type: u32) -> f32 {
+        if part_type == 0xC { 5.0 } else { 25.0 }
     }
 }
 
@@ -1099,7 +1102,8 @@ pub fn boss_tick(
                                     queue.post(s, PLAYER_OBJECT, now);
                                 }
                                 let stand = r.bone_pos(bone).unwrap_or(r.body.pos);
-                                b.part = PartRun { kind, event, bone, from: ctl.body.pos, from_yaw: ctl.yaw, stand, ..default() };
+                                let part_type = crate::player::zangeki_writers::on_parts_type(bone as i32, crate::enemy::ray::RAY01);
+                                b.part = PartRun { kind, part_type, event, bone, from: ctl.body.pos, from_yaw: ctl.yaw, stand, ..default() };
                                 // `ZangekiOnParts`' enter `0x00BB75F0`.
                                 let _ = ctl.on_parts_ctx();
                                 b.stage = Stage::PartQte;
@@ -1291,9 +1295,9 @@ pub fn boss_tick(
                     ctl.cam_req.timed_end = Some(0.0);
                     if ctl.player.finished() {
                         // Phase 0xC (one frame later in the exe).
-                        ctl.cam_req.both(part_cam::end(p.kind), true);
-                        ctl.cam_req.timed = Some(part_cam::end(p.kind));
-                        ctl.cam_req.timed_end = Some(part_cam::end(p.kind));
+                        ctl.cam_req.both(part_cam::end(p.part_type), true);
+                        ctl.cam_req.timed = Some(part_cam::end(p.part_type));
+                        ctl.cam_req.timed_end = Some(part_cam::end(p.part_type));
                         ctl.end_scripted(Vec3::ZERO, world);
                         let hp_before = r.hp;
                         r.part_done(p.cut);
@@ -1315,7 +1319,9 @@ pub fn boss_tick(
             }
             if done {
                 // `ZangekiOnParts`' exit `0x00BD0590`.
-                ctl.on_parts_exit_ctx();
+                if ctl.on_parts_exit_ctx() {
+                    queue.post(String::from("core_se_btl_slow_out"), PLAYER_OBJECT, now);
+                }
                 b.stage = Stage::Fight1;
                 b.part = PartRun::default();
             }

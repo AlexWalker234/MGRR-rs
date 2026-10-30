@@ -444,6 +444,9 @@ impl Controller {
         // The Datsu inits (`0x00BCD390` / `0x00BCD870`): the left-hand IK
         // out at once (`0x00E25500(0)`).
         self.hand_ik.fader.fade_out(0.0);
+        // Both inits end with the 16-bit `+0x10A8` = −1 (`OR reg, -1`
+        // stored at `0x00BCD817` / `0x00BCDBA5`): no event unit after.
+        self.unit_10a8 = -1;
         self.set(Act::Zandatsu);
         self.zandatsu_done = false;
         self.chain = Default::default();
