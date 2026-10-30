@@ -8,47 +8,33 @@ pub const HIT_EFFECT: u32 = 0x82;
 pub const INSTANT_DEATH_F8C: u32 = 4;
 
 impl Controller {
-    /// An enemy attack reached Raiden (`Pl0000` hit check `0x00BE9840`):
-    /// parried in the stance's window, else damage and a hit reaction.
+    /// An enemy attack reached Raiden (`Pl0000` damage handler `0x00C04430`):
+    /// the parry check `0x00BE9590` runs first (before the invincibility
+    /// test), else damage and a hit reaction.
     /// `from` = the attacker's position, `damage` in hit points.
     pub fn on_enemy_hit(&mut self, from: Vec3, damage: i32, spec: impl Into<super::super::damage::HitSpec>) -> (HitResult, Vec<(f32, String)>) {
         let spec = spec.into();
         let level = spec.level;
         let mut sounds = Vec::new();
+        let to = Vec3::new(from.x - self.body.pos.x, 0.0, from.z - self.body.pos.z);
+        let yaw_to = to.x.atan2(to.z);
+        let (f0, f1) = self.player.flags();
+        // `0x00C04430` leaves before the parry check only on `+0x4E4` (dead).
+        if !(matches!(self.act, Act::Zandatsu) || self.act.scripted() || self.hp <= 0) {
+            if let Some(res) = self.parry_check(yaw_to, damage, spec, f0, f1, &mut sounds) {
+                return (res, sounds);
+            }
+        }
+        // Then the invincibility (`0x00A8EF10`: `+0x8D8` > 0, or `Flag0` bit 6)
+        // ends the handler after the instant-death test `0x00BBDC50`.
         // Dead (`0xDA` playing): nothing more lands (*inferred*).
-        if matches!(self.act, Act::Zandatsu | Act::Parry { .. }) || self.act.scripted() || self.invincible > 0.0 || self.hp <= 0 {
+        if matches!(self.act, Act::Zandatsu) || self.act.scripted() || self.invincible > 0.0 || f0 & (1 << 6) != 0 || self.hp <= 0 {
             if self.instant_death(spec.f8c) {
                 self.leave_blade(&mut sounds);
                 self.start_reaction(0xDA, self.yaw);
                 return (HitResult::Damaged, sounds);
             }
             return (HitResult::Ignored, sounds);
-        }
-        let to = Vec3::new(from.x - self.body.pos.x, 0.0, from.z - self.body.pos.z);
-        let yaw_to = to.x.atan2(to.z);
-        let (f0, f1) = self.player.flags();
-        if self.act == Act::Guard && self.guard_frames <= GUARD_FRAMES && f0 & GUARD_WINDOW_FLAG0 != 0 {
-            let perfect = f1 & perfect_parry_flag1(self.difficulty) != 0;
-            self.set(Act::Parry { perfect });
-            self.yaw = yaw_to;
-            self.drawn = true;
-            self.invincible = HIT_INVINCIBLE;
-            // The parry's hit stop (`0x00B7AB80(15, 0.1)` in the hit check).
-            self.slow.hit_stop(15.0, 0.1);
-            // The parried behaviour's first frame (`0x00B96FA0`, entry pass
-            // falls through to its per-frame tail): the bit-11 test reads
-            // the flags still of the stance, inside its bit-11 window here,
-            // so the 45-frame 0.1 slow starts at once (*inferred*: the new
-            // motion's flags reach `+0x790` only on the next update).
-            self.slow.start(45.0, 1.0, 0.1, false, 0.1);
-            if perfect {
-                self.play_id(anim::PARRY_COUNTER, 2.0);
-            } else {
-                self.parry_side += 1;
-                self.play_id(anim::PARRY[self.parry_side % 2], 2.0);
-            }
-            sounds.push((0.0, "core_se_grd_sword".into()));
-            return (if perfect { HitResult::PerfectParry } else { HitResult::Parried }, sounds);
         }
         // `0x00C04430` after relaying the hit (`vtable +0x198`, word 1):
         // effect `0x82` at Raiden (`0x00BC34F0`) unless the record's `+0x8C`

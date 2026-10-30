@@ -896,6 +896,10 @@ pub fn resolve(
                 }
                 info!("Raiden hit by {:?} #{} attack {no} for {damage} (life {:.2}) at tick {}", enemy.class, enemy.index, ctl.life, clock.tick);
             }
+            HitResult::GuardBroken => {
+                // `vtable +0x198` word 8 to the attacker: no port enemy reacts to it.
+                info!("guard broken by {:?} #{} at tick {}", enemy.class, enemy.index, clock.tick);
+            }
             HitResult::Ignored => {}
         }
     }

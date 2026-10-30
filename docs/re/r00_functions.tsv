@@ -5599,7 +5599,7 @@
 0x00B8C900	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8CBD0	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8CC70	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
-0x00B8CD60	translated	
+0x00B8CD60	partial	Pl0000_tryParry: parry_input + parry_arm (vt+0x220(0), +0xB90 = 90, Flag1 bit 1 arms without 0xB7); open: flag 31 exception for 0xC6 with +0x27E0, +0x2570 held at 2 during the hit stop +0x343C, air gate (+0x68C, skill 0x1000 -> 0xBD), angle pi for target 0x20600
 0x00B8CED0	translated	raiden: attack homing (controller/air.rs attack_homing / homing_step; aim = the +0x1370 part point, target vt+0x228 = 0x00AC4B90 flag 0x1D clear via CombatIn::aim_flag_1d; Raiden's +0x1380/+0x1384 only ever 0; the lock fallback without an aim part uses the enemy root)
 0x00B8D240	translated	Raiden aerial light input 0x5B: typed and live from tick.rs AirAttack via controller/exe_inputs.rs; step (vt+0x320) answers false (controller lands), b86b00 arg 2 not traced
 0x00B8D2F0	translated	Raiden aerial strong input 0x5C: typed and live via controller/exe_inputs.rs (bounce +0x894 from +0x27C0 = attack_hit); step answers false
@@ -6280,7 +6280,7 @@
 0x00BE8F50	translated	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE9130	translated	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE9580	translated	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
-0x00BE9590	partial	Pl0000_enemyHitCheck (parry window; guard-break 0x100 / 0x1000 flags not produced by port enemies)
+0x00BE9590	partial	Pl0000_enemyHitCheck: parry_check live (controller/parry_check.rs: runs before the invincibility test, counter +0xB90 armed in every action, Flag1 bit 1 path, 0xB9/0xBA by level>5, perfect unless 0x1000, guard break 0x100 -> 0x3DC, flag0 bit 7, 0x2000/0x400000 skip, rumble, chip damage 0x00B80980); open: sword lock (vt+0x184 = 3), grab 0x4D, air 0xBD..0xC0, +0x2C14/+0x2C1C/+0x90, 0x00DA0F50(1,15,1), R00h1000_121010 (no sub-phase), parried step <= 1
 0x00BE9E40	translated	Raiden: parry targets / view ray (player/parry_targets.rs; collectors and cast are host inputs)
 0x00BEA700	translated	Raiden: parry targets / view ray (player/parry_targets.rs; collectors and cast are host inputs)
 0x00BEC070	translated	Raiden: missile run target (boss/missile.rs missile_run_pick; collector order and cast are host inputs)

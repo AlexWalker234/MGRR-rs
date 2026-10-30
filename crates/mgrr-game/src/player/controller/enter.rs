@@ -3,6 +3,11 @@ use super::*;
 impl Controller {
     /// Enters `act` and starts its motion.
     pub(super) fn enter(&mut self, act: Act, pad: &PadState, cam_yaw: f32) {
+        // Every stance request is `0x00B8CD60`'s: with `Flag1` bit 1 it only
+        // arms the parry counter.
+        if act == Act::Guard && self.parry_arm() {
+            return;
+        }
         let prev = self.act;
         // The ninja-run variant only lives through jump 5, fall `0xD` and
         // landing `0xE`.

@@ -49,6 +49,8 @@ mod base;
 mod event_unit;
 mod pad_work;
 mod reactions;
+mod parry_check;
+pub use parry_check::{parry_decision, ParryKind};
 mod attacks;
 mod enter;
 mod scripted;
@@ -333,6 +335,8 @@ pub enum HitResult {
     Damaged,
     Parried,
     PerfectParry,
+    /// Guard broken (`0x00BE9590`, record flag `0x100`: actions 0xBB / 0xBC).
+    GuardBroken,
     Ignored,
 }
 
@@ -767,7 +771,9 @@ pub struct Controller {
     pub forced_knockback: bool,
     /// This tick's combat input (set by `player_tick` before `tick`).
     pub combat: CombatIn,
-    /// Frames since the parry stance started.
+    /// Frames since the parry counter `+0xB90` was armed (`0x00B8CD60`:
+    /// 90, decremented by the pre-update `0x00BF2740`); above
+    /// [`GUARD_FRAMES`] = spent.
     pub guard_frames: f32,
     /// Invincible frames left after a hit.
     pub invincible: f32,
@@ -794,7 +800,6 @@ pub struct Controller {
     pub motion_cam: crate::motion_cam::MotionCam,
     /// The QTE end's cue `core_se_btl_qte_out` is due (`0x00B96B30`).
     pub qte_out_cue: bool,
-    parry_side: usize,
     /// The camera yaw of this tick (stick directions).
     cam_yaw: f32,
     /// Hit-stop frames left: Raiden's motion holds after a blow lands

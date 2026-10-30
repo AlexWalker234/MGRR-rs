@@ -45,6 +45,10 @@ impl Controller {
         if self.invincible > 0.0 {
             self.invincible -= 1.0;
         }
+        // `0x00BF2740`: the parry counter `+0xB90` runs down in every action.
+        if self.guard_frames <= GUARD_FRAMES {
+            self.guard_frames += 1.0;
+        }
         // The damage handler's per-frame window (`+0x2848`).
         self.damage.tick();
         // The Sai's own update (`0x00BEC5A0`); its action handlers are host
@@ -1351,7 +1355,6 @@ impl Controller {
                 }
             }
             Act::Guard => {
-                self.guard_frames += 1.0;
                 let (f0, _) = self.player.flags();
                 if self.player.finished() {
                     self.enter(Act::Idle, pad, cam_yaw);
