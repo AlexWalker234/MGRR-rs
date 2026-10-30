@@ -1041,8 +1041,9 @@ impl Gekko {
         if t.dist2 >= 225.0 && self.rng.int(0, 100) % 6 < 2 && self.can_jump() {
             self.arm(action::JUMP_SLAM, 0, out);
         }
-        // Far: walk up (`[0x17F4]` free space assumed).
-        if t.dist2 > 64.0 {
+        // Far: walk up (`[0x17F4]` free space assumed) unless the wall
+        // check `+0x183C` (`0x00B6F890`) hit.
+        if !self.wall.hit_183c && t.dist2 > 64.0 {
             self.request(action::WALK, 0);
         }
         if self.timer < 0.0 && t.abs_rel_yaw > 45.0 * DEG && t.dist2 <= 64.0 {
@@ -1057,8 +1058,9 @@ impl Gekko {
     /// Gekko (`0x00B62AD0`: ≤ 0 → 3, else 4) while `+0x17F0` is 0 (the
     /// rewrite never sets it), else 2 with the two LCG rolls. Not ported:
     /// the navigation test `0x00A8D3D0(6)` (taken as reachable), the jump
-    /// requests on `0x00A8D3D0(7 / 8 / 10)` and the side reaction
-    /// `0x00B6F6A0` (`gekko_helpers`); `+0x183C` is taken as 0.
+    /// requests on `0x00A8D3D0(7 / 8 / 10)`; then the side reaction
+    /// `0x00B6F6A0` ([`Self::side_react`]) may take over. Past 3 m it keeps walking only while
+    /// the wall check `+0x183C` (`0x00B6F890`) is clear, else `SetWait`.
     fn think_walk(&mut self, input: &TickIn, out: &mut TickOut) {
         if self.step > 3 {
             return;
@@ -1080,11 +1082,32 @@ impl Gekko {
                 }
                 self.set_wait();
             }
+            if self.side_react(&t) {
+                return;
+            }
         }
-        if t.dist2 > 9.0 {
+        if t.dist2 > 9.0 && !self.wall.hit_183c {
             return;
         }
         self.set_wait();
+    }
+
+    /// Original: 0x00B6F6A0 (`gekko_helpers::hit_react`): with the target
+    /// 70°..135° to a side the step `0x40004`, behind it `0x40005` (param
+    /// 3 left / 4 right by the sign of `+0xA9C`), past step 0; nothing
+    /// while the wall check `+0x183C` is clear and `+0xE68` has 0x20000.
+    fn side_react(&mut self, t: &TargetInfo) -> bool {
+        let (done, req) = gekko_helpers::hit_react(gekko_helpers::HitReactIn {
+            f183c: i32::from(self.wall.hit_183c),
+            e68: self.e68,
+            engine_flag: self.step != 0,
+            aa0: t.abs_rel_yaw,
+            a9c: t.rel_yaw,
+        });
+        if let Some((a, param, _)) = req {
+            self.request(a, param);
+        }
+        done
     }
 
     fn execute(&mut self, input: &TickIn, out: &mut TickOut) {
@@ -1833,6 +1856,12 @@ impl Gekko {
     /// SE, then the explosion (`0x00B67710`: effect 2 of the pack,
     /// `em0030_se_dmg_exp_death`) and a fade-out (alpha −0.0111 per frame).
     fn death(&mut self, out: &mut TickOut) {
+        if self.step == 0 && matches!(self.action, action::DEATH | action::EXPLODE) {
+            // `0x00B6CFB0` / `0x00B6D4C0` step 0: vt+0x15C (`0x00B62680`,
+            // update group 6) on itself; the partner `+0xA84`'s vt+0x15C
+            // is not modelled (no partner objects).
+            probes::vt15c(&mut self.group);
+        }
         if self.action == action::EXPLODE && self.step == 0 {
             // `0x00B6D4C0`: no death motion.
             self.step = 1;
@@ -1916,6 +1945,9 @@ impl Gekko {
         }
         if self.hp <= 0 {
             self.hp = 0;
+            // `0x00B6BE30`: out of hit points → vt+0x15C (`0x00B62680`:
+            // update group 6) before the death request.
+            probes::vt15c(&mut self.group);
             let a = if self.legless() { action::LEGLESS_DEATH } else { action::DEATH };
             self.request(a, 0);
             return;
@@ -1981,6 +2013,23 @@ impl Gekko {
 
     fn on_hit_inner(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32, part: usize, energy: bool) -> super::em0010::HitOutcome {
         use super::em0010::HitOutcome;
+        // `0x00B6FDE0`: once `+0x4E4` is up (set by `0x00B6BE30` at 0 hp
+        // and by the bodies of `0x80000` / `0x80003`) the hit goes to `0x00B64880`
+        // instead of `0x00B6BE30`: hit stop, 10 frames invincible and the
+        // relay to the attacker with word 1, no damage. The picker itself
+        // already needs the Gekko's `+0x4C0` bit 0; the attacker is Raiden
+        // (`+0x4C0` bit 0x10).
+        if (self.hp <= 0 || matches!(self.action, action::DEATH | action::EXPLODE)) && self.action != action::CUT && self.invuln <= 0.0 {
+            if !decisions::wire_hit_relay(true, hit.kind, true) {
+                return HitOutcome::Ignored;
+            }
+            if hit.stop > 0 {
+                self.hit_stop = f32::from(hit.stop);
+            }
+            self.invuln = 10.0;
+            self.word = 1;
+            return HitOutcome::Hit;
+        }
         if !self.alive() || self.invuln > 0.0 || self.action & 0xFFFF_0000 == 0xC0000 || matches!(hit.kind, 0 | 1 | 2 | 0x1B0 | 0x147) || hit.f8c & 0x10 != 0 {
             return HitOutcome::Ignored;
         }
@@ -2038,24 +2087,38 @@ impl Gekko {
                 self.request(action::LEG_FLINCH, p);
                 self.leg_counter = self.leg_counter_max;
             }
-            let meter = !matches!(self.action, action::JUMP_SLAM | action::LAND | action::LEG_CUT);
-            let mut stagger_now = staggered;
-            if meter {
+            // `0x00B6BE30`: the stagger meter `+0x1A08` (window `+0x1A04`
+            // = `+0x1A00`, limit `+0x1A0C`) runs while `0x00B62B50` says
+            // the body is not hidden (`+0xE68` bits 0x10000 / 0x4000000
+            // clear). Already staggered it only empties; else at the limit
+            // it empties and staggers. Without a new stagger, blow bits
+            // 0x800 / 1 (the latter with control effect 0x18E) stagger when
+            // not hidden, and 0x20000 stuns.
+            let mut checks = !staggered;
+            if vt_slots::not_hidden(self.e68) {
                 self.stagger_timer = self.stagger_window;
                 self.stagger += damage;
-                if !staggered && self.stagger >= self.stagger_max {
+                if staggered {
+                    self.stagger = 0;
+                } else if self.stagger >= self.stagger_max {
                     self.stagger = 0;
                     self.request(action::STAGGER, 0);
-                    stagger_now = true;
+                    checks = false;
                 }
             } else {
                 self.stagger = 0;
             }
-            if !stagger_now && hit.f8c & 0x800 != 0 && meter {
-                self.request(action::STAGGER, 0);
-            }
-            if !stagger_now && hit.f8c & 0x20000 != 0 {
-                self.request(action::STUNNED, 0);
+            if checks {
+                if hit.f8c & 0x800 != 0 && vt_slots::not_hidden(self.e68) {
+                    self.request(action::STAGGER, 0);
+                }
+                if hit.f8c & 1 != 0 && vt_slots::not_hidden(self.e68) {
+                    self.pending_fx.push(CtlFx::new(0x18E, 0));
+                    self.request(action::STAGGER, 0);
+                }
+                if hit.f8c & 0x20000 != 0 {
+                    self.request(action::STUNNED, 0);
+                }
             }
             if hit.kind == 0x56 && hit.level == 10 {
                 let a = self.hit_dir.abs();
@@ -2094,6 +2157,9 @@ impl Gekko {
         self.hp -= damage;
         if self.hp <= 0 {
             self.hp = 0;
+            // `0x00B6BE30`: out of hit points → vt+0x15C (`0x00B62680`:
+            // update group 6) before the death request.
+            probes::vt15c(&mut self.group);
             let a = if self.legless() { action::LEGLESS_DEATH } else { action::DEATH };
             self.request(a, 0);
             self.word |= 0x80;
