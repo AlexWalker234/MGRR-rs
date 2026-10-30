@@ -242,9 +242,9 @@ impl ColourSet {
     /// Original: 0x00B87260 (Raiden: tint timers) -- each of the three int
     /// timers that is positive counts down; on reaching zero the first two
     /// store their `a` in `+0x730` and every one applies its `(b, a)`, in
-    /// that order.
-    // `0x00B87260` is Raiden's vtable `+0x218`; its caller is not traced.
-    #[allow(dead_code)] // tested pure port
+    /// that order. Raiden's vtable `+0x218` (`Pl0000::vftable` `0x0169C8EC`
+    /// slot `0x0169CB04`), called every frame by the object update
+    /// `0x00ABB300` right after its vtable `+0x3C0` call (`0x00ABB31D`).
     pub fn tick(&mut self) -> Vec<(u32, u32)> {
         let mut out = Vec::new();
         if !self.model {
@@ -300,7 +300,16 @@ pub fn target_within_yaw(target: Option<Vec3>, own: Vec3, m: &Mat, yaw: f32, lim
 /// stored at `+0x2330 + 0x10 * i` and flagged at `+0x2370 + 4 * i`).
 pub const PIN_BONES: [u32; 4] = [0x91, 0xD1, 0x12, 0x16];
 
+/// The slot order `0x00B87FF0` applies them in: bones 0x12, 0x16, 0x91,
+/// 0xD1 (`0x00B88000`, `0x00B880F6`, `0x00B881ED`, `0x00B882E4`).
+pub const PIN_APPLY_ORDER: [usize; 4] = [2, 3, 0, 1];
+
 /// The four pinned bone positions and their enable flags.
+///
+/// The flags `+0x2370..+0x237C` are never raised in the exe: the only stores
+/// (instruction search over `0x00400000..0x01500000`) are the zeroing in the
+/// constructors `0x00AC2180` / `0x00C02660` and at the end of `0x00B87FF0`,
+/// so the pin is never applied in retail and the port's flags stay false.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct BonePins {
     pub stored: [[f32; 4]; 4],
@@ -310,7 +319,7 @@ pub struct BonePins {
 impl BonePins {
     /// Original: 0x00B87F20 (Raiden: store bone pins) -- copies the world
     /// position (`+0x40..+0x4C`) of each found bone (`0x00A12210`).
-    #[allow(dead_code)] // tested pure port; no bone lookup is wired here
+    #[allow(dead_code)] // tested pure port; the flags it serves are never raised (see BonePins)
     pub fn store(&mut self, bone: impl Fn(u32) -> Option<[f32; 4]>) {
         for (slot, id) in PIN_BONES.iter().enumerate() {
             if let Some(p) = bone(*id) {
@@ -319,15 +328,19 @@ impl BonePins {
         }
     }
 
-    /// Original: 0x00B87FF0 (Raiden: apply bone pins) -- for each found,
-    /// flagged bone the drift `stored - bone` goes through `m_f0` (with its
-    /// translation, `y` dropped) and then `m_b0` (with its translation), and
-    /// is added to `pos` (`+0x50..+0x58`). All flags clear afterwards. The
-    /// `+0x5C` update and the `0x00A12310` call per bone are not modelled.
-    #[allow(dead_code)] // tested pure port; no bone lookup is wired here
-    pub fn pin(&mut self, pos: &mut Vec3, bone: impl Fn(u32) -> Option<[f32; 4]>, m_f0: &Mat, m_b0: &Mat) {
-        for (slot, id) in PIN_BONES.iter().enumerate() {
-            let Some(b) = bone(*id) else { continue };
+    /// Original: 0x00B87FF0 (Raiden: apply bone pins) -- in the order of
+    /// [`PIN_APPLY_ORDER`], for each found (`0x00A12210`), flagged bone the
+    /// drift `d = stored - bone` (all four words) has its xyz rotated by
+    /// `m_f0` (`D3DXVec3TransformNormal`), the `m_f0` translation x / z added
+    /// and y set to 0, then rotated by `m_b0` and its translation added;
+    /// that vector goes onto `pos` (`+0x50..+0x58`), `d.w` onto `w`
+    /// (`+0x5C`), and `(vector, d.w)` is handed to `0x00A12310` (=
+    /// `0x00A07870`), returned here in call order. All flags clear afterwards.
+    #[allow(dead_code)] // tested pure port; called by 0x00ABB300 / 0x00C064C0, but the flags are never raised in the exe
+    pub fn pin(&mut self, pos: &mut Vec3, w: &mut f32, bone: impl Fn(u32) -> Option<[f32; 4]>, m_f0: &Mat, m_b0: &Mat) -> Vec<[f32; 4]> {
+        let mut out = Vec::new();
+        for slot in PIN_APPLY_ORDER {
+            let Some(b) = bone(PIN_BONES[slot]) else { continue };
             if !self.flags[slot] {
                 continue;
             }
@@ -335,9 +348,14 @@ impl BonePins {
             let drift = Vec3::new(s[0] - b[0], s[1] - b[1], s[2] - b[2]);
             let mut a = transform_point(drift, m_f0);
             a.y = 0.0;
-            *pos += transform_point(a, m_b0);
+            let v = transform_point(a, m_b0);
+            *pos += v;
+            let dw = s[3] - b[3];
+            *w += dw;
+            out.push([v.x, v.y, v.z, dw]);
         }
         self.flags = [false; 4];
+        out
     }
 }
 
@@ -760,18 +778,26 @@ mod tests {
         assert_eq!(p.stored[1], [0.0; 4]);
         p.flags = [true, true, false, true];
         let moved = |id: u32| match id {
-            0x91 => Some([0.5, 0.0, 2.0, 1.0]),
+            0x91 => Some([0.5, 0.0, 2.0, 0.75]),
+            0x16 => Some([1.0, 1.0, 1.0, 1.0]),
             _ => None,
         };
+        p.stored[3] = [1.0, 1.0, 2.0, 1.0];
         let mut pos = Vec3::new(10.0, 1.0, 10.0);
         let mut f0 = crate::camera_core::IDENTITY;
         f0[12] = 0.25;
         f0[14] = -0.5;
         let mut b0 = crate::camera_core::IDENTITY;
         b0[13] = 0.1;
-        p.pin(&mut pos, moved, &f0, &b0);
-        // drift (0.5, 2, 1) -> (0.75, 0, 0.5) -> + (0, 0.1, 0).
-        assert!((pos - Vec3::new(10.75, 1.1, 10.5)).length() < 1e-6);
+        let mut w = 1.0;
+        let calls = p.pin(&mut pos, &mut w, moved, &f0, &b0);
+        // Bone 0x16 (slot 3) first: drift (0, 0, 1) -> (0.25, 0, 0.5) -> + (0, 0.1, 0);
+        // then 0x91 (slot 0): drift (0.5, 2, 1) -> (0.75, 0, 0.5) -> + (0, 0.1, 0).
+        assert_eq!(calls.len(), 2);
+        assert!((calls[0][0] - 0.25).abs() < 1e-6 && (calls[1][0] - 0.75).abs() < 1e-6);
+        assert!((pos - Vec3::new(11.0, 1.2, 11.0)).length() < 1e-6);
+        // w: + 0 (slot 3) + 0.25 (slot 0).
+        assert!((w - 1.25).abs() < 1e-6);
         assert_eq!(p.flags, [false; 4]);
     }
 

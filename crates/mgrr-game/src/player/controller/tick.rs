@@ -126,6 +126,12 @@ impl Controller {
         // `0x00BE8330` (`+0x910` frames): the regen delay / clock and the
         // gauge state (`player::energy`; the state has no consumer yet).
         let _ = self.energy_clock.tick(&mut self.energy, &self.energy_params, dt * FRAMES_PER_SECOND);
+        // `0x00ABB300` opens with Raiden's vtable `+0x218` = `0x00B87260`:
+        // the delayed speed sets (`+0x73C` / `+0x748` / `+0x734`) count
+        // down one per frame and apply on reaching zero.
+        for (b, a) in self.zctx.raiden_730.tick() {
+            self.speed.apply(b, a);
+        }
         // `0x00ABB300`: the jump's forced-rise timer `+0x2C5C` runs down
         // while it is >= 0.
         if self.jump_force >= 0.0 {

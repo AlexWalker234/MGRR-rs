@@ -203,9 +203,10 @@ impl Controller {
     /// 0 in the exe outside the constructor and its own countdown in
     /// `0x00C064C0` (no other writer), so 0 is its value. `+0x3450` is the
     /// slow's flag (`Slow::flag`: its only writer is `0x00B85350`, argument 4
-    /// at `0x00B853AF`, 0 on the reset at `0x00B85372`). Not ported (0):
-    /// `+0x3860` (set to 1 only by `0x00B7CCC0`, a vtable slot with no
-    /// direct caller) and `+0x40B8` (set to 1 by `0x00B95140` when the event
+    /// at `0x00B853AF`, 0 on the reset at `0x00B85372`). `+0x3860` is 0 in
+    /// the exe: its only setter `0x00B7CCC0` has no caller, no jump and no
+    /// pointer to it anywhere in the image (memory word search), so it is
+    /// dead code. Not ported (0): `+0x40B8` (set to 1 by `0x00B95140` when the event
     /// QTE's return action `+0x3DF4` is the fall 0xB, cleared by `0x00C064C0`
     /// once `0x008E2740(+0x764)` holds; the port's return is the caller's
     /// scripted event).
