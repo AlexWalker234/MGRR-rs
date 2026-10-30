@@ -34,6 +34,9 @@ fn in_span(k: &EventKey, t: f32) -> bool {
 /// word (`+0x64` of `+0x10`) has 0x100000 the result is snapped to 1/512
 /// frame: floor(floor(s*60*512 + 0.5) / 512). 0x00FDDCE0 is taken as the
 /// CRT `floor`.
+/// Original: 0x00E2D850 (the same body as a `thiscall` on the node, read in
+/// batch 15: flag `+0x64` of `+0x10`, constants 60 / 512 / 0.5 / 1/512; called
+/// by 0x00E37190 / 0x00E37790, ported in `motion_owner.rs`).
 pub fn seconds_to_frames(s: f32, snap: bool) -> f32 {
     if snap {
         let q = (s * 60.0 * 512.0 + 0.5).floor();

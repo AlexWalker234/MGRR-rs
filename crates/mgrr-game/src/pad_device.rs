@@ -313,8 +313,10 @@ fn scale_axis(v: i32, range: f32) -> f32 {
 impl PadSystem {
     /// Original: 0x00DDB2A0 (input defaults): device records cleared, stick
     /// range 1000, dead zone 400, digital 600, repeat after 10 every 3,
-    /// vibration enabled on all four pads. (0x00DDB140 is also called; not
-    /// part of this layer.)
+    /// vibration enabled on all four pads.
+    // DEVIATION: the exe also calls 0x00DDB140 here, the DirectInput device
+    // setup (cooperative level, data format, device enumeration through
+    // `0x00DDA0E0`); the port's OS input layer replaces DirectInput.
     pub fn reset_defaults(&mut self) {
         self.devices = [PadDevice::default(); 4];
         self.config = PadConfig::default();
@@ -585,8 +587,9 @@ pub fn set_cursor(m: &mut MouseDevice, x: i32, y: i32, keep: bool, move_cursor: 
 }
 
 /// Original: 0x00DDB430 (input poll): the pads (`0x00DDB350`), then the
-/// keyboard and mouse device reads (`0x00DD9670`, `0x00DD9710`; not ported:
-/// DirectInput).
+/// keyboard and mouse device reads (`0x00DD9670`, `0x00DD9710`).
+// DEVIATION: the keyboard / mouse reads are DirectInput `GetDeviceState`
+// calls in the exe; here they are the caller's closures over the OS layer.
 pub fn input_poll(pads: impl FnOnce(), keyboard: impl FnOnce(), mouse: impl FnOnce()) {
     pads();
     keyboard();

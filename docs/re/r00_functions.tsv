@@ -7364,7 +7364,7 @@
 0x00DA8810	translated	Engine: Camera states
 0x00DA8900	translated	Engine: Camera states
 0x00DA8E40	replaced	Engine: Camera states
-0x00DA8EA0	partial	Engine: Camera states
+0x00DA8EA0	partial	Camera StateNormal reset (camera_state::state_normal_reset; b15 listing: offset (0,0,-dist), pivot +1.4, fov 50); not wired: callers 0x00DB30A0 / 0x00DB8410 / event scripts have no port path
 0x00DA9230	translated	Engine: Camera states
 0x00DA9610	translated	Engine: Raiden-side helpers
 0x00DA9630	translated	camera: slot flags2 request
@@ -7536,10 +7536,10 @@
 0x00DDB020	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
 0x00DDB140	replaced	Engine: Other functions in these ranges
 0x00DDB230	replaced	Engine: Other functions in these ranges
-0x00DDB2A0	partial	Engine: Other functions in these ranges (pad_device.rs; missing 0x00DDB140 call)
+0x00DDB2A0	translated	Engine: pad input defaults (pad_device::reset_defaults; DEVIATION: DirectInput setup 0x00DDB140 replaced by the OS layer)
 0x00DDB350	translated	Engine: Other functions in these ranges (pad_device.rs / keyboard.rs)
 0x00DDB3C0	replaced	Engine: Other functions in these ranges
-0x00DDB430	partial	Engine: Other functions in these ranges (pad_device.rs; missing DirectInput reads 0x00DD9670 / 0x00DD9710)
+0x00DDB430	translated	Engine: input poll (pad_device::input_poll; DEVIATION: DirectInput keyboard/mouse reads 0x00DD9670/0x00DD9710 are OS-layer closures)
 0x00DDB500	replaced	Engine: Other functions in these ranges
 0x00DDB510	translated	round to centimetres
 0x00DDB590	translated	Engine: Math and containers
@@ -7579,7 +7579,7 @@
 0x00DDFFF0	translated	Engine: Math and containers (engine_math.rs)
 0x00DE0190	translated	Engine: Math and containers (engine_math.rs)
 0x00DE01A0	translated	
-0x00DE05B0	partial	Engine: Math and containers (look-at 0x00DE01A0 thunk; three degenerate fallbacks (|v|^2 < DAT_0163B564 -> warn DAT_0163D0AC, (0,1,0)) read; axis stores not traced (vectors in memory); camera_hw uses look_at_rh)
+0x00DE05B0	partial	look-at (shadow::look_at_rh used by camera_hw/camera_core): degenerate threshold PTR_0163B564 and translation factor DAT_016C4358 read 0 in the image and no code writes them (m:/g: searched b15); port uses 1e-12 and -1
 0x00DE1080	translated	Engine: Math (rotation arc; player::hand_ik::arc)
 0x00DE13B0	translated	Engine: Math (rotation arc; player::hand_ik::arc)
 0x00DE13C0	translated	Engine: Math and containers (engine_math.rs)
@@ -7628,7 +7628,7 @@
 0x00DE4850	translated	Engine: Loaders and resources (obj_read/registry.rs)
 0x00DE48A0	translated	Engine: Loaders and resources (obj_read/registry.rs)
 0x00DE4C10	translated	Engine: Loaders and resources (obj_read/registry.rs)
-0x00DE4DC0	partial	Engine: Camera states
+0x00DE4DC0	translated	Engine: screen point -> world (camera_hw::unproject; viewport = screen size, via 0x00D9FAB0)
 0x00DE4EC0	translated	Engine: Camera states
 0x00DE5170	translated	Engine: Camera states
 0x00DE5180	translated	Engine: Camera states
@@ -7642,7 +7642,7 @@
 0x00DE59F0	translated	Engine: Camera states
 0x00DE5AA0	translated	Engine: Camera states
 0x00DE5B30	translated	Engine: Camera states
-0x00DE5B60	partial	Engine: Camera states
+0x00DE5B60	translated	Engine: world -> screen with depth (camera_hw::project_with_depth; 0x00DDF0F0 read b15, via 0x00D9FA80)
 0x00DE5D10	translated	Engine: Camera states
 0x00DE5F20	translated	Engine: Camera states
 0x00DE5FC0	translated	Engine: Camera states
@@ -8238,7 +8238,7 @@
 0x00E2D400	translated	Engine: motion runtime (motion_node_defaults.rs)
 0x00E2D750	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2D7E0	translated	Engine: motion runtime
-0x00E2D850	partial	animation: seconds -> frames (x60); the 1/512 snap flag 0x100000 not ported
+0x00E2D850	translated	animation: seconds -> frames (motion_events::seconds_to_frames, with the 1/512 snap; same body as 0x00E2D7E0)
 0x00E2D8E0	translated	Engine: motion runtime (motion_events.rs; x87 listing checked)
 0x00E2DAA0	translated	Engine: motion runtime (functions.md motion pass)
 0x00E2DBC0	translated	Engine: motion runtime (functions.md motion pass)
@@ -8292,7 +8292,7 @@
 0x00E30000	translated	Engine: motion runtime
 0x00E30070	translated	Engine: motion runtime
 0x00E30140	translated	Engine: motion runtime
-0x00E30220	partial	Engine: motion runtime (motion_runtime_ops.rs; yaw axis and Z*Y*X*base product order inferred, decompiled operands lost)
+0x00E30220	partial	Engine: root-motion apply (motion_runtime_ops::apply_root_delta; b15: +0x58 is a turn-matrix pointer, order Rx*Ry*Rz*base from the listing); caller 0x00E3F050 model motion update not ported, so unwired
 0x00E30480	translated	Engine: motion runtime (motion_basics.rs key_dequant_table thunk)
 0x00E30490	translated	Engine: motion runtime (motion_runtime_ops.rs)
 0x00E304B0	translated	Engine: motion runtime (motion_runtime_ops.rs)
@@ -8807,8 +8807,8 @@
 0x00EB4340	translated	Engine: filter / tone curve / screen fades (functions.md engine pass)
 0x00EB4790	translated	Engine: filter / tone curve / screen fades (functions.md engine pass)
 0x00EB50C0	translated	
-0x00EB5760	partial	
-0x00EB5C50	partial	
+0x00EB5760	partial	filter / fog Work blend step (b15: timer += DAT_01640380 (0 in image, runtime frame step) before w = timer/frames; frames 0 -> 1; w > 1 -> 1, timer -1, target copied; then 0x00EAC200 by +0x442C forced weight or w; plus area debug print, +0x4494 toggle, 0x00EB50C0, 0x00EACEB0); port lights.rs steps after the area change, call order vs 0x00EB5C50 unchecked
+0x00EB5C50	partial	filter / fog Work blend start (b15: +0x442C forced weight; same pair -> nothing; frames 1 when timer < 0; copy current or +0x3A00 into the from-Work by the weight's sign, then the new one; timer 0); port lights.rs fog_from/fog_to
 0x00EB5CF0	translated	Engine: filter / tone curve / screen fades (functions.md engine pass)
 0x00EB69B0	replaced	port renderer (wgpu) (functions.md engine pass)
 0x00EB6A70	replaced	port renderer (wgpu) (functions.md engine pass)
