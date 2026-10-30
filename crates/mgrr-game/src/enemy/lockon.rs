@@ -18,9 +18,10 @@
 //!   part counts only while it is enabled and its owner alive with `+0x6EC`
 //!   set (`0x00C26190`);
 //! * queries: `0x00C58490` the best part in a direction (highest priority,
-//!   then the smallest angle, within reach `+0x18` + extra, else a second
-//!   pass with the radius `+0x10`; line of sight by the asker's vtable
-//!   `+0x280`), `0x00C58180` the parts on screen, `0x00C58840` /
+//!   then the smallest angle, within the radius `+0x10` + extra, else a
+//!   second pass within the reach `+0x18` + extra; line of sight by the
+//!   asker's vtable `+0x280`; the winner's owner is then handed to
+//!   `0x00C4E8F0`, `screen_pick`, whose on-screen pick replaces it), `0x00C58180` the parts on screen, `0x00C58840` /
 //!   `0x00C58B60` / `0x00C58E90` the parts with flag 4 / 8 / 0x10 within
 //!   radius + extra and an angle (`0x00C58E90`, Blade Mode's Intercept
 //!   `0x00BFF980`, also takes the on-screen ones), nearest first.
@@ -146,13 +147,19 @@ pub(crate) fn wrap(a: f32) -> f32 {
 }
 
 impl LockOnParts {
-    /// `0x00C58490`: the best part for an asker at `from` looking along
-    /// `yaw` within `half_angle`: the highest priority, then the smallest
-    /// angle; parts within reach `+0x18` + `extra`, else (none) within the
-    /// radius `+0x10` + `extra`; `clear(from, part)` is the line-of-sight
-    /// test (vtable `+0x280`). `exclude` = the asker.
+    /// Original: 0x00C58490 (the two passes; the caller applies the
+    /// `0x00C4E8F0` pick, see `player::targeting::Ctx::best`)
+    ///
+    /// The best part for an asker at `from` looking along `yaw` within
+    /// `half_angle`: the highest priority, then the smallest angle; the
+    /// first pass (the code that runs first in the exe) takes the parts
+    /// within the radius `+0x10` + `extra`, and only when it finds none the
+    /// second takes those within the reach `+0x18` + `extra`; a part counts
+    /// when `0x00C414C0` holds (active, `+0x64`, `0x00C26190`, not flag 4);
+    /// `clear(from, part)` is the line-of-sight test (vtable `+0x280`).
+    /// `exclude` = the asker.
     pub fn best(&self, from: Vec3, yaw: f32, half_angle: f32, extra: f32, exclude: Option<Entity>, clear: impl Fn(Vec3, Vec3) -> bool) -> Option<&LockOnPart> {
-        for use_reach in [true, false] {
+        for use_reach in [false, true] {
             let mut best: Option<(&LockOnPart, i32, f32)> = None;
             for p in &self.parts {
                 if !p.usable() || p.def.flags & flag::SPECIAL != 0 || Some(p.owner) == exclude {
@@ -278,5 +285,16 @@ mod tests {
         let far = LockOnParts { parts: vec![p(1, Vec3::new(0.0, 0.0, 9.0), SOLDIER[0]), p(2, Vec3::new(0.0, 0.0, 20.0), GEKKO[0])] };
         assert_eq!(far.best(Vec3::ZERO, 0.0, 1.0, 0.0, None, |_, _| true).unwrap().owner, Entity::from_raw_u32(2).unwrap());
         assert_eq!(ray02().len(), 17);
+    }
+
+    #[test]
+    fn best_tries_the_radius_before_the_reach() {
+        // 0x00C58490: a Gekko within its radius (1 m) + 5 m wins over a
+        // higher-priority soldier that only its reach (8 m) + 5 m covers.
+        let parts = LockOnParts { parts: vec![p(1, Vec3::new(0.0, 0.0, 10.0), SOLDIER[0]), p(2, Vec3::new(0.0, 0.0, 5.5), GEKKO[0])] };
+        assert_eq!(parts.best(Vec3::ZERO, 0.0, 1.0, 5.0, None, |_, _| true).unwrap().owner, Entity::from_raw_u32(2).unwrap());
+        // Nothing within a radius: the reach pass finds the soldier.
+        let parts = LockOnParts { parts: vec![p(1, Vec3::new(0.0, 0.0, 10.0), SOLDIER[0])] };
+        assert_eq!(parts.best(Vec3::ZERO, 0.0, 1.0, 5.0, None, |_, _| true).unwrap().owner, Entity::from_raw_u32(1).unwrap());
     }
 }

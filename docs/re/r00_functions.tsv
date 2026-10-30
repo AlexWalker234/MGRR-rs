@@ -6611,7 +6611,7 @@
 0x00C3FA00	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3FB50	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C40800	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C414C0	partial	Target / lock-part manager helpers: typed (player/target_mgr.rs: RadarWork, PartRecord, LockPartRecord, mesh passes, list gates, compare, on-screen, nearest); not called by targeting.rs yet
+0x00C414C0	translated	Lock part selectable (+0x64, 0x00C26190, not flag 4): inlined in LockOnParts::best and targeting.rs neighbour_part (its R-00 caller 0x00C57F00); +0x64 taken as set (writer not found); typed copy target_mgr.rs selectable_c414c0
 0x00C420C0	partial	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C42A90	translated	Game work: chain counters
 0x00C42AA0	translated	Game work: chain counters
@@ -6636,7 +6636,7 @@
 0x00C4B740	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4C4E0	translated	Raiden target switch (player/targeting.rs, input.rs flick bits)
 0x00C4D100	translated	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C4D1A0	partial	part enable by owner (enabled = alive)
+0x00C4D1A0	partial	part enable by owner (+0x34 of the owner's active records): port has enabled = alive each tick in lockon.rs update_parts; the callers' 0/1 (Em0010 0x00B34xxx step 2 / b38 step 0, Em0030 death) are not kept per owner
 0x00C4D210	not R-00	
 0x00C4D2F0	translated	Raiden target handles (player/targeting.rs)
 0x00C4D350	translated	Enemy target reticle: marker flags / part copy / disp ctor / kind-2 slots / lock-marker factory (ui/radar_ctrl.rs)
@@ -6685,7 +6685,7 @@
 0x00C57120	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C57830	translated	lock-on part registration (LockOnParts, flags|1)
 0x00C57F00	translated	Raiden target switch (player/targeting.rs, input.rs flick bits)
-0x00C58490	partial	best part in a direction (LockOnParts::best); +0x64 and FUN_00c4e8f0 fallback not
+0x00C58490	translated	Lock-on parts: best part in a direction (enemy/lockon.rs LockOnParts::best: radius +0x10 pass, then reach +0x18; player/targeting.rs Ctx::best applies the 0x00C4E8F0 screen pick); +0x64 taken as set (writer not found)
 0x00C58840	translated	parts with flag 4 around (LockOnParts::around)
 0x00C58B60	translated	parts with flag 8 around (LockOnParts::around)
 0x00C58E90	partial	Intercept parts, flag 0x10 (LockOnParts::around); angle frame inferred
@@ -6706,7 +6706,7 @@
 0x00C5BE80	translated	Enemy noise list
 0x00C5DEF0	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5E220	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C5E350	partial	enemies
+0x00C5E350	partial	enemy manager message queue: new id from the counter +0x8645C, 9 + 12 words copied into the 0x00C5A1D0 slot, no sender = byte +0x27 set, else the sender's +0x4F0 refreshed; pool 0x00C5A1D0 / list insert 0x00C56A80 and the dispatch not ported (enemy/mod.rs delivers next tick, inferred)
 0x00C5E700	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5FB10	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5FD80	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)

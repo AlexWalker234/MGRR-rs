@@ -233,7 +233,18 @@ impl<'a> Ctx<'a> {
         // in the game are skipped by re-checking the winner's owner below.
         let parts = self.parts;
         let found = parts.best(self.pos, yaw, half_angle, range, None, |a, b| (self.clear)(a, b))?;
-        (self.usable)(found).then_some(found)
+        if !(self.usable)(found) {
+            return None;
+        }
+        // `0x00C4E8F0(point, owner of the winner)`: among that owner's parts
+        // on screen, the highest priority (with the `+0x3A` / `+0x3C` extra)
+        // and then the nearest replaces the winner when there is one.
+        // DEVIATION: the window of `0x00C4E8F0` (the halves of the sizes
+        // `0x00F98A90` / `0x00F98AA0` return) is taken as the viewport, the
+        // on-screen test `screen_x` already makes (depth above 1 included).
+        let project = |q: Vec3| (self.screen_x)(q).map(|x| (Vec2::new(x, 0.0), 2.0));
+        let (pick, _marks) = parts.screen_pick(self.pos, found.owner, Vec2::splat(f32::INFINITY), self.usable, &project);
+        Some(pick.map_or(found, |i| &parts.parts[i]))
     }
 
     /// Original: 0x00B85AE0 (input `0x4A`: pick a target) -- mode 1: 6 m /
