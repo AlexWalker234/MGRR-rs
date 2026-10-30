@@ -1990,6 +1990,23 @@ impl Gekko {
 
     fn on_hit_inner(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32, part: usize, energy: bool) -> super::em0010::HitOutcome {
         use super::em0010::HitOutcome;
+        // `0x00B6FDE0`: once `+0x4E4` is up (set by `0x00B6BE30` at 0 hp
+        // and by the bodies of `0x80000` / `0x80003`) the hit goes to `0x00B64880`
+        // instead of `0x00B6BE30`: hit stop, 10 frames invincible and the
+        // relay to the attacker with word 1, no damage. The picker itself
+        // already needs the Gekko's `+0x4C0` bit 0; the attacker is Raiden
+        // (`+0x4C0` bit 0x10).
+        if (self.hp <= 0 || matches!(self.action, action::DEATH | action::EXPLODE)) && self.action != action::CUT && self.invuln <= 0.0 {
+            if !decisions::wire_hit_relay(true, hit.kind, true) {
+                return HitOutcome::Ignored;
+            }
+            if hit.stop > 0 {
+                self.hit_stop = f32::from(hit.stop);
+            }
+            self.invuln = 10.0;
+            self.word = 1;
+            return HitOutcome::Hit;
+        }
         if !self.alive() || self.invuln > 0.0 || self.action & 0xFFFF_0000 == 0xC0000 || matches!(hit.kind, 0 | 1 | 2 | 0x1B0 | 0x147) || hit.f8c & 0x10 != 0 {
             return HitOutcome::Ignored;
         }

@@ -4886,7 +4886,7 @@
 0x00B64060	partial	Em0030 (Gekko): mirrored + flags done; 0x00A8D280(), timer 90, bone ease / Zandatsu target / effects not ported
 0x00B643B0	partial	Em0030 (Gekko): kick_body (mirror, blends, π turn, +0xE68/+0xDB4, timer); 0x00A8D280() not ported
 0x00B64580	partial	Em0030 (Gekko): mirrored + flags done; 0x00A8D280(), timer 90, bone ease / Zandatsu target / effects not ported
-0x00B64880	partial	Em0030 (Gekko): decisions::wire_hit_relay (pure); hit stop vt+0x21C, invuln vt+0x220(10), vt+0x198 relay not wired
+0x00B64880	translated	Em0030 (Gekko): decisions::wire_hit_relay live in Gekko::on_hit: with +0x4E4 (0 hp / 0x80000 / 0x80003) a hit gives hit stop, 10 frames invincible and word 1, no damage
 0x00B64930	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64990	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64A00	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
