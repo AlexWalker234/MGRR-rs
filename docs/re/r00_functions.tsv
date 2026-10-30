@@ -7587,7 +7587,7 @@
 0x00DE1CE0	translated	Engine: Math and containers (engine_math.rs)
 0x00DE2070	replaced	Engine: Math and containers
 0x00DE2190	replaced	Engine: Math and containers
-0x00DE21A0	partial	Anim: rotation sampling (mgrr-anim motion.rs)
+0x00DE21A0	translated	Anim: Euler slerp (mgrr-anim motion::slerp_euler; b15: gimbal constants and the far-end reference of 0x00DE13C0 read from the listing)
 0x00DE2760	translated	Engine: Motion player / animation (motion_basics.rs; 0x00DDB6B0 / 0x00DE13C0 order 5 via engine_math)
 0x00DE2850	translated	Engine: Motion player / animation (motion_basics.rs; 0x00DDB6B0 / 0x00DE13C0 order 5 via engine_math)
 0x00DE28E0	translated	Engine: Math and containers
@@ -8202,8 +8202,8 @@
 0x00E27330	translated	Engine: motion runtime (functions.md motion pass)
 0x00E273E0	translated	Engine: motion runtime (functions.md motion pass)
 0x00E27480	translated	Engine: motion runtime (functions.md motion pass)
-0x00E278A0	partial	Anim: rotation sampling (mgrr-anim motion.rs)
-0x00E28240	partial	Anim: rotation sampling (mgrr-anim motion.rs)
+0x00E278A0	partial	Anim: rotation sampling (mgrr-anim Motion::sample: two integer frames, 0.001/0.999 snaps, slerp 0x00DE21A0); not in the port: the mirror pass (negate y, z) and the context flag 1 direct read
+0x00E28240	partial	Anim: rotation sampling (mgrr-anim Motion::sample: two integer frames, 0.001/0.999 snaps, slerp 0x00DE21A0); not in the port: the mirror pass (negate y, z) and the context flag 1 direct read
 0x00E29510	translated	Engine: motion runtime (functions.md motion pass)
 0x00E29600	translated	Engine: motion runtime (functions.md motion pass)
 0x00E297E0	translated	Engine: motion runtime (functions.md motion pass)

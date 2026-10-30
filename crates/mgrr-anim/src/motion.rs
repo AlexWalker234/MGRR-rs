@@ -143,9 +143,16 @@ pub fn quat_to_euler_near(q: Quat, near: Vec3) -> Vec3 {
 /// Shortest-path slerp of two Euler triples as quaternions (`0x00DE21A0`).
 /// With the pitch of the nearer end (`b` past t = 0.5, else `a`) within
 /// 0.5° of ±90°, both pitches are moved out of the band by the same offset,
-/// the slerp's result is turned back into the triple nearest that end and
-/// the offset taken off its pitch (*inferred*: which triple is the
-/// reference).
+/// the slerp's result is turned back into the triple nearest the *other*
+/// end and the offset taken off its pitch. Read from the listing in batch 15
+/// (`0x00DE13C0`'s reference is `a` past t = 0.5, `b` up to it; the inner
+/// band branch compares the pitch with 0). The exe also picks `a` or its
+/// equivalent triple (`0x00DE34C0`, past 0.5; `b` or its equivalent up to
+/// it) by the smaller wrapped difference (`0x00DDEF80`) before the order-5
+/// quaternions; both triples are the same rotation and the slerp takes the
+/// short arc, so only the zero-difference exit is kept: when either
+/// difference is exactly zero the nearer end is returned unshifted.
+/// Original: 0x00DE21A0
 fn slerp_euler(a: Vec3, b: Vec3, t: f32) -> Quat {
     if t <= 0.0 {
         return euler_to_quat(a);
@@ -157,6 +164,13 @@ fn slerp_euler(a: Vec3, b: Vec3, t: f32) -> Quat {
     let off = gimbal_offset(if t > 0.5 { b.y } else { a.y });
     let shift = |e: Vec3| Vec3::new(e.x, wrap(e.y + off), e.z);
     let (sa, sb) = (shift(a), shift(b));
+    let wd = |p: Vec3, q: Vec3| Vec3::new(wrap(p.x - q.x), wrap(p.y - q.y), wrap(p.z - q.z)).length_squared();
+    let pi = std::f32::consts::PI;
+    let alt = |e: Vec3| Vec3::new(wrap(e.x + pi), wrap(pi - e.y), wrap(e.z + pi));
+    let (d1, d2) = if t > 0.5 { (wd(sa, sb), wd(alt(sa), sb)) } else { (wd(sa, sb), wd(sa, alt(sb))) };
+    if d1 == 0.0 || d2 == 0.0 {
+        return euler_to_quat(if t > 0.5 { b } else { a });
+    }
     let qa = euler_to_quat(sa);
     let mut qb = euler_to_quat(sb);
     if qa.dot(qb) < 0.0 {
@@ -166,7 +180,7 @@ fn slerp_euler(a: Vec3, b: Vec3, t: f32) -> Quat {
     if off == 0.0 {
         return q;
     }
-    let mut e = quat_to_euler_near(q, if t > 0.5 { sb } else { sa });
+    let mut e = quat_to_euler_near(q, if t > 0.5 { sa } else { sb });
     e.y = wrap(e.y - off);
     euler_to_quat(e)
 }
@@ -491,6 +505,13 @@ mod tests {
         let b = Vec3::new(0.25, h - 0.001, 0.12);
         let q = slerp_euler(a, b, 0.5);
         assert!(q.angle_between(euler_to_quat(a)) < 0.1, "{q:?}");
+    }
+
+    #[test]
+    fn slerp_equal_ends_returns_the_end() {
+        let a = Vec3::new(0.4, 1.5704, -0.2);
+        assert_eq!(slerp_euler(a, a, 0.3), euler_to_quat(a));
+        assert_eq!(slerp_euler(a, a, 0.7), euler_to_quat(a));
     }
 
     #[test]
