@@ -41,23 +41,28 @@ impl FlagSet {
         self.words[(bit >> 5) as usize] & mask(bit) != 0
     }
 
-    /// Loads the words from the save (`0x009C44E0(1, buf)` fills a 12-word
-    /// buffer; `saved` is that buffer, `None` when the read fails). Needs
-    /// fewer than 10 words, else logs and fails.
+    /// Loads the words from the save: `read` is `0x009C44E0(1, buf)` on a
+    /// zeroed 12-word buffer. Result 1 copies the words and returns 1; any
+    /// other non-zero result is returned as is without a copy; 0 (and 10 or
+    /// more words, before any read) logs `0x016AC2D4` and gives 0.
     ///
     /// Original: 0x00C81FB0 (the save read is the caller's)
-    pub fn load(&mut self, saved: Option<&[u32; 12]>) -> bool {
+    pub fn load(&mut self, read: impl FnOnce(&mut [u32; 12]) -> u32) -> u32 {
         let n = self.words.len();
         if n >= SAVE_WORDS_MAX {
             bevy::log::debug!("flag set: {} words is too many to load", n);
-            return false;
+            return 0;
         }
-        let Some(buf) = saved else {
+        let mut buf = [0u32; 12];
+        let r = read(&mut buf);
+        if r == 1 {
+            self.words.copy_from_slice(&buf[..n]);
+            return 1;
+        }
+        if r == 0 {
             bevy::log::debug!("flag set: save read failed");
-            return false;
-        };
-        self.words.copy_from_slice(&buf[..n]);
-        true
+        }
+        r
     }
 
     /// Restores the words from the four-word copy at `0x01B77DE4`. Needs
@@ -113,9 +118,18 @@ mod tests {
     fn load_and_restore() {
         let mut f = FlagSet::new(3);
         let buf = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-        assert!(f.load(Some(&buf)));
+        assert_eq!(f.load(|b| {
+            *b = buf;
+            1
+        }), 1);
         assert_eq!(f.words, vec![1, 2, 3]);
-        assert!(!f.load(None));
+        assert_eq!(f.load(|_| 0), 0);
+        // Another result comes back unchanged, nothing copied.
+        assert_eq!(f.load(|b| {
+            b[0] = 99;
+            2
+        }), 2);
+        assert_eq!(f.words, vec![1, 2, 3]);
         assert!(f.restore_b(&[7, 8, 9, 10]));
         assert_eq!(f.words, vec![7, 8, 9]);
         let mut g = FlagSet::new(6);

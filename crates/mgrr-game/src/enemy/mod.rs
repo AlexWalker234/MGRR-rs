@@ -1572,7 +1572,19 @@ pub fn enemy_tick(
         if out.retreat {
             work.retreat();
         }
-        if !brain.alive() && !enemy.kill_counted {
+        if let Some(g) = brain.gekko() {
+            // Em0030: only its own registration calls (`0x00AC8710(3, kind,
+            // notify)`, class 3); a hit death without the record's `+0x90`
+            // bit 0x800 is registered but never counted.
+            if let Some((kind, notify)) = g.kill_reg {
+                if !enemy.kill_counted {
+                    enemy.kill_counted = true;
+                    if notify {
+                        work.kill_as(3, kind);
+                    }
+                }
+            }
+        } else if !brain.alive() && !enemy.kill_counted {
             enemy.kill_counted = true;
             work.kill();
         }

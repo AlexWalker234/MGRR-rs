@@ -85,6 +85,21 @@ impl GameWork {
         self.poke = true;
     }
 
+    /// `+0x44(class, how)` as `0x00C1B7F0` does it: how 3 first counts a
+    /// hit `+0x34(0)`; the kill counts `+0x88`; `+0xC` (the chain refresh)
+    /// only for classes 0..2. The per-class / per-how counts (`+0x38 +
+    /// class·4`, `+0x74..+0x80`, `+0xB4`) have no reader in the port.
+    /// Original: 0x00C1B7F0
+    pub fn kill_as(&mut self, class: u32, how: u32) {
+        if how == 3 {
+            self.hit(0);
+        }
+        self.kills_frame += 1;
+        if class <= 2 {
+            self.poke = true;
+        }
+    }
+
     /// `+0x4C`: a soldier gave up (`0x00AC48E0`).
     pub fn retreat(&mut self) {
         self.retreats_frame += 1;
@@ -133,6 +148,18 @@ pub fn update_game_work(mut work: ResMut<GameWork>, paused: Option<Res<crate::ui
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn class_3_kill_does_not_refresh_the_chain() {
+        let mut w = GameWork::default();
+        w.kill_as(3, 1);
+        assert_eq!((w.kills_frame, w.poke, w.hits), (1, false, 0));
+        w.kill_as(3, 3);
+        assert_eq!((w.kills_frame, w.poke, w.hits), (2, true, 1));
+        let mut s = GameWork::default();
+        s.kill_as(0, 0);
+        assert!(s.poke);
+    }
 
     #[test]
     fn retreats_add_up_per_frame() {

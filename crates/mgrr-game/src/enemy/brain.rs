@@ -326,6 +326,9 @@ impl Brain {
             }
             Brain::Gekko(g) => {
                 g.hp = 0;
+                // `0x00B693B0`: vt+0x344(3, 1, 1) behind `+0xA50` before the
+                // cut deaths `0x80001` / `0x80004`.
+                g.kill_reg.get_or_insert((1, true));
                 g.action = em0030::action::CUT;
             }
             Brain::Ray(r) => {

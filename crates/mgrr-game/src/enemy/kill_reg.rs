@@ -11,7 +11,10 @@
 //!
 //! The Rust enemy path counts the kill once per enemy
 //! (`Enemy::kill_counted` → `GameWork::kill`) without the set-slot check:
-//! the area set slots are not wired to the enemies yet.
+//! the area set slots are not wired to the enemies yet. The Gekko counts
+//! only through its own calls (`Gekko::kill_reg`: class 3, kind / notify
+//! per death path; a hit death without the record's `+0x90` bit 0x800 is
+//! registered but not counted).
 
 /// The enemy fields the registration reads and writes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
