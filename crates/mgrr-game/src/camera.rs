@@ -298,11 +298,29 @@ pub(crate) fn scripted_camera(
             f.lock = None;
             f.subject_ground = (status.grounded, status.vel_y);
             f.walk_flag = status.walk_flag;
-            // `0x00C775F0`: the triggers' camera angle → slot 2's pitch
-            // (`0x00DA9760`).
-            if let Some(p) = cam_block.and_then(|mut b| b.frame()) {
-                f.slot_req[2].flags |= 2;
-                f.slot_req[2].pitch = p;
+            // `0x00C775F0`: the trigger manager's camera block → slot 2:
+            // pitch (`0x00DA9760`), distance (`0x00DA9790`), focus pitch +
+            // point (`0x00DA9660`), in that order.
+            if let Some(b) = cam_block.map(|mut b| b.frame()) {
+                if let Some(p) = b.pitch {
+                    f.slot_req[2].flags |= 2;
+                    f.slot_req[2].pitch = p;
+                }
+                if let Some(d) = b.dist {
+                    f.slot_req[2].flags |= 4;
+                    f.slot_req[2].dist = d;
+                }
+                if let Some(c) = b.focus {
+                    f.slot_req[2].flags |= 2;
+                    f.slot_req[2].pitch = c.pitch;
+                    // The angle gate needs the camera's angles `+0x1E0` and
+                    // frame `+0x390` (`0x00DA0690`), which the follow camera
+                    // does not keep: only the ungated request is made. Not
+                    // reachable in R-00 (no `CameraFocus` act).
+                    if c.gate <= 0.0 {
+                        f.slot_req[2].point_at(c.point, c.gate, Vec3::ZERO, Vec3::Z);
+                    }
+                }
             }
             // `cCameraGame` mode 4 on RAY's tower (`crate::tower_cam`): the
             // input `0x00DB9880(1)`, then `0x00DC1AB0` instead of the states.

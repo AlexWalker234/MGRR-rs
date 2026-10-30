@@ -56,8 +56,8 @@ impl HwCamera {
 
     /// Original: 0x00DE5380: pitch = atan2(dy, horizontal length) of `target - eye`,
     /// yaw = atan2(-dx, -dz), roll from the up vector turned by `Ry(-yaw)` then
-    /// `Rx(-pitch)`: atan2(-x, y) of the result (the argument order of this last
-    /// atan2 is *inferred* from the stack layout; zero for an upright camera).
+    /// `Rx(-pitch)`: atan2(-x, y) of the result (argument order checked on the
+    /// listing in b16: `_CIatan2` with -u.x in ST1, u.y in ST0).
     pub fn update_angles(&mut self) {
         let d = v3(self.target) - v3(self.eye);
         self.pitch = d.y.atan2((d.x * d.x + d.z * d.z).sqrt());

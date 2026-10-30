@@ -249,26 +249,65 @@ fn collect_flags(mut radio: ResMut<Radio>, mut flags: ResMut<PhaseFlags>, mut br
     }
 }
 
-/// The trigger manager's camera block (`+0x650`): the requested pitch and
-/// the frames left after `CameraAngleOff` (`+0x08`).
+/// The trigger manager's camera block (`+0x650`): flag 1 the pitch `+0x04`
+/// (frames left `+0x08`), flag 2 the distance `+0x2C` (frames `+0x34`),
+/// flag 4 the focus: pitch `+0x20`, point `+0x10`, angle gate `+0x24`
+/// (frames `+0x28`). A request with 0 frames left stays until replaced.
+/// R-00's phases only use `CameraAngle` / `CameraAngleOff` (flag 1); the
+/// distance and focus are set by the acts `CameraDistance` (0x1F) and
+/// `CameraFocus` (0x23, `0x00C887A0` → `0x00C783E0`), which no R-00 trigger
+/// file uses, so they stay `None` here.
 #[derive(Resource, Default, Debug)]
 pub struct CameraBlock {
     pub pitch: Option<f32>,
     pub counter: u32,
+    pub dist: Option<f32>,
+    pub dist_counter: u32,
+    pub focus: Option<CameraFocus>,
+    pub focus_counter: u32,
+}
+
+/// The focus request of the camera block (flag 4).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CameraFocus {
+    pub pitch: f32,
+    pub point: bevy::math::Vec3,
+    pub gate: f32,
+}
+
+/// One frame's slot-2 requests of the camera block, in the exe's call order.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct CameraBlockFrame {
+    /// `0x00DA9760(2, +0x04)`.
+    pub pitch: Option<f32>,
+    /// `0x00DA9790(2, +0x2C)`.
+    pub dist: Option<f32>,
+    /// `0x00DA9760(2, +0x20)` then `0x00DA9660(2, +0x10, +0x24)`.
+    pub focus: Option<CameraFocus>,
+}
+
+/// One request's frame: issued, then its frames left count down; at 0
+/// after the count the flag clears.
+fn block_request<T: Copy>(slot: &mut Option<T>, counter: &mut u32) -> Option<T> {
+    let v = (*slot)?;
+    if *counter > 0 {
+        *counter -= 1;
+        if *counter < 1 {
+            *slot = None;
+        }
+    }
+    Some(v)
 }
 
 impl CameraBlock {
-    /// `0x00C775F0` (pitch part): the request for this frame, counting down
-    /// after `CameraAngleOff`.
-    pub fn frame(&mut self) -> Option<f32> {
-        let p = self.pitch?;
-        if self.counter > 0 {
-            self.counter -= 1;
-            if self.counter < 1 {
-                self.pitch = None;
-            }
+    /// Original: 0x00C775F0: this frame's requests (flag 1, flag 2, flag 4),
+    /// each counting down after its Off act.
+    pub fn frame(&mut self) -> CameraBlockFrame {
+        CameraBlockFrame {
+            pitch: block_request(&mut self.pitch, &mut self.counter),
+            dist: block_request(&mut self.dist, &mut self.dist_counter),
+            focus: block_request(&mut self.focus, &mut self.focus_counter),
         }
-        Some(p)
     }
 }
 
@@ -783,5 +822,21 @@ impl CodecHost for Host<'_> {
                 a.lock().post_event_name("bgm_Codec_exit", 0);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod camera_block_tests {
+    use super::*;
+
+    #[test]
+    fn block_requests_count_down() {
+        let mut b = CameraBlock { pitch: Some(0.5), counter: 2, dist: Some(4.0), ..Default::default() };
+        let f = b.frame();
+        assert_eq!((f.pitch, f.dist, f.focus), (Some(0.5), Some(4.0), None));
+        assert_eq!(b.frame().pitch, Some(0.5));
+        // cleared after the count reached 0; the distance with 0 frames stays
+        assert_eq!(b.frame().pitch, None);
+        assert_eq!(b.frame().dist, Some(4.0));
     }
 }

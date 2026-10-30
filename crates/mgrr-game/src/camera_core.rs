@@ -235,19 +235,19 @@ impl ViewRecord {
     }
 }
 
-/// Original: 0x00DA9820: the view angles of a view record: (pitch, yaw + pi wrapped,
-/// roll). Pitch = atan2(dy, horizontal length) of `target - eye`, yaw = atan2(-dx,
-/// -dz) (stored as `wrap(yaw + pi)`), roll from the up vector turned by
-/// `Ry(-yaw)` then `Rx(-pitch)`. *Inferred*: the roll's atan2 argument order and
-/// which of the outputs holds which angle follow the sister routine
-/// Original: 0x00DE5380 (the x87 stack layout of this one was not resolved).
+/// Original: 0x00DA9820: the view angles of a view record: (-pitch, yaw + pi
+/// wrapped, roll). Pitch = atan2(dy, horizontal length) of `target - eye`, yaw =
+/// atan2(-dx, -dz) (stored as `wrap(yaw + pi)`), roll = atan2(-u.x, u.y) of the up
+/// vector turned by `Ry(-yaw)` then `Rx(-pitch)`. The listing stores the negated
+/// pitch back over the pitch before writing the output (b16 x87 trace; unlike
+/// Original: 0x00DE5380, which keeps it positive).
 pub fn view_angles(r: &ViewRecord) -> Vec3 {
     let d = Vec3::new(r.target[0] - r.eye[0], r.target[1] - r.eye[1], r.target[2] - r.eye[2]);
     let pitch = d.y.atan2((d.x * d.x + d.z * d.z).sqrt());
     let yaw = (-d.x).atan2(-d.z);
     let u = transform_normal(Vec3::new(r.up[0], r.up[1], r.up[2]), &rot_y(-yaw));
     let u = transform_normal(u, &rot_x(-pitch));
-    Vec3::new(pitch, crate::follow_cam::wrap(yaw + std::f32::consts::PI), (-u.x).atan2(u.y))
+    Vec3::new(-pitch, crate::follow_cam::wrap(yaw + std::f32::consts::PI), (-u.x).atan2(u.y))
 }
 
 /// The wall-steer frame (`0x00DB8F60` output, 16 floats): two points, the normal
@@ -395,7 +395,7 @@ mod tests {
         let mut r = ViewRecord::default();
         r.set_from_camera([0., 0., 0., 0.], [0., 5., 5., 0.], [0., 1., 0., 0.], 0.0, 0.0);
         let a = view_angles(&r);
-        assert!((a.x - std::f32::consts::FRAC_PI_4).abs() < 1e-5);
+        assert!((a.x + std::f32::consts::FRAC_PI_4).abs() < 1e-5);
         // looking along +z: yaw = pi, stored + pi wrapped = 0 (+-2 pi)
         assert!(a.y.abs() < 1e-4 || (a.y.abs() - std::f32::consts::TAU).abs() < 1e-4);
         assert!(a.z.abs() < 1e-5);
