@@ -28,9 +28,10 @@
 //! `+0xE8`, `ItemAlias` `+0xF4`, `Free0` / drops `+0xF8..+0xFB`, the views
 //! `+0xFC..+0x110`. Defaults the reader writes first: `+0x0C`, `+0x64`,
 //! `+0x68`, `+0x74`, `+0x78`, `+0x7C` = -1, `PathNo` and most others 0;
-//! `WaypointNo` / `SetWait` keep the caller's record (not traced). The
-//! port's `PathNo` default stays -1 (shared with the soldiers' path code;
-//! the reader's 0 is an open item). An enemy keeps the record at
+//! `WaypointNo` / `SetWait` keep the caller's record (not traced). A
+//! missing `PathNo` reads 0 as in the exe (`+0x58` = 0 before the reads;
+//! only the Gekko's placement `0x00B69F50` reads it: `0x00AA0BA0(PathNo,
+//! corps)` and the route start when `PathNo` != -1 and `SetRtn` = 1). An enemy keeps the record at
 //! `+0xAB0` (`ItemAlias` → `+0xBA4`, the views → `+0xBAC`), so the Gekko's
 //! placement reads `SetRtn` at `+0xAFC`, `PathNo` `+0xB08`, `WaypointNo`
 //! `+0xB0C`, `BezierNo` `+0xB24`, `InitialRtn` `+0xB84`, `InitialPos` `+0xB8C`.
@@ -65,7 +66,8 @@ pub struct SetInfo {
     pub set_flag: u32,
     pub set_rtn: i32,
     pub hp: i32,
-    /// `PathNo` (record `+0x58`, the enemy's `+0xB08`; -1 none).
+    /// `PathNo` (record `+0x58`, the enemy's `+0xB08`; 0 when absent, -1
+    /// none).
     pub path_no: i32,
     /// `BezierNo` (record `+0x74`, the enemy's `+0xB24`; default -1).
     pub bezier_no: i32,
@@ -178,7 +180,7 @@ impl EnemySet {
                             set_flag: num::<u64>(s, "SetFlag").unwrap_or(0) as u32,
                             set_rtn: num(s, "SetRtn").unwrap_or(0),
                             hp: num(s, "Hp").unwrap_or(-1),
-                            path_no: num(s, "PathNo").unwrap_or(-1),
+                            path_no: num(s, "PathNo").unwrap_or(0),
                             bezier_no: num(s, "BezierNo").unwrap_or(-1),
                             initial_rtn: num(s, "InitialRtn").unwrap_or(0),
                             initial_pos: v3(s.attr("InitialPos")),
@@ -296,5 +298,30 @@ mod tests {
             }
         }
         eprintln!("{seen:?}");
+    }
+
+    /// The Gekkos' `SetRtn` / `PathNo` in R-00 (every difficulty's groups):
+    /// the route start of `0x00B69F50` needs `PathNo` != -1 and `SetRtn` 1.
+    #[test]
+    #[ignore]
+    fn r00_gekko_routes() {
+        let vfs = mgrr_vfs::Vfs::open_default().expect("MGR:R install not found (set MGRR_GAME_DIR)");
+        let mut seen = std::collections::BTreeMap::new();
+        for phase in ["pa10", "pa15", "pa50", "pa70"] {
+            let bytes = vfs.read(&format!("pha/{phase}.dat")).unwrap();
+            let dat = mgrr_formats::dat::Dat::parse(&bytes).unwrap();
+            let set = EnemySet::parse(dat.get(&format!("{phase}_EnemySet.bxm")).unwrap()).unwrap();
+            for c in &set.corps {
+                for (_, _, list) in &c.groups {
+                    for s in list.iter().filter(|s| s.id == 0x20030) {
+                        *seen.entry((phase, s.set_rtn, s.path_no, s.bezier_no)).or_insert(0) += 1;
+                    }
+                }
+            }
+        }
+        eprintln!("{seen:?}");
+        // pa10's four Gekkos name `PathNo` -1 and `SetRtn` 0: no route
+        // start in R-00, the `PathNo` default never applies.
+        assert_eq!(seen.into_iter().collect::<Vec<_>>(), vec![(("pa10", 0, -1, -1), 4)]);
     }
 }

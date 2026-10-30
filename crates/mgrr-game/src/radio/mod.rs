@@ -496,15 +496,14 @@ fn run_triggers(
                 }
             }
             Out::ForceBattle(p) => forced.push(p),
-            Out::EmMsg { message, corps, group, flag } => {
+            Out::EmMsg { message, corps, group, flag, word } => {
                 // `0x00C88350` → the enemy manager's queue `0x00C5E350`;
                 // `flag` is the target's third word (the member, `SetNo`).
                 match crate::enemy::message_id(&message) {
                     Some(id) => {
                         info!("enemy message {message} ({id:#x}) to corps {corps} group {group} member {flag}");
-                        // The record's last word (the trigger's `+0xC`) is not
-                        // carried by the port's action: 0.
-                        em_msgs.0.send(None, crate::enemy::msg_queue::Target::direct(corps as i32, group as i32, flag as i32), crate::enemy::msg_queue::Message::at(id as u32, Vec3::ZERO, 0));
+                        // The message's last word = the action's `+0xC`.
+                        em_msgs.0.send(None, crate::enemy::msg_queue::Target::direct(corps as i32, group as i32, flag as i32), crate::enemy::msg_queue::Message::at(id as u32, Vec3::ZERO, word as i32));
                     }
                     None => warn!("enemy message {message}: unknown name"),
                 }

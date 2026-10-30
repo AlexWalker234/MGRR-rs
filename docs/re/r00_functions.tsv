@@ -3928,7 +3928,7 @@
 0x00AC8570	translated	Blade engine: Object base
 0x00AC85C0	translated	Blade engine: Object base
 0x00AC8660	translated	Blade engine: Object base
-0x00AC8710	partial	Enemy cutting: kill registration (enemy/kill_reg.rs); missing: area set slots (0x00C1A4B0/0x00C1A530) not wired to enemies, GameWork::kill takes no kind
+0x00AC8710	partial	Enemy cutting: kill registration (enemy/kill_reg.rs); Gekko path live with kind/notify (enemy/mod.rs via Gekko::kill_reg -> GameWork::kill_as(3, kind)); missing: area set slots (0x00C1A4B0/0x00C1A530) not wired; other classes count every death (their calls not traced)
 0x00AC87B0	translated	Blade engine: Enemy caution / lock-on helpers
 0x00AC8930	translated	Blade engine: Object base
 0x00AC89D0	partial	Blade engine: Object base (owner = parent process cast to DAT_01BE9CA0; not resolved live: R-00 enemies have no owner, inferred)
@@ -4847,7 +4847,7 @@
 0x00B62A10	partial	Em0030 (Gekko): rules::may_attack_1810 (pure); only caller turn end 0x00B6B4B0 roll 0/2 -> 0x50007 (dist2 < 225); +0x17FC = attack line 0x00B671A0 result (stored by 0x00B6FC90); not wired: 0x50007 exec 0x00B71740 not live
 0x00B62A40	partial	Em0030 (Gekko): rules::may_attack_state2 (pure); only caller legless Zandatsu target 0x00B679A0 (decisions::zandatsu_legless_target, pure; the live Zandatsu uses Gekko::cut_ready)
 0x00B62AD0	translated	Em0030 (Gekko): vt_slots::facing_angle, live in think_walk (0x00A8EC30 called on the target: inferred)
-0x00B62B20	partial	Em0030 (Gekko): with +0xA50 (Em0030Body child made by 0x00ACF600 in 0x00B722B0) calls the kill registration vt+0x344 = 0x00AC8710(3, kind, notify); not a voice object; kill_reg not wired per class (port counts every death)
+0x00B62B20	translated	Em0030 (Gekko): +0xA50 gate -> vt+0x344 = 0x00AC8710(3, kind, notify); Gekko::register_kill (kill_reg, first call stands), +0xA50 taken as set (Em0030Body made for every placed Gekko)
 0x00B62B50	translated	Em0030 (Gekko): vt_slots::not_hidden, live in Gekko::on_hit / take_hit (stagger meter and blow bits 0x800 / 1 gated by +0xE68 0x10000 / 0x4000000, both set live)
 0x00B62B70	translated	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62BA0	partial	Em0030Wire: wire::STARTUP constants; the gekko_wire entity does not take its collision group / capsule
@@ -4910,7 +4910,7 @@
 0x00B67940	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B679A0	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B67A90	partial	Em0030 (Gekko): break_armour live (meshes, effects 400/0x191..0x195); un-break (on = 0), part toggles 0x00AC8D80, the body's 0x0093C1F0 corps call and 0x00EAA6E0 not ported
-0x00B67D50	partial	Em0030 (Gekko): walk goal live (target pos, legs::goal_reached); nav update 0x00AA09C0 / arrived 0x00A8D380 / route point 0x00A8D400 / +0x1834 repath taken as distance (inferred)
+0x00B67D50	partial	Em0030 (Gekko): walk goal live (target pos, legs::goal_reached); exe: probe begin 0x00A8D330 (-> 0x00C6C950) when idle or +0x18D4, nav update 0x00AA09C0(goal, 1.5 / 4 in 0x40002) + arrived 0x00A8D380 -> +0x18D0, route point 0x00A8D400 / +0x1834 node change -> +0x18D4 repath, steer point 0x00A979F0 -> +0x18E0, +0xE68 0x20000 when steering by node, 0x00A8E880 move target; the walker (+0x7D8) and graph are not live in the port (inferred distance)
 0x00B67FC0	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B68060	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B68090	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
@@ -4929,7 +4929,7 @@
 0x00B69B40	partial	Em0030 (Gekko): vt_slots::PRE_DRAW/matrix_angles/LegSlots::pre_draw (pure); event 0x46 placement on bone 0xF00 and sound slots not live
 0x00B69DC0	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B69DF0	replaced	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B69F50	partial	Em0030 (Gekko): vt_slots::placement live in Gekko::place (SetInfo record +0xAB0 mapped); 0x00AA0BA0/0x00AA0920 route setup, group call 0x008E59C0, caution cones not ported
+0x00B69F50	partial	Em0030 (Gekko): vt_slots::placement live in Gekko::place; PathNo default 0 as the exe reader (R-00's four pa10 Gekkos name PathNo -1, SetRtn 0: no route start, test r00_gekko_routes); 0x00AA0BA0 set work / 0x00AA0920 walker (WaypointNo +0xB0C) not created, group call 0x008E59C0, caution cones not ported
 0x00B6A200	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6A270	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6A310	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
@@ -4952,14 +4952,14 @@
 0x00B6BB00	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6BB80	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6BC60	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
-0x00B6BE30	partial	Em0030 (Gekko): take_hit/on_hit live for blows; stagger meter gated by 0x00B62B50 and blow bit 1 (fx 0x18E) live; Sam 0x20600 locks (attacker state not passed), global 0x2000000 relay, 0 hp kill registration 0x00B62B20(kind 4 if hit +0x90 & 0x200 else 0, notify = bit 0x800) not wired
+0x00B6BE30	partial	Em0030 (Gekko): take_hit/on_hit live for blows; stagger meter gated by 0x00B62B50 and blow bit 1 (fx 0x18E) live; 0 hp kill registration 0x00B62B20(kind 4 if +0x90 & 0x200 else 0, notify = +0x90 bit 0x800) live (2026-10-29); open: Sam 0x20600 locks (attacker state not passed), global 0x2000000 relay, 0x00C1A1C0 after the registration
 0x00B6C7B0	partial	Em0030 (Gekko): blade::cut_gate::gekko (live); the armour-break strip of both legs and 0x00AC8D00 / vt+0x198 relay of the cut are combat.rs's
 0x00B6C990	translated	Em0030 (Gekko): exec bodies; own effect 9 stopped via TickOut::effects_stop
 0x00B6CA40	partial	Em0030 (Gekko): exec 0x70001 pair +0x81C/+0x820 = 0/7 stored; Zandatsu target 0x00C593A0 via cut_ready stand-in
 0x00B6CB80	translated	Em0030 (Gekko): exec bodies; own effect 9 stopped via TickOut::effects_stop
 0x00B6CC30	translated	Em0030 (Gekko): exec_states bodies (no requester in the rewrite yet)
 0x00B6CCE0	translated	Em0030 (Gekko): exec bodies; own effect 9 stopped via TickOut::effects_stop
-0x00B6CDB0	partial	Em0030 (Gekko): break down 0x1AF -> 0x80003 done; with +0xA50 (Em0030Body) the kill registration vt+0x344 = 0x00AC8710(3,0,0) not wired per class
+0x00B6CDB0	translated	Em0030 (Gekko): break down 0x1AF -> 0x80003; +0xA50 registration (3,0,0) live (Gekko::register_kill: registered, not counted)
 0x00B6CE60	translated	Em0030 (Gekko): leg cut fall / legless hit, mirrored by +0xE50, +0xE68 bits
 0x00B6CFB0	partial	Em0030 (Gekko): death unit by +0xE68, armour, effect stop, vt+0x15C (self) done; partner +0xA84 vt+0x15C, part toggles 0x00AC8D80(7,8,2,3), kill registration 0x00AC8710 (via +0xA50 = Em0030Body), step-2 effect wait (+0x1A1C) not ported; fade as 90 frames
 0x00B6D2B0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
@@ -6495,7 +6495,7 @@
 0x00C1B650	translated	Game work: chain counters
 0x00C1B6E0	translated	Game work: chain counters
 0x00C1B780	translated	Game work manager
-0x00C1B7F0	translated	Game work: chain counters
+0x00C1B7F0	translated	Game work +0x44 (class, how): GameWork::kill_as (how 3 -> +0x34(0), +0x88 count, +0xC only for class 0..2; per-class/per-how counts have no reader); soldiers still use GameWork::kill
 0x00C1B8C0	translated	Game work: chain counters
 0x00C1B9A0	partial	pause menu chapter-name block (+0xA0) not ported (cPauseMenu 0x009A5060)
 0x00C1BD10	replaced	Raiden: repeated small functions (functions.md raiden pass)
@@ -6763,7 +6763,7 @@
 0x00C6C440	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C6C720	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C6C8F0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C6C950	partial	waypoint probe start (enemy/path_walker.rs PathWalker::probe_begin); not called: the object-base callers' ports (0x00A8D330, obj_base_a8b.rs) hold no PathWalker; body not re-verified 2026-10-29
+0x00C6C950	partial	waypoint probe start (enemy/path_walker.rs PathWalker::probe_begin); R-00 caller chain: Gekko 0x00B67D50 -> 0x00A8D330; the walker +0x7D8 is made by 0x00AA0920(WaypointNo) in 0x00B69F50 (every Gekko); not live: no per-enemy walker, phase graphs (0x00C75F70) not loaded at runtime
 0x00C6D930	middleware	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C6E0B0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C6E510	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
@@ -6776,15 +6776,15 @@
 0x00C70560	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C70730	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C70800	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C70CA0	partial	node-skip ray check (enemy/path_walker.rs PathWalker::skip_check); not called: 0x00A8D640's port (obj_base_a8b.rs) holds no PathWalker (also called by 0x00545ED0 / 0x005D6250, not R-00)
+0x00C70CA0	partial	node-skip ray check (enemy/path_walker.rs PathWalker::skip_check); R-00 chain: 0x00AA09C0 -> 0x00A8D640 (every 10 steps) from the Gekko's 0x00B67D50; not live (no per-enemy walker / runtime graph)
 0x00C70DB0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C70F90	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C72330	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C72F00	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C73010	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C730C0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C73380	partial	waypoint probe step (enemy/path_walker.rs PathWalker::probe_step; thunk 0x00C73E90); not called: 0x00A9D2F0's port holds no PathWalker
-0x00C73E90	partial	waypoint probe step (enemy/path_walker.rs PathWalker::probe_step; thunk 0x00C73E90); not called: 0x00A9D2F0's port holds no PathWalker
+0x00C73380	partial	waypoint probe step (enemy/path_walker.rs PathWalker::probe_step); called every frame by the base pre-update 0x00A9D2F0 when +0x7D8 exists (every Gekko); not live (no per-enemy walker / runtime graph)
+0x00C73E90	partial	waypoint probe step (enemy/path_walker.rs PathWalker::probe_step); called every frame by the base pre-update 0x00A9D2F0 when +0x7D8 exists (every Gekko); not live (no per-enemy walker / runtime graph)
 0x00C74490	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C75F70	translated	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C76330	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
@@ -6829,7 +6829,7 @@
 0x00C81C60	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C81DD0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C81E40	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
-0x00C81FB0	partial	flag set load (gamework/flag_set.rs load): n < 10, 0x009C44E0(1, 12-word buffer); a read result other than 0 / 1 is returned as is by the exe (no copy), the port fails instead; the save read is not wired
+0x00C81FB0	translated	flag set load (gamework/flag_set.rs load): n < 10, 0x009C44E0(1, zeroed 12-word buffer); 1 copies, other non-zero returned as is, 0 logs; caller 0x009C7C20 (save read) not wired
 0x00C82240	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C82550	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C826D0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
@@ -6837,7 +6837,7 @@
 0x00C82AD0	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C85350	translated	trigger: InCamera position
 0x00C87D80	partial	trigger: GameFlagOn (flag table not read)
-0x00C88350	partial	trigger EmMsgDirectByNumber: Target::direct queued live (radio); the record's last word (trigger +0xC) not carried by the port's action (0)
+0x00C88350	translated	trigger EmMsgDirectByNumber: Target::direct queued live (radio), message word = the action's +0xC (init 0x00C80B80)
 0x00C97190	partial	results: ResultSetDisp (the delay task not ported)
 0x00C9DA40	translated	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C9DA60	translated	Small functions: free functions

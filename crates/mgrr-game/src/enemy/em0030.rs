@@ -257,6 +257,10 @@ pub struct Gekko {
     pending_stops: Vec<(u32, f32)>,
     /// The last blow's result word.
     word: u32,
+    /// The kill registration asked for (vt+0x344 = `0x00AC8710(3, kind,
+    /// notify)` behind `+0xA50`): the first call stands, since the
+    /// registration runs once (`+0x4E8`). Taken by the enemy system.
+    pub kill_reg: Option<(u32, bool)>,
     /// `+0x940`: the stun's `0x113` count.
     loops_done: u32,
     /// `+0xE6C` bits 0x1000 / 0x100 / 0x80 / 0x40: the alternating flinch
@@ -436,6 +440,7 @@ impl Gekko {
             pending_fx: Vec::new(),
             pending_stops: Vec::new(),
             word: 0,
+            kill_reg: None,
             loops_done: 0,
             alt: 0,
             invuln: 0.0,
@@ -494,6 +499,15 @@ impl Gekko {
         if let Some(q) = o.queued {
             self.queued = Some((q, 0));
         }
+    }
+
+    /// vt+0x344 behind `+0xA50` (`0x00B62B20` and the inline tests of
+    /// `0x00B634D0`, `0x00B69220`, `0x00B693B0`, `0x00B64C10`,
+    /// `0x00B6CDB0`): `+0xA50` is 1 once `0x00B722B0` has made the body
+    /// child `Em0030Body`, which every placed Gekko has (taken as set).
+    /// Original: 0x00B62B20
+    fn register_kill(&mut self, kind: u32, notify: bool) {
+        self.kill_reg.get_or_insert((kind, notify));
     }
 
     pub fn alive(&self) -> bool {
@@ -1418,10 +1432,11 @@ impl Gekko {
             }
             action::DEATH | action::LEGLESS_DEATH | action::EXPLODE => self.death(out),
             action::BREAK_DOWN => {
-                // `0x00B6CDB0` (its `+0xA50` call vt+0x344(3, 0, 0) is not
-                // ported).
+                // `0x00B6CDB0`: vt+0x344(3, 0, 0) behind `+0xA50` (registered,
+                // not counted).
                 self.db4 |= 8;
                 if self.step == 0 {
+                    self.register_kill(0, false);
                     self.play(0x1AF, 5.0 / 60.0, 1.0);
                     self.step = 1;
                 } else if self.finished() {
@@ -1948,6 +1963,10 @@ impl Gekko {
             // `0x00B6BE30`: out of hit points → vt+0x15C (`0x00B62680`:
             // update group 6) before the death request.
             probes::vt15c(&mut self.group);
+            // DEVIATION: a hit without a hit record (blasts, the cut
+            // fallbacks) has no `+0x90` bits; it registers as a counted
+            // kind-0 kill (the earlier stand-in), not `0x00B62B20`'s gate.
+            self.register_kill(0, true);
             let a = if self.legless() { action::LEGLESS_DEATH } else { action::DEATH };
             self.request(a, 0);
             return;
@@ -2160,6 +2179,9 @@ impl Gekko {
             // `0x00B6BE30`: out of hit points → vt+0x15C (`0x00B62680`:
             // update group 6) before the death request.
             probes::vt15c(&mut self.group);
+            // `0x00B62B20(kind, notify)`: kind 4 with the record's `+0x90`
+            // bit 0x200, else 0; counted only with `+0x90` bit 0x800.
+            self.register_kill(if hit.f90 & 0x200 != 0 { 4 } else { 0 }, hit.f90 & 0x800 != 0);
             let a = if self.legless() { action::LEGLESS_DEATH } else { action::DEATH };
             self.request(a, 0);
             self.word |= 0x80;

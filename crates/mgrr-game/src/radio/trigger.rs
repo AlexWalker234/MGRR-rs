@@ -106,8 +106,10 @@ pub enum Out {
     /// `cActForceBattleFlag` (0x64): 1 forces the battle status, 0 lifts it.
     ForceBattle(u32),
     /// `cActEmMsgDirectByNumber` (0x8E): a message to a corps' enemies
-    /// (`0x00C5E350`): (message, corps, group, flag).
-    EmMsg { message: String, corps: u32, group: u32, flag: u32 },
+    /// (`0x00C5E350`): (message, corps, group, flag, word). `word` is the
+    /// action's `+0xC`, set by its init `0x00C80B80` from the block's
+    /// `+0x34` only when the block is 0x38 bytes (else 0).
+    EmMsg { message: String, corps: u32, group: u32, flag: u32, word: u32 },
     Subphase(String),
     /// `cActSceneMovie` (`0x00C7FFF0`): scene event, then phase + sub-phase.
     SceneMovie { event: u32, phase: u32, subphase: String },
@@ -483,6 +485,9 @@ fn action(a: &Action, out: &mut Vec<Out>, warned: &mut HashSet<u32>) {
             corps: a.param(8),
             group: a.param(9),
             flag: a.param(10),
+            // Original: 0x00C80B80 (init): `+0xC` = block `+0x34` when the
+            // block size is 0x38 (12 parameter words).
+            word: if a.params.len() == 12 { a.param(11) } else { 0 },
         }),
         act::SUBPHASE => out.push(Out::Subphase(a.text())),
         // Block words: phase, char[32] sub-phase, event (`+0x08` / `+0x0C` / `+0x2C`).
