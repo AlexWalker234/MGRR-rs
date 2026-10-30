@@ -463,7 +463,9 @@ fn run_triggers(
                 match crate::enemy::message_id(&message) {
                     Some(id) => {
                         info!("enemy message {message} ({id:#x}) to corps {corps} group {group} member {flag}");
-                        em_msgs.0.push((id, corps as usize, group as i32, flag as i32));
+                        // The record's last word (the trigger's `+0xC`) is not
+                        // carried by the port's action: 0.
+                        em_msgs.0.send(None, crate::enemy::msg_queue::Target::direct(corps as i32, group as i32, flag as i32), crate::enemy::msg_queue::Message::at(id as u32, Vec3::ZERO, 0));
                     }
                     None => warn!("enemy message {message}: unknown name"),
                 }
