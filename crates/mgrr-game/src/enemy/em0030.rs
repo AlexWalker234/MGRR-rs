@@ -1041,8 +1041,9 @@ impl Gekko {
         if t.dist2 >= 225.0 && self.rng.int(0, 100) % 6 < 2 && self.can_jump() {
             self.arm(action::JUMP_SLAM, 0, out);
         }
-        // Far: walk up (`[0x17F4]` free space assumed).
-        if t.dist2 > 64.0 {
+        // Far: walk up (`[0x17F4]` free space assumed) unless the wall
+        // check `+0x183C` (`0x00B6F890`) hit.
+        if !self.wall.hit_183c && t.dist2 > 64.0 {
             self.request(action::WALK, 0);
         }
         if self.timer < 0.0 && t.abs_rel_yaw > 45.0 * DEG && t.dist2 <= 64.0 {
@@ -1057,8 +1058,9 @@ impl Gekko {
     /// Gekko (`0x00B62AD0`: ≤ 0 → 3, else 4) while `+0x17F0` is 0 (the
     /// rewrite never sets it), else 2 with the two LCG rolls. Not ported:
     /// the navigation test `0x00A8D3D0(6)` (taken as reachable), the jump
-    /// requests on `0x00A8D3D0(7 / 8 / 10)` and the side reaction
-    /// `0x00B6F6A0` (`gekko_helpers`); `+0x183C` is taken as 0.
+    /// requests on `0x00A8D3D0(7 / 8 / 10)`; then the side reaction
+    /// `0x00B6F6A0` ([`Self::side_react`]) may take over. Past 3 m it keeps walking only while
+    /// the wall check `+0x183C` (`0x00B6F890`) is clear, else `SetWait`.
     fn think_walk(&mut self, input: &TickIn, out: &mut TickOut) {
         if self.step > 3 {
             return;
@@ -1080,11 +1082,32 @@ impl Gekko {
                 }
                 self.set_wait();
             }
+            if self.side_react(&t) {
+                return;
+            }
         }
-        if t.dist2 > 9.0 {
+        if t.dist2 > 9.0 && !self.wall.hit_183c {
             return;
         }
         self.set_wait();
+    }
+
+    /// Original: 0x00B6F6A0 (`gekko_helpers::hit_react`): with the target
+    /// 70°..135° to a side the step `0x40004`, behind it `0x40005` (param
+    /// 3 left / 4 right by the sign of `+0xA9C`), past step 0; nothing
+    /// while the wall check `+0x183C` is clear and `+0xE68` has 0x20000.
+    fn side_react(&mut self, t: &TargetInfo) -> bool {
+        let (done, req) = gekko_helpers::hit_react(gekko_helpers::HitReactIn {
+            f183c: i32::from(self.wall.hit_183c),
+            e68: self.e68,
+            engine_flag: self.step != 0,
+            aa0: t.abs_rel_yaw,
+            a9c: t.rel_yaw,
+        });
+        if let Some((a, param, _)) = req {
+            self.request(a, param);
+        }
+        done
     }
 
     fn execute(&mut self, input: &TickIn, out: &mut TickOut) {

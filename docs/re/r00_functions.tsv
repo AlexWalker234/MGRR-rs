@@ -4981,7 +4981,7 @@
 0x00B6EF70	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B6F2B0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B6F5F0	partial	Em0030 (Gekko): exec_bodies::spawn_plan (pure); attachments by name (0x00A82090) are not spawned by the Gekko
-0x00B6F6A0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6F6A0	translated	Em0030 (Gekko): gekko_helpers::hit_react, live in the walk think (Gekko::side_react; steps 0x40004 / 0x40005 live in exec_states)
 0x00B6F890	translated	Em0030 (Gekko): enemy/em0030/probes.rs async casts
 0x00B6F9B0	translated	Em0030 (Gekko): enemy/em0030/probes.rs async casts
 0x00B6FC90	partial	Em0030 (Gekko): cooldowns, stagger window, goal, space sweep + wall check (async casts) live; leg object updates, vanish timer, sight from the caution word not ported
@@ -4996,10 +4996,10 @@
 0x00B71740	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B72120	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B722B0	partial	Em0030 (Gekko): Gekko::new (hp, params, capsule) + assets.rs guns; object table, Em0033/35 bodies, damage scales 0x29..0x2B, hit body not ported
-0x00B73040	partial	Em0030 (Gekko): think_wait live (wire throw, attacks); stuck-ready +0x93C wait and group event -> 0x20001 not ported
+0x00B73040	partial	Em0030 (Gekko): think_wait live (wire throw, attacks); walk request gated by +0x183C (wall check); side reaction 0x00B6F6A0 before the walk / turn, stuck-ready +0x93C wait and group event -> 0x20001 not ported
 0x00B736C0	partial	Em0030 (Gekko): battle wait live incl. far legs' permits; 0x00B72120 stood in by may_attack (inferred), +0xE6C 0x4000 not modelled
 0x00B737E0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B73910	partial	Em0030 (Gekko): walk think live: kick / back kick, turn side by facing_angle; 0x00A8D3D0(6/7/8/10), 0x00B6F6A0, +0x17F0 roll branch, +0x183C not ported
+0x00B73910	partial	Em0030 (Gekko): walk think live: kick / back kick, turn side by facing_angle, side reaction 0x00B6F6A0 (Gekko::side_react), +0x183C keeps / ends the walk; 0x00A8D3D0(6/7/8/10) and +0x17F0 roll branch not ported
 0x00B73B40	partial	Em0030 (Gekko): think dispatcher live (0x40000/0x40002/0x50000/0x40001/0x40008/legless); stun Zandatsu target registration not ported
 0x00B73E60	partial	Em0030 (Gekko): execute() live; 0x50008 collision test 0x00B66FA0 and the 2.5 m-short path not ported (parabola)
 0x00B741F0	translated	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
