@@ -5772,7 +5772,7 @@
 0x00B94500	translated	Raiden jump input: player/raiden_pad.rs RaidenWork::jump_input, called by the action-input tail (controller/action_inputs.rs via controller/pad_work.rs); vtable +0x3EC answers true (inferred, not traced)
 0x00B94640	partial	Raiden take damage: player/raiden_pad.rs RaidenWork::take_damage from the hit path (controller/reactions.rs via pad_work.rs); missing: vtable +0x3B4 rate (1.0), auto-item test 0x00C13920/0x23A6F56D, event 199
 0x00B94770	translated	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B94790	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
+0x00B94790	translated	Raiden: +0x118C bits / 0x00B87970 / 0x00AA36F0 (raiden_pad::sound_bits); no body effect, +0x118C object not modelled so not called by the controller
 0x00B948D0	partial	Raiden: sub-weapon 1 spawn (player/sai_weapon.rs spawn_subwep1, live via Controller::sai: the Sai only; plain cPl0000Weapon ids not modeled; raiden_pad.rs host form)
 0x00B949B0	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
 0x00B94B00	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -5796,7 +5796,7 @@
 0x00B99330	partial	raiden: aerial light 0x5B (string 2400..2404, lift, damping; homing 0x00B8CED0 live; not re-checked against the dump in raiden 4)
 0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing 0x00B8CED0 live; not re-checked in raiden 4)
 0x00B99960	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
-0x00B99D60	translated	player/aerial_attack_5e.rs
+0x00B99D60	translated	Raiden: aerial 0x5E (player/aerial_attack_5e.rs, hosted by controller/aerial_5e.rs)
 0x00B9BFD0	translated	Raiden duel input 0x7B: live (controller ExeInput::C0AD40 -> raiden_action_work, chooser window DUEL_INPUT_CHOOSER_CFG in exe_inputs chooser; +0x39E0 taken 0, only ever cleared)
 0x00B9D240	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
 0x00B9D430	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
@@ -6201,7 +6201,7 @@
 0x00BDA230	translated	Raiden: energy / thrown weapon (raiden_b13: free_run_infos, fuel_pickup, hit_energy_amount, sai_frame_step; neutral_reset::contact_pass)
 0x00BDA2B0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDA2D0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
-0x00BDA310	partial	raiden: hit callback (+0x27C0 from combat; the rest not)
+0x00BDA310	partial	raiden: hit callback (+0x27C0 and +0x27D0 from combat; the rest not)
 0x00BDA8A0	translated	Raiden: energy / thrown weapon (raiden_b13: free_run_infos, fuel_pickup, hit_energy_amount, sai_frame_step; neutral_reset::contact_pass)
 0x00BDBFD0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDC060	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
@@ -6373,7 +6373,7 @@
 0x00C09080	partial	
 0x00C09270	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C09520	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump ported)
-0x00C096E0	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C096E0	translated	Raiden: action 0x5E input (RaidenWork::aerial_5e, ExeInput::Aerial5E)
 0x00C09930	translated	Raiden: action inputs (controller/action_inputs.rs)
 0x00C09BC0	not in port	Raiden: action inputs (action 0x62: entered by the light opener 0x00BF4E00, not ported)
 0x00C09F10	not in port	Raiden: action inputs (custom-weapon actions; port has weapon kind 0 only)
