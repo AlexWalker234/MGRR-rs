@@ -57,6 +57,7 @@ pub mod path_load;
 pub mod path_archive;
 pub mod set;
 pub mod zan_query;
+pub mod msg_queue;
 
 use crate::anim::Animator;
 use crate::game::{AppState, GameClock, GameSet, GameVfs};
@@ -308,14 +309,54 @@ pub fn message_id(name: &str) -> Option<u8> {
     MESSAGES.iter().find(|m| m.0 == name).map(|m| m.1)
 }
 
-/// Messages to enemies from the phase triggers (`cActEmMsgDirectByNumber`
-/// `0x00C88350` → the enemy manager's queue `0x00C5E350`): (id, corps,
-/// group, member) = the target words `[3..5]` of the message (the group
-/// messages of `0x00A85670` put −1 / −2 there). *Inferred*: the queue's
-/// dispatch was not traced; a message reaches the corps' members of that
-/// `GroupList` and `SetNo` (negative = any) on the next tick.
+/// The enemy manager's message queue (`0x00C5E350`, `msg_queue.rs`): the
+/// phase triggers' messages (`cActEmMsgDirectByNumber` `0x00C88350`) and the
+/// soldiers' group messages (`0x00A85670` / `0x00A85780`), dispatched by
+/// `0x00C61D10` once a frame in `enemy_tick`.
 #[derive(Resource, Debug, Default)]
-pub struct EnemyMessages(pub Vec<(u8, usize, i32, i32)>);
+pub struct EnemyMessages(pub msg_queue::MessageQueue<Entity>);
+
+/// The enemies as the queue's dispatch sees them (corps / group / member
+/// slot = `SetNo`, the port's mapping of the corps table `DAT_01C78CD0`).
+struct QueueTables {
+    /// (entity, corps, group, slot, position, live with `+0x4E4` clear, Gekko).
+    list: Vec<(Entity, usize, usize, usize, Vec3, bool, bool)>,
+    /// What each receiver took: (entity, message id, point).
+    got: Vec<(Entity, u32, Vec3)>,
+}
+
+impl msg_queue::Receivers<Entity> for QueueTables {
+    fn sender_ready(&self, h: Entity) -> bool {
+        self.list.iter().any(|m| m.0 == h && m.5)
+    }
+    fn sender_object(&self, h: Entity) -> Option<Entity> {
+        self.list.iter().find(|m| m.0 == h).map(|m| m.0)
+    }
+    /// The port has no group objects (the corps table's `+0x40` handles).
+    fn group_object(&self, _: usize, _: usize) -> Option<Entity> {
+        None
+    }
+    fn member(&self, c: usize, g: usize, slot: usize) -> Option<Entity> {
+        self.list.iter().find(|m| m.1 == c && m.2 == g && m.3 == slot).map(|m| m.0)
+    }
+    /// `+0x4B0` / `+0x80C` are not mapped: every R-00 sender passes the
+    /// "any" filters (-1 / 0), so they are never compared.
+    fn view(&self, h: Entity) -> msg_queue::View {
+        let pos = self.list.iter().find(|m| m.0 == h).map_or(Vec3::ZERO, |m| m.4);
+        msg_queue::View { pos, action: -1, kind: 0 }
+    }
+    /// The receivers' vt+0x268: Em0030 `0x00B675F0` returns its own result;
+    /// the others take it while live (`0x00B403F0`'s per-message returns
+    /// only matter for senders with a receiver count, none in R-00).
+    fn deliver(&mut self, to: Entity, _: Option<Entity>, _: f32, msg: &msg_queue::Message) -> bool {
+        let Some(m) = self.list.iter().find(|m| m.0 == to) else { return false };
+        let took = if m.6 { em0030::decisions::message(msg.id, !m.5) != em0030::decisions::Message::Ignored } else { m.5 };
+        if took {
+            self.got.push((to, msg.id, msg.point));
+        }
+        took
+    }
+}
 
 /// Fixed step: `EnemyClearByNumber` deletes a corps' members (`0x00CA0B50`:
 /// each member object flagged deleted `0x00A805F0`, its task and model
@@ -1178,7 +1219,6 @@ pub fn enemy_tick(
     (mut gun_stats, mut item_drops, mut em_msgs): (ResMut<gun::GunStats>, ResMut<item::ItemDrops>, ResMut<EnemyMessages>),
     (mut alert_state, mut radar_marks): (ResMut<alert::AlertState>, ResMut<crate::ui::radar_icons::RadarMarks>),
     mut commands: Commands,
-    mut group_msgs: Local<Vec<(usize, u8, Vec3)>>,
 ) {
     let empty = crate::collision::CollisionWorld::default();
     let world = world.as_deref().unwrap_or(&empty);
@@ -1249,11 +1289,20 @@ pub fn enemy_tick(
     // off its legs by `crate::boss`.
     let positions: Vec<(Entity, Vec3, f32, bool)> =
         q.iter().filter(|(_, en, ..)| en.active && en.class != Class::Ray).map(|(e, _, b, _, _)| (e, b.body().pos, b.capsule().radius, b.alive())).collect();
-    // The group messages sent last tick (`0x00A85670`: queued by
-    // `0x00C5E350`, addressed to the sender's corps `+0xB9C`; *inferred*:
-    // delivered the next tick, the queue's dispatch was not traced).
-    let inbox = std::mem::take(&mut *group_msgs);
-    let direct = std::mem::take(&mut em_msgs.0);
+    // The message queue's frame (`0x00C61D10`, after the alert director in
+    // `0x00A54490`'s order): the frame's seconds are the time scale / 60.
+    let delivered = {
+        let mut t = QueueTables {
+            list: q
+                .iter()
+                .filter(|(_, en, ..)| en.active && en.info.corps != usize::MAX)
+                .map(|(e, en, b, ..)| (e, en.info.corps, en.info.group, en.info.set_no as usize, b.body().pos, b.alive(), matches!(b, Brain::Gekko(_))))
+                .collect(),
+            got: Vec::new(),
+        };
+        em_msgs.0.update(dt / 60.0, &mut t);
+        t.got
+    };
     // Sight sharing (`0x00A88C40`): the corps members in battle (*inferred*
     // for their flag `+0xDD8` 0x200000), and one sharing a frame
     // (`DAT_01D64270`).
@@ -1298,26 +1347,16 @@ pub fn enemy_tick(
         let other_attacking = attackers.iter().any(|&o| o != e);
         let comrades: Vec<Vec3> =
             if shared { Vec::new() } else { in_battle.iter().filter(|c| c.0 != e && c.1 == enemy.info.corps).map(|c| c.2).collect() };
-        // The triggers' messages to this enemy (`0x00B403F0` for soldiers).
-        for &(id, corps, group, member) in &direct {
-            if enemy.info.corps == corps && (group < 0 || enemy.info.group as i32 == group) && (member < 0 || enemy.info.set_no as i32 == member) {
-                let o = brain.group_message(id, pos);
-                for s in o.sounds {
-                    queue.post(s.1, enemy.object, now);
-                }
+        // The queue's messages this enemy took (vt+0x268: `0x00B403F0`
+        // soldiers, `0x00B675F0` Gekko).
+        for &(_, id, at) in delivered.iter().filter(|d| d.0 == e) {
+            let o = brain.group_message(id as u8, at);
+            for s in o.sounds {
+                queue.post(s.1, enemy.object, now);
             }
         }
         let others: Vec<Vec3> = everyone.iter().filter(|o| o.0 != e).map(|o| o.1).collect();
         let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, leg_cooldown: cooldown.1, world, time: time.channel(brain.time_channel()) * brain.time_scale(), comrades: &comrades, target_life: status.life, camera_yaw, others: &others, blade_mode: status.blade.is_some(), on_screen: cams.iter().next().is_some_and(|(g, proj)| on_screen(g, proj, pos)) };
-        // The corps' messages (`0x00B403F0`: 1 notice, 2 battle).
-        if brain.alive() && enemy.info.corps != usize::MAX {
-            for &(_, msg, at) in inbox.iter().filter(|m| m.0 == enemy.info.corps) {
-                let o = brain.group_message(msg, at);
-                for s in o.sounds {
-                    queue.post(s.1, enemy.object, now);
-                }
-            }
-        }
         // No floor under it at all (a set position over a room whose
         // collision the port does not load): it would fall forever, so it
         // keeps its height until there is one (*inferred*; found by the
@@ -1333,7 +1372,13 @@ pub fn enemy_tick(
         if let (Some(msg), true) = (out.group_msg, enemy.info.corps != usize::MAX) {
             // The point sent: the target's last position (`+0xD30`).
             let at = if status.active { status.position } else { pos };
-            group_msgs.push((enemy.info.corps, msg, at));
+            // `0x00A85670`: the corps; message 2 (the level-4 entry
+            // `0x00A87550`) also goes round through `0x00A85780` with the
+            // caution manager's `+0x138` as the radius.
+            em_msgs.0.send(Some(e), msg_queue::Target::corps_alarm(enemy.info.corps as i32), msg_queue::Message::at(msg as u32, at, -1));
+            if let (2, Brain::Soldier(s)) = (msg, &*brain) {
+                em_msgs.0.send(Some(e), msg_queue::Target::broadcast(), msg_queue::Message::around(2, brain.body().pos, s.caution_mgr.wait, at));
+            }
         }
         if let Some(sec) = out.arm_cooldown {
             cooldown.0 = sec * 60.0;
