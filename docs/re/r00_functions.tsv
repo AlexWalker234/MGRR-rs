@@ -6012,7 +6012,7 @@
 0x00BB6E70	translated	Blade Mode: ZangekiMove enter (ring nodes)
 0x00BB7470	translated	Blade Mode: ZangekiMove exit (nodes released)
 0x00BB7550	translated	Blade Mode
-0x00BB75F0	partial	ZangekiOnParts enter: on_parts_enter wired at the RAY part QTE start (Controller::on_parts_ctx; exit 0x00BD0590 clears +0x2FC/+0x300 at its end); part type by bone, proxy off, +0x3E18..20, state resets not
+0x00BB75F0	partial	ZangekiOnParts enter: on_parts_ctx at the RAY part QTE start (kind 0xF, +0x2FC, slow 180/1/1 then 0x00B7AA80) and the part type +0x38 by bone +0x408 / target +0x4B0 (zangeki_writers::on_parts_type, live for phase 0xC's camera 25 / 5); missing (no port reader): state transforms +0x40..+0x21C / DAT_01D61A90 cut quaternion reset, Raiden +0x3E18..+0x3E20, DAT_01BEA060 0x400 / DAT_01D61A88 / ctx +0x4A0, tutorial DAT_01D61384 = 0x10 (DAT_01BEA090 bit 31, 0 < type < 0xC, difficulty < 3: no tutorial layer), proxy 0x008E6D00 / layer 6 / gravity, Et0006 scale 0x005CA330
 0x00BB8000	partial	Raiden/Zangeki: ZangekiReady enter (air flag wired; event_qte_state::ready_enter_idle pure, kind 4/0x11 not in port; kind-1 proxy call not)
 0x00BB8110	translated	Blade Mode
 0x00BB85C0	translated	Blade Mode
@@ -6144,8 +6144,8 @@
 0x00BCD120	translated	Raiden/Zangeki: ZangekiChance init (zangeki_event_rows::chance_init, BGM wired in enter_blade; kind 2 via blade_states::kind_40c8)
 0x00BCD270	translated	raiden: ZangekiChance enter (Blade Mode slow at once, held timer)
 0x00BCD2C0	translated	Raiden/Zangeki: ZangekiChance exit (event_qte_state::chance_exit; velocity clear wired; +0x341C/+0x40C8 by the slow end and exit; +0x4058 only ever written 0 in the exe (no reader); hook 0x00BBC7F0's DAT_01DC08BC clear also done by 0x00BD2F70)
-0x00BCD390	partial	ZangekiDatsuJump (0x521 -> 0x522 -> 0x523, gut placement; functions.md)
-0x00BCD870	partial	ZangekiDatsuShort (Datsu_Blend node 0x509/0x508/0x507 by height; functions.md)
+0x00BCD390	partial	ZangekiDatsuJump (0x521 -> 0x522 -> 0x523, gut placement; functions.md); init's 16-bit +0x10A8 = -1 (0x00BCD817) live in enter_zandatsu
+0x00BCD870	partial	ZangekiDatsuShort (Datsu_Blend node 0x509/0x508/0x507 by height; functions.md); init's 16-bit +0x10A8 = -1 (0x00BCDBA5) live in enter_zandatsu
 0x00BCDBC0	partial	Raiden/Zangeki: event QTE enter (event_qte_state: flags, slow kind, child; slows via zangeki_writers::apply_enter_slow incl. fixed 9/0x12/0x1E-0x20; hold 0x00BBC2A0, HUD/aim pitch 30/Et0006 size not)
 0x00BCE980	partial	Raiden/Zangeki: event QTE exit (event_qte_state::event_exit; proxy hand-back +0x1C0/+0x1F0, camera, layer calls not)
 0x00BCED60	partial	Raiden/Zangeki: event 3/4/0xF set-ups (zangeki_event_rows pure; not wired: events 3/4/0xF not reached in R-00; camera/proxy layer calls not)
@@ -6154,10 +6154,10 @@
 0x00BCF2B0	partial	Raiden/Zangeki: event 3/4/0xF set-ups (zangeki_event_rows pure; not wired: events 3/4/0xF not reached in R-00; camera/proxy layer calls not)
 0x00BCF3E0	translated	event aim / placement (player::event_aim; event 0x24 and event 9 on Et000d 6062's bone 0)
 0x00BCFB70	partial	Zangeki Intercept init: intercept_init wired on Child::Intercept enter (never picked in R-00); slow 0x00BBC0E0(0.1)+hold not wired, +0x4C4 local
-0x00BCFC90	partial	Raiden/Zangeki: ZangekiIntercept enter / OnParts exit (zangeki_event_rows pure; Intercept/OnParts states not in the port)
+0x00BCFC90	partial	ZangekiIntercept enter: zangeki_event_rows::intercept_blade_lengths pure (5 for object 0x201A0, 0.9 x distance to the target or 3 m ahead for 0x20020); not live: the Intercept child 0x3E is never picked in R-00 (Blade::pick_child); engine calls vt +0x190+8, 0x004039A0, 0x00DFFB30, 0x00E03080 on +0x4F0 / target, 0x00A8C8B0(0x10010) not
 0x00BCFEC0	translated	raiden: ZangekiNormal exit
 0x00BCFF40	partial	RAY armour and part QTEs
-0x00BD0590	partial	Raiden/Zangeki: ZangekiIntercept enter / OnParts exit (zangeki_event_rows pure; Intercept/OnParts states not in the port)
+0x00BD0590	partial	ZangekiOnParts exit: Controller::on_parts_exit_ctx at the part QTE end (0x00B7AA80 slow stop incl. DAT_01DC08D4, +0x2FC / +0x300 = 0; zangeki_event_rows::on_parts_exit pure for the rest); missing: kind +0x40C8 / DAT_01BEA060 bits 0x400, 0x2000000 / cut quaternion / DAT_01D61384 / DAT_01D61A88 / ctx +0x4A0 (no port reader), proxy 0x008E6D00, layer 6, 0x008E6C60(1), gravity 0x008E0B70(1), target handle resets 0x00A7C950 / proxy 0x009FDDE0 (engine layer not modelled)
 0x00BD1D40	translated	Raiden: part-QTE aim (player/event_aim.rs)
 0x00BD2460	translated	Blade Mode
 0x00BD2570	partial	Zangeki root execute: ctx_tick + zangeki_ctx_fields (+0x3F4, +0x30C/+0x314, +0x504/+0x508, Raiden +0x40C4, facing gate, lock-on slot B root_lock -> Combat::target_mgr via target_mgr_wire::apply_root_lock; state +0x34 has no writer in the exe (batch 15 blade notes), stays 0; no-life leave -> work Dead node (work_dead.rs))

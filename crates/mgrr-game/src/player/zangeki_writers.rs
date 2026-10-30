@@ -310,6 +310,60 @@ pub fn on_parts_enter(ctx: &mut ZangekiCtx, kind_40c8: &mut i32, bea060: &mut u3
     slow.end()
 }
 
+/// Original: 0x00BB75F0 (ZangekiOnParts enter, the part type `+0x38`)
+///
+/// The state's `+0x38` from the context's part bone `+0x408` (written by
+/// `0x00BE8F50` from `0x00BF5600`'s bone argument) and the target's object
+/// id (`+0x4B0`); 0 without a target or for any other bone. Phase 0xC of the
+/// execute (`0x00BFFF20`) reads it: 0xC (no bone) gives the 5-frame camera
+/// return, any other type 25; 0xF / 0x10 skip `0x00DA8EA0`.
+pub fn on_parts_type(bone_408: i32, target_object: u32) -> u32 {
+    match bone_408 {
+        -1 => 0xC,
+        6 => 1,
+        0xE => 0xD,
+        0x18 => 0xE,
+        0x20 => 6,
+        0x26 => 5,
+        0x2B => 4,
+        0x3A => 8,
+        0x110 => match target_object {
+            0x20200 => 3,
+            0x2020A => 0xB,
+            _ => 0,
+        },
+        0x111 => match target_object {
+            0x20200 => 2,
+            0x2020A => 10,
+            _ => 0,
+        },
+        0x112 => 7,
+        0x114 => 9,
+        0x409 => 0xF,
+        0x509 | 0x609 => 0x10,
+        _ => 0,
+    }
+}
+
+#[cfg(test)]
+mod on_parts_type_tests {
+    use super::on_parts_type;
+
+    #[test]
+    fn ray01_parts() {
+        // RAY's part bones (`boss::part_target`) never give type 0xC.
+        let got: Vec<u32> = [6, 0x110, 0x111, 0x3A, 0x20, 0x112, 0x2B, 0x26]
+            .iter()
+            .map(|&b| on_parts_type(b, 0x20200))
+            .collect();
+        assert_eq!(got, [1, 3, 2, 8, 6, 7, 4, 5]);
+        assert_eq!(on_parts_type(0x110, 0x2020A), 0xB);
+        assert_eq!(on_parts_type(-1, 0), 0xC);
+        assert_eq!(on_parts_type(0x609, 0), 0x10);
+        assert_eq!(on_parts_type(0x111, 0x10010), 0);
+    }
+}
+
 /// Original: 0x00BD2570 (the `+0x304` part): counted down while above 0,
 /// then cleared (the exe writes 0 right after the decrement every frame).
 pub fn root_304(ctx: &mut ZangekiCtx) {
