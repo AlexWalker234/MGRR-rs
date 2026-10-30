@@ -46,6 +46,7 @@ use bevy::prelude::*;
 use mgrr_anim::FRAMES_PER_SECOND;
 
 mod base;
+mod event_unit;
 mod pad_work;
 mod reactions;
 mod attacks;
@@ -474,6 +475,10 @@ pub enum Act {
     TowerBrake,
     /// `Pl0000` action `0x39` (`0x00BA4EC0`): the jump off the tower face.
     TowerJump,
+    /// `Pl0000` action `0x49` (`0x00BC14E0`): the event QTE's after-unit.
+    /// `0x00B95140` asks for it instead of the return action while `+0x10A8`
+    /// (`Controller::unit_10a8`) is above 0; `controller/event_unit.rs`.
+    EventUnit,
 }
 
 impl Act {
@@ -506,6 +511,7 @@ impl Act {
             Act::UnevenCliff => "UnevenCliff",
             Act::CatLeap => "CatLeap",
             Act::TowerRun => "TowerRun",
+            Act::EventUnit => "EventUnit",
             Act::TowerBrake => "TowerBrake",
             Act::TowerJump => "TowerJump",
             Act::Attack { .. } => "Attack",
@@ -603,6 +609,9 @@ pub struct Controller {
     pub zangeki_jump: Option<ZangekiJump>,
     /// `0x7A`'s input asked for the jump this tick.
     zangeki_jump_due: bool,
+    /// `+0x10A8`: the unit action `0x49` plays after an event QTE (−1 none;
+    /// `0x00B7DF20` sets it, `0x00B7DBE0` and `0x00BC14E0` clear it).
+    pub unit_10a8: i16,
     /// `et000d_7500.mot` (`et/et000d.dat`), loaded from the install.
     pub et000d_jump: Option<std::sync::Arc<super::et000d::EtMotion>>,
     /// The vault's Zangeki (event QTE 9) asked for in `0xAB` this tick.

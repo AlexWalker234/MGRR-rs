@@ -25,7 +25,7 @@
 //!
 //! Not ported: context `+0x378` = 0, `0x00E36AC0(0, 0)`, `_DAT_01BEA9A0`,
 //! the prompt `0x00C5BBB0(2)`, the proxy's layers (`0x1F`, 6),
-//! `+0x10A8` = `0x52A` (its reader not found). AvoidMiddleOverJump
+//! AvoidMiddleOverJump
 //! (`avoid_vault.rs`) reaches `0xAB` as MiddleOverJump does.
 
 use super::*;
@@ -34,6 +34,9 @@ use crate::player::event_aim::EventAim;
 
 /// The event (`+0x3DF0`).
 pub const EVENT: u32 = 9;
+/// `0x00B7DF20(0x52A, "6062")`: `+0x10A8`, the unit `0x00BC14E0` plays after
+/// the event (`6066`).
+pub const AFTER_UNIT: i16 = 0x52A;
 /// `0x00A8C760(0x17)`: the window of `0xAB` (`Flag0` bit 23).
 const WINDOW: u32 = 1 << 23;
 /// `0x00B7DF20`'s slow reset for a motion other than `7500`: `+0x341C`.
@@ -105,6 +108,8 @@ impl Controller {
         info!("vault Zangeki: Et000d at {:?}", et.pos);
         // The enter zeroes the state's angles `+0x60` / `+0x64`.
         let aim = EventAim::new(et.pos, yaw);
+        // `0x00B7DF20(0x52A, ..)`: `+0x10A8` = the after-unit (`6066`).
+        self.unit_10a8 = AFTER_UNIT;
         self.zangeki_jump = Some(ZangekiJump { event: EVENT, keep_pos: et.pos, keep_yaw: yaw, et, motion, stance_due: true, held_slow: held, aim, drift_count: 0.0 });
         true
     }
@@ -185,6 +190,6 @@ impl Controller {
         // `Et0006 +0x8D0` is not cleared here (event 0x24's end does).
         self.air.vel = Vec3::ZERO;
         info!("vault Zangeki ends at {:?}", self.body.pos);
-        self.enter(Act::Fall { ninja: false }, pad, cam_yaw);
+        self.event_qte_return(pad, cam_yaw);
     }
 }

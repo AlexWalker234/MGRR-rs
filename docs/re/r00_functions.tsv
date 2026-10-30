@@ -5782,7 +5782,7 @@
 0x00B94DA0	partial	Raiden helpers: typed on RaidenWork (player/raiden_pad.rs / raiden_action_work.rs, Words store retired); not called by the controller yet (engine objects: sub-weapon models, sound object, hit record, accessory, param table +0x754)
 0x00B94ED0	partial	raiden: air-attack flags reset (controller/air.rs reset_air_attacks: +0x2654/+0x2620/+0x268C; not: 0x00B88400, vt+0x39C, kind 3 sheath bone 0x701 (+0x1424), +0x2688, up vector 0x00B893E0((0,1,0),1) + DAT_01BEA560/5A0 frame copy, 0x00A81330, +0x27E4/+0x2C28/+0x2644, bone 0xF00 flag 0x1000)
 0x00B94FC0	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00B95140	partial	event QTE return
+0x00B95140	partial	event QTE return: +0x10A8 >= 1 -> action 0x49 live (controller/event_unit.rs event_qte_return, from the Zangeki jump / vault ends); +0x40B8 set only for return action 0xB = event types 0xD/0xE (0x00B66210/0x00B660AD, not R-00); DAT_01BEA060 0x2000000 clear + 0x00A7C950/0x00B90990 not (bit not tracked live)
 0x00B95270	ported	raiden: Blade Mode enter / leave live on the Controller (controller/blade_in_out_live.rs BladeIo host: 0x00B7E090 blade_mode_in, 0x00B8A040 blade_mode_out, 0x00B95270+0x00B89F80 action_45_input, 0x00B89E20 blade_allowed_exe)
 0x00B95330	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B953A0	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -6178,7 +6178,7 @@
 0x00BD6370	translated	Raiden/Zangeki: Blade Mode stance unit (zangeki_event_rows::stance_unit, live in blade_idle: 0x13E/0xEB, blend 0.1, kind 8: 0.2 from Hold / 0 / not played; the +0x330=1 speed 0.01 + 0x00E36AC0 branch is in the pure fn only: event 1 not reached in R-00)
 0x00BD6530	translated	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD6680	translated	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
-0x00BD6860	partial	raiden: hold pose units (0x00BD6860): air choice now 0x00BBC850 (zangeki_bbc::air_stance; ctx +0xE4 = 0 in R-00), node parameter 2a-1 capped 0.99; kind-8 / +0x330 sound-node (0x00E36AC0) and per-slot rate (+0x6 / 60) branches not modelled (events R-00 lacks; one blended angle pose instead of slots)
+0x00BD6860	partial	raiden: hold pose units (0x00BD6860): air choice 0x00BBC850, node parameter 2a-1 capped 0.99 ported; the 0x00E36AC0 writes are motion-slot SPEEDS (+0x68), not sound nodes: event kind 8 (+0x40C8, the R-00 Zangeki jump) slot +0x3C speed 1-a, slots +0x40/+0x44 speed a (<=0.5) or 1, +0x330==1 slot 0 speed; plus 0x00A95E60(slot, param_6/60); not modelled (port plays one blended angle pose, no per-slot speeds)
 0x00BD6CA0	translated	Raiden/Zangeki: ZangekiMove request (event_qte_state::move_request; kind 8/9/0xF gate wired; DAT_01BEA094 bit 0x40000000 taken as 0)
 0x00BD6DD0	translated	Blade Mode
 0x00BD6EB0	translated	Blade Mode
@@ -7373,7 +7373,7 @@
 0x00DA9790	translated	camera: slot distance request
 0x00DA97C0	translated	Engine: Raiden-side helpers
 0x00DA97E0	translated	Engine: Raiden-side helpers
-0x00DA9820	partial	Engine: Camera states
+0x00DA9820	partial	Engine: camera view angles (pitch/yaw eye->target, roll from up); callers are the engine camera states 0x00DBE570 0x00DCA7C0 0x00DC1740 0x00DC3170 0x00DC48D0 0x00DCC900 0x00DD1CF0 (no Raiden caller); 0x00DA9660's caller is the trigger camera 0x00C775F0, not Raiden: left for the camera group
 0x00DAAEB0	documented	camera (unreferenced: dead code)
 0x00DAEB80	partial	Camera factor selection (follow_cam.rs select_ctx; area predicate, situation writers, 0x009FDE60 not traced)
 0x00DAF120	translated	Camera factor selection (follow_cam.rs select_ctx)

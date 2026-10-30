@@ -143,6 +143,8 @@ impl Controller {
     /// and the event's aim swings him around it (`event_arm`).
     pub fn start_event_blade(&mut self, event: u32) -> Vec<(f32, String)> {
         self.event_arm_start(event);
+        // `0x00B7DBE0`: `+0x10A8` = −1.
+        self.unit_10a8 = -1;
         self.slow.timer = blade::event_qte::WINDOW_KEEP;
         self.slow.target_world = 1.0;
         self.slow.target_player = 1.0;

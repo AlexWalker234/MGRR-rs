@@ -1453,6 +1453,7 @@ impl Controller {
             Act::TowerRun => self.tower_run(pad, world, dt * FRAMES_PER_SECOND),
             Act::TowerBrake => self.tower_brake(pad, world, dt * FRAMES_PER_SECOND),
             Act::TowerJump => self.tower_jump(pad, world, dt * FRAMES_PER_SECOND),
+            Act::EventUnit => self.event_unit_frame(pad, cam_yaw),
         }
         // The Zangeki jump asked for by `0x7A`'s input this tick.
         if std::mem::take(&mut self.zangeki_jump_due) {
@@ -1477,6 +1478,8 @@ impl Controller {
             Act::Cliff { .. } => self.cliff.rate,
             // `0x00BA5250`: the tower run's `0x4B2` / `0x4B4` at speed 1.2.
             Act::TowerRun => 1.2,
+            // `0x00BC14E0`: the unit at speed 1.5.
+            Act::EventUnit => event_unit::SPEED,
             // `0x00A96030` on the uneven cliff's jump.
             Act::UnevenCliff if self.leap.unit == UNEVEN_CLIFF_UNITS[1] => self.leap.rate,
             _ => 1.0,
@@ -1515,6 +1518,12 @@ impl Controller {
             Act::Event | Act::MissileRun => {}
             // Moved by its own step (`tower_run`).
             Act::TowerRun | Act::TowerBrake | Act::TowerJump => {}
+            // `0x00BC14E0` turns the proxy's gravity off (`vtable +0x314` =
+            // `0x00AC0C90`): the unit's root motion only.
+            Act::EventUnit => {
+                physics::move_free(world, &mut self.body, delta);
+                self.body.vel_y = 0.0;
+            }
             // The jump Zandatsu places Raiden itself (`datsu_jump.rs`).
             Act::Zandatsu if !self.zandatsu_short => self.datsu_jump_move(delta, world, dt, gravity),
             Act::Damage if matches!(self.damage_action, 0xD1 | 0xD2 | 0xD3) => {

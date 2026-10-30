@@ -472,6 +472,7 @@ impl Controller {
                 }
                 self.play_id_fade(anim::GUARD, 0.0);
             }
+            Act::EventUnit => self.event_unit_enter(),
             Act::QuickTurn => {
                 // `0x00BB0C10`: `0x48` by the foot phase, else `0x49`.
                 let id = self.by_foot_phase(QUICK_TURN_UNITS);
