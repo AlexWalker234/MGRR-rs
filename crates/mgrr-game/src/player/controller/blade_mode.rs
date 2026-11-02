@@ -103,17 +103,13 @@ impl Controller {
         // `ZangekiChance` init (`0x00BCD120`): with the context's `+0x52C` /
         // `+0x530` the SP enter BGM (kind 1), else the plain one (kind 0),
         // each only when another kind plays (the previous one's exit BGM
-        // first, `0x00B92D70`). *inferred*: `ZangekiNormal`'s init was not
-        // read; it keeps the plain enter BGM.
+        // first, `0x00B92D70`). `ZangekiNormal`'s init (`0x00BB7550`) plays
+        // none: `bgm_Zangeki_Enter` is only named by Chance, the type 8 set-up
+        // `0x00BCF000` and the kind switch `0x00BBC1E0`, which has no caller.
         let chance = self.blade.as_ref().is_some_and(|b| matches!(b.child, blade::Child::Chance { .. }));
         let special = chance && (self.zctx.f528[1] != 0 || self.zctx.f528[2] != 0);
         let mut kind = self.bgm_kind as i32;
-        let bgm = if chance {
-            crate::player::zangeki_event_rows::chance_init(special, &mut kind).bgm
-        } else {
-            kind = 0;
-            Some(crate::player::zangeki_event_rows::BGM_ENTER)
-        };
+        let bgm = chance.then(|| crate::player::zangeki_event_rows::chance_init(special, &mut kind).bgm).flatten();
         if let Some(name) = bgm {
             out.sounds.extend(self.bgm_exit());
             self.bgm_kind = kind as u8;

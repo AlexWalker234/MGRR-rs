@@ -5599,7 +5599,7 @@
 0x00B8C900	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8CBD0	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8CC70	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
-0x00B8CD60	partial	Pl0000_tryParry: parry_input + parry_arm (vt+0x220(0), +0xB90 = 90, Flag1 bit 1 arms without 0xB7); open: flag 31 exception for 0xC6 with +0x27E0, +0x2570 held at 2 during the hit stop +0x343C, air gate (+0x68C, skill 0x1000 -> 0xBD), angle pi for target 0x20600
+0x00B8CD60	partial	Pl0000_tryParry: parry_input + parry_arm; flag 31 exception 0xC6 + +0x27E0, Sam angle pi, air skill 0x1000 live; open: +0x2570 held at 2 during hit stop
 0x00B8CED0	translated	raiden: attack homing (controller/air.rs attack_homing / homing_step; aim = the +0x1370 part point, target vt+0x228 = 0x00AC4B90 flag 0x1D clear via CombatIn::aim_flag_1d; Raiden's +0x1380/+0x1384 only ever 0; the lock fallback without an aim part uses the enemy root)
 0x00B8D240	translated	Raiden aerial light input 0x5B: typed and live from tick.rs AirAttack via controller/exe_inputs.rs; step (vt+0x320) answers false (controller lands), b86b00 arg 2 not traced
 0x00B8D2F0	translated	Raiden aerial strong input 0x5C: typed and live via controller/exe_inputs.rs (bounce +0x894 from +0x27C0 = attack_hit); step answers false
@@ -6011,7 +6011,7 @@
 0x00BB6DA0	translated	raiden: ZangekiLanding exit
 0x00BB6E70	translated	Blade Mode: ZangekiMove enter (ring nodes)
 0x00BB7470	translated	Blade Mode: ZangekiMove exit (nodes released)
-0x00BB7550	translated	Blade Mode
+0x00BB7550	translated	ZangekiNormal init: no BGM (blade_mode.rs)
 0x00BB75F0	partial	ZangekiOnParts enter: on_parts_ctx at the RAY part QTE start (kind 0xF, +0x2FC, slow 180/1/1 then 0x00B7AA80) and the part type +0x38 by bone +0x408 / target +0x4B0 (zangeki_writers::on_parts_type, live for phase 0xC's camera 25 / 5); missing (no port reader): state transforms +0x40..+0x21C / DAT_01D61A90 cut quaternion reset, Raiden +0x3E18..+0x3E20, DAT_01BEA060 0x400 / DAT_01D61A88 / ctx +0x4A0, tutorial DAT_01D61384 = 0x10 (DAT_01BEA090 bit 31, 0 < type < 0xC, difficulty < 3: no tutorial layer), proxy 0x008E6D00 / layer 6 / gravity, Et0006 scale 0x005CA330
 0x00BB8000	partial	Raiden/Zangeki: ZangekiReady enter (air flag wired; event_qte_state::ready_enter_idle pure, kind 4/0x11 not in port; kind-1 proxy call not)
 0x00BB8110	translated	Blade Mode
