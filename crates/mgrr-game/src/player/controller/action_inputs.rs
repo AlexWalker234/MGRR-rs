@@ -58,9 +58,11 @@ impl Controller {
     /// Original: 0x00B8CD60
     ///
     /// The parry test the handlers start with: the light buffer, flag 31
-    /// clear, the target within the parry angle.
+    /// clear (or action 0xC6 with `+0x27E0`: a repeated flinch), the target
+    /// within the parry angle.
     pub(super) fn parry_input(&self, pad: &PadState, f0: u32) -> bool {
-        self.work.pad.counters.light_press > 0 && f0 & bit::NO_PARRY == 0 && self.parry_wanted(pad)
+        let open = f0 & bit::NO_PARRY == 0 || (self.damage_action == 0xC6 && self.act == Act::Damage && self.flinch_repeat != 0);
+        self.work.pad.counters.light_press > 0 && open && self.parry_wanted(pad)
     }
 
     /// Blade Mode wanted from the special inputs: `0x00B89F30`

@@ -67,35 +67,36 @@ pub fn parry_decision(stance: bool, armed: bool, f0: u32, f1: u32, perfect_bit: 
 impl Controller {
     /// `0x00BE9590` on one enemy hit: `Some` when parried (or guard broken).
     /// Not ported: the sword-lock reply 3 of the attacker's `vtable +0x184`
-    /// (no port enemy answers anything but −1), the grab record `0x400000`
-    /// (action 0x4D), the air variants 0xBD..0xC0 (`+0x68C`: the air parry
-    /// needs skill 0x1000 in `0x00B8CD60`), the lock-out timer `+0x2C14`,
-    /// `+0x90` = 0, the attacker handle `+0x2C1C`, the game work's `+0x40`
+    /// (no port enemy answers anything but −1), the push record `0x400000`
+    /// (action 0x4D `0x00BE9BE0`: read, needs the hit entry's point `+0x130`,
+    /// whose writer is not traced), the air variants 0xBD..0xC0 (`+0x68C`: the air parry
+    /// needs skill 0x1000 in `0x00B8CD60`), `+0x90` = 0, the game work's `+0x40`
     /// call, the energy take `0x00BC31D0(0)`, the screen slot
     /// `0x00DA0F50(1, 15, 1)` (camera slot not live) and RAY's hint
     /// `R00h1000_121010` after a perfect parry (`0x00D450C0`: no sub-phase in
     /// the controller).
     /// Original: 0x00BE9590 (Pl0000_enemyHitCheck)
     pub(super) fn parry_check(&mut self, yaw_to: f32, damage: i32, spec: super::super::damage::HitSpec, f0: u32, f1: u32, sounds: &mut Vec<(f32, String)>) -> Option<HitResult> {
-        // `vtable +0x360`: the stance and the parried actions; the step ≤ 1
-        // of the parried behaviour is not tracked (*inferred*: the parried
-        // act counts as the stance only in its bit-11 window, else as
-        // outside it).
-        let stance = self.act == Act::Guard || (matches!(self.act, Act::Parry { .. }) && f0 & GUARD_WINDOW_FLAG0 != 0);
+        // `vtable +0x360` (`0x00AC0B30`): the stance and the parried actions
+        // 0xB8..0xBA at step ≤ 1. `0x00B96FA0` only ever reaches step 1, so
+        // that is their whole length; 0xBB / 0xBC are not in the list.
+        let stance = self.act == Act::Guard || (matches!(self.act, Act::Parry { .. }) && !self.parry_broken);
         let armed = self.guard_frames <= GUARD_FRAMES;
         let kind = parry_decision(stance, armed, f0, f1, perfect_parry_flag1(self.difficulty), spec.f8c, spec.level)?;
         // `+0xB90` = 0: the counter is spent.
         self.guard_frames = GUARD_FRAMES + 1.0;
         let perfect = kind == ParryKind::Perfect;
         self.set(Act::Parry { perfect });
+        self.parry_broken = matches!(kind, ParryKind::GuardBroken { .. });
         self.yaw = yaw_to;
         self.drawn = true;
         self.rumble = Some(PARRY_RUMBLE);
         // The parried behaviour's first frame (`0x00B96FA0`, entry pass
         // falls through to its per-frame tail): the bit-11 test reads the
         // flags still of the stance, inside its bit-11 window here, so the
-        // 45-frame 0.1 slow starts at once (*inferred*: the new motion's
-        // flags reach `+0x790` only on the next update).
+        // 45-frame 0.1 slow starts at once. `+0x790` is only written by
+        // `0x00A96270` from the object's `0x00AA36F0` slot, which neither
+        // `0x00AA4080` nor `0x00B96FA0` calls.
         if f0 & GUARD_WINDOW_FLAG0 != 0 {
             self.slow.start(45.0, 1.0, 0.1, false, 0.1);
         }
@@ -135,13 +136,9 @@ impl Controller {
         self.invincible = 0.0;
         self.guard_frames = 0.0;
         let (_, f1) = self.player.flags();
-        if f1 & FLAG1_PARRY_ARM != 0 {
-            // *inferred*: the press is spent as the stance's enter spends it.
-            self.work.pad.counters.light_press = 0;
-            self.work.pad.counters.dodge = 0;
-            return true;
-        }
-        false
+        // `0x00B8CD60` itself spends nothing: the press goes in the stance's
+        // step 0 (`vtable +0x394`), which this path does not reach.
+        f1 & FLAG1_PARRY_ARM != 0
     }
 }
 

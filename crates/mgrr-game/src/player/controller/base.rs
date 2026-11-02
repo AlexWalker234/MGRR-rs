@@ -92,6 +92,9 @@ impl Controller {
             forced_knockback: false,
             combat: CombatIn::default(),
             guard_frames: GUARD_FRAMES + 1.0,
+            parry_broken: false,
+            flinch_repeat: 0,
+            flinch_timer: -1.0,
             invincible: 0.0,
             zandatsu_done: false,
             zandatsu_short: false,
@@ -287,7 +290,13 @@ impl Controller {
         if to.length_squared() < 1e-6 {
             return false;
         }
-        crate::player::gates_b86::within_yaw(to.x, to.z, self.work.pad.dodge_yaw, PARRY_ANGLE)
+        // `0x00B8CD60`: in the air only with skill 0x1000.
+        if self.act.airborne() && !self.manager.has_skill(0x1000) {
+            return false;
+        }
+        // `0x00B8CD60`: π against class 0x20600 (Sam: the duel controller).
+        let angle = if self.duel { std::f32::consts::PI } else { PARRY_ANGLE };
+        crate::player::gates_b86::within_yaw(to.x, to.z, self.work.pad.dodge_yaw, angle)
     }
 
     /// Yaw toward the auto-target if it is near (attacks home in on it).

@@ -775,6 +775,12 @@ pub struct Controller {
     /// 90, decremented by the pre-update `0x00BF2740`); above
     /// [`GUARD_FRAMES`] = spent.
     pub guard_frames: f32,
+    /// The current `Act::Parry` is 0xBB / 0xBC (guard broken): outside `0x00AC0B30`.
+    pub parry_broken: bool,
+    /// `+0x27E0`: repeats of the flinch 0xC6 inside `+0x27E4`.
+    pub flinch_repeat: u32,
+    /// `+0x27E4` (`0x00BF35C0`: 30 frames from each flinch).
+    pub flinch_timer: f32,
     /// Invincible frames left after a hit.
     pub invincible: f32,
     /// Zandatsu: crushed yet.

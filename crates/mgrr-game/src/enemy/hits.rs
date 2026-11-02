@@ -41,8 +41,9 @@ pub fn hit_spec(class: Class, no: u32) -> Option<HitSpec> {
         },
         // `0x00AEBA00`.
         Class::Ray => match no {
-            // `+0x8C` bit 22: the handler drops the hit; `0x18` is a record
-            // of type `0x147`, which its hit selection skips.
+            // `+0x8C` bit 22: no damage, `0x00BE9590` pushes Raiden with
+            // action 0x4D instead (not ported, see `parry_check`); `0x18` is
+            // a record of type `0x147`, which its hit selection skips.
             0x12 | 0x18 => None,
             4 | 6 => spec(10, 0),
             8 => spec(7, KNOCK),

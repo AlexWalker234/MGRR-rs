@@ -127,6 +127,13 @@ impl Controller {
                 let base = if action == 0xC5 { 0x414 } else { 0x41E };
                 self.play_id_fade(dmg::side_unit(base, rel, sheathed), 0.0);
                 self.invincible = dmg::REACTION_INVINCIBLE;
+                // `0x00BF35C0` step 0.
+                if action == 0xC6 {
+                    if self.flinch_timer > 0.0 {
+                        self.flinch_repeat += 1;
+                    }
+                    self.flinch_timer = 30.0;
+                }
             }
             0xC9 | 0xCA => {
                 face(self);

@@ -49,6 +49,13 @@ impl Controller {
         if self.guard_frames <= GUARD_FRAMES {
             self.guard_frames += 1.0;
         }
+        // `+0x27E0` goes when the `+0x27E4` timer runs out (`pl_pre_post`).
+        if self.flinch_timer >= 0.0 {
+            self.flinch_timer -= 1.0;
+            if self.flinch_timer < 0.0 {
+                self.flinch_repeat = 0;
+            }
+        }
         // The damage handler's per-frame window (`+0x2848`).
         self.damage.tick();
         // The Sai's own update (`0x00BEC5A0`); its action handlers are host

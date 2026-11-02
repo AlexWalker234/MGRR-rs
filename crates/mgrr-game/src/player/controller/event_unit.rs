@@ -19,9 +19,9 @@
 //!
 //! The port enters the action on the event's last frame instead of the next
 //! one (as its other event ends do). The two camera calls go through
-//! `CamRequest::both(0, snap)`. Not made here: the QTE exit `0x00BA6810`
-//! (`carried_object::qte_exit`, not live: the port keeps no `DAT_01BEA060`
-//! 0x2000000 bit). Step 1's engine calls are the motion player's own
+//! `CamRequest::both(0, snap)`. Of the QTE exit `0x00BA6810` the cue is made;
+//! its velocities and restores have no port state left at this point, and the
+//! port keeps no `DAT_01BEA060` 0x2000000 bit. Step 1's engine calls are the motion player's own
 //! per-frame work, which the port's player does in its tick: `0x00E26E90`
 //! tests the motion node's valid bit (`+0x94` & 1; the engine's error print
 //! otherwise), `0x00E22F10(0)` sets the player's play state `+4` = 1 (3 with
@@ -61,6 +61,9 @@ impl Controller {
             self.unit_10a8 = -1;
             // `0x00DA8810(0)` and `0x00DB3E80(0, 1, &DAT_01BEA1D0)`.
             self.cam_req.both(0.0, true);
+            // The QTE exit `0x00BA6810(1, ..)`: its cue. The rest has nothing
+            // to act on in the port (`Controller::neutral_camera`).
+            self.qte_out_cue = true;
             self.enter(Act::Idle, pad, cam_yaw);
         }
     }
