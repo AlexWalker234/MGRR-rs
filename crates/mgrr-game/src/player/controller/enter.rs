@@ -130,7 +130,10 @@ impl Controller {
                         return;
                     }
                 };
-                self.play_id(id, 5.0);
+                // `0x00BC0630`'s end sets `+0x9A4`: the loop starts with no
+                // blend (`0x00BD9660` step 2).
+                let landed_end = prev == Act::Land && self.player.finished();
+                self.play_id(id, if landed_end { 0.0 } else { 5.0 });
             }
             Act::Stop => {
                 // Step 4 of the walk / run actions: the stop by the blade and

@@ -6190,7 +6190,7 @@
 0x00BD9460	translated	Raiden: energy / thrown weapon (raiden_b13: free_run_infos, fuel_pickup, hit_energy_amount, sai_frame_step; neutral_reset::contact_pass)
 0x00BD94E0	replaced	Rust std collections / allocators
 0x00BD9590	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
-0x00BD9660	partial	raiden: run action 3 (+0x9A4, 0x00B895D0 not)
+0x00BD9660	translated	raiden: run action 3 (+0x9A4 from landing's end; 0x00B895D0 identity upright)
 0x00BD9E50	translated	Raiden: energy / thrown weapon (raiden_b13: free_run_infos, fuel_pickup, hit_energy_amount, sai_frame_step; neutral_reset::contact_pass)
 0x00BD9F60	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDA020	translated	raiden: Blade Mode energy state / total
