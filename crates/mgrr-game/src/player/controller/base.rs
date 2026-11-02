@@ -132,6 +132,7 @@ impl Controller {
             strong_x_link: false,
             strong_x_first: false,
             rush: (0, 0.0, 0.0, 0),
+            rush_speed: 1.0,
             rng: super::super::combo::Lcg(0),
             difficulty: 1,
             stick_frames: 0,

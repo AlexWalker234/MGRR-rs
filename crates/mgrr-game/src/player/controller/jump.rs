@@ -11,8 +11,9 @@ impl Controller {
     /// adds EST 10 at frame 16 (`DashStatePl0010_execute`).
     /// The rush (`0x52`, `0x00B986A0` + input `0x00C09080`): Y presses after
     /// frame 10 of the start (`+0x948`) lead into the loop (else straight
-    /// to the finish); the loop lasts 60 frames, 30 more per Y while its
-    /// 120-frame budget lasts, then the finish.
+    /// to the finish); the loop lasts 60 frames, reset to 30 per Y while
+    /// its 120-frame budget lasts, then the finish. Each of those presses
+    /// adds 0.05 to the loop's speed `+0x924` (`0x00E36720(0, speed)`).
     pub(super) fn rush_tick(&mut self, pad: &PadState) {
         use super::super::combo::RUSH;
         let y = pad.pressed(action::STRONG_ATTACK);
@@ -27,6 +28,7 @@ impl Controller {
                         self.play_id_fade(RUSH[2], 2.0);
                     } else {
                         self.rush = (1, 60.0, 120.0, self.rush.3);
+                        self.rush_speed = 1.0;
                         self.play_id_fade(RUSH[1], 2.0);
                     }
                 }
@@ -34,6 +36,7 @@ impl Controller {
             1 => {
                 if y && self.rush.2 > 0.0 {
                     self.rush.1 = 30.0;
+                    self.rush_speed += 0.05;
                 }
                 self.rush.1 -= 1.0;
                 self.rush.2 -= 1.0;

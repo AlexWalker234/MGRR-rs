@@ -5599,7 +5599,7 @@
 0x00B8C900	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8CBD0	translated	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8CC70	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
-0x00B8CD60	partial	Pl0000_tryParry: parry_input + parry_arm; flag 31 exception 0xC6 + +0x27E0, Sam angle pi, air skill 0x1000 live; open: +0x2570 held at 2 during hit stop
+0x00B8CD60	translated	Pl0000_tryParry: parry_input + parry_arm, +0x2570 hit-stop hold, 0xC6 exception, Sam angle, air skill 0x1000
 0x00B8CED0	translated	raiden: attack homing (controller/air.rs attack_homing / homing_step; aim = the +0x1370 part point, target vt+0x228 = 0x00AC4B90 flag 0x1D clear via CombatIn::aim_flag_1d; Raiden's +0x1380/+0x1384 only ever 0; the lock fallback without an aim part uses the enemy root)
 0x00B8D240	translated	Raiden aerial light input 0x5B: typed and live from tick.rs AirAttack via controller/exe_inputs.rs; step (vt+0x320) answers false (controller lands), b86b00 arg 2 not traced
 0x00B8D2F0	translated	Raiden aerial strong input 0x5C: typed and live via controller/exe_inputs.rs (bounce +0x894 from +0x27C0 = attack_hit); step answers false
@@ -5793,7 +5793,7 @@
 0x00B95E80	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B96B30	translated	Raiden: QTE end (reactions.rs)
 0x00B97230	translated	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00B99330	partial	raiden: aerial light 0x5B (string 2400..2404, lift, damping; homing 0x00B8CED0 live; not re-checked against the dump in raiden 4)
+0x00B99330	translated	raiden: aerial light 0x5B compared to the dump in batch 17 (wrap to unit 0 fixed)
 0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing 0x00B8CED0 live; not re-checked in raiden 4)
 0x00B99960	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
 0x00B99D60	translated	Raiden: aerial 0x5E (player/aerial_attack_5e.rs, hosted by controller/aerial_5e.rs)
@@ -6291,7 +6291,7 @@
 0x00BEF4C0	partial	Jump Zandatsu execute (datsu_jump.rs): ctx +0x360 landing override ported; missing: water check, QTE branch +0xDC (qteSafeCheck / jumpDatsuFloorCheck), 0x00B89A20/0x00B89850 casts
 0x00BF0530	partial	ZangekiDatsuShort (Datsu_Blend node 0x509/0x508/0x507 by height; functions.md)
 0x00BF0C10	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates
-0x00BF1190	partial	Raiden/Zangeki: ZangekiNormal execute (aim limits 35/-40, Et0006 refresh unless +0x2F4 (now gated); +0x34 counter not kept; 0x00BBC000 wake (zangeki_bbc::wake_cuttable_props) not wired: the 0x00A7CA20 object list has no port, no 0xF0086/7/9 props in R-00's port)
+0x00BF1190	translated	ZangekiNormal execute: +0x34 counter unread; 0x00BBC000 no-op in R-00
 0x00BF1210	partial	Zangeki enter: Blade::pick_child (zangeki_enter_child; Intercept 0x3E wired with zangeki_writers init/no-target/exit; +0x30C/+0x314 = 0); lock-on 0x42 no port state, 0x0085C0E0 / 0x00416DB0 not; pad vibrate 0x00DDA360(0, 1.0, 0.8, 8) live (player_rumble); lists +0x178 cap 5 / +0x17C cap 10
 0x00BF1BA0	translated	StateMachineContextPl0010 ctor: zangeki_context::context_defaults; ZangekiCtx::new takes its values (+0x5CC/+0x5D0/+0x32C/+0x360/+0x574, work block); engine handles/spawns are the caller's
 0x00BF24F0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
@@ -6370,7 +6370,7 @@
 0x00C088E0	partial	light / link / strong handlers (combo windows, move cancel 300 / 900; functions.md)
 0x00C08B10	partial	light / link / strong handlers (combo windows, move cancel 300 / 900; functions.md)
 0x00C08CA0	translated	
-0x00C09080	partial	0x52 rush input (phases, timers; per-press speed-up not)
+0x00C09080	translated	0x52 rush input: press count, loop speed +0x924, timer (jump.rs rush_tick)
 0x00C09270	translated	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C09520	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump ported)
 0x00C096E0	translated	Raiden: action 0x5E input (RaidenWork::aerial_5e, ExeInput::Aerial5E)

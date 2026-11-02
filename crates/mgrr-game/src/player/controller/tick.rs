@@ -49,6 +49,13 @@ impl Controller {
         if self.guard_frames <= GUARD_FRAMES {
             self.guard_frames += 1.0;
         }
+        // `0x00B8CD60`: in a hit stop the parry buffer `+0x2570` (below 3)
+        // is held at 2 while the test would pass.
+        let (f0_now, _) = self.player.flags();
+        let c = &mut self.work.pad.counters;
+        if self.slow.hit_frames > 0.0 && (c.dodge == 1 || c.dodge == 2) && f0_now & (1 << 31) == 0 {
+            c.dodge = 2;
+        }
         // `+0x27E0` goes when the `+0x27E4` timer runs out (`pl_pre_post`).
         if self.flinch_timer >= 0.0 {
             self.flinch_timer -= 1.0;
@@ -1490,6 +1497,8 @@ impl Controller {
             Act::TowerRun => 1.2,
             // `0x00BC14E0`: the unit at speed 1.5.
             Act::EventUnit => event_unit::SPEED,
+            // `0x00B986A0` step 3: `0x00E36720(0, +0x924)`.
+            Act::Attack { chain: Chain::Rush, .. } if self.rush.0 == 1 => self.rush_speed,
             // `0x00A96030` on the uneven cliff's jump.
             Act::UnevenCliff if self.leap.unit == UNEVEN_CLIFF_UNITS[1] => self.leap.rate,
             _ => 1.0,

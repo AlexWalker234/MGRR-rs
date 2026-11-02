@@ -245,11 +245,11 @@ impl Controller {
                 // `0x00B99330` step 0: the string's next unit (the string
                 // ends after the fifth), 0.1 s blend, vertical velocity 0.03,
                 // lift 0.06, flag bit 1, the air time −1.
-                let i = self.air_attack.light_next.min(4);
                 if self.air_attack.light_next > 4 {
                     self.air_attack.light_next = 0;
                     self.air_attack.light_done = true;
                 }
+                let i = self.air_attack.light_next;
                 if i == 4 {
                     self.air_attack.light_done = true;
                 }

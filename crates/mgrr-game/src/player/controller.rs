@@ -870,6 +870,8 @@ pub struct Controller {
     /// The rush (`0x52`): phase, frames left (`+0x920`), budget (`+0x928`),
     /// Y presses during the start (`+0x948`).
     rush: (u8, f32, f32, u32),
+    /// `+0x924`: the rush loop's speed.
+    rush_speed: f32,
     /// The game's LCG for the random string (`0x00DDE2D0`).
     rng: super::combo::Lcg,
     /// Difficulty 0 Easy .. 4 Revengeance (`0x009C4BF0`): the perfect
